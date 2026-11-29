@@ -378,6 +378,28 @@ public sealed partial class FightGraphsGripTests
         });
     }
 
+    // Moved off every screen (or on a screen since gone), the frame stays there as it is, no taller than the working area:
+    // its room counted there, it grew to its own height (the overview and every graph open, at 120 % taller than the
+    // screen), and Windows put it back onto the screen as Avalonia resized it, under the cursor (CI's 1024x768 screen).
+    [Fact]
+    public void Off_The_Screen_The_Frame_Stays_There_No_Taller_Than_The_Working_Area()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var frame = new Frame(small: false);
+            var (window, settings) = (frame.Open(), frame.Settings);
+            var area = window.Screens.Primary!.WorkingArea;
+            settings.FightGraphsScalePercent = 120;
+            settings.SaveOverlayOpacity();
+            Dispatcher.UIThread.RunJobs();
+            var off = new PixelPoint(-30_000, -30_000);
+            window.Position = off;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(off, window.Position);
+            Assert.True(Rect(window).Height <= area.Height, $"{Rect(window)} on {area}");
+        });
+    }
+
     // The runs tables: as tall as their rows up to 420 with automatic height; under a height from the grip they take what's
     // left of it, past 420 too, and scroll to their last row.
     [Fact]

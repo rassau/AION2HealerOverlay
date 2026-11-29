@@ -392,6 +392,12 @@ public partial class FightGraphsWindow : Window
         var room = double.PositiveInfinity;
         if (_opened && TryGetPlatformHandle() is { } handle && PInvoke.GetWindowRect(new HWND(handle.Handle), out var rect))
         {
+            // Off every screen (moved there, or a screen since gone) it stays as it is: resized there, Windows put it back onto
+            // a screen (Avalonia sizes a window with SetWindowPlacement, which keeps one from being wholly off the screen).
+            var bounds = new PixelRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+            if (!Screens.All.Any(screen => screen.Bounds.Intersects(bounds)))
+                return;
+
             var up = DataContext.Settings.FightGraphsGrowsUp;
             room = RoomAt(up ? new System.Drawing.Point(rect.right, rect.bottom) : new System.Drawing.Point(rect.left, rect.top), up);
         }
