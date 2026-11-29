@@ -7,13 +7,15 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.ViewModels;
+using Cloris.Aion2Flow.Views;
 
 namespace Cloris.Aion2Flow.Tests.App;
 
-// A boss fight's players under its header: no more rows than the main table shows (Settings → DPS meter → Visible rows),
-// the rest scrolled with the mouse wheel as there, the Sum row under them. The meter itself isn't built in tests, so the
-// two lists are set up here as MainWindow.axaml sets them up (the fight's rows 22 high and 2 apart, the table's 36 and 3
-// apart), on the meter's view model with a fight of real players.
+// A boss fight's players under its header: no more rows than the main table shows (Settings → DPS meter → Visible rows,
+// or as many as fit under the grip's height), the rest scrolled with the mouse wheel as there, the Sum row under them. The
+// meter itself isn't built in tests, so the two lists are set up here as MainWindow.axaml sets them up (the fight's rows 22
+// high and 2 apart, the table's 36 and 3 apart, both by MainViewModel.VisibleRows), on the meter's view model with a fight
+// of real players.
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class BossFightRowsTests
 {
@@ -102,6 +104,63 @@ public sealed class BossFightRowsTests
         });
     }
 
+    // A maximum height from the meter's grip: both lists show the rows that fit in it at once (as the meter works them out
+    // after a layout pass), the rest scrolled with the wheel, and worked out again with those rows the answer stays. With
+    // fewer players the window shrinks to them, the rows that fit kept for more; with the maximum gone (a double-click on
+    // the grip) Visible rows count again.
+    [Fact]
+    public void Under_A_Maximum_Height_The_Lists_Show_The_Rows_That_Fit()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (main, window, fight, _, table) = Show(players: 20, rows: 6);
+            try
+            {
+                // Automatic height under the room above a meter that grows upward (MainWindow.FitRows passes Visible rows):
+                // all 6 rows fit in 395, nothing to fit then (Visible rows count); in 394 each list shows the 5 that fit.
+                Assert.Null(MeterGeometry.FitRows((Panel)window.Content!, 0, 395, 6));
+                Assert.Equal(5, MeterGeometry.FitRows((Panel)window.Content!, 0, 394, 6));
+
+                // The Sum row (22), then per row one of the fight's (24) and one of the table's (39), less their spacing: 4
+                // rows in 300 (269), 5 would take 332.
+                Fit(main, window, 300);
+                Assert.Equal(4, main.VisibleRows);
+                Assert.Equal((4 * RowExtent - 2, 4 * TableRowExtent - 3, 269d), (fight.Bounds.Height, table.Bounds.Height, window.ClientSize.Height));
+                Fit(main, window, 300);
+                Assert.Equal(4, main.VisibleRows);
+                Assert.True(Wheel(fight, notches: 1));
+                Assert.Same(main.CurrentBossFight.Rows[1], TopRow(fight));
+
+                Fit(main, window, 0);
+                Assert.Equal((6, 6 * RowExtent - 2), (main.VisibleRows, fight.Bounds.Height));
+            }
+            finally
+            {
+                Close(window);
+            }
+
+            var (few, fewWindow, _, _, _) = Show(players: 3, rows: 6);
+            try
+            {
+                Fit(few, fewWindow, 300);
+                Assert.Equal(4, few.VisibleRows);
+                Assert.Equal(22 + 3 * RowExtent - 2 + 3 * TableRowExtent - 3, fewWindow.ClientSize.Height);
+            }
+            finally
+            {
+                Close(fewWindow);
+            }
+        });
+    }
+
+    // What the meter does after a layout pass (MainWindow.FitRows), on the stand-in's lists: no title line or bottom bar.
+    private static void Fit(MainViewModel main, Window window, int max)
+    {
+        main.SettingsFlyout.MeterMaxHeight = max;
+        main.FittedRows = max > 0 ? MeterGeometry.FitRows((Panel)window.Content!, 0, max) : null;
+        Dispatcher.UIThread.RunJobs();
+    }
+
     // The meter's view model with a boss fight of the given number of players (the current pull), the fight's rows, a Sum
     // row and the main table in a window that takes its content's height.
     private static (MainViewModel Main, Window Window, AnimatedItemsView Fight, Border Sum, AnimatedItemsView Table) Show(int players, int rows)
@@ -142,7 +201,7 @@ public sealed class BossFightRowsTests
             ItemSpacing = spacing,
             ItemTemplate = new FuncDataTemplate<CombatantRowViewModel>(static (_, _) => new Border())
         };
-        view.Bind(AnimatedItemsView.MaxVisibleItemsProperty, new ReflectionBinding("SettingsFlyout.MaxVisibleCombatantRows"));
+        view.Bind(AnimatedItemsView.MaxVisibleItemsProperty, new ReflectionBinding(nameof(MainViewModel.VisibleRows)));
         return view;
     }
 

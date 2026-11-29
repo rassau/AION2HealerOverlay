@@ -40,6 +40,7 @@ internal sealed class ClickableFramesMenu
         SettingsFlyoutViewModel.SkillMonitorKey => "Settings_SkillMonitor",
         SettingsFlyoutViewModel.HiddenCubesKey => "HiddenCubes_Title",
         SettingsFlyoutViewModel.TwinLibraryKey => "TwinLibrary_Title",
+        SettingsFlyoutViewModel.RotationExplorerKey => "RotationExplorer_Title",
         _ => "Settings_ClickablePlayback",
     }];
 }

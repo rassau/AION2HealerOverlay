@@ -257,13 +257,14 @@
                                 ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}"
                                 IsVisible="{Binding IsExpanded}" />
 
-                <!-- The fight's players: no more rows than the main table shows (Settings → DPS meter → Visible rows), the
-                     rest scrolled with the mouse wheel as there. A click selects the player's row of the main table
+                <!-- The fight's players: no more rows than the main table shows (Settings → DPS meter → Visible rows, or as
+                     many as fit under the grip's height or the room above the meter, MainViewModel.VisibleRows), the rest
+                     scrolled with the mouse wheel as there. A click selects the player's row of the main table
                      (MainViewModel.SelectCombatantRow), so these rows take no selection of their own. -->
                 <controls:AnimatedItemsView ItemsSource="{Binding Rows}"
                                             IsVisible="{Binding IsExpanded}"
                                             IsSelectionEnabled="False"
-                                            MaxVisibleItems="{Binding $parent[Window].DataContext.SettingsFlyout.MaxVisibleCombatantRows}"
+                                            MaxVisibleItems="{Binding $parent[Window].DataContext.VisibleRows}"
                                             ItemHeight="22"
                                             ItemSpacing="2"
                                             MoveDuration="0:0:0.16"
@@ -559,8 +560,12 @@
         </DataTemplate>
     </Window.Resources>
 
+    <!-- Under a height set with the grip, or growing upward the room above the meter (MainWindow.ApplyMeterHeight), the part
+         between the title line and the bottom bar (row 1, a star row then) is cut where even one row of each list doesn't
+         fit; the bottom bar always shows. -->
     <Grid x:Name="MainHudShell"
           Classes="MainHudShell"
+          Classes.folded="{Binding IsMeterFolded}"
           Grid.IsSharedSizeScope="True"
           RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
           RowSpacing="0"
@@ -575,7 +580,8 @@
                         Classes="MainHudHeaderBackdrop"
                         IsHitTestVisible="False" />
 
-                <Grid ColumnDefinitions="Auto,*,Auto"
+                <Grid x:Name="TitleBar"
+                      ColumnDefinitions="Auto,*,Auto"
                       ColumnSpacing="2"
                       Margin="1,0">
                     <StackPanel x:Name="TitleBarLeft"
@@ -583,6 +589,21 @@
                                 Classes="TitleBarActions"
                                 Orientation="Horizontal"
                                 Spacing="2">
+                        <!-- The grip while the meter grows upward (MainWindow.GripPressed): in the top left corner, the bottom
+                             bar's mirrored, a little apart from Battle reset (a click that misses the grip shouldn't reset). -->
+                        <Border x:Name="TitleGrip"
+                                Classes="MeterGrip"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Top"
+                                IsVisible="{Binding SettingsFlyout.MeterGrowsUp}"
+                                ToolTip.Tip="{markups:Translate Meter_ResizeTip}"
+                                PointerPressed="GripPressed"
+                                PointerMoved="GripMoved"
+                                PointerReleased="GripReleased"
+                                PointerCaptureLost="GripCaptureLost">
+                            <Path Classes="Glyph" Width="10" Height="10" Data="M2 10 10 2M2 6 6 2" />
+                        </Border>
+
                         <Button Classes="WindowBtn RefreshBtn"
                                 Command="{Binding ResetCommand}"
                                 IsEnabled="{Binding IsCapturing}"
@@ -602,7 +623,8 @@
                             </Button.Flyout>
                         </Button>
 
-                        <!-- The overlay's navigation: each frame on or off (in gold while on), and the twin library. -->
+                        <!-- The overlay's navigation: each frame on or off (in gold while on), the twin library and the rotation
+                             explorer. -->
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.GroupFrameEnabled}"
                                 Click="NavGroupFrameClicked"
@@ -634,6 +656,13 @@
                                 ToolTip.Tip="{markups:Translate TwinLibrary_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource users}" />
                         </Button>
+
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding IsRotationExplorerOpen}"
+                                Click="RotationExplorerClicked"
+                                ToolTip.Tip="{markups:Translate RotationExplorer_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource rotation-tree}" />
+                        </Button>
                     </StackPanel>
 
                     <Border Grid.Column="1"
@@ -650,7 +679,8 @@
                                              VerticalAlignment="Center" />
                     </Border>
 
-                    <StackPanel Grid.Column="2"
+                    <StackPanel x:Name="TitleBarRight"
+                                Grid.Column="2"
                                 Classes="TitleBarActions"
                                 Orientation="Horizontal"
                                 Spacing="2">
@@ -667,6 +697,12 @@
                                 Click="Minimize">
                             <Path Classes="Glyph GlyphSm" Data="{StaticResource minus}" />
                         </Button>
+
+                        <!-- The hand (FrameChrome.AttachHand), left of the eye as on every frame: whether the meter takes clicks
+                             while the game has focus; a click turns that round. Shown while the overlay has focus
+                             (OverlayTheme). -->
+                        <Button x:Name="HandButton"
+                                Classes="WindowBtn MeterHand" />
 
                         <!-- Like the other frames' eye: folds the meter to its title and bottom bar, shut while folded. -->
                         <Button Classes="WindowBtn"
@@ -694,9 +730,11 @@
                 IsHitTestVisible="False" />
 
         <!-- Folded (the eye): only the title and the bottom bar stay. -->
-        <Grid Grid.Row="1"
+        <Grid x:Name="MeterBody"
+              Grid.Row="1"
               Grid.RowSpan="4"
               RowDefinitions="Auto,Auto,Auto,Auto"
+              ClipToBounds="True"
               IsVisible="{Binding !IsMeterFolded}">
             <ItemsControl Grid.Row="0"
                           Classes="BossFocusList"
@@ -822,13 +860,15 @@
             </Border>
 
             <StackPanel Grid.Row="2">
-                <ContentControl Content="{Binding}"
+                <ContentControl x:Name="ColumnHeads"
+                                Content="{Binding}"
                                 ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}" />
 
-                <controls:AnimatedItemsView ItemSpacing="3"
+                <controls:AnimatedItemsView x:Name="TableRows"
+                                             ItemSpacing="3"
                                              ItemsSource="{Binding Combatants}"
                                              SelectedItem="{Binding SelectedCombatant, Mode=TwoWay}"
-                                             MaxVisibleItems="{Binding SettingsFlyout.MaxVisibleCombatantRows}"
+                                             MaxVisibleItems="{Binding VisibleRows}"
                                              ItemHeight="36"
                                              MoveDuration="0:0:0.16"
                                              AddRemoveDuration="0:0:0.14"
@@ -1066,7 +1106,8 @@
                 Classes="MainHudFooterSeparator"
                 IsHitTestVisible="False" />
 
-        <Border Grid.Row="5"
+        <Border x:Name="BottomBar"
+                Grid.Row="5"
                 Classes="MainHudFooter">
             <Grid ColumnDefinitions="Auto,*,Auto"
                   ColumnSpacing="6"
@@ -1241,11 +1282,20 @@
                                             VerticalAlignment="Center"
                                             ToolTip.Tip="{markups:Translate Footer_DurationTip}" />
 
-                    <!-- The hand (FrameChrome.AttachHand): whether the meter takes clicks while the game has focus; a click
-                         turns that round. Shown while the overlay has focus (OverlayTheme). -->
-                    <Button x:Name="HandButton"
-                            Classes="BottomBarButton MeterHand"
-                            VerticalAlignment="Center" />
+                    <!-- The grip (MainWindow.GripPressed): drags how tall the meter may grow, the rows that fit showing as
+                         it moves; a double-click makes it automatic again. Here in the bottom right corner while the meter
+                         grows downward, top left in the title line while it grows upward. Shown while the overlay has focus
+                         and the meter is open (OverlayTheme). -->
+                    <Border Classes="MeterGrip"
+                            VerticalAlignment="Bottom"
+                            IsVisible="{Binding !SettingsFlyout.MeterGrowsUp}"
+                            ToolTip.Tip="{markups:Translate Meter_ResizeTip}"
+                            PointerPressed="GripPressed"
+                            PointerMoved="GripMoved"
+                            PointerReleased="GripReleased"
+                            PointerCaptureLost="GripCaptureLost">
+                        <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                    </Border>
                 </StackPanel>
 
                 <!-- The last hour's pings below the meter and the game's frame rate (the monitor icon's), each on its own

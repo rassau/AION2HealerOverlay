@@ -28,6 +28,7 @@ public enum SettingsTab
     FightGraphs,
     HiddenCubes,
     TwinLibrary,
+    RotationExplorer,
     System,
 }
 
@@ -98,6 +99,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         {
             TopmostMode = persisted.TopmostMode;
             MaxVisibleCombatantRows = persisted.MaxVisibleCombatantRows;
+            MeterMaxHeight = persisted.MeterMaxHeight;
+            MeterGrowsUp = persisted.MeterGrowsUp;
             CombatantSortMetric = persisted.CombatantSortMetric;
             CombatantSortAscending = persisted.CombatantSortAscending;
             CombatantStatisticsScope = persisted.CombatantStatisticsScope;
@@ -156,15 +159,26 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             FightGraphsUhs = persisted.FightGraphsUhs;
             FightGraphsTaken = persisted.FightGraphsTaken;
             FightGraphsRec = persisted.FightGraphsRec;
+            List<string> clickable = [.. persisted.ClickableWithoutFocus];
             // The meter clickable without focus, as in its old interactive mode, once for settings from before it had that.
-            ClickableWithoutFocus = persisted.MeterClickableAdded || persisted.ClickableWithoutFocus.Contains(MeterKey)
-                ? [.. persisted.ClickableWithoutFocus]
-                : [.. persisted.ClickableWithoutFocus, MeterKey];
+            if (!persisted.MeterClickableAdded && !clickable.Contains(MeterKey))
+                clickable.Add(MeterKey);
+            // The rotation explorer came into it on (build 86), like the twin library: once for settings from before.
+            if (!persisted.RotationExplorerClickableAdded && !clickable.Contains(RotationExplorerKey))
+                clickable.Add(RotationExplorerKey);
+            ClickableWithoutFocus = clickable;
             TitleClickable = [.. persisted.TitleClickable];
             FightGraphsOpacityPercent = persisted.FightGraphsOpacityPercent;
             SkillMonitorOpacityPercent = persisted.SkillMonitorOpacityPercent;
             TwinLibraryScalePercent = persisted.TwinLibraryScalePercent;
             TwinLibraryOpacityPercent = persisted.TwinLibraryOpacityPercent;
+            RotationExplorerScalePercent = persisted.RotationExplorerScalePercent;
+            RotationExplorerOpacityPercent = persisted.RotationExplorerOpacityPercent;
+            RotationExplorerLeftOutAsPercent = persisted.RotationExplorerLeftOutAsPercent;
+            RotationExplorerBuffStarts = persisted.RotationExplorerBuffStarts;
+            RotationExplorerBuffEnds = persisted.RotationExplorerBuffEnds;
+            RotationExplorerDebuffStarts = persisted.RotationExplorerDebuffStarts;
+            RotationExplorerDebuffEnds = persisted.RotationExplorerDebuffEnds;
             SkillMonitorScalePercent = persisted.SkillMonitorScalePercent;
             UiScalePercent = persisted.UiScalePercent;
             OverlayOpacityPercent = persisted.OverlayOpacityPercent;
@@ -277,6 +291,26 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MaxVisibleCombatantRowsDisplay))]
     public partial int MaxVisibleCombatantRows { get; set; } = 5;
+
+    // How tall the meter may grow in its own units, set with its grip (0: as tall as Visible rows make it). Saved as it's
+    // set, apart from the rest (like a frame's place).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMeterHeightSet))]
+    [NotifyPropertyChangedFor(nameof(MaxVisibleCombatantRowsDisplay))]
+    public partial int MeterMaxHeight { get; set; }
+
+    // The grip sets the meter's rows: Settings → DPS meter → Visible rows says so and takes no clicks meanwhile.
+    public bool IsMeterHeightSet => MeterMaxHeight > 0;
+
+    partial void OnMeterMaxHeightChanged(int value)
+    {
+        if (!_isApplyingPersistedSettings)
+            _settingsService.Update(s => s.MeterMaxHeight = value);
+    }
+
+    // The meter grows upward from its bottom right corner (its grip then top left in its title line), or downward (at first).
+    [ObservableProperty]
+    public partial bool MeterGrowsUp { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CombatantSortMetricDisplay))]
@@ -576,10 +610,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string PlaybackKey = "Playback";
     public const string MeterKey = "Meter";
     public const string HiddenCubesKey = "HiddenCubes";
-    public static readonly string[] ClickableFrames = [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, TwinLibraryKey, PlaybackKey];
+    public const string RotationExplorerKey = "RotationExplorer";
+    public static readonly string[] ClickableFrames =
+        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
 
     [ObservableProperty]
-    public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey];
+    public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey, RotationExplorerKey];
 
     public bool IsClickableWithoutFocus(string frame) => ClickableWithoutFocus.Contains(frame);
 
@@ -635,7 +671,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossParticipationPercentChanged(double value) => BossParticipation.Refresh();
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
-    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, TwinLibraryKey];
+    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, TwinLibraryKey, RotationExplorerKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -670,11 +706,44 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int TwinLibraryOpacityPercent { get; set; } = 100;
 
+    [ObservableProperty]
+    public partial int RotationExplorerScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int RotationExplorerOpacityPercent { get; set; } = 100;
+
+    // The rotation explorer's plane (its tab here): the skip badges as a share of the visits ("86.3%") instead of the
+    // counts, and the marks where your buffs and the target's debuffs start and end on each path; all off at first.
+    [ObservableProperty]
+    public partial bool RotationExplorerLeftOutAsPercent { get; set; }
+
+    [ObservableProperty]
+    public partial bool RotationExplorerBuffStarts { get; set; }
+
+    [ObservableProperty]
+    public partial bool RotationExplorerBuffEnds { get; set; }
+
+    [ObservableProperty]
+    public partial bool RotationExplorerDebuffStarts { get; set; }
+
+    [ObservableProperty]
+    public partial bool RotationExplorerDebuffEnds { get; set; }
+
+    partial void OnRotationExplorerLeftOutAsPercentChanged(bool value) => PersistSettings();
+
+    partial void OnRotationExplorerBuffStartsChanged(bool value) => PersistSettings();
+
+    partial void OnRotationExplorerBuffEndsChanged(bool value) => PersistSettings();
+
+    partial void OnRotationExplorerDebuffStartsChanged(bool value) => PersistSettings();
+
+    partial void OnRotationExplorerDebuffEndsChanged(bool value) => PersistSettings();
+
     // The settings window's tab; a frame's gear opens it at the frame's.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
-        nameof(IsScenesTab), nameof(IsWorkflowsTab))]
+        nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -702,6 +771,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsShortcutsTab { get => Tab == SettingsTab.Shortcuts; set => ShowTab(SettingsTab.Shortcuts, value); }
 
     public bool IsHiddenCubesTab { get => Tab == SettingsTab.HiddenCubes; set => ShowTab(SettingsTab.HiddenCubes, value); }
+
+    public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
     // The settings window's top left corner, saved apart from the rest.
     public System.Drawing.Point? SettingsWindowPosition
@@ -998,7 +1069,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     internal void RefreshTargetProcessForegroundState() => IsTopMost = _processForegroundWatcher.IsTargetProcessForeground();
 
-    public string MaxVisibleCombatantRowsDisplay => MaxVisibleCombatantRows.ToString();
+    // The count, or the grip's word while the grip sets the rows.
+    public string MaxVisibleCombatantRowsDisplay => IsMeterHeightSet ? Localization["Settings_VisibleRows_Grip"] : MaxVisibleCombatantRows.ToString();
 
     public string CombatantSortMetricDisplay => Localization[$"Settings_CombatantSortMetric_{CombatantSortMetric}"];
 
@@ -1151,6 +1223,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnTopmostModeChanged(TopmostMode value) => PersistSettings();
 
     partial void OnMaxVisibleCombatantRowsChanged(int value) => PersistSettings();
+
+    partial void OnMeterGrowsUpChanged(bool value) => PersistSettings();
 
     partial void OnCombatantSortMetricChanged(CombatantSortMetric value) => PersistSettings();
 
@@ -1505,6 +1579,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         {
             s.TopmostMode = TopmostMode;
             s.MaxVisibleCombatantRows = MaxVisibleCombatantRows;
+            s.MeterGrowsUp = MeterGrowsUp;
             s.CombatantSortMetric = CombatantSortMetric;
             s.CombatantSortAscending = CombatantSortAscending;
             s.CombatantStatisticsScope = CombatantStatisticsScope;
@@ -1566,11 +1641,19 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.FightGraphsRec = FightGraphsRec;
             s.ClickableWithoutFocus = [.. ClickableWithoutFocus];
             s.MeterClickableAdded = true;
+            s.RotationExplorerClickableAdded = true;
             s.TitleClickable = [.. TitleClickable];
             s.FightGraphsOpacityPercent = FightGraphsOpacityPercent;
             s.SkillMonitorOpacityPercent = SkillMonitorOpacityPercent;
             s.TwinLibraryScalePercent = TwinLibraryScalePercent;
             s.TwinLibraryOpacityPercent = TwinLibraryOpacityPercent;
+            s.RotationExplorerScalePercent = RotationExplorerScalePercent;
+            s.RotationExplorerOpacityPercent = RotationExplorerOpacityPercent;
+            s.RotationExplorerLeftOutAsPercent = RotationExplorerLeftOutAsPercent;
+            s.RotationExplorerBuffStarts = RotationExplorerBuffStarts;
+            s.RotationExplorerBuffEnds = RotationExplorerBuffEnds;
+            s.RotationExplorerDebuffStarts = RotationExplorerDebuffStarts;
+            s.RotationExplorerDebuffEnds = RotationExplorerDebuffEnds;
             s.SkillMonitorScalePercent = SkillMonitorScalePercent;
             s.UiScalePercent = UiScalePercent;
             s.OverlayOpacityPercent = OverlayOpacityPercent;

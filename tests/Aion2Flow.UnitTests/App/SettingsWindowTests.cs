@@ -164,6 +164,69 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // DPS meter: which way it grows right after Visible rows (downward at first, says on hover what each way does, a click
+    // turns it round, kept). While the grip sets how tall the meter may grow, Visible rows takes no clicks (its hover text
+    // still shows), shows the grip's word for its count, and a note under it says the grip sets the rows now and how to go
+    // back; all come back at 0, at once.
+    [Fact]
+    public void The_Meter_Tab_Sets_Its_Direction_And_Notes_The_Grip()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var visibleRows = view.FindControl<MenuItem>("VisibleRowsMenuItem")!;
+                var note = view.FindControl<TextBlock>("VisibleRowsGripNote")!;
+                var growth = view.FindControl<Menu>("MeterGrowthMenu")!;
+                var page = (StackPanel)growth.Parent!;
+                var first = page.Children.IndexOf((Control)visibleRows.Parent!);
+                Assert.Equal((first + 1, first + 2), (page.Children.IndexOf(note), page.Children.IndexOf(growth)));
+
+                var row = growth.Items.Cast<MenuItem>().Single();
+                Assert.Equal([localization["Settings_MeterGrowth"], localization["Settings_MeterGrowth_Down"]], Header(row));
+                Assert.Equal(localization["Settings_MeterGrowthTip"], ToolTip.GetTip(row));
+                row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.MeterGrowsUp);
+                Assert.Equal(localization["Settings_MeterGrowth_Up"], Header(row)[1]);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.MeterGrowsUp);
+
+                Assert.Equal((true, false), (visibleRows.IsEffectivelyEnabled, note.IsEffectivelyVisible));
+                Assert.Equal([localization["Settings_VisibleRows"], "5"], Header(visibleRows));
+                settings.MeterMaxHeight = 420;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true, true), (visibleRows.IsEffectivelyEnabled, note.IsEffectivelyVisible, ToolTip.GetShowOnDisabled(visibleRows)));
+                Assert.Equal(localization["Settings_VisibleRowsGripNote"], note.Text);
+                Assert.Equal(localization["Settings_VisibleRowsTip"], ToolTip.GetTip(visibleRows));
+                Assert.Equal([localization["Settings_VisibleRows"], localization["Settings_VisibleRows_Grip"]], Header(visibleRows));
+                settings.MeterMaxHeight = 0;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, false), (visibleRows.IsEffectivelyEnabled, note.IsEffectivelyVisible));
+                Assert.Equal([localization["Settings_VisibleRows"], "5"], Header(visibleRows));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     // Group frame: the buffs' and debuffs' settings together in their own section, "Scroll and food buffs" among them (shown
     // at first, says on hover what it covers; a click hides them, kept), and none of them left in the rows above or in the
     // tab's Visuals.
@@ -653,12 +716,14 @@ public sealed class SettingsWindowTests
                     ("VisualsFightGraphsMenu", SettingsFlyoutViewModel.FightGraphsKey),
                     ("VisualsHiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
                     ("VisualsTwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
+                    ("VisualsRotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                     ("MeterClickableMenu", SettingsFlyoutViewModel.MeterKey),
                     ("GroupFrameMenu", SettingsFlyoutViewModel.GroupFrameKey),
                     ("SkillMonitorMenu", SettingsFlyoutViewModel.SkillMonitorKey),
                     ("FightGraphsMenu", SettingsFlyoutViewModel.FightGraphsKey),
                     ("HiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
                     ("TwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
+                    ("RotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                 })
                 {
                     var items = view.FindControl<Menu>(menu)!.Items;
@@ -689,6 +754,16 @@ public sealed class SettingsWindowTests
                     monitor.Take(2).Select(row => $"{Header(row)[0]} {Header(row)[1]}: {ToolTip.GetTip((MenuItem)row!)}"));
                 ((MenuItem)monitor[1]!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.True(settings.SkillMonitorDebuffsFromAnyone);
+
+                // And in the rotation explorer's tab what its plane shows: the skip badges' form, then the four kinds of
+                // buff and debuff marks, off at first, each with its hover text.
+                var explorer = view.FindControl<Menu>("RotationExplorerMenu")!.Items;
+                Assert.Equal(new[] { "Settings_RotationExplorer_LeftOutPercent", "Settings_RotationExplorer_BuffStarts", "Settings_RotationExplorer_BuffEnds",
+                        "Settings_RotationExplorer_DebuffStarts", "Settings_RotationExplorer_DebuffEnds" }
+                        .Select(key => $"{localization[key]} {localization["Settings_SkillMonitor_Off"]}: {localization[key + "Tip"]}"),
+                    explorer.Take(5).Select(row => $"{Header(row)[0]} {Header(row)[1]}: {ToolTip.GetTip((MenuItem)row!)}"));
+                ((MenuItem)explorer[4]!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.True(settings.RotationExplorerDebuffEnds);
 
                 Assert.Equal(SettingsFlyoutViewModel.ClickableFrames.Length, view.FindControl<Menu>("ClickableMenu")!.Items.Count);
             }
@@ -962,7 +1037,8 @@ public sealed class SettingsWindowTests
         return new WeakReference(window);
     }
 
-    // A language change while the window is open: its rows, the language row and the hotkeys' "None" in the new language.
+    // A language change while the window is open: its rows, the language row, the hotkeys' "None" and the grip's word in
+    // Visible rows (a grip height set, its tab not shown) in the new language.
     [Fact]
     public void An_Open_Window_Follows_A_Language_Change()
     {
@@ -984,10 +1060,18 @@ public sealed class SettingsWindowTests
                 using var uiScale = new UiScaleService(settingsService);
                 var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
                     new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                settings.MeterMaxHeight = 420;
                 window = SettingsWindow.Open(settings, SettingsTab.General, uiScale);
                 Dispatcher.UIThread.RunJobs();
                 var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
                 var languages = view.FindControl<MenuItem>("LanguageMenuItem")!;
+                // Visible rows is built once the DPS meter tab first shows; back on General the switch comes with it hidden.
+                settings.Tab = SettingsTab.Meter;
+                Dispatcher.UIThread.RunJobs();
+                var visibleRows = view.FindControl<MenuItem>("VisibleRowsMenuItem")!;
+                Assert.Equal("Grip", Header(visibleRows)[1]);
+                settings.Tab = SettingsTab.General;
+                Dispatcher.UIThread.RunJobs();
                 var dummies = view.FindControl<Menu>("TrainingDummyMenu")!;
                 var minimizeAll = view.GetLogicalDescendants().OfType<Border>().Single(static row => row.Tag is GlobalHotkeyAction.MinimizeAllFrames)
                     .GetLogicalDescendants().OfType<TextBlock>().Single(static text => text.Classes.Contains("SettingsRowValue"));
@@ -1007,6 +1091,7 @@ public sealed class SettingsWindowTests
                 Assert.NotEqual(none, minimizeAll.Text);
                 Assert.Equal(localization["Settings_Hotkey_None"], minimizeAll.Text);
                 Assert.Equal([localization["Settings_Language"], "Deutsch"], Header(languages));
+                Assert.Equal([localization["Settings_VisibleRows"], "Ziehpunkt"], Header(visibleRows));
                 Assert.Equal([LanguageService.German], languages.Items.Cast<MenuItem>().Where(static option => option.Icon is not null).Select(static option => option.Tag));
             }
             finally

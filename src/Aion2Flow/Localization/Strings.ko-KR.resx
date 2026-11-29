@@ -191,6 +191,12 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>켜기: 대상에게 걸린 체크한 디버프를 누가 걸었든 표시합니다. 끄기: 대상에게 내가 건 것만 표시합니다. 나에게 걸린 것은 바뀌지 않으며, 디버프도 이전처럼 버프로 표시됩니다. 디버프와 버프는 게임 데이터로 구분하며, 데이터가 둘 다로 표시하거나 어느 쪽으로도 표시하지 않은 스킬만 건 쪽의 편으로 정합니다: 반대편에서 건 것은 디버프이며, 적에게는 그 자신과 같은 편이 건 것을 뺀 모두입니다(편은 종족으로 나누며, 파티와 포스는 항상 내 편이고, 이 맵에서 나나 내 그룹과 싸운 플레이어는 종족과 상관없이 반대편이며, 그 밖에 종족을 모르는 플레이어는 내 편으로 봅니다). 대상은 내가 마지막으로 겨눈 스킬이 향한 상대입니다. 재사용 대기시간은 항상 내 것입니다. 기본값은 끔.</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>표시 행 수</value></data>
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>미터 표와 각 보스전에 한 번에 보이는 플레이어 수입니다. 나머지는 마우스 휠로 스크롤합니다. 기본값은 5.</value></data>
+  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>지금은 DPS 미터의 크기 조절 손잡이가 정합니다: 끌어서 정한 높이에 들어가는 만큼 행을 보여 줍니다. 손잡이를 더블클릭하면 이 설정으로 돌아갑니다.</value></data>
+  <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>손잡이</value></data>
+  <data name="Settings_MeterGrowth" xml:space="preserve"><value>확장 방향</value></data>
+  <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>아래로(기본값): 미터의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 오른쪽 아래에 둔 미터가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 표시줄 왼쪽 위에 있습니다. 미터는 위쪽 공간보다 높아지지 않으므로 제목 표시줄은 늘 화면 안에 있습니다(이때는 보이는 행이 줄어듭니다). 어느 쪽이든 행의 순서는 그대로입니다.</value></data>
+  <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>아래로 확장</value></data>
+  <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>위로 확장</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>통계 범위</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>미터에 표시할 플레이어: 나만, 내 파티, 포스 전체, 또는 전투의 모두(기본값).</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>나</value></data>
@@ -212,6 +218,7 @@
   <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>DPS 미터와 모든 창을 눈 버튼처럼 접습니다. 모두 접힌 상태에서 다시 누르면 모두 돌아옵니다.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>최소화: 제목 줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>최소화: 제목 표시줄과 아래쪽 표시줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
+  <data name="Meter_ResizeTip" xml:space="preserve"><value>끌어서 미터가 커질 수 있는 최대 높이를 정합니다(들어가는 만큼 행을 보여 줍니다). 더블클릭: 다시 자동.</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>닫기: 이 창을 끕니다 (DPS 미터 제목 표시줄이나 설정에서 다시 켤 수 있습니다)</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>포커스 없이 클릭: 켜짐. 게임에 포커스가 있어도 이 창이 클릭을 받습니다. 클릭하면 대신 마우스가 창을 지나 게임으로 갑니다.</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>포커스 없이 클릭: 꺼짐. 게임에 포커스가 있을 때 마우스가 이 창을 지나 게임으로 갑니다. 단, '제목 줄 항상 클릭'이 켜져 있으면 제목 줄은 클릭을 받습니다. 클릭하면 대신 창이 클릭을 받습니다.</value></data>
@@ -862,7 +869,7 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>핑</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>당신의 핑, 그리고 괄호 안은 최근 2분의 99 %가 머문 상한입니다. 클릭하면 최근 1시간 그래프가 열리고, 다시 클릭할 때까지 열려 있습니다.</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>포커스 없이 클릭</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>모든 창에는 DPS 미터 오른쪽 아래의 이것과 같은 손이 있으며, 오버레이에 포커스가 있을 때 보입니다. 손: 게임에 포커스가 있어도 창이 클릭을 받습니다. 줄 그어진 손: 그때는 마우스가 창을 지나 게임으로 갑니다. 손을 클릭하면 바뀝니다. '제목 줄 항상 클릭'이 켜진 창(창 설정에서, 처음에는 DPS 미터만)은 그래도 제목 줄에서 클릭을 받으므로, DPS 미터의 제목 표시줄을 클릭하면 오버레이에 포커스가 갑니다.</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 미터에도 다른 모든 창처럼 제목 표시줄 오른쪽 위에 손이 있으며, 오버레이에 포커스가 있을 때 보입니다. 손: 게임에 포커스가 있어도 창이 클릭을 받습니다. 줄 그어진 손: 그때는 마우스가 창을 지나 게임으로 갑니다. 손을 클릭하면 바뀝니다. '제목 줄 항상 클릭'이 켜진 창(창 설정에서, 처음에는 DPS 미터만)은 그래도 제목 줄에서 클릭을 받으므로, DPS 미터의 제목 표시줄을 클릭하면 오버레이에 포커스가 갑니다.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>창</value></data>
   <data name="Tutorial_Frames_Text" xml:space="preserve"><value>이 버튼들은 그룹 프레임, 스킬 모니터, 전투 그래프, 숨겨진 큐브, 디지털 트윈 보관함을 켜고 끕니다. 금색이면 켜진 것입니다.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>그룹 프레임</value></data>
@@ -885,4 +892,172 @@
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>게임에 포커스가 있을 때 동작하는 키: 리셋, DPS 미터의 손(포커스 없이 클릭), 모든 창 최소화, 장면 저장과 적용.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>끝입니다</value></data>
   <data name="Tutorial_Done_Text" xml:space="preserve"><value>이제 배치가 원래대로 돌아옵니다. 둘러보기는 여기, 설정 → 일반에서 다시 시작할 수 있습니다. 좋은 전투 되세요!</value></data>
+  <data name="RotationExplorer_Title" xml:space="preserve"><value>로테이션 탐색기</value></data>
+  <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>닫기: 탐색기는 DPS 미터 제목 표시줄에서 다시 열 수 있고, 만든 트리는 그대로 남습니다</value></data>
+  <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>끌어서 크기를 바꿉니다</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>2026년 11월 14~20일 조사에서 얻은 예시 능력치입니다(훈련용 허수아비를 상대한 치유성). 아직 내 능력치가 아니니 내 값에 맞게 고치세요.</value></data>
+  <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>예시 능력치</value></data>
+  <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>스킬이 맞히는 대상이자 다른 직업의 디버프가 걸리는 대상입니다.</value></data>
+  <data name="RotationExplorer_Dummy" xml:space="preserve"><value>훈련용 허수아비</value></data>
+  <data name="RotationExplorer_LoopTip" xml:space="preserve"><value>각 노드의 루프(시작 노드 → 노드 → 시작 노드)를 돌려 DPS를 구하는 시간</value></data>
+  <data name="RotationExplorer_LoopMinutes" xml:space="preserve"><value>{0}분</value></data>
+  <data name="RotationExplorer_Fit" xml:space="preserve"><value>맞춤</value></data>
+  <data name="RotationExplorer_FitTip" xml:space="preserve"><value>창 너비가 허용하는 한 모든 노드가 보이도록 확대/축소하고 이동합니다 (F)</value></data>
+  <data name="RotationExplorer_Unfit" xml:space="preserve"><value>복원</value></data>
+  <data name="RotationExplorer_UnfitTip" xml:space="preserve"><value>맞춤 전 보기로 돌아갑니다. 모든 노드가 자기 시간 위치에 놓입니다 (F, Home)</value></data>
+  <data name="RotationExplorer_Export" xml:space="preserve"><value>로테이션 내보내기</value></data>
+  <data name="RotationExplorer_ExportTip" xml:space="preserve"><value>로테이션 내보내기: 트리, 스킬 레벨과 특화, 루프 길이를 JSON 파일로 저장합니다</value></data>
+  <data name="RotationExplorer_ExportAsk" xml:space="preserve"><value>내 능력치도 파일에 저장할까요?</value></data>
+  <data name="RotationExplorer_ExportWithStats" xml:space="preserve"><value>내 능력치 포함</value></data>
+  <data name="RotationExplorer_ExportWithout" xml:space="preserve"><value>능력치 제외</value></data>
+  <data name="RotationExplorer_Import" xml:space="preserve"><value>로테이션 가져오기</value></data>
+  <data name="RotationExplorer_ImportTip" xml:space="preserve"><value>로테이션 가져오기: 여기서 내보낸 로테이션을 불러옵니다</value></data>
+  <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>파일에 능력치도 들어 있습니다. 파일의 능력치를 쓸까요, 내 것을 유지할까요?</value></data>
+  <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>파일의 능력치 사용</value></data>
+  <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>내 것 유지</value></data>
+  <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>내 로테이션(노드 {0}개)을 대체할까요?</value></data>
+  <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>가져오기</value></data>
+  <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>탐색기가 읽을 수 있는 로테이션 파일이 아닙니다.</value></data>
+  <data name="RotationExplorer_ImportOtherClass" xml:space="preserve"><value>이 로테이션은 {0}용이지만, 탐색기에 표시된 직업은 {1}입니다.</value></data>
+  <data name="RotationExplorer_Cancel" xml:space="preserve"><value>취소</value></data>
+  <data name="RotationExplorer_FileType" xml:space="preserve"><value>로테이션 (JSON)</value></data>
+  <data name="RotationExplorer_Empty" xml:space="preserve"><value>스킬을 여기로 끌어오거나 오른쪽에서 클릭하세요: 첫 스킬이 시작 노드가 됩니다.</value></data>
+  <data name="RotationExplorer_Hint" xml:space="preserve"><value>스킬 클릭: 선택한 노드 뒤에 추가 · 끌기: 아무 곳이나 노드 위로 · 휠: 시간 확대/축소 · Del: 삭제</value></data>
+  <data name="RotationExplorer_NoCharacter" xml:space="preserve"><value>아직 내 캐릭터를 알 수 없습니다: 오버레이가 실행되는 동안 지역을 한 번 이동하세요.</value></data>
+  <data name="RotationExplorer_ClassNotModelled" xml:space="preserve"><value>피해 모델은 아직 치유성만 다룹니다: 이 직업은 아직 수치가 없습니다.</value></data>
+  <data name="RotationExplorer_ClassAssumed" xml:space="preserve"><value>아직 내 직업을 알 수 없습니다: 전투로 확인될 때까지 치유성의 스킬을 보여 줍니다.</value></data>
+  <data name="RotationExplorer_MpNotModelled" xml:space="preserve"><value>MP는 모델에 없습니다: MP가 바닥날 연속 시전도 전부 계산합니다.</value></data>
+  <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>수치를 계산하지 못했습니다: 로그를 확인하세요.</value></data>
+  <data name="RotationExplorer_You" xml:space="preserve"><value>나</value></data>
+  <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>공격력 (피해 계산 기준)</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>내 공격은 이만큼의 공격력을 가진 것처럼 계산됩니다. 캐릭터 정보 창에는 더 낮게 나옵니다. 장비 없이 시험해 보지 않으면 공격력과 피해 배율을 구분할 수 없으므로, 여기서 고친 값은 추정입니다.</value></data>
+  <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>피해 증폭</value></data>
+  <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>캐릭터 정보 창의 피해 증폭과 PvE 피해 증폭을 합한 값이며, 버프가 더해집니다.</value></data>
+  <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>치명타 피해</value></data>
+  <data name="RotationExplorer_Stat_CritDamageTip" xml:space="preserve"><value>150 %에 내 치명타 피해 증폭을 더한 값입니다(오른쪽 스킬 목록의 대지의 은총 레벨).</value></data>
+  <data name="RotationExplorer_Stat_Cooldowns" xml:space="preserve"><value>재사용 대기시간</value></data>
+  <data name="RotationExplorer_Stat_CooldownsTip" xml:space="preserve"><value>실제 재사용 대기시간이 스킬 설명에 적힌 시간의 몇 %인지 나타냅니다.</value></data>
+  <data name="RotationExplorer_Stat_DischargeOffer" xml:space="preserve"><value>방전 활성화</value></data>
+  <data name="RotationExplorer_Stat_DischargeOfferTip" xml:space="preserve"><value>뇌전 후 방전이 활성화되는 빈도입니다(대지의 응보 특화 2 기준, 없으면 20%p 낮음).</value></data>
+  <data name="RotationExplorer_Stat_Theostone" xml:space="preserve"><value>신석 발동</value></data>
+  <data name="RotationExplorer_Stat_TheostoneTip" xml:space="preserve"><value>신석이 발동하는 빈도로, 직접 누른 스킬의 공격 대비 %입니다(0: 없음).</value></data>
+  <data name="RotationExplorer_Stat_Perfect" xml:space="preserve"><value>완벽 타격</value></data>
+  <data name="RotationExplorer_Stat_PerfectTip" xml:space="preserve"><value>완벽 타격에서 공격력이 얼마나 더 높게 계산되는지 나타냅니다(무작위 편차 없음).</value></data>
+  <data name="RotationExplorer_Stat_ExtraHit" xml:space="preserve"><value>추가 타격</value></data>
+  <data name="RotationExplorer_Stat_ExtraHitTip" xml:space="preserve"><value>다단타격의 추가 타격 하나가 더하는 피해로, 스킬의 공격력 비례 부분 대비 %입니다.</value></data>
+  <data name="RotationExplorer_Stat_CritRate" xml:space="preserve"><value>치명타 확률</value></data>
+  <data name="RotationExplorer_Stat_CritRateTip" xml:space="preserve"><value>이 대상에게 내 공격이 치명타가 되는 비율입니다. 대상마다 따로 있습니다.</value></data>
+  <data name="RotationExplorer_Stat_SmiteRate" xml:space="preserve"><value>강타 확률</value></data>
+  <data name="RotationExplorer_Stat_SmiteRateTip" xml:space="preserve"><value>이 대상에게 공격이 강타(피해 2배)가 되는 비율입니다.</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoosted" xml:space="preserve"><value>… 대지의 축복 적용 시</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoostedTip" xml:space="preserve"><value>대지의 축복은 강타 확률을 더해 줍니다.</value></data>
+  <data name="RotationExplorer_Stat_PerfectRate" xml:space="preserve"><value>완벽 타격 확률</value></data>
+  <data name="RotationExplorer_Stat_PerfectRateTip" xml:space="preserve"><value>이 대상에게 완벽 타격이 나오는 비율입니다.</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRate" xml:space="preserve"><value>다단타격 확률</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRateTip" xml:space="preserve"><value>이 대상에게 공격이 추가 타격을 일으키는 비율입니다.</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCrit" xml:space="preserve"><value>단죄 치명타</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCritTip" xml:space="preserve"><value>내 대지의 징벌이 걸려 있지 않을 때 이 대상에게 단죄가 치명타가 되는 비율입니다. 단죄는 치명타가 날 때마다 재사용 대기시간이 초기화됩니다. 대상에 내 대지의 징벌이 걸려 있으면 항상 치명타입니다.</value></data>
+  <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>피해 비율 1, 방어력 차감 0: 허수아비는 방어력이 없습니다.</value></data>
+  <data name="RotationExplorer_StatExample" xml:space="preserve"><value>예시 값: {0}. 클릭해서 내 값을 입력하세요.</value></data>
+  <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>내 값 (예시: {0}). 화살표를 누르면 되돌립니다.</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>예시 값으로 되돌리기</value></data>
+  <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{1}에 시전 {0}회 · {2} DPS · 피해 {3}</value></data>
+  <data name="RotationExplorer_Root" xml:space="preserve"><value>시작 노드: 모든 루프가 여기서 시작합니다.</value></data>
+  <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>시작 노드와 연결되지 않았습니다: 연결될 때까지 수치가 없습니다.</value></data>
+  <data name="RotationExplorer_MakeRoot" xml:space="preserve"><value>시작 노드로 지정</value></data>
+  <data name="RotationExplorer_Detach" xml:space="preserve"><value>분리</value></data>
+  <data name="RotationExplorer_Delete" xml:space="preserve"><value>삭제 (Del)</value></data>
+  <data name="RotationExplorer_DeleteBranch" xml:space="preserve"><value>가지와 함께 삭제 (Shift+Del)</value></data>
+  <data name="RotationExplorer_DeleteBranchArmed" xml:space="preserve"><value>Shift+Del을 다시 누르면 이 가지 삭제 (노드 {0}개)</value></data>
+  <data name="RotationExplorer_EditDelay" xml:space="preserve"><value>간격…</value></data>
+  <data name="RotationExplorer_RemoveEntry" xml:space="preserve"><value>버프 또는 디버프 제거</value></data>
+  <data name="RotationExplorer_NothingToRemove" xml:space="preserve"><value>이 노드가 제거할 수 있는 버프나 디버프가 여기에는 없습니다</value></data>
+  <data name="RotationExplorer_ChainOf" xml:space="preserve"><value>{0} 후 연계 스킬: 따로 노드로 놓습니다</value></data>
+  <data name="RotationExplorer_PassiveNote" xml:space="preserve"><value>패시브: 항상 적용됩니다. 레벨을 바꾸면 능력치를 측정한 레벨 {0} 기준으로 차이를 반영합니다.</value></data>
+  <data name="RotationExplorer_LevelDownTip" xml:space="preserve"><value>한 레벨 낮추기</value></data>
+  <data name="RotationExplorer_LevelUpTip" xml:space="preserve"><value>한 레벨 높이기</value></data>
+  <data name="RotationExplorer_LevelTip" xml:space="preserve"><value>레벨 {0}: {1}. 클릭해서 입력하세요.</value></data>
+  <data name="RotationExplorer_LevelNote" xml:space="preserve"><value>스킬 레벨 {0} 기준 수치입니다 ({1}).</value></data>
+  <data name="RotationExplorer_LevelSeen" xml:space="preserve"><value>{0:g} 전투에서 확인</value></data>
+  <data name="RotationExplorer_LevelWebsite" xml:space="preserve"><value>공식 사이트, {0:g}</value></data>
+  <data name="RotationExplorer_LevelExample" xml:space="preserve"><value>예시 값</value></data>
+  <data name="RotationExplorer_LevelUnknown" xml:space="preserve"><value>알 수 없음</value></data>
+  <data name="RotationExplorer_LevelEdited" xml:space="preserve"><value>직접 변경, 확인된 레벨 {0}</value></data>
+  <data name="RotationExplorer_TierTip" xml:space="preserve"><value>레벨 {0}부터: {1}</value></data>
+  <data name="RotationExplorer_SpecsTip" xml:space="preserve"><value>특화:</value></data>
+  <data name="RotationExplorer_SpecsExample" xml:space="preserve"><value>예시의 특화</value></data>
+  <data name="RotationExplorer_SpecsYours" xml:space="preserve"><value>내 선택</value></data>
+  <data name="RotationExplorer_SpecsMenuTitle" xml:space="preserve"><value>레벨 {0} 특화: {2}개 중 {1}개</value></data>
+  <data name="RotationExplorer_SpecsFromLevel" xml:space="preserve"><value> (레벨 {0}부터)</value></data>
+  <data name="RotationExplorer_SpecsBackToExample" xml:space="preserve"><value>예시의 특화</value></data>
+  <data name="RotationExplorer_TipSpecNotModelled" xml:space="preserve"><value>{1}의 특화 {0}: 모델에 없어 제외하고 계산합니다</value></data>
+  <data name="RotationExplorer_TipExpectedBase" xml:space="preserve"><value>{0} 상대, 버프 없음: 시전당 {1}</value></data>
+  <data name="RotationExplorer_TipCast" xml:space="preserve"><value>이번 시전: 예상 {0}</value></data>
+  <data name="RotationExplorer_TipCastTicks" xml:space="preserve"><value>(직접 {0} + 지속 피해 {1} × {2})</value></data>
+  <data name="RotationExplorer_TipCastStrikes" xml:space="preserve"><value>({0}회 타격 × {1})</value></data>
+  <data name="RotationExplorer_TipCastProcs" xml:space="preserve"><value>+ 시전이 일으킨 발동 효과 {0}</value></data>
+  <data name="RotationExplorer_TipLuck" xml:space="preserve"><value>운: {0}–{1} (±1 표준편차)</value></data>
+  <data name="RotationExplorer_TipTime" xml:space="preserve"><value>시작 노드 후 {0}에 시전</value></data>
+  <data name="RotationExplorer_TipPath" xml:space="preserve"><value>시작 노드부터 여기까지: 피해 {0}(시전마다 끝까지 계산), 이 시전 시점까지 들어간 피해 {1}</value></data>
+  <data name="RotationExplorer_TipLoop" xml:space="preserve"><value>루프(시작 노드 → 여기 → 시작 노드): 한 바퀴 {0}, {2} 동안 {1:0.0}바퀴: {3} DPS ±{4:0.0}%</value></data>
+  <data name="RotationExplorer_TipSkips" xml:space="preserve"><value>루프에서 빠짐: {0}</value></data>
+  <data name="RotationExplorer_TipSkipItem" xml:space="preserve"><value>{0} {2:0.#}회 중 {1:0.#}회</value></data>
+  <data name="RotationExplorer_TipSkippedHere" xml:space="preserve"><value>여기서 빠짐: {0}. 피해도 시간도 없음</value></data>
+  <data name="RotationExplorer_TipLuckMark" xml:space="preserve"><value>운에 좌우됨 ({0}): 시뮬레이션 {1}회 평균</value></data>
+  <data name="RotationExplorer_TipDelay" xml:space="preserve"><value>이전 시전과의 간격: {0} ms{1}. 더블클릭하거나 Enter를 눌러 입력, ← →로 미세 조정</value></data>
+  <data name="RotationExplorer_TipDelayMeasured" xml:space="preserve"><value>, 이 두 스킬 사이에서 측정한 중앙값({0}회)</value></data>
+  <data name="RotationExplorer_TipCloseDelay" xml:space="preserve"><value>{0} ms 후 시작 노드로 돌아감: 클릭해서 입력하세요. 루프는 시작 노드 → … → 이 노드 → 시작 노드입니다.</value></data>
+  <data name="RotationExplorer_TipLoopBack" xml:space="preserve"><value>되돌이 루프: {0}(으)로 {1}회, 되돌아갈 때마다 +{2} ms</value></data>
+  <data name="RotationExplorer_TipLoopCut" xml:space="preserve"><value>되돌이 루프는 시전 4,096회까지만 셉니다</value></data>
+  <data name="RotationExplorer_MenuLoopBack" xml:space="preserve"><value>되돌이 루프 추가…</value></data>
+  <data name="RotationExplorer_MenuLoopEdit" xml:space="preserve"><value>되돌이 루프…</value></data>
+  <data name="RotationExplorer_MenuLoopRemove" xml:space="preserve"><value>되돌이 루프 삭제</value></data>
+  <data name="RotationExplorer_LoopBackLabel" xml:space="preserve"><value>×{0} · +{1} ms</value></data>
+  <data name="RotationExplorer_LoopTitle" xml:space="preserve"><value>되돌이 루프</value></data>
+  <data name="RotationExplorer_LoopTo" xml:space="preserve"><value>되돌아갈 곳</value></data>
+  <data name="RotationExplorer_LoopItself" xml:space="preserve"><value>자기 자신</value></data>
+  <data name="RotationExplorer_LoopAt" xml:space="preserve"><value>{0:0.0}초 시점</value></data>
+  <data name="RotationExplorer_LoopTimes" xml:space="preserve"><value>되돌아갈 횟수</value></data>
+  <data name="RotationExplorer_LoopFewerTip" xml:space="preserve"><value>1회 줄이기</value></data>
+  <data name="RotationExplorer_LoopMoreTip" xml:space="preserve"><value>1회 늘리기</value></data>
+  <data name="RotationExplorer_LoopRuns" xml:space="preserve"><value>그러면 {0}부터 여기까지의 구간이 {1}회 실행됩니다.</value></data>
+  <data name="RotationExplorer_LoopDelay" xml:space="preserve"><value>되돌아갈 때 간격 (ms)</value></data>
+  <data name="RotationExplorer_LoopKeep" xml:space="preserve"><value>적용</value></data>
+  <data name="RotationExplorer_LoopKeepTip" xml:space="preserve"><value>이 되돌이 루프를 적용합니다 (Enter). Esc를 누르면 그대로 둡니다</value></data>
+  <data name="RotationExplorer_TipNotModelled" xml:space="preserve"><value>{0}: 아직 모델에 없어 변화 없음으로 계산합니다</value></data>
+  <data name="RotationExplorer_Rule_Cooldown" xml:space="preserve"><value>재사용 대기 중</value></data>
+  <data name="RotationExplorer_Rule_NotOffered" xml:space="preserve"><value>{1} 후 {0} 활성화 안 됨</value></data>
+  <data name="RotationExplorer_Rule_AfterSkill" xml:space="preserve"><value>{1} 직후에만 {0} 사용 가능</value></data>
+  <data name="RotationExplorer_Rule_Window" xml:space="preserve"><value>{3} 후 {1}–{2}초에만 {0} 사용 가능</value></data>
+  <data name="RotationExplorer_Rule_NeedsDebuff" xml:space="preserve"><value>{0}에는 대상에 걸린 {1} 필요</value></data>
+  <data name="RotationExplorer_Rule_NeedsStagger" xml:space="preserve"><value>대상이 그로기 상태일 때만 {0} 사용 가능</value></data>
+  <data name="RotationExplorer_Rule_AlreadyOn" xml:space="preserve"><value>{0} 효과가 아직 남아 있음</value></data>
+  <data name="RotationExplorer_Rule_FasterThanMeasured" xml:space="preserve"><value>{0}: 지금까지 측정된 내 최단 반복 간격({1}초)보다 빠릅니다</value></data>
+  <data name="RotationExplorer_Rule_ChainUnusual" xml:space="preserve"><value>{1} 후 이만큼 늦은 {0}: 확인된 적이 없어 활성화된 것으로 계산합니다</value></data>
+  <data name="RotationExplorer_EarthsBlessing" xml:space="preserve"><value>대지의 축복</value></data>
+  <data name="RotationExplorer_MarkStartsOnYou" xml:space="preserve"><value>여기서 {0} 시작 (나에게)</value></data>
+  <data name="RotationExplorer_MarkStartsOnTarget" xml:space="preserve"><value>여기서 {0} 시작 (대상에게)</value></data>
+  <data name="RotationExplorer_MarkEndsOnYou" xml:space="preserve"><value>여기서 {0} 종료 (나에게)</value></data>
+  <data name="RotationExplorer_MarkEndsOnTarget" xml:space="preserve"><value>여기서 {0} 종료 (대상에게)</value></data>
+  <data name="RotationExplorer_MarkLastsOnYou" xml:space="preserve"><value>이 경로가 끝난 뒤에도 {0} 지속 (나에게)</value></data>
+  <data name="RotationExplorer_MarkLastsOnTarget" xml:space="preserve"><value>이 경로가 끝난 뒤에도 {0} 지속 (대상에게)</value></data>
+  <data name="RotationExplorer_MarkFor" xml:space="preserve"><value>{2}에 시전한 {1}부터 {0} 동안 지속</value></data>
+  <data name="RotationExplorer_MarkForAdded" xml:space="preserve"><value>{2}에 추가한 {1}부터 {0} 동안 지속</value></data>
+  <data name="RotationExplorer_MarkUntilRemoved" xml:space="preserve"><value>{1}에 시전한 {0}부터 제거될 때까지 지속</value></data>
+  <data name="RotationExplorer_MarkAfterCast" xml:space="preserve"><value>{2}에 시전한 {1}에서 {0} 후</value></data>
+  <data name="RotationExplorer_MarkAfterAdded" xml:space="preserve"><value>{2}에 추가한 {1}에서 {0} 후</value></data>
+  <data name="RotationExplorer_MarkRenews" xml:space="preserve"><value>갱신: 아직 지속 중이었음</value></data>
+  <data name="RotationExplorer_MarkStillOn" xml:space="preserve"><value>지속 중: 이 노드에서 {0} 후 종료</value></data>
+  <data name="RotationExplorer_MarkTurn" xml:space="preserve"><value>한 바퀴 중 {0} 시점, 되돌이 루프 {1}번째 반복</value></data>
+  <data name="RotationExplorer_MenuJumpToSource" xml:space="preserve"><value>출처로 이동</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercent" xml:space="preserve"><value>빠진 시전을 비율로 표시</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercentTip" xml:space="preserve"><value>노드 아이콘 위의 배지에 횟수(1899/2200) 대신 방문 중 빠진 비율(86.3%)을 표시합니다.</value></data>
+  <data name="Settings_RotationExplorer_BuffStarts" xml:space="preserve"><value>버프 시작 노드</value></data>
+  <data name="Settings_RotationExplorer_BuffStartsTip" xml:space="preserve"><value>시전하면 나에게 버프가 걸리는 노드 바로 뒤에, 거기서 이어지는 모든 경로마다 파란 점선 테두리의 작은 노드를 추가합니다: 여기서 버프가 시작됩니다.</value></data>
+  <data name="Settings_RotationExplorer_BuffEnds" xml:space="preserve"><value>버프 종료 노드</value></data>
+  <data name="Settings_RotationExplorer_BuffEndsTip" xml:space="preserve"><value>나에게 걸린 버프가 각 경로에서 끝나는 곳에 파란 점선 테두리와 줄 그어진 버프 아이콘의 작은 노드를 추가합니다. 내 버프와 다른 플레이어가 주는 버프 모두 해당합니다. 경로의 마지막 노드 뒤에도 남아 있는 버프는 그 노드 바로 뒤에 남은 시간과 함께 놓입니다.</value></data>
+  <data name="Settings_RotationExplorer_DebuffStarts" xml:space="preserve"><value>디버프 시작 노드</value></data>
+  <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>시전하면 대상에게 디버프가 걸리는 노드 바로 뒤에, 거기서 이어지는 모든 경로마다 빨간 점선 테두리의 작은 노드를 추가합니다: 여기서 디버프가 시작됩니다.</value></data>
+  <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>디버프 종료 노드</value></data>
+  <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>대상에게 걸린 디버프가 각 경로에서 끝나는 곳에 빨간 점선 테두리와 줄 그어진 디버프 아이콘의 작은 노드를 추가합니다. 내 디버프와 다른 플레이어가 거는 디버프 모두 해당합니다. 경로의 마지막 노드 뒤에도 남아 있는 디버프는 그 노드 바로 뒤에 남은 시간과 함께 놓입니다.</value></data>
 </root>

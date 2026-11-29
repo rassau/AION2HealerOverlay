@@ -191,6 +191,12 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>On: the ticked debuffs on your target show whoever cast them. Off: only yours show there. What's on you doesn't change: a debuff there counts as a buff, as before. The game data tells debuffs from buffs; only for a skill it labels both or neither does the caster's side decide: one cast from the other side is a debuff, on an enemy all but its own and its side's (sides go by faction; your party and force are always yours, a player who fought you or your group on this map is on the other side whatever their faction, and any other player of no known faction counts as yours). Your target is whom your last aimed skill went at. Cooldowns are always your own. Off at first.</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>Visible rows</value></data>
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>How many players the meter's table and each of its boss fights show at once; the rest scroll with the mouse wheel. 5 at first.</value></data>
+  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Set by the meter's grip now: the meter shows as many rows as fit in the height you dragged. A double-click on the grip brings this setting back.</value></data>
+  <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Grip</value></data>
+  <data name="Settings_MeterGrowth" xml:space="preserve"><value>Direction</value></data>
+  <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Downward (at first): the meter's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for a meter in a screen's bottom right corner, and it grows and shrinks at the top, its grip at the top left of its title bar; it never grows taller than the room above it, so its title bar stays on the screen (it shows fewer rows then). The rows keep their order either way.</value></data>
+  <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Grows downward</value></data>
+  <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Grows upward</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistics scope</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Which players the meter lists: only you, your party, your whole force, or everyone in the fight (at first).</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Self</value></data>
@@ -212,6 +218,7 @@
   <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Folds the meter and every frame like their eye; pressed again while all are folded, they all come back.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>Minimize: only the title line stays; click again to show everything</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>Minimize: only the title bar and the bottom bar stay; click again to show everything</value></data>
+  <data name="Meter_ResizeTip" xml:space="preserve"><value>Drag to set how tall the meter may grow (it shows as many rows as fit). Double-click: automatic again.</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>Close: turns the frame off (on again from the meter's title bar or the settings)</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>Clickable without focus: on. This frame takes clicks while the game has focus. Click to let the mouse through it to the game instead.</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>Clickable without focus: off. While the game has focus, the mouse goes through this frame to the game, except over its title line while "Title line always clickable" is on. Click to make it take clicks instead.</value></data>
@@ -863,7 +870,7 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>Ping</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>Your ping, and in brackets what 99 % of the last two minutes stayed under. A click opens the last hour's graph; it stays open until you click again.</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Clickable without focus</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Every frame has a hand like this one at the meter's bottom right, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like every frame, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Frames</value></data>
   <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes and the twin library. Gold means on.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Group frame</value></data>
@@ -886,4 +893,172 @@
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>Keys that work while the game has focus: the reset, the meter's hand (clickable without focus), minimizing all frames, and saving or applying a scene.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>That's it</value></data>
   <data name="Tutorial_Done_Text" xml:space="preserve"><value>Your layout comes back now. The tour can be started again here, in Settings → General. Have a good fight!</value></data>
+  <data name="RotationExplorer_Title" xml:space="preserve"><value>Rotation explorer</value></data>
+  <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>Close: the explorer opens again from the meter's title bar; your trees are kept</value></data>
+  <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>Drag to change the size</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>Example stats from the research of 14-20 Nov 2026 (a Cleric on a training dummy), not yours yet: edit them to match yours.</value></data>
+  <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>example stats</value></data>
+  <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>What the skills hit and other classes' debuffs land on.</value></data>
+  <data name="RotationExplorer_Dummy" xml:space="preserve"><value>Training dummy</value></data>
+  <data name="RotationExplorer_LoopTip" xml:space="preserve"><value>How long each node's loop (root → node → root) runs for its DPS</value></data>
+  <data name="RotationExplorer_LoopMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="RotationExplorer_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="RotationExplorer_FitTip" xml:space="preserve"><value>Zoom and move so every node is in view, as far as the window's width allows (F)</value></data>
+  <data name="RotationExplorer_Unfit" xml:space="preserve"><value>Unfit</value></data>
+  <data name="RotationExplorer_UnfitTip" xml:space="preserve"><value>Back to the view before Fit, where every node stands at its time (F, Home)</value></data>
+  <data name="RotationExplorer_Export" xml:space="preserve"><value>Export rotation</value></data>
+  <data name="RotationExplorer_ExportTip" xml:space="preserve"><value>Export rotation: save the tree, the skill levels and specializations and the loop length to a JSON file</value></data>
+  <data name="RotationExplorer_ExportAsk" xml:space="preserve"><value>Store your stats in the file too?</value></data>
+  <data name="RotationExplorer_ExportWithStats" xml:space="preserve"><value>With my stats</value></data>
+  <data name="RotationExplorer_ExportWithout" xml:space="preserve"><value>Without</value></data>
+  <data name="RotationExplorer_Import" xml:space="preserve"><value>Import rotation</value></data>
+  <data name="RotationExplorer_ImportTip" xml:space="preserve"><value>Import rotation: load a rotation exported here</value></data>
+  <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>The file has stats too. Use them, or keep yours?</value></data>
+  <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>Use the file's stats</value></data>
+  <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>Keep mine</value></data>
+  <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>Replace your rotation ({0} nodes)?</value></data>
+  <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>Import</value></data>
+  <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>This file isn't a rotation the explorer can read.</value></data>
+  <data name="RotationExplorer_ImportOtherClass" xml:space="preserve"><value>This rotation is for a {0}; the explorer shows a {1}.</value></data>
+  <data name="RotationExplorer_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RotationExplorer_FileType" xml:space="preserve"><value>Rotation (JSON)</value></data>
+  <data name="RotationExplorer_Empty" xml:space="preserve"><value>Drag a skill here or click one on the right: the first one is the root.</value></data>
+  <data name="RotationExplorer_Hint" xml:space="preserve"><value>Click a skill: after the selected node · drag: anywhere or onto a node · wheel: zoom time · Del: delete</value></data>
+  <data name="RotationExplorer_NoCharacter" xml:space="preserve"><value>Your character isn't known yet: enter a map once while the overlay runs.</value></data>
+  <data name="RotationExplorer_ClassNotModelled" xml:space="preserve"><value>Damage is modelled for the Cleric only so far: no values for this class yet.</value></data>
+  <data name="RotationExplorer_ClassAssumed" xml:space="preserve"><value>Your class isn't known yet: showing the Cleric's skills until a fight tells.</value></data>
+  <data name="RotationExplorer_MpNotModelled" xml:space="preserve"><value>MP isn't modelled: chains that would run out of MP count in full.</value></data>
+  <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>The numbers couldn't be worked out: see the log.</value></data>
+  <data name="RotationExplorer_You" xml:space="preserve"><value>You</value></data>
+  <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>Attack (as damage uses it)</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>The Attack your hits behave as if they had. Your sheet shows less. Attack and the damage multiplier can't be told apart without a test without gear, so an edit here is a guess.</value></data>
+  <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>Damage boost</value></data>
+  <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>Damage Boost and PvE Damage Boost from your sheet together; buffs add to it.</value></data>
+  <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>Critical damage</value></data>
+  <data name="RotationExplorer_Stat_CritDamageTip" xml:space="preserve"><value>150 % plus your Critical Damage Boost (Earth's Grace's level in the palette).</value></data>
+  <data name="RotationExplorer_Stat_Cooldowns" xml:space="preserve"><value>Cooldowns</value></data>
+  <data name="RotationExplorer_Stat_CooldownsTip" xml:space="preserve"><value>How long your cooldowns really run, in percent of the tooltip's.</value></data>
+  <data name="RotationExplorer_Stat_DischargeOffer" xml:space="preserve"><value>Discharge offered</value></data>
+  <data name="RotationExplorer_Stat_DischargeOfferTip" xml:space="preserve"><value>How often Discharge comes up after Thunder and Lightning (with Earth's Retribution's specialization 2; 20 points less without it).</value></data>
+  <data name="RotationExplorer_Stat_Theostone" xml:space="preserve"><value>Theostone procs</value></data>
+  <data name="RotationExplorer_Stat_TheostoneTip" xml:space="preserve"><value>How often your Theostone strikes, in percent of your pressed hits (0: none).</value></data>
+  <data name="RotationExplorer_Stat_Perfect" xml:space="preserve"><value>Perfect hit</value></data>
+  <data name="RotationExplorer_Stat_PerfectTip" xml:space="preserve"><value>How much more Attack a Perfect hit counts with (it doesn't roll).</value></data>
+  <data name="RotationExplorer_Stat_ExtraHit" xml:space="preserve"><value>Extra hit</value></data>
+  <data name="RotationExplorer_Stat_ExtraHitTip" xml:space="preserve"><value>What each extra hit of a multi-hit adds, in percent of the skill's Attack part.</value></data>
+  <data name="RotationExplorer_Stat_CritRate" xml:space="preserve"><value>Critical rate</value></data>
+  <data name="RotationExplorer_Stat_CritRateTip" xml:space="preserve"><value>How often your hits crit on this target: every target has its own.</value></data>
+  <data name="RotationExplorer_Stat_SmiteRate" xml:space="preserve"><value>Smite rate</value></data>
+  <data name="RotationExplorer_Stat_SmiteRateTip" xml:space="preserve"><value>How often a hit lands as a Smite (double damage) on this target.</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoosted" xml:space="preserve"><value>… with Earth's Blessing</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoostedTip" xml:space="preserve"><value>Earth's Blessing adds Double Chance.</value></data>
+  <data name="RotationExplorer_Stat_PerfectRate" xml:space="preserve"><value>Perfect rate</value></data>
+  <data name="RotationExplorer_Stat_PerfectRateTip" xml:space="preserve"><value>How often a hit is Perfect on this target.</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRate" xml:space="preserve"><value>Multi-hit rate</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRateTip" xml:space="preserve"><value>How often a hit brings extra hits on this target.</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCrit" xml:space="preserve"><value>Condemnation crits</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCritTip" xml:space="preserve"><value>How often Condemnation crits on this target without your Earth Punishment on it; each Critical resets it. With your Earth Punishment on the target it always crits.</value></data>
+  <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>Damage share 1, Defense cut 0: the dummy has no Defense.</value></data>
+  <data name="RotationExplorer_StatExample" xml:space="preserve"><value>Example value: {0}. Click to type yours.</value></data>
+  <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>Your value (example: {0}). The arrow puts it back.</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Back to the example value</value></data>
+  <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{0} casts in {1} · {2} DPS · {3} damage</value></data>
+  <data name="RotationExplorer_Root" xml:space="preserve"><value>The root: every loop starts here.</value></data>
+  <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>Not connected to the root: no values until it is.</value></data>
+  <data name="RotationExplorer_MakeRoot" xml:space="preserve"><value>Make it the root</value></data>
+  <data name="RotationExplorer_Detach" xml:space="preserve"><value>Detach</value></data>
+  <data name="RotationExplorer_Delete" xml:space="preserve"><value>Delete (Del)</value></data>
+  <data name="RotationExplorer_DeleteBranch" xml:space="preserve"><value>Delete with its branch (Shift+Del)</value></data>
+  <data name="RotationExplorer_DeleteBranchArmed" xml:space="preserve"><value>Shift+Del again deletes this branch ({0} nodes)</value></data>
+  <data name="RotationExplorer_EditDelay" xml:space="preserve"><value>Delay…</value></data>
+  <data name="RotationExplorer_RemoveEntry" xml:space="preserve"><value>Remove a buff or debuff</value></data>
+  <data name="RotationExplorer_NothingToRemove" xml:space="preserve"><value>Nothing it could remove is active here</value></data>
+  <data name="RotationExplorer_ChainOf" xml:space="preserve"><value>Chain skill after {0}: a node of its own</value></data>
+  <data name="RotationExplorer_PassiveNote" xml:space="preserve"><value>Passive: always on. A level change counts against level {0}, at which the stats were measured.</value></data>
+  <data name="RotationExplorer_LevelDownTip" xml:space="preserve"><value>One level lower</value></data>
+  <data name="RotationExplorer_LevelUpTip" xml:space="preserve"><value>One level higher</value></data>
+  <data name="RotationExplorer_LevelTip" xml:space="preserve"><value>Level {0}: {1}. Click to type.</value></data>
+  <data name="RotationExplorer_LevelNote" xml:space="preserve"><value>Numbers for skill level {0}, {1}.</value></data>
+  <data name="RotationExplorer_LevelSeen" xml:space="preserve"><value>seen in the fight of {0:g}</value></data>
+  <data name="RotationExplorer_LevelWebsite" xml:space="preserve"><value>from the website, {0:g}</value></data>
+  <data name="RotationExplorer_LevelExample" xml:space="preserve"><value>the example's</value></data>
+  <data name="RotationExplorer_LevelUnknown" xml:space="preserve"><value>not known</value></data>
+  <data name="RotationExplorer_LevelEdited" xml:space="preserve"><value>your change (observed: {0})</value></data>
+  <data name="RotationExplorer_TierTip" xml:space="preserve"><value>From level {0}: {1}</value></data>
+  <data name="RotationExplorer_SpecsTip" xml:space="preserve"><value>Specializations:</value></data>
+  <data name="RotationExplorer_SpecsExample" xml:space="preserve"><value>the example's specializations</value></data>
+  <data name="RotationExplorer_SpecsYours" xml:space="preserve"><value>yours</value></data>
+  <data name="RotationExplorer_SpecsMenuTitle" xml:space="preserve"><value>Specializations at level {0}: {1} of {2}</value></data>
+  <data name="RotationExplorer_SpecsFromLevel" xml:space="preserve"><value> (from level {0})</value></data>
+  <data name="RotationExplorer_SpecsBackToExample" xml:space="preserve"><value>The example's specializations</value></data>
+  <data name="RotationExplorer_TipSpecNotModelled" xml:space="preserve"><value>Specialization {0} of {1} isn't in the model: counted without it</value></data>
+  <data name="RotationExplorer_TipExpectedBase" xml:space="preserve"><value>Against {0}, no buffs: {1} a cast</value></data>
+  <data name="RotationExplorer_TipCast" xml:space="preserve"><value>This cast: {0} expected</value></data>
+  <data name="RotationExplorer_TipCastTicks" xml:space="preserve"><value>({0} direct + {1} × {2} over time)</value></data>
+  <data name="RotationExplorer_TipCastStrikes" xml:space="preserve"><value>({0} strikes × {1})</value></data>
+  <data name="RotationExplorer_TipCastProcs" xml:space="preserve"><value>+ {0} from procs it sets off</value></data>
+  <data name="RotationExplorer_TipLuck" xml:space="preserve"><value>Luck: {0}–{1} (±1 sd)</value></data>
+  <data name="RotationExplorer_TipTime" xml:space="preserve"><value>Cast at {0} after the root</value></data>
+  <data name="RotationExplorer_TipPath" xml:space="preserve"><value>Root to here: {0} damage, each cast in full; {1} had landed by this cast</value></data>
+  <data name="RotationExplorer_TipLoop" xml:space="preserve"><value>Loop root → here → root: {0} a pass, {1:0.0} passes in {2}: {3} DPS ±{4:0.0}%</value></data>
+  <data name="RotationExplorer_TipSkips" xml:space="preserve"><value>Left out in the loop: {0}</value></data>
+  <data name="RotationExplorer_TipSkipItem" xml:space="preserve"><value>{0} {1:0.#} of {2:0.#}</value></data>
+  <data name="RotationExplorer_TipSkippedHere" xml:space="preserve"><value>Left out here: {0}; no damage, no time</value></data>
+  <data name="RotationExplorer_TipLuckMark" xml:space="preserve"><value>Relies on luck ({0}): averaged over {1} draws</value></data>
+  <data name="RotationExplorer_TipDelay" xml:space="preserve"><value>Delay from the previous cast: {0} ms{1}; double-click or Enter to type, ← → to nudge</value></data>
+  <data name="RotationExplorer_TipDelayMeasured" xml:space="preserve"><value>, the measured median of this pair ({0} times)</value></data>
+  <data name="RotationExplorer_TipCloseDelay" xml:space="preserve"><value>Back to the root after {0} ms: click to type. The loop is root → … → this node → root.</value></data>
+  <data name="RotationExplorer_TipLoopBack" xml:space="preserve"><value>Back loop: to {0}, {1} times, +{2} ms back</value></data>
+  <data name="RotationExplorer_TipLoopCut" xml:space="preserve"><value>Back loops cut after 4,096 casts</value></data>
+  <data name="RotationExplorer_MenuLoopBack" xml:space="preserve"><value>Add a back loop…</value></data>
+  <data name="RotationExplorer_MenuLoopEdit" xml:space="preserve"><value>Back loop…</value></data>
+  <data name="RotationExplorer_MenuLoopRemove" xml:space="preserve"><value>Remove back loop</value></data>
+  <data name="RotationExplorer_LoopBackLabel" xml:space="preserve"><value>×{0} · +{1} ms</value></data>
+  <data name="RotationExplorer_LoopTitle" xml:space="preserve"><value>Back loop</value></data>
+  <data name="RotationExplorer_LoopTo" xml:space="preserve"><value>Back to</value></data>
+  <data name="RotationExplorer_LoopItself" xml:space="preserve"><value>itself</value></data>
+  <data name="RotationExplorer_LoopAt" xml:space="preserve"><value>at {0:0.0} s</value></data>
+  <data name="RotationExplorer_LoopTimes" xml:space="preserve"><value>Times back</value></data>
+  <data name="RotationExplorer_LoopFewerTip" xml:space="preserve"><value>One time fewer</value></data>
+  <data name="RotationExplorer_LoopMoreTip" xml:space="preserve"><value>One time more</value></data>
+  <data name="RotationExplorer_LoopRuns" xml:space="preserve"><value>The stretch from {0} to here then runs {1} times.</value></data>
+  <data name="RotationExplorer_LoopDelay" xml:space="preserve"><value>Delay back (ms)</value></data>
+  <data name="RotationExplorer_LoopKeep" xml:space="preserve"><value>Keep</value></data>
+  <data name="RotationExplorer_LoopKeepTip" xml:space="preserve"><value>Keep this back loop (Enter); Esc leaves it as it was</value></data>
+  <data name="RotationExplorer_TipNotModelled" xml:space="preserve"><value>{0}: not modelled yet, counted as no change</value></data>
+  <data name="RotationExplorer_Rule_Cooldown" xml:space="preserve"><value>on cooldown</value></data>
+  <data name="RotationExplorer_Rule_NotOffered" xml:space="preserve"><value>{0} wasn't offered after {1}</value></data>
+  <data name="RotationExplorer_Rule_AfterSkill" xml:space="preserve"><value>{0} only right after {1}</value></data>
+  <data name="RotationExplorer_Rule_Window" xml:space="preserve"><value>{0} only {1}–{2} s after {3}</value></data>
+  <data name="RotationExplorer_Rule_NeedsDebuff" xml:space="preserve"><value>{0} needs {1} on the target</value></data>
+  <data name="RotationExplorer_Rule_NeedsStagger" xml:space="preserve"><value>{0} only while the target is staggered</value></data>
+  <data name="RotationExplorer_Rule_AlreadyOn" xml:space="preserve"><value>{0} is still on</value></data>
+  <data name="RotationExplorer_Rule_FasterThanMeasured" xml:space="preserve"><value>{0} sooner than you were ever measured to repeat it ({1} s)</value></data>
+  <data name="RotationExplorer_Rule_ChainUnusual" xml:space="preserve"><value>{0} this long after {1} was never seen: priced as offered</value></data>
+  <data name="RotationExplorer_EarthsBlessing" xml:space="preserve"><value>Earth's Blessing</value></data>
+  <data name="RotationExplorer_MarkStartsOnYou" xml:space="preserve"><value>{0} starts here (on you)</value></data>
+  <data name="RotationExplorer_MarkStartsOnTarget" xml:space="preserve"><value>{0} starts here (on the target)</value></data>
+  <data name="RotationExplorer_MarkEndsOnYou" xml:space="preserve"><value>{0} ends here (on you)</value></data>
+  <data name="RotationExplorer_MarkEndsOnTarget" xml:space="preserve"><value>{0} ends here (on the target)</value></data>
+  <data name="RotationExplorer_MarkLastsOnYou" xml:space="preserve"><value>{0} lasts past this path (on you)</value></data>
+  <data name="RotationExplorer_MarkLastsOnTarget" xml:space="preserve"><value>{0} lasts past this path (on the target)</value></data>
+  <data name="RotationExplorer_MarkFor" xml:space="preserve"><value>On for {0} from {1}'s cast at {2}</value></data>
+  <data name="RotationExplorer_MarkForAdded" xml:space="preserve"><value>On for {0} from when {1} was added at {2}</value></data>
+  <data name="RotationExplorer_MarkUntilRemoved" xml:space="preserve"><value>On until removed from {0}'s cast at {1}</value></data>
+  <data name="RotationExplorer_MarkAfterCast" xml:space="preserve"><value>{0} after {1}'s cast at {2}</value></data>
+  <data name="RotationExplorer_MarkAfterAdded" xml:space="preserve"><value>{0} after {1} was added at {2}</value></data>
+  <data name="RotationExplorer_MarkRenews" xml:space="preserve"><value>Renews it: it was still on</value></data>
+  <data name="RotationExplorer_MarkStillOn" xml:space="preserve"><value>Still on: ends {0} after this node</value></data>
+  <data name="RotationExplorer_MarkTurn" xml:space="preserve"><value>At {0} in the pass, turn {1} of the back loop</value></data>
+  <data name="RotationExplorer_MenuJumpToSource" xml:space="preserve"><value>Jump to source</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercent" xml:space="preserve"><value>Left-out casts as a percentage</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercentTip" xml:space="preserve"><value>The badge over a node's icon shows the share of its visits left out (86.3%) instead of the counts (1899/2200).</value></data>
+  <data name="Settings_RotationExplorer_BuffStarts" xml:space="preserve"><value>Buff starting nodes</value></data>
+  <data name="Settings_RotationExplorer_BuffStartsTip" xml:space="preserve"><value>Adds a small node with a dashed blue border right behind each node whose cast puts a buff on you, on every path from there: the buff starts here.</value></data>
+  <data name="Settings_RotationExplorer_BuffEnds" xml:space="preserve"><value>Buff ending nodes</value></data>
+  <data name="Settings_RotationExplorer_BuffEndsTip" xml:space="preserve"><value>Adds a small node with a dashed blue border and the buff's icon crossed out where a buff on you ends on each path, yours and those other players give. One still on after a path's last node stands right after it, with the time left.</value></data>
+  <data name="Settings_RotationExplorer_DebuffStarts" xml:space="preserve"><value>Debuff starting nodes</value></data>
+  <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>Adds a small node with a dashed red border right behind each node whose cast puts a debuff on the target, on every path from there: the debuff starts here.</value></data>
+  <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>Debuff ending nodes</value></data>
+  <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>Adds a small node with a dashed red border and the debuff's icon crossed out where a debuff on the target ends on each path, yours and those other players give. One still on after a path's last node stands right after it, with the time left.</value></data>
 </root>

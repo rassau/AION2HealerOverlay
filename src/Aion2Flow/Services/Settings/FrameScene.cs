@@ -11,7 +11,8 @@ public enum SceneFrameState
 }
 
 // A frame in a scene: its state, and where it was (the corner the frame's own position setting keeps). RightCorner: the
-// group frame's top right corner (its auras were on the left), not its top left one.
+// group frame's top right corner (its auras were on the left), not its top left one. BottomCorner: the meter's bottom right
+// corner (it grew upward), not its top left one; null in scenes from before, which kept its top left one.
 public sealed class SceneFrame
 {
     public SceneFrameState State { get; set; }
@@ -19,6 +20,8 @@ public sealed class SceneFrame
     public Point? Position { get; set; }
 
     public bool? RightCorner { get; set; }
+
+    public bool? BottomCorner { get; set; }
 
     // The frame's "Clickable without focus" and "Title line always clickable"; null: the scene leaves the setting as it is
     // (scenes saved before they were kept have neither).
@@ -55,6 +58,7 @@ public sealed class FrameScene
             State = pair.Value.State,
             Position = pair.Value.Position,
             RightCorner = pair.Value.RightCorner,
+            BottomCorner = pair.Value.BottomCorner,
             ClickableWithoutFocus = pair.Value.ClickableWithoutFocus,
             TitleClickable = pair.Value.TitleClickable
         }),

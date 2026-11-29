@@ -1,0 +1,38 @@
+{
+  "Version": 1,
+  "LoopMinutes": 5,
+  "Characters": [
+    {
+      "ServerId": 2001,
+      "Character": "abcd",
+      "Class": "Cleric",
+      "Target": "dummy",
+      "Tree": {
+        "RootId": 1,
+        "NextId": 9,
+        "Nodes": [
+          { "Id": 1, "Kind": "Skill", "SkillId": 17010000, "DelayMs": 0, "CloseDelayMs": 820, "UntilRemoved": false, "Collapsed": false, "X": 120, "Y": 300 },
+          { "Id": 2, "Kind": "Add", "SkillId": 12780000, "BuffKey": "Fury", "ParentId": 1, "DelayMs": 0, "DurationMs": 20000, "UntilRemoved": false, "Collapsed": false, "X": 0, "Y": 0 },
+          { "Id": 3, "Kind": "Skill", "SkillId": 17020000, "ParentId": 2, "DelayMs": 402, "UntilRemoved": false, "Collapsed": false, "X": 0, "Y": 0 },
+          { "Id": 4, "Kind": "Skill", "SkillId": 17030000, "ParentId": 3, "DelayMs": 540, "CloseDelayMs": 900, "UntilRemoved": false, "Collapsed": false, "X": 0, "Y": 0 },
+          { "Id": 5, "Kind": "Remove", "SkillId": 0, "BuffKey": "Fury", "ParentId": 4, "DelayMs": 0, "UntilRemoved": false, "Collapsed": false, "X": 0, "Y": 0 },
+          { "Id": 6, "Kind": "Skill", "SkillId": 17400000, "ParentId": 1, "DelayMs": 900, "UntilRemoved": false, "Collapsed": true, "X": 0, "Y": 0 },
+          { "Id": 7, "Kind": "Skill", "SkillId": 17010000, "ParentId": 6, "DelayMs": 600, "UntilRemoved": false, "Collapsed": false, "X": 0, "Y": 0 },
+          { "Id": 8, "Kind": "Add", "SkillId": 18190000, "BuffKey": "UndefeatedMantra", "DelayMs": 0, "UntilRemoved": true, "Collapsed": false, "X": 400.5, "Y": 700 }
+        ]
+      },
+      "Levels": { "17010000": 16, "18190000": 20 },
+      "Edits": { "attack": 3150, "critDamage": 1.62 },
+      "TargetEdits": { "dummy": { "critRate": 0.45 } }
+    },
+    {
+      "ServerId": 2002,
+      "Character": "efgh",
+      "Target": "npc:1000001",
+      "Tree": { "NextId": 1, "Nodes": [] },
+      "Levels": {},
+      "Edits": {},
+      "TargetEdits": {}
+    }
+  ]
+}

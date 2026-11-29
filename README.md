@@ -15,7 +15,8 @@
 
 A real-time combat meter overlay for **AION 2**, with extra tools for healers: a group frame with fast HP bars, shields,
 buffs, debuffs, distances and a boss-target alert; healing, damage-taken and aggro columns in the meter; fight graphs
-that show every boss pull second by second; and digital twins of players from the game's official website.
+that show every boss pull second by second; digital twins of players from the game's official website; and a rotation
+explorer that works out what a Cleric's skill rotations are worth.
 
 <img src="./assets/screenshots/meter.png" alt="The meter in a boss fight with its bars in class colours, numbered marks over the eleven buttons and fields of its title bar, and the ping, FPS and odyle energy in its bottom bar" width="486">
 
@@ -32,6 +33,10 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 9. Minimize
 10. Fold the meter to its title and bottom bar
 11. Close the overlay
+
+Newer than the picture: the rotation explorer's button (a small tree) follows 7, and the hand, which the picture shows
+at the bottom bar's right end, now sits between 9 and 10; its old place holds the grip that sets how tall the meter may
+grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -68,6 +73,12 @@ Turned on under Settings → **Group frame**:
 - Every boss pull is its own fight: boss DPS, aggro (how long the boss targeted each player), a stagger gauge, an
   optional DPS check against a time limit and an optional **Sum** row that adds up its players (Settings → **DPS
   meter**). Like the table, it lists no more players than **Visible rows** and scrolls the rest.
+- A grip in the meter's bottom right corner (shown while the overlay has focus and the meter isn't folded) sets how
+  tall it may grow: the table and the boss fights then show as many players as fit and scroll the rest, and **Visible
+  rows** says that the grip sets them; a double-click on the grip makes the height automatic again. **Direction**
+  (Settings → **DPS meter**) lets it grow upward instead, keeping its bottom right corner, for a meter in a screen's
+  bottom right corner; the grip then sits at the top left of its title bar, and the meter never grows taller than the
+  room above it, so its title bar stays on the screen (it shows fewer rows then).
 - Training dummies get pulls too: your hits from the first until you pause (5 s by default) or for a fixed length, with
   your DPS second by second in the fight graphs and a personal best for each length (Settings → General).
 - The bottom bar shows your ping, with what 99 % of the last 2 minutes' pings stayed at or below in brackets, the game's
@@ -121,14 +132,36 @@ The **digital twin library** opens with the people button in the meter's title b
   battle's skill levels** (on at first) brings the website's back.
 - The group frame's buff tooltips give the numbers for the caster's skill level from their twin.
 
+### Rotation explorer
+
+The **rotation explorer** opens with the tree button in the meter's title bar, right of the twin library's:
+
+- Lay out a rotation as a tree of your own skills on a time line, starting from its first skill (the root): click or
+  drag skills onto the time line, set the delays between casts (measured gaps at first) and add back loops that repeat a
+  stretch.
+- Every skill in the tree shows two numbers: the DPS of repeating the path from the root to it and back for 1, 2, 3, 4,
+  5 or 10 minutes (2 at first), and the damage of that path cast once, so branches side by side show which order is
+  worth more. A skill still on cooldown when its turn comes is left out, with no damage and no time; a skill's hover
+  counts what its loop left out and says why when that skill is left out of its path cast once.
+- Your skill levels (set by hand, or from your fights or your digital twin) and the specializations you pick (the
+  example's at first) count; marks can show where your buffs and the target's debuffs start and end (Settings →
+  **Rotation explorer**, off at first), and rotations can be exported and imported as files.
+- **Fit** (F) zooms and moves so the whole tree is in view, as far as the window allows: a tree wider than the window
+  even at the farthest zoom shows its start, one with more branches than the window has room for shows the top ones, and
+  the rest is a drag away.
+- This first version is for the Cleric against a training dummy, with example stats from one Cleric's measurements,
+  not yours: edit them in the panel on the left to match yours. MP isn't counted, and other players' buffs and debuffs
+  can't be placed yet.
+
 ### Frames and navigation
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs and the Hidden
-  Cubes on or off, and opens the digital twin library.
-- Every frame has an eye that minimizes it to its title line, a cross that turns it off and a hand that switches whether
-  it takes clicks while the game has focus (**Clickable without focus**); with **Title line always clickable** (on for
-  the meter at first) its title line takes clicks then anyway, to give the overlay focus. A click on the title line
-  minimizes the frame while the overlay has focus, and a shortcut minimizes all of them at once (Settings → **Hotkeys**).
+  Cubes on or off, and opens the digital twin library and the rotation explorer.
+- Every frame has an eye that minimizes it to its title line, a cross that turns it off and, left of the eye, a hand
+  that switches whether it takes clicks while the game has focus (**Clickable without focus**); the meter has its hand
+  there too. With **Title line always clickable** (on for the meter at first) a frame's title line takes clicks then
+  anyway, to give the overlay focus. A click on the title line minimizes the frame while the overlay has focus, and a
+  shortcut minimizes all of them at once (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
   scene when a boss fight starts or ends, or when you enter a dungeon (Settings → **Scenes** and **Workflows**).
@@ -207,14 +240,14 @@ from 1.0.75 on with a short version first.
 - Select a combatant to open detailed outgoing/incoming statistics and skill breakdowns.
 - Open **Settings** (the meter's gear) for a window with a tab each for general settings, the hotkeys, scenes,
   workflows, every frame's scale and opacity (and where it takes clicks while the game has focus), sounds, the meter,
-  the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the digital twin library and the system
-  (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself on
-  hover.
-- The hand at the meter's bottom right, shown while the overlay has focus, switches **Clickable without focus**. With a
-  hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes through it to the game
-  then, except over its title bar while **Title line always clickable** is on (the default; Settings → **Visuals** or
-  **DPS meter**): a click there gives the overlay focus. A shortcut switches the hand's setting too (Settings →
-  **Hotkeys**), and Settings → **General** has it for every frame.
+  the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the digital twin library, the rotation
+  explorer and the system (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting
+  explains itself on hover.
+- The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
+  focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
+  through it to the game then, except over its title bar while **Title line always clickable** is on (the default;
+  Settings → **Visuals** or **DPS meter**): a click there gives the overlay focus. A shortcut switches the hand's
+  setting too (Settings → **Hotkeys**), and Settings → **General** has it for every frame.
 - Open **History** to inspect, export or import an encounter. Its play button opens the experimental timeline playback.
 
 Encounter history is kept in memory while the overlay runs; export an entry to keep it (a `.aion2heal` file; exports
@@ -261,6 +294,8 @@ src/Aion2Flow/bin/Release/net10.0-windows/win-x64/publish/
   data.
 - A game update can change combat data and temporarily affect statistics. Install the latest release after major client
   updates.
+- The rotation explorer is a first version: Cleric skills only, against a training dummy, with example stats until you
+  enter yours; it doesn't count MP, other players' buffs and debuffs can't be placed yet, and there's no undo.
 
 This project is not affiliated with, endorsed by, or sponsored by NCSOFT or any AION 2 publisher.
 

@@ -18,11 +18,15 @@ using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Cloris.Aion2Flow.Views;
 
 public partial class MainWindow : Window
 {
+    private const uint WmWindowPosChanging = 0x0046;
     private const uint WmEnterSizeMove = 0x0231;
     private const uint WmExitSizeMove = 0x0232;
     private const int MaxNativeStyleRetries = 3;
@@ -47,6 +51,14 @@ public partial class MainWindow : Window
     private readonly FrameClickThrough _clickThrough;
     private bool _hotkeyAttached;
     private bool _frameClockAttached;
+    // In place (OnOpened): from then on a meter that grows upward keeps its bottom right corner.
+    private bool _opened;
+    // The grip pressed: the window's top and bottom edge and the pointer's distance from the edge it drags, on the screen;
+    // and once it moves, the height dragged (in the meter's own units).
+    private (int Top, int Bottom, int Offset, int PressY)? _grip;
+    private double? _gripHeight;
+    // Growing upward, how tall the meter may be at most, in its own units (UpdateRoom); infinite growing downward.
+    private double _room = double.PositiveInfinity;
     private bool _isNativeSizeMoveActive;
     private bool _autoHeightRefreshQueued;
     private bool _nativeStyleRefreshQueued;
@@ -75,30 +87,40 @@ public partial class MainWindow : Window
         DataContext.EncounterHistory.CollectionChanged += OnEncounterHistoryCollectionChanged;
         DataContext.SettingsFlyout.PropertyChanged += OnSettingsFlyoutPropertyChanged;
         DataContext.SettingsFlyout.TwinLibraryWanted += OnTwinLibraryWanted;
+        DataContext.SettingsFlyout.RotationExplorerWanted += OnRotationExplorerWanted;
         DataContext.SettingsFlyout.TutorialWanted += StartTutorial;
         _foregroundWatcher.ForegroundChanged += OnForegroundChanged;
-        _meterPlacement = new FramePlacement(() => new System.Drawing.Point(_shownPosition.X, _shownPosition.Y), corner =>
+        _meterPlacement = new FramePlacement(() => Corner(_shownPosition), corner =>
         {
             if (WindowState != WindowState.Minimized)
-                Position = new PixelPoint(corner.X, corner.Y);
-        });
+                Position = TopLeft(corner);
+        }, SizeInPixels);
         DataContext.SettingsFlyout.IsOnScreen = corner => Screens.All.Any(screen =>
             corner.X >= screen.Bounds.X - 8 && corner.X <= screen.Bounds.Right + 8 && corner.Y >= screen.Bounds.Y - 8 && corner.Y <= screen.Bounds.Bottom + 8);
         DataContext.CombatantColumns.PropertyChanged += OnCombatantColumnsPropertyChanged;
         Width = DataContext.CombatantColumns.OverlayWidth;
+        TitleBarLeft.SizeChanged += OnTitleBarSizeChanged;
+        TitleBarRight.SizeChanged += OnTitleBarSizeChanged;
         DataContext.IsMeterFolded = DataContext.SettingsFlyout.IsMinimized(SettingsFlyoutViewModel.MeterKey);
+        ApplyMeterHeight();
+        LayoutUpdated += (_, _) => FitRows();
         FrameChrome.AttachHand(this, HandButton, DataContext.SettingsFlyout, SettingsFlyoutViewModel.MeterKey);
         RebuildEncounterHistoryMenuItems();
         _globalHotkeyService.Triggered += OnGlobalHotkeyTriggered;
         DigitalTwinLibraryWindow.OpenChanged += OnTwinLibraryOpenChanged;
+        RotationExplorerWindow.OpenChanged += OnRotationExplorerOpenChanged;
         Activated += OnFocusChanged;
         Deactivated += OnFocusChanged;
         PositionChanged += OnWindowPositionChanged;
+        Screens.Changed += OnScreensChanged;
         // Not a place off every screen: older versions saved -32000,-32000 for a meter closed while minimized, and a screen can
-        // be gone since. With no screen known yet, as saved.
-        if (_settingsService.Current.MainWindowPosition is { } saved && (Screens.All.Count == 0 || DataContext.SettingsFlyout.IsOnScreen!(saved)))
+        // be gone since. With no screen known yet, as saved. Its bottom right corner (growing upward) waits for its size.
+        if (SavedCorner() is { } saved && !DataContext.SettingsFlyout.MeterGrowsUp)
             Position = new(saved.X, saved.Y);
     }
+
+    private System.Drawing.Point? SavedCorner() =>
+        _settingsService.Current.MainWindowPosition is { } saved && (Screens.All.Count == 0 || DataContext.SettingsFlyout.IsOnScreen!(saved)) ? saved : null;
 
     protected override void OnOpened(EventArgs e)
     {
@@ -107,6 +129,25 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.AttachFramePlacement(SettingsFlyoutViewModel.MeterKey, _meterPlacement);
         DataContext.SettingsFlyout.RefreshTargetProcessForegroundState();
         _uiScale.RegisterWindow(this);
+        // As wide as its title line needs (measured in the first layout) before it shows anything; growing upward, its bottom
+        // right corner put back once it has its size, as the group frame does with its top right one.
+        _uiScale.SetWindowBaseWidth(this, DataContext.CombatantColumns.OverlayWidth);
+        if (DataContext.SettingsFlyout.MeterGrowsUp && SavedCorner() is { } corner)
+        {
+            UpdateLayout();
+            var scaling = DesktopScaling;
+            Position = TopLeft(corner);
+            // Onto a screen with another scaling: its size changed on the way, so once more with that size.
+            if (DesktopScaling != scaling)
+            {
+                UpdateLayout();
+                Position = TopLeft(corner);
+            }
+        }
+
+        // In place: growing upward, no taller from now on than the room above it there.
+        _opened = true;
+        UpdateRoom();
         RebuildEncounterHistoryMenuItems();
         AttachGlobalHotkeyHook();
         AttachFrameClock();
@@ -169,10 +210,45 @@ public partial class MainWindow : Window
         else if (msg == WmExitSizeMove)
         {
             _isNativeSizeMoveActive = false;
+            UpdateRoom();
             ScheduleOverlayAutoHeightRefresh();
+        }
+        else if (msg == WmWindowPosChanging && _opened && !_isNativeSizeMoveActive && DataContext.SettingsFlyout.MeterGrowsUp)
+        {
+            KeepBottomRight(hWnd, lParam);
         }
 
         return default;
+    }
+
+    // Growing upward the meter keeps its bottom right corner as it grows and shrinks (rows, sections, the fold, columns, the
+    // UI scale, its grip): Avalonia's resize, which keeps the top left one, becomes one move-and-resize, so the bottom edge
+    // never jumps (MeterGeometry.KeepBottomRight). Not in Windows' move loop, which puts the size back meanwhile. Coming back
+    // from its spot while minimized (-32000; from the taskbar or the tutorial), at the bottom right corner it had before,
+    // whatever size it got meanwhile (MeterGeometry.Restored).
+    private unsafe void KeepBottomRight(nint hwnd, nint windowPos)
+    {
+        var change = (WINDOWPOS*)windowPos;
+        if (!PInvoke.GetWindowRect(new HWND(hwnd), out var now))
+            return;
+
+        var (flags, to) = ((uint)change->flags, new PixelPoint(change->x, change->y));
+        PixelPoint? topLeft = null;
+        // ponytail: a minimized meter known by Windows' hidden spot (-32000, the shell's default); with minimized windows
+        // arranged on the desktop it comes back at its top left corner as before. Track the minimize itself if that matters.
+        if (now.left == -32000)
+        {
+            var corner = Corner(_shownPosition);
+            topLeft = MeterGeometry.Restored(flags, to, change->cx, change->cy, new PixelPoint(corner.X, corner.Y));
+        }
+        else if (WindowState == WindowState.Normal)
+            topLeft = MeterGeometry.KeepBottomRight(flags, new PixelRect(now.left, now.top, now.right - now.left, now.bottom - now.top), to, change->cx, change->cy);
+
+        if (topLeft is not { } place)
+            return;
+
+        (change->x, change->y) = (place.X, place.Y);
+        change->flags &= ~SET_WINDOW_POS_FLAGS.SWP_NOMOVE;
     }
 
     private void OnGlobalHotkeyTriggered(GlobalHotkeyAction action)
@@ -239,6 +315,7 @@ public partial class MainWindow : Window
         DataContext.EncounterHistory.CollectionChanged -= OnEncounterHistoryCollectionChanged;
         DataContext.SettingsFlyout.PropertyChanged -= OnSettingsFlyoutPropertyChanged;
         DataContext.SettingsFlyout.TwinLibraryWanted -= OnTwinLibraryWanted;
+        DataContext.SettingsFlyout.RotationExplorerWanted -= OnRotationExplorerWanted;
         DataContext.SettingsFlyout.TutorialWanted -= StartTutorial;
         _foregroundWatcher.ForegroundChanged -= OnForegroundChanged;
         DataContext.SettingsFlyout.DetachFramePlacement(SettingsFlyoutViewModel.MeterKey, _meterPlacement);
@@ -247,10 +324,17 @@ public partial class MainWindow : Window
         Activated -= OnFocusChanged;
         Deactivated -= OnFocusChanged;
         PositionChanged -= OnWindowPositionChanged;
+        Screens.Changed -= OnScreensChanged;
         _globalHotkeyService.DetachWindow();
-        // Where it last showed: minimized, Windows puts it at -32000,-32000, off every screen at the next start.
-        var shown = WindowState == WindowState.Minimized ? _shownPosition : Position;
-        _settingsService.Update(settings => settings.MainWindowPosition = new(shown.X, shown.Y));
+        // Where it last showed (its bottom right corner while it grows upward): minimized, Windows puts it at -32000,-32000,
+        // off every screen at the next start. Not once it's gone: Avalonia's Shutdown() ("Update now") closes it a second
+        // time, when the gone window's Position reads 0,0 (see GroupFrameWindow.PersistPosition).
+        if (PlatformImpl is not null)
+        {
+            var shown = Corner(WindowState == WindowState.Minimized ? _shownPosition : Position);
+            _settingsService.Update(settings => settings.MainWindowPosition = shown);
+        }
+
         _playbackWindowController.Close();
         _skillMonitorWindowController.Close();
         _groupFrameWindowController.Close();
@@ -262,6 +346,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         DigitalTwinLibraryWindow.OpenChanged -= OnTwinLibraryOpenChanged;
+        RotationExplorerWindow.OpenChanged -= OnRotationExplorerOpenChanged;
         if (_frameClockAttached)
         {
             _frameClock.Frame -= OnAnimationFrame;
@@ -283,15 +368,23 @@ public partial class MainWindow : Window
         base.OnPropertyChanged(change);
         if (change.Property == WindowStateProperty && WindowState != WindowState.Minimized)
         {
+            // Back from the taskbar: its place came while it was still minimized (OnWindowPositionChanged), and growing upward
+            // it can be another one than before (KeepBottomRight).
+            _shownPosition = Position;
             ScheduleNativeStyleRefresh();
         }
     }
 
+    // Moved (a scene, its corner put back as it opens, back from the taskbar), or a screen or its taskbar changed: the room
+    // above it with it.
     private void OnWindowPositionChanged(object? sender, PixelPointEventArgs e)
     {
         if (WindowState != WindowState.Minimized && e.Point is not { X: -32000, Y: -32000 })
             _shownPosition = e.Point;
+        UpdateRoom();
     }
+
+    private void OnScreensChanged(object? sender, EventArgs e) => UpdateRoom();
 
     private void ScheduleNativeStyleRefresh()
     {
@@ -421,6 +514,21 @@ public partial class MainWindow : Window
             ApplyOpacity();
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.FooterGraphsScalePercent))
             ApplyGraphsScale();
+        // The grip let go, or a double-click on it: the height it may grow to, or automatic again.
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterMaxHeight))
+            ApplyMeterHeight();
+        // Growing the other way from now on: the meter stays where it is, the corner it keeps is the other one, and only
+        // growing upward the room above it counts.
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterGrowsUp))
+        {
+            var corner = Corner(_shownPosition);
+            _settingsService.Update(settings => settings.MainWindowPosition = corner);
+            UpdateRoom();
+        }
+        // Fewer Visible rows can fit in the room above the meter where more didn't: no layout pass comes while it shows the
+        // rows that fit.
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MaxVisibleCombatantRows))
+            FitRows();
     }
 
     // The opacity slider is all that changes the meter's opacity: its content fades, and its see-through panel fills in
@@ -469,6 +577,14 @@ public partial class MainWindow : Window
             ApplyGraphsScale();
         }
     }
+
+    // The title line's buttons and margins and 40 for the map's name (the one place to drag and fold the meter): the meter
+    // is never narrower (CombatantColumns.TitleWidth). The buttons change with the tutorial's "?". The grip's room counts
+    // while it's in the bottom bar too, so switching the direction leaves the meter as wide as it is and where it is.
+    private void OnTitleBarSizeChanged(object? sender, SizeChangedEventArgs e) =>
+        DataContext.CombatantColumns.TitleWidth = TitleBarLeft.DesiredSize.Width + TitleBarRight.DesiredSize.Width + 2 * TitleBar.ColumnSpacing
+            + TitleBar.Margin.Left + TitleBar.Margin.Right + 40
+            + (TitleGrip.IsVisible ? 0 : TitleGrip.Margin.Left + TitleGrip.Width + TitleGrip.Margin.Right + TitleBarLeft.Spacing);
 
     private void CloseTransientSurfaces()
     {
@@ -519,6 +635,40 @@ public partial class MainWindow : Window
             Ioc.Default.GetRequiredService<GameResourceService>().ServerNames.ToDictionary(static server => server.Key, static server => server.Value.ServerName),
             DataContext.LocalPlayerServerId,
             DataContext.SettingsFlyout,
+            _uiScale,
+            this,
+            activate,
+            () => DataContext.LocalCharacter);
+
+    private void OnRotationExplorerOpenChanged() => DataContext.IsRotationExplorerOpen = RotationExplorerWindow.IsOpen;
+
+    // The title bar's tree: opens the explorer, a second click closes it again (like the frames' buttons).
+    private void RotationExplorerClicked(object? sender, RoutedEventArgs e)
+    {
+        if (RotationExplorerWindow.IsOpen)
+            RotationExplorerWindow.CloseOpen();
+        else
+            OpenRotationExplorer();
+    }
+
+    // A scene that has the explorer open or closed.
+    private void OnRotationExplorerWanted(bool open)
+    {
+        if (open)
+            OpenRotationExplorer(activate: false);
+        else
+            RotationExplorerWindow.CloseOpen();
+    }
+
+    // No engine singleton: the window's view model makes its own worker; RotationData is static.
+    private void OpenRotationExplorer(bool activate = true) =>
+        RotationExplorerWindow.Open(
+            Ioc.Default.GetRequiredService<GameResourceService>(),
+            DataContext.Localization,
+            Ioc.Default.GetRequiredService<DigitalTwinLibrary>(),
+            Ioc.Default.GetRequiredService<DigitalTwinService>(),
+            DataContext.SettingsFlyout,
+            _settingsService,
             _uiScale,
             this,
             activate,
@@ -696,6 +846,144 @@ public partial class MainWindow : Window
             _overlayRoot.InvalidateMeasure();
             _overlayRoot.InvalidateArrange();
         }
+    }
+
+    // The grip: drags how tall the meter may grow (SettingsFlyoutViewModel.MeterMaxHeight), the meter exactly as tall as
+    // dragged meanwhile, with the rows that fit; kept once let go, or once the capture is lost. A double-click makes it
+    // automatic again. Pointer capture, not BeginResizeDrag, which would end its sizing to its content (see WindowDrag). Each
+    // press is handled, so it never moves or folds the meter, and one that only gave the overlay focus starts nothing.
+    private void GripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not IInputElement grip || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || FocusPress.Of(this).GaveFocus)
+            return;
+
+        if (e.ClickCount == 2)
+        {
+            DataContext.SettingsFlyout.MeterMaxHeight = 0;
+            return;
+        }
+
+        var (y, top, bottom) = (this.PointToScreen(e.GetPosition(this)).Y, Position.Y, Position.Y + SizeInPixels().Height);
+        _grip = (top, bottom, DataContext.SettingsFlyout.MeterGrowsUp ? y - top : bottom - y, y);
+        e.Pointer.Capture(grip);
+    }
+
+    // On the screen, as the window moves under the pointer while it grows upward: the edge across from the grip stays.
+    private void GripMoved(object? sender, PointerEventArgs e)
+    {
+        if (_grip is not { } grip || !ReferenceEquals(e.Pointer.Captured, sender))
+            return;
+
+        var y = this.PointToScreen(e.GetPosition(this)).Y;
+        // A few pixels are still a click (the first of a double-click).
+        if (_gripHeight is null && Math.Abs(y - grip.PressY) <= 4)
+            return;
+
+        var pixels = DataContext.SettingsFlyout.MeterGrowsUp ? grip.Bottom - y + grip.Offset : y + grip.Offset - grip.Top;
+        // At most the room above it growing upward (its top edge stays on the screen), the screen's working area growing
+        // downward; at least Least (kept so where the room is less, though shown no taller than the room: ApplyMeterHeight).
+        var most = DataContext.SettingsFlyout.MeterGrowsUp ? _room : Screens.ScreenFromWindow(this)?.WorkingArea.Height / Unit ?? double.PositiveInfinity;
+        _gripHeight = Math.Max(Least, Math.Min(most, pixels / Unit));
+        ApplyMeterHeight();
+    }
+
+    private void GripReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (ReferenceEquals(e.Pointer.Captured, sender))
+            e.Pointer.Capture(null);
+    }
+
+    private void GripCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        _grip = null;
+        if (_gripHeight is not { } height)
+            return;
+
+        _gripHeight = null;
+        DataContext.SettingsFlyout.MeterMaxHeight = (int)Math.Round(height);
+        ApplyMeterHeight();
+    }
+
+    // The meter's height, in its own units: as dragged while the grip moves, otherwise as its content wants up to its
+    // maximum, the grip's height; growing upward no more than the room above it either way (its body's row then a star row,
+    // cut where even one row of each list doesn't fit, MainHudShell; growing upward a size from Windows' move loop taller
+    // than the content leaves the bottom bar at the bottom too). Without either the body's row is as tall as the body, as
+    // before: a window taller than its content (Windows' move loop puts the drag's first size back) is see-through below the
+    // bottom bar.
+    private void ApplyMeterHeight()
+    {
+        var max = DataContext.SettingsFlyout.MeterMaxHeight;
+        MainHudShell.Height = _gripHeight ?? double.NaN;
+        MainHudShell.MaxHeight = Math.Min(_gripHeight ?? (max > 0 ? max : double.PositiveInfinity), _room);
+        MainHudShell.RowDefinitions[1].Height = double.IsFinite(MainHudShell.MaxHeight) ? GridLength.Star : GridLength.Auto;
+    }
+
+    // After every layout pass (a player or a pull coming or going, a section opening, the fold, the scaling or the UI scale),
+    // the room above it first: under a maximum (ApplyMeterHeight) every player list shows as many rows as fit
+    // (MeterGeometry.FitRows), with automatic height under the room only once Visible rows don't fit
+    // (MeterGeometry.FitAutomaticRows); otherwise Visible rows count.
+    // ponytail: walks the meter's visuals after each layout pass under a grip height, and growing upward while the meter at
+    // Visible rows doesn't fit in the room; keep its lists at hand if that ever shows up in a profile.
+    private void FitRows()
+    {
+        UpdateRoom();
+        var settings = DataContext.SettingsFlyout;
+        if (!double.IsFinite(MainHudShell.MaxHeight))
+            DataContext.FittedRows = null;
+        else if (MeterBody.IsVisible)
+            DataContext.FittedRows = MeterGeometry.FitRows(MeterBody, TitleLine.DesiredSize.Height + BottomBar.DesiredSize.Height, MainHudShell.MaxHeight,
+                _gripHeight is null && settings.MeterMaxHeight <= 0 ? settings.MaxVisibleCombatantRows : null, DataContext.FittedRows);
+    }
+
+    // Growing upward the room above the meter: from its bottom edge up to the top of the working area of the screen with its
+    // bottom right corner, in its own units, so its title line stays on the screen; at least its title line and bottom bar
+    // (all a folded meter shows: right below the screen's top the part between them is cut to nothing). Its edges from the
+    // window's rectangle (Windows sends WM_MOVE before WM_SIZE: Bounds can be older); through Windows' move loop the room
+    // from before the drag. It never depends on the meter's height (its bottom edge stays as it grows upward), so it can't
+    // loop with the layout. Infinite growing downward, and until the meter is in place (OnOpened).
+    private void UpdateRoom()
+    {
+        if (_isNativeSizeMoveActive)
+            return;
+
+        var room = double.PositiveInfinity;
+        if (_opened && DataContext.SettingsFlyout.MeterGrowsUp && TryGetPlatformHandle() is { } handle && PInvoke.GetWindowRect(new HWND(handle.Handle), out var rect))
+        {
+            // ponytail: minimized (Windows' spot, -32000) the room it had where it last showed stays; a screen's or the
+            // scale's change meanwhile counts once it's back. Work it out from that corner if that ever matters.
+            if (rect.left == -32000)
+                return;
+
+            if ((Screens.ScreenFromPoint(new PixelPoint(rect.right - 1, rect.bottom - 1)) ?? Screens.ScreenFromWindow(this)) is { } screen)
+                room = Math.Max(TitleLine.DesiredSize.Height + BottomBar.DesiredSize.Height, (rect.bottom - screen.WorkingArea.Y) / Unit);
+        }
+
+        if (room == _room)
+            return;
+
+        _room = room;
+        ApplyMeterHeight();
+    }
+
+    // The meter's own units in pixels of the screen: its scaling and its UI scale.
+    private double Unit => DesktopScaling * _uiScale.GetWindowScale(this);
+
+    // The least a maximum is: the meter's title line, the column headings, a row and the bottom bar.
+    private double Least => TitleLine.DesiredSize.Height + ColumnHeads.DesiredSize.Height + TableRows.ItemHeight + BottomBar.DesiredSize.Height;
+
+    // The window's size in pixels (it has no frame).
+    private System.Drawing.Size SizeInPixels() => new((int)Math.Round(Bounds.Width * DesktopScaling), (int)Math.Round(Bounds.Height * DesktopScaling));
+
+    // The corner MainWindowPosition and the scenes keep for the window's top left one: that one, or its bottom right one
+    // while the meter grows upward; and back.
+    private System.Drawing.Point Corner(PixelPoint topLeft) =>
+        FramePlacement.MoveCorner(new System.Drawing.Point(topLeft.X, topLeft.Y), SizeInPixels(), false, DataContext.SettingsFlyout.MeterGrowsUp);
+
+    private PixelPoint TopLeft(System.Drawing.Point corner)
+    {
+        var topLeft = FramePlacement.MoveCorner(corner, SizeInPixels(), DataContext.SettingsFlyout.MeterGrowsUp, false);
+        return new PixelPoint(topLeft.X, topLeft.Y);
     }
 
     // A row of the main table, or of a boss fight section (its detail then covers that fight).

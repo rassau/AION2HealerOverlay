@@ -101,6 +101,8 @@ public sealed class SettingsService
     {
         TopmostMode = source.TopmostMode,
         MaxVisibleCombatantRows = source.MaxVisibleCombatantRows,
+        MeterMaxHeight = source.MeterMaxHeight,
+        MeterGrowsUp = source.MeterGrowsUp,
         CombatantSortMetric = source.CombatantSortMetric,
         CombatantSortAscending = source.CombatantSortAscending,
         CombatantStatisticsScope = source.CombatantStatisticsScope,
@@ -243,6 +245,17 @@ public sealed class SettingsService
         HiddenCubesSound = source.HiddenCubesSound,
         HiddenCubesPosition = source.HiddenCubesPosition,
         HiddenCubesScalePercent = source.HiddenCubesScalePercent,
-        HiddenCubesOpacityPercent = source.HiddenCubesOpacityPercent
+        HiddenCubesOpacityPercent = source.HiddenCubesOpacityPercent,
+        RotationExplorerPosition = source.RotationExplorerPosition,
+        RotationExplorerWidth = source.RotationExplorerWidth,
+        RotationExplorerHeight = source.RotationExplorerHeight,
+        RotationExplorerScalePercent = source.RotationExplorerScalePercent,
+        RotationExplorerOpacityPercent = source.RotationExplorerOpacityPercent,
+        RotationExplorerClickableAdded = source.RotationExplorerClickableAdded,
+        RotationExplorerLeftOutAsPercent = source.RotationExplorerLeftOutAsPercent,
+        RotationExplorerBuffStarts = source.RotationExplorerBuffStarts,
+        RotationExplorerBuffEnds = source.RotationExplorerBuffEnds,
+        RotationExplorerDebuffStarts = source.RotationExplorerDebuffStarts,
+        RotationExplorerDebuffEnds = source.RotationExplorerDebuffEnds
     };
 }

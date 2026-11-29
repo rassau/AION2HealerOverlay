@@ -60,4 +60,93 @@ public sealed class SettingsServiceTests
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    // The rotation explorer's place, body size, scale, opacity and its one "clickable without focus" go through the other
+    // saves (each copies the settings first) and the next start.
+    [Fact]
+    public void Rotation_Explorer_Place_And_Size_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                s.RotationExplorerPosition = new System.Drawing.Point(120, 80);
+                (s.RotationExplorerWidth, s.RotationExplorerHeight) = (1300, 700);
+                (s.RotationExplorerScalePercent, s.RotationExplorerOpacityPercent) = (125, 60);
+                s.RotationExplorerClickableAdded = true;
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+
+            var kept = new SettingsService(path).Current;
+            Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(120, 80), 1300, 700, 125, 60, true, 7), (kept.RotationExplorerPosition,
+                kept.RotationExplorerWidth, kept.RotationExplorerHeight, kept.RotationExplorerScalePercent, kept.RotationExplorerOpacityPercent,
+                kept.RotationExplorerClickableAdded, kept.MaxVisibleCombatantRows));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The meter's height from its grip and its direction: automatic and downward at first, in a settings file from before
+    // them too; as set, through the other saves (each copies the settings first) and the next start. 0 stays automatic.
+    [Fact]
+    public void Meter_Height_And_Direction_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.Equal((0, false), (new SettingsService(path).Current.MeterMaxHeight, new SettingsService(path).Current.MeterGrowsUp));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((0, false), (new SettingsService(path).Current.MeterMaxHeight, new SettingsService(path).Current.MeterGrowsUp));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MeterMaxHeight, s.MeterGrowsUp) = (420, true));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var kept = new SettingsService(path).Current;
+            Assert.Equal((420, true, 8), (kept.MeterMaxHeight, kept.MeterGrowsUp, kept.MaxVisibleCombatantRows));
+
+            settings.Update(static s => s.MeterMaxHeight = 0);
+            Assert.Equal(0, new SettingsService(path).Current.MeterMaxHeight);
+            settings.Update(static s => s.MeterMaxHeight = -5);
+            Assert.Equal(0, settings.Current.MeterMaxHeight);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // What the rotation explorer's plane shows (the skip badges as a share, the buff and debuff marks where they start and
+    // end) is off at first; as switched, it goes through the other saves and the next start.
+    [Fact]
+    public void Rotation_Explorer_Plane_Settings_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, bool, bool, bool, bool) Plane(AppSettings s) =>
+                (s.RotationExplorerLeftOutAsPercent, s.RotationExplorerBuffStarts, s.RotationExplorerBuffEnds, s.RotationExplorerDebuffStarts, s.RotationExplorerDebuffEnds);
+            Assert.Equal((false, false, false, false, false), Plane(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.RotationExplorerLeftOutAsPercent, s.RotationExplorerBuffStarts, s.RotationExplorerBuffEnds, s.RotationExplorerDebuffStarts,
+                s.RotationExplorerDebuffEnds) = (true, false, true, true, false));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+
+            Assert.Equal((true, false, true, true, false), Plane(new SettingsService(path).Current));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
 }

@@ -11,7 +11,7 @@ namespace Cloris.Aion2Flow.ViewModels;
 public sealed partial class SceneViewModel : ObservableObject
 {
     private readonly SettingsFlyoutViewModel _settings;
-    // Where each frame was (its Position and RightCorner), by key.
+    // Where each frame was (its Position, RightCorner and BottomCorner), by key.
     private readonly Dictionary<string, SceneFrame> _places;
 
     internal SceneViewModel(SettingsFlyoutViewModel settings, FrameScene scene, HotkeyDefinition? hotkey)
@@ -23,7 +23,10 @@ public sealed partial class SceneViewModel : ObservableObject
         _places = scene.Frames
             .Where(static pair => pair.Value.Position is not null)
             .ToDictionary(static pair => pair.Key, static pair => Place(pair.Value));
-        Frames = [.. SettingsFlyoutViewModel.Frames.Select(frame => new SceneFrameViewModel(this, frame, scene.Frames.GetValueOrDefault(frame) ?? new SceneFrame()))];
+        // A frame the scene hasn't got (one that came after it was saved, the rotation explorer in build 86) is closed in it:
+        // open, every scene from before would open it.
+        Frames = [.. SettingsFlyoutViewModel.Frames.Select(frame => new SceneFrameViewModel(this, frame,
+            scene.Frames.GetValueOrDefault(frame) ?? new SceneFrame { State = SceneFrameState.Closed }))];
     }
 
     public int Id { get; }
@@ -80,6 +83,7 @@ public sealed partial class SceneViewModel : ObservableObject
             State = frame.State,
             Position = _places.GetValueOrDefault(frame.Frame)?.Position,
             RightCorner = _places.GetValueOrDefault(frame.Frame)?.RightCorner,
+            BottomCorner = _places.GetValueOrDefault(frame.Frame)?.BottomCorner,
             ClickableWithoutFocus = frame.ClickableWithoutFocus,
             TitleClickable = frame.TitleClickable
         }),
@@ -96,8 +100,9 @@ public sealed partial class SceneViewModel : ObservableObject
             frame.Set(captured.Frames.GetValueOrDefault(frame.Frame) ?? new SceneFrame());
     }
 
-    // Only where the frames are now (its positions button): each frame's place, the group frame's with its corner. A frame
-    // without a place now (off every screen, or never shown) keeps the scene's; states and clicks stay as they are.
+    // Only where the frames are now (its positions button): each frame's place, the group frame's and the meter's with their
+    // corner. A frame without a place now (off every screen, or never shown) keeps the scene's; states and clicks stay as
+    // they are.
     internal void ReplacePlaces(FrameScene captured)
     {
         foreach (var (frame, saved) in captured.Frames)
@@ -109,7 +114,7 @@ public sealed partial class SceneViewModel : ObservableObject
 
     internal LocalizationService Localization => _settings.Localization;
 
-    private static SceneFrame Place(SceneFrame saved) => new() { Position = saved.Position, RightCorner = saved.RightCorner };
+    private static SceneFrame Place(SceneFrame saved) => new() { Position = saved.Position, RightCorner = saved.RightCorner, BottomCorner = saved.BottomCorner };
 
     internal void StateChanged() => _settings.SaveScenes();
 }

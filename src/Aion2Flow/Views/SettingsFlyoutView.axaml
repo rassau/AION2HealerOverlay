@@ -125,6 +125,7 @@
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
+            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
         </StackPanel>
 
@@ -598,6 +599,8 @@
                     </StackPanel>
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
                     <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
+                    <Menu x:Name="VisualsRotationExplorerMenu" Classes="SettingsMenu" />
                 </StackPanel>
 
                 <!-- Audio: everything that makes a sound (the group frame's, so they fade with it). -->
@@ -612,13 +615,23 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- The DPS meter. -->
+                <!-- The DPS meter. While its grip sets how tall it may grow, Visible rows takes no clicks and says so under
+                     it; then which way the meter grows. -->
                 <StackPanel IsVisible="{Binding IsMeterTab}">
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="VisibleRowsMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"
                                   Loaded="VisibleRowsMenuItemLoaded"
+                                  IsEnabled="{Binding !IsMeterHeightSet}"
+                                  ToolTip.ShowOnDisabled="True"
                                   ToolTip.Tip="{markups:Translate Settings_VisibleRowsTip}" />
+                    </Menu>
+                    <TextBlock x:Name="VisibleRowsGripNote"
+                               Classes="SettingsHint"
+                               IsVisible="{Binding IsMeterHeightSet}"
+                               Text="{markups:Translate Settings_VisibleRowsGripNote}" />
+                    <Menu x:Name="MeterGrowthMenu" Classes="SettingsMenu" />
+                    <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="CombatantStatisticsScopeMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"
                                   Loaded="CombatantStatisticsScopeMenuItemLoaded"
@@ -727,6 +740,13 @@
                     <Menu x:Name="TwinLibraryMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                     <Menu x:Name="TwinLibraryVisualsMenu" Classes="SettingsMenu" />
+                </StackPanel>
+                <!-- The explorer's target and loop length are in its window: here what its plane shows, where it takes clicks
+                     and its Visuals. Nothing fades: like the library it has no on/off. -->
+                <StackPanel IsVisible="{Binding IsRotationExplorerTab}">
+                    <Menu x:Name="RotationExplorerMenu" Classes="SettingsMenu" />
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                    <Menu x:Name="RotationExplorerVisualsMenu" Classes="SettingsMenu" />
                 </StackPanel>
 
                 <!-- System: the packet recording, the version, the updates, the credits and the patch notes. -->

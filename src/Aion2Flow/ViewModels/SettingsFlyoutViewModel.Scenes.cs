@@ -7,8 +7,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Cloris.Aion2Flow.ViewModels;
 
 // A frame's window while it's open (FrameChrome, the meter): where it is, as the corner its position setting keeps, and
-// moving it there.
-public sealed record FramePlacement(Func<Point> Corner, Action<Point> MoveTo);
+// moving it there; Size, its size in pixels (the meter's, whose corner depends on where it grows).
+public sealed record FramePlacement(Func<Point> Corner, Action<Point> MoveTo, Func<Size>? Size = null)
+{
+    // A window's corner as another one: its top left one (false) or its bottom right one (true), by its size in pixels.
+    public static Point MoveCorner(Point corner, Size size, bool bottomRight, bool toBottomRight) =>
+        bottomRight == toBottomRight ? corner
+        : toBottomRight ? new(corner.X + size.Width, corner.Y + size.Height)
+        : new(corner.X - size.Width, corner.Y - size.Height);
+}
 
 // Scenes (Settings → Scenes): saved layouts of the frames, each frame open, folded or closed, where it was and where it
 // takes clicks. Applied from the settings, with a scene's own shortcut or by a workflow; the "save scene" shortcut keeps the
@@ -25,6 +32,9 @@ public sealed partial class SettingsFlyoutViewModel
 
     // The twin library opened or closed by a scene; the meter opens it (it has what the library needs).
     public event Action<bool>? TwinLibraryWanted;
+
+    // The rotation explorer likewise.
+    public event Action<bool>? RotationExplorerWanted;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SaveSceneHotkeyDisplay))]
@@ -47,6 +57,7 @@ public sealed partial class SettingsFlyoutViewModel
         FightGraphsKey => "Settings_FightGraphs",
         HiddenCubesKey => "HiddenCubes_Title",
         TwinLibraryKey => "TwinLibrary_Title",
+        RotationExplorerKey => "RotationExplorer_Title",
         _ => throw new ArgumentOutOfRangeException(nameof(frame), frame, "Not a frame.")
     };
 
@@ -72,6 +83,7 @@ public sealed partial class SettingsFlyoutViewModel
                 State = !IsFrameOn(frame) ? SceneFrameState.Closed : IsMinimized(frame) ? SceneFrameState.Folded : SceneFrameState.Open,
                 Position = position is { } corner && OnScreen(corner) ? corner : null,
                 RightCorner = frame == GroupFrameKey ? GroupFrameAuraSide == GroupFrameSide.Left : null,
+                BottomCorner = frame == MeterKey ? MeterGrowsUp : null,
                 ClickableWithoutFocus = IsClickableWithoutFocus(frame),
                 TitleClickable = IsTitleClickable(frame)
             };
@@ -206,7 +218,8 @@ public sealed partial class SettingsFlyoutViewModel
     // Each frame as the scene has it: its place first (a frame the scene turns on opens there), folded or not (a frame the
     // scene closes keeps its own), where it takes clicks (unless the scene leaves that as it is), on or off, and an open
     // window moved to its place. A place off every screen stays unused, and so does the group frame's when its auras
-    // changed sides since (its corner is another one then).
+    // changed sides since (its corner is another one then); the meter's, kept while it grew the other way, is moved by its
+    // size now.
     public void ApplyScene(SceneViewModel scene) => ApplyFrames(scene.ToModel());
 
     // The frames as CaptureFrames had them (a scene's, or those the tutorial puts back: a hand switched during the tour
@@ -216,7 +229,9 @@ public sealed partial class SettingsFlyoutViewModel
         var auraSideRight = GroupFrameAuraSide == GroupFrameSide.Left;
         var places = model.Frames
             .Where(pair => pair.Value.Position is { } corner && OnScreen(corner) && (pair.Value.RightCorner is not { } right || right == auraSideRight))
-            .ToDictionary(static pair => pair.Key, static pair => pair.Value.Position!.Value);
+            .ToDictionary(static pair => pair.Key, pair => pair.Key == MeterKey && _framePlacements.GetValueOrDefault(MeterKey)?.Size is { } size
+                ? FramePlacement.MoveCorner(pair.Value.Position!.Value, size(), pair.Value.BottomCorner ?? false, MeterGrowsUp)
+                : pair.Value.Position!.Value);
         _settingsService.Update(settings =>
         {
             foreach (var (frame, position) in places)
@@ -258,6 +273,7 @@ public sealed partial class SettingsFlyoutViewModel
         FightGraphsKey => FightGraphsEnabled,
         HiddenCubesKey => HiddenCubesEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
+        RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),
         _ => false
     };
 
@@ -283,6 +299,9 @@ public sealed partial class SettingsFlyoutViewModel
             case TwinLibraryKey:
                 TwinLibraryWanted?.Invoke(on);
                 break;
+            case RotationExplorerKey:
+                RotationExplorerWanted?.Invoke(on);
+                break;
         }
     }
 
@@ -293,6 +312,7 @@ public sealed partial class SettingsFlyoutViewModel
         SkillMonitorKey => settings.SkillMonitorPosition,
         FightGraphsKey => settings.FightGraphsPosition,
         HiddenCubesKey => settings.HiddenCubesPosition,
+        RotationExplorerKey => settings.RotationExplorerPosition,
         _ => null
     };
 
@@ -314,6 +334,9 @@ public sealed partial class SettingsFlyoutViewModel
                 break;
             case HiddenCubesKey:
                 settings.HiddenCubesPosition = position;
+                break;
+            case RotationExplorerKey:
+                settings.RotationExplorerPosition = position;
                 break;
         }
     }

@@ -433,11 +433,20 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
-    <!-- The meter's hand (FrameChrome.AttachHand) only while the overlay has focus, like the frames' eye and cross; it keeps
-         its room meanwhile, so the bottom bar stays as it is. -->
-    <Style Selector="Grid.MainHudShell:not(.interactive) Button.MeterHand">
+    <!-- The meter's hand (FrameChrome.AttachHand) and grip (MainWindow.GripPressed) only while the overlay has focus, like
+         the frames' eye and cross, the grip not while the meter is folded either; they keep their room meanwhile, so the
+         title line and the bottom bar stay as they are. -->
+    <Style Selector="Grid.MainHudShell:not(.interactive) Button.MeterHand, Grid.MainHudShell:not(.interactive) Border.MeterGrip, Grid.MainHudShell.folded Border.MeterGrip">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <!-- The meter's grip looks like the rotation explorer's; it sets the height only. -->
+    <Style Selector="Border.MeterGrip">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="SizeNorthSouth" />
     </Style>
 
     <Style Selector="Button.FlyoutInlineButton">

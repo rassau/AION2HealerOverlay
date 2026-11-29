@@ -191,6 +191,12 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>開啟：顯示目標身上已勾選的 Debuff，不論是誰施放的。關閉：只顯示你自己施放在目標身上的。你身上的不受影響，Debuff 仍和以前一樣算作 Buff。Debuff 和 Buff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff；在敵人身上，除了它自己和它那一方施放的以外都算（依陣營區分，你的組隊和部隊一律算你這方，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象。冷卻一律是你自己的。預設關閉。</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>顯示行數</value></data>
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>統計表與每場首領戰一次顯示的玩家數；其餘可用滑鼠滾輪捲動。預設 5。</value></data>
+  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定。</value></data>
+  <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>拖曳把手</value></data>
+  <data name="Settings_MeterGrowth" xml:space="preserve"><value>延伸方向</value></data>
+  <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>向下（預設）：統計表上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕右下角的統計表，在上方變長或變短，拖曳把手在標題列左上；統計表不會高過上方的空間，因此標題列始終留在螢幕內（此時顯示的行數會變少）。兩種方式下各列的順序都不變。</value></data>
+  <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>向下延伸</value></data>
+  <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>向上延伸</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>統計範圍</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>自己</value></data>
@@ -212,6 +218,7 @@
   <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>像眼睛按鈕一樣摺疊 DPS 統計表與所有視窗；全部摺疊時再按一次，全部恢復。</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列，再按一次全部顯示</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列和底部列，再按一次全部顯示</value></data>
+  <data name="Meter_ResizeTip" xml:space="preserve"><value>拖曳以設定統計表最多能長多高（顯示放得下的行數）。按兩下：恢復自動。</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>關閉：關掉此視窗（可從 DPS 統計表的標題列或設定重新開啟）</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>未聚焦時可點擊：開啟。遊戲有焦點時，此視窗也能點擊。點一下即改為讓滑鼠穿過它到遊戲。</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>未聚焦時可點擊：關閉。遊戲有焦點時，滑鼠會穿過此視窗到遊戲；但「標題列永遠可點擊」開啟時，標題列仍能點擊。點一下即改為讓它也能點擊。</value></data>
@@ -862,7 +869,7 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>延遲</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>你的延遲，括號內是最近兩分鐘 99 % 低於的值。點一下打開最近一小時的圖表；它會保持開啟直到再點一次。</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>每個視窗都有一隻像 DPS 統計表右下角這樣的手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
   <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊與數位分身庫。金色表示開啟。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
@@ -885,4 +892,172 @@
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>遊戲有焦點時也能用的按鍵：重置、DPS 統計表的手（未聚焦時可點擊）、最小化所有視窗，以及儲存或套用場景。</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>就是這樣</value></data>
   <data name="Tutorial_Done_Text" xml:space="preserve"><value>你的版面現在會復原。導覽可在這裡重新開始，位於 設定 → 一般。祝戰鬥順利！</value></data>
+  <data name="RotationExplorer_Title" xml:space="preserve"><value>技能循環探索器</value></data>
+  <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>關閉：可從 DPS 統計表的標題列再次開啟探索器；你的樹狀圖會保留</value></data>
+  <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>拖曳以調整大小</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>範例屬性，取自 2026 年 11 月 14–20 日的研究（治癒星對訓練稻草人），還不是你的：請修改成與你相符的數值。</value></data>
+  <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>範例屬性</value></data>
+  <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>技能攻擊的目標，其他職業的減益也會施加在它身上。</value></data>
+  <data name="RotationExplorer_Dummy" xml:space="preserve"><value>訓練稻草人</value></data>
+  <data name="RotationExplorer_LoopTip" xml:space="preserve"><value>每個節點的迴圈（根節點 → 節點 → 根節點）執行多久，用來計算其 DPS</value></data>
+  <data name="RotationExplorer_LoopMinutes" xml:space="preserve"><value>{0} 分鐘</value></data>
+  <data name="RotationExplorer_Fit" xml:space="preserve"><value>全覽</value></data>
+  <data name="RotationExplorer_FitTip" xml:space="preserve"><value>縮放並移動，在視窗寬度允許的範圍內讓所有節點都顯示在畫面中（F）</value></data>
+  <data name="RotationExplorer_Unfit" xml:space="preserve"><value>還原</value></data>
+  <data name="RotationExplorer_UnfitTip" xml:space="preserve"><value>回到按「全覽」之前的檢視，每個節點都位於其時間點上（F、Home）</value></data>
+  <data name="RotationExplorer_Export" xml:space="preserve"><value>匯出技能循環</value></data>
+  <data name="RotationExplorer_ExportTip" xml:space="preserve"><value>匯出技能循環：將樹狀圖、技能等級與特化，以及迴圈長度儲存為 JSON 檔案</value></data>
+  <data name="RotationExplorer_ExportAsk" xml:space="preserve"><value>也要將你的屬性存進檔案嗎？</value></data>
+  <data name="RotationExplorer_ExportWithStats" xml:space="preserve"><value>含我的屬性</value></data>
+  <data name="RotationExplorer_ExportWithout" xml:space="preserve"><value>不含</value></data>
+  <data name="RotationExplorer_Import" xml:space="preserve"><value>匯入技能循環</value></data>
+  <data name="RotationExplorer_ImportTip" xml:space="preserve"><value>匯入技能循環：載入從這裡匯出的技能循環</value></data>
+  <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>檔案中也有屬性。要使用它們，還是保留你的？</value></data>
+  <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>使用檔案的屬性</value></data>
+  <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>保留我的</value></data>
+  <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>要取代你的技能循環（{0} 個節點）嗎？</value></data>
+  <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>匯入</value></data>
+  <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>此檔案不是探索器能讀取的技能循環。</value></data>
+  <data name="RotationExplorer_ImportOtherClass" xml:space="preserve"><value>此技能循環適用於{0}，而探索器顯示的是{1}。</value></data>
+  <data name="RotationExplorer_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="RotationExplorer_FileType" xml:space="preserve"><value>技能循環 (JSON)</value></data>
+  <data name="RotationExplorer_Empty" xml:space="preserve"><value>將技能拖曳到這裡，或點擊右側的技能：第一個就是根節點。</value></data>
+  <data name="RotationExplorer_Hint" xml:space="preserve"><value>點擊技能：接在選取節點後 · 拖曳：放到任意處或節點上 · 滾輪：縮放時間軸 · Del：刪除</value></data>
+  <data name="RotationExplorer_NoCharacter" xml:space="preserve"><value>還不知道你的角色：請在覆蓋層執行時進入地圖一次。</value></data>
+  <data name="RotationExplorer_ClassNotModelled" xml:space="preserve"><value>目前只有治癒星的傷害納入模型：此職業還沒有數值。</value></data>
+  <data name="RotationExplorer_ClassAssumed" xml:space="preserve"><value>還不知道你的職業：在戰鬥中得知之前，先顯示治癒星的技能。</value></data>
+  <data name="RotationExplorer_MpNotModelled" xml:space="preserve"><value>魔力未納入模型：會耗盡魔力的施放序列仍全額計算。</value></data>
+  <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>無法算出數值：請查看記錄檔。</value></data>
+  <data name="RotationExplorer_You" xml:space="preserve"><value>你</value></data>
+  <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>攻擊力（傷害計算用）</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>你的攻擊實際表現出的攻擊力。角色資訊中顯示的較低。除非不穿裝備進行測試，否則無法區分攻擊力與傷害倍率，所以在這裡修改只是猜測。</value></data>
+  <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>傷害增幅</value></data>
+  <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>角色資訊中的傷害增幅與 PvE 傷害增幅合計；增益會再加上去。</value></data>
+  <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>暴擊傷害</value></data>
+  <data name="RotationExplorer_Stat_CritDamageTip" xml:space="preserve"><value>150 % 加上你的暴擊傷害增幅（依右側技能清單中 Earth's Grace 的等級）。</value></data>
+  <data name="RotationExplorer_Stat_Cooldowns" xml:space="preserve"><value>技能冷卻</value></data>
+  <data name="RotationExplorer_Stat_CooldownsTip" xml:space="preserve"><value>你的技能冷卻實際持續多久，以遊戲技能說明所列冷卻時間的百分比表示。</value></data>
+  <data name="RotationExplorer_Stat_DischargeOffer" xml:space="preserve"><value>Discharge 出現率</value></data>
+  <data name="RotationExplorer_Stat_DischargeOfferTip" xml:space="preserve"><value>Thunder and Lightning 之後出現 Discharge 的頻率（以選了 Earth's Retribution 的特化 2 為準；沒選則低 20 個百分點）。</value></data>
+  <data name="RotationExplorer_Stat_Theostone" xml:space="preserve"><value>神石觸發</value></data>
+  <data name="RotationExplorer_Stat_TheostoneTip" xml:space="preserve"><value>你的神石觸發的頻率，以你按下的技能命中次數的百分比表示（0：無）。</value></data>
+  <data name="RotationExplorer_Stat_Perfect" xml:space="preserve"><value>完美命中</value></data>
+  <data name="RotationExplorer_Stat_PerfectTip" xml:space="preserve"><value>完美命中時多算多少攻擊力（它不會隨機浮動）。</value></data>
+  <data name="RotationExplorer_Stat_ExtraHit" xml:space="preserve"><value>額外打擊</value></data>
+  <data name="RotationExplorer_Stat_ExtraHitTip" xml:space="preserve"><value>多段打擊中每次額外打擊增加多少，以技能隨攻擊力計算部分的百分比表示。</value></data>
+  <data name="RotationExplorer_Stat_CritRate" xml:space="preserve"><value>暴擊率</value></data>
+  <data name="RotationExplorer_Stat_CritRateTip" xml:space="preserve"><value>你的攻擊對此目標暴擊的頻率：每個目標各有自己的數值。</value></data>
+  <data name="RotationExplorer_Stat_SmiteRate" xml:space="preserve"><value>強擊率</value></data>
+  <data name="RotationExplorer_Stat_SmiteRateTip" xml:space="preserve"><value>攻擊對此目標成為強擊（雙倍傷害）的頻率。</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoosted" xml:space="preserve"><value>… 有 Earth's Blessing 時</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoostedTip" xml:space="preserve"><value>Earth's Blessing 會提高強擊機率（Double Chance）。</value></data>
+  <data name="RotationExplorer_Stat_PerfectRate" xml:space="preserve"><value>完美率</value></data>
+  <data name="RotationExplorer_Stat_PerfectRateTip" xml:space="preserve"><value>攻擊對此目標成為完美命中的頻率。</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRate" xml:space="preserve"><value>多段打擊率</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRateTip" xml:space="preserve"><value>攻擊對此目標帶出額外打擊的頻率。</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCrit" xml:space="preserve"><value>Condemnation 暴擊率</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCritTip" xml:space="preserve"><value>此目標身上沒有你的 Earth Punishment 時，Condemnation 暴擊的頻率；每次暴擊都會重置此技能的冷卻時間。目標身上有你的 Earth Punishment 時一定暴擊。</value></data>
+  <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>傷害比例 1、防禦減傷 0：稻草人沒有防禦力。</value></data>
+  <data name="RotationExplorer_StatExample" xml:space="preserve"><value>範例值：{0}。點擊可輸入你的數值。</value></data>
+  <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>你的數值（範例：{0}）。箭頭按鈕可將它還原。</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>恢復為範例值</value></data>
+  <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{1} 內施放 {0} 次 · {2} DPS · 傷害 {3}</value></data>
+  <data name="RotationExplorer_Root" xml:space="preserve"><value>根節點：每個迴圈都從這裡開始。</value></data>
+  <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>未連到根節點：連上之前沒有數值。</value></data>
+  <data name="RotationExplorer_MakeRoot" xml:space="preserve"><value>設為根節點</value></data>
+  <data name="RotationExplorer_Detach" xml:space="preserve"><value>分離</value></data>
+  <data name="RotationExplorer_Delete" xml:space="preserve"><value>刪除（Del）</value></data>
+  <data name="RotationExplorer_DeleteBranch" xml:space="preserve"><value>連同分支刪除（Shift+Del）</value></data>
+  <data name="RotationExplorer_DeleteBranchArmed" xml:space="preserve"><value>再按一次 Shift+Del 會刪除此分支（{0} 個節點）</value></data>
+  <data name="RotationExplorer_EditDelay" xml:space="preserve"><value>間隔…</value></data>
+  <data name="RotationExplorer_RemoveEntry" xml:space="preserve"><value>移除增益或減益</value></data>
+  <data name="RotationExplorer_NothingToRemove" xml:space="preserve"><value>此處沒有它能移除的作用中效果</value></data>
+  <data name="RotationExplorer_ChainOf" xml:space="preserve"><value>{0} 之後的連鎖技能：自成一個節點</value></data>
+  <data name="RotationExplorer_PassiveNote" xml:space="preserve"><value>被動技能：始終生效。變更等級時，以測得數值時的等級 {0} 為基準計算。</value></data>
+  <data name="RotationExplorer_LevelDownTip" xml:space="preserve"><value>降低一級</value></data>
+  <data name="RotationExplorer_LevelUpTip" xml:space="preserve"><value>提高一級</value></data>
+  <data name="RotationExplorer_LevelTip" xml:space="preserve"><value>等級 {0}：{1}。點擊可輸入。</value></data>
+  <data name="RotationExplorer_LevelNote" xml:space="preserve"><value>數值為技能等級 {0}（{1}）。</value></data>
+  <data name="RotationExplorer_LevelSeen" xml:space="preserve"><value>在 {0:g} 的戰鬥中看到</value></data>
+  <data name="RotationExplorer_LevelWebsite" xml:space="preserve"><value>來自官方網站，{0:g}</value></data>
+  <data name="RotationExplorer_LevelExample" xml:space="preserve"><value>取自範例</value></data>
+  <data name="RotationExplorer_LevelUnknown" xml:space="preserve"><value>未知</value></data>
+  <data name="RotationExplorer_LevelEdited" xml:space="preserve"><value>你的修改，觀測值為 {0}</value></data>
+  <data name="RotationExplorer_TierTip" xml:space="preserve"><value>等級 {0} 起：{1}</value></data>
+  <data name="RotationExplorer_SpecsTip" xml:space="preserve"><value>特化：</value></data>
+  <data name="RotationExplorer_SpecsExample" xml:space="preserve"><value>取自範例</value></data>
+  <data name="RotationExplorer_SpecsYours" xml:space="preserve"><value>你選的</value></data>
+  <data name="RotationExplorer_SpecsMenuTitle" xml:space="preserve"><value>等級 {0} 的特化：{1}/{2}</value></data>
+  <data name="RotationExplorer_SpecsFromLevel" xml:space="preserve"><value>（等級 {0} 起）</value></data>
+  <data name="RotationExplorer_SpecsBackToExample" xml:space="preserve"><value>改回範例的特化</value></data>
+  <data name="RotationExplorer_TipSpecNotModelled" xml:space="preserve"><value>{1} 的特化 {0} 未納入模型：計算時不含它</value></data>
+  <data name="RotationExplorer_TipExpectedBase" xml:space="preserve"><value>對{0}、無增益：每次施放 {1}</value></data>
+  <data name="RotationExplorer_TipCast" xml:space="preserve"><value>此次施放：預期 {0}</value></data>
+  <data name="RotationExplorer_TipCastTicks" xml:space="preserve"><value>(直接 {0} + 持續傷害 {1} × {2})</value></data>
+  <data name="RotationExplorer_TipCastStrikes" xml:space="preserve"><value>({0} 次打擊 × {1})</value></data>
+  <data name="RotationExplorer_TipCastProcs" xml:space="preserve"><value>+ 其觸發效果 {0}</value></data>
+  <data name="RotationExplorer_TipLuck" xml:space="preserve"><value>運氣：{0}–{1}（±1 標準差）</value></data>
+  <data name="RotationExplorer_TipTime" xml:space="preserve"><value>於根節點後 {0} 施放</value></data>
+  <data name="RotationExplorer_TipPath" xml:space="preserve"><value>根節點到此：傷害 {0}，每次施放全額計算；到此次施放時已造成 {1}</value></data>
+  <data name="RotationExplorer_TipLoop" xml:space="preserve"><value>迴圈（根節點 → 此處 → 根節點）：每輪 {0}，{2} 內 {1:0.0} 輪：{3} DPS ±{4:0.0}%</value></data>
+  <data name="RotationExplorer_TipSkips" xml:space="preserve"><value>迴圈中略過：{0}</value></data>
+  <data name="RotationExplorer_TipSkipItem" xml:space="preserve"><value>{0} {1:0.#}/{2:0.#}</value></data>
+  <data name="RotationExplorer_TipSkippedHere" xml:space="preserve"><value>此處略過：{0}；不計傷害，也不計時間</value></data>
+  <data name="RotationExplorer_TipLuckMark" xml:space="preserve"><value>取決於運氣（{0}）：{1} 次隨機模擬的平均</value></data>
+  <data name="RotationExplorer_TipDelay" xml:space="preserve"><value>與上一次施放的間隔：{0} ms{1}；按兩下或按 Enter 可輸入，← → 可微調</value></data>
+  <data name="RotationExplorer_TipDelayMeasured" xml:space="preserve"><value>，為這兩個技能之間實測的中位數（{0} 次）</value></data>
+  <data name="RotationExplorer_TipCloseDelay" xml:space="preserve"><value>{0} ms 後回到根節點：點擊可輸入。迴圈為：根節點 → … → 此節點 → 根節點。</value></data>
+  <data name="RotationExplorer_TipLoopBack" xml:space="preserve"><value>回跳迴圈：跳回 {0} {1} 次，跳回間隔 +{2} ms</value></data>
+  <data name="RotationExplorer_TipLoopCut" xml:space="preserve"><value>回跳迴圈在 4,096 次施放後截斷</value></data>
+  <data name="RotationExplorer_MenuLoopBack" xml:space="preserve"><value>新增回跳迴圈…</value></data>
+  <data name="RotationExplorer_MenuLoopEdit" xml:space="preserve"><value>回跳迴圈…</value></data>
+  <data name="RotationExplorer_MenuLoopRemove" xml:space="preserve"><value>移除回跳迴圈</value></data>
+  <data name="RotationExplorer_LoopBackLabel" xml:space="preserve"><value>×{0} · +{1} ms</value></data>
+  <data name="RotationExplorer_LoopTitle" xml:space="preserve"><value>回跳迴圈</value></data>
+  <data name="RotationExplorer_LoopTo" xml:space="preserve"><value>跳回</value></data>
+  <data name="RotationExplorer_LoopItself" xml:space="preserve"><value>自身</value></data>
+  <data name="RotationExplorer_LoopAt" xml:space="preserve"><value>於 {0:0.0} 秒</value></data>
+  <data name="RotationExplorer_LoopTimes" xml:space="preserve"><value>跳回次數</value></data>
+  <data name="RotationExplorer_LoopFewerTip" xml:space="preserve"><value>減少一次</value></data>
+  <data name="RotationExplorer_LoopMoreTip" xml:space="preserve"><value>增加一次</value></data>
+  <data name="RotationExplorer_LoopRuns" xml:space="preserve"><value>這樣從 {0} 到此處的這一段會執行 {1} 次。</value></data>
+  <data name="RotationExplorer_LoopDelay" xml:space="preserve"><value>跳回間隔 (ms)</value></data>
+  <data name="RotationExplorer_LoopKeep" xml:space="preserve"><value>保留</value></data>
+  <data name="RotationExplorer_LoopKeepTip" xml:space="preserve"><value>保留此回跳迴圈（Enter）；按 Esc 則維持原樣</value></data>
+  <data name="RotationExplorer_TipNotModelled" xml:space="preserve"><value>{0}：尚未納入模型，視為無變化</value></data>
+  <data name="RotationExplorer_Rule_Cooldown" xml:space="preserve"><value>冷卻中</value></data>
+  <data name="RotationExplorer_Rule_NotOffered" xml:space="preserve"><value>{1} 之後沒有出現 {0}</value></data>
+  <data name="RotationExplorer_Rule_AfterSkill" xml:space="preserve"><value>{0} 只能緊接在 {1} 之後</value></data>
+  <data name="RotationExplorer_Rule_Window" xml:space="preserve"><value>{0} 只能在 {3} 之後 {1}–{2} 秒內施放</value></data>
+  <data name="RotationExplorer_Rule_NeedsDebuff" xml:space="preserve"><value>{0} 需要目標身上有 {1}</value></data>
+  <data name="RotationExplorer_Rule_NeedsStagger" xml:space="preserve"><value>{0} 只能在目標失衡時施放</value></data>
+  <data name="RotationExplorer_Rule_AlreadyOn" xml:space="preserve"><value>{0} 仍在作用中</value></data>
+  <data name="RotationExplorer_Rule_FasterThanMeasured" xml:space="preserve"><value>{0} 比你實測過的最快重複施放還早（{1} 秒）</value></data>
+  <data name="RotationExplorer_Rule_ChainUnusual" xml:space="preserve"><value>從未見過 {0} 在 {1} 之後隔這麼久才施放：仍當作有出現計算</value></data>
+  <data name="RotationExplorer_EarthsBlessing" xml:space="preserve"><value>Earth's Blessing</value></data>
+  <data name="RotationExplorer_MarkStartsOnYou" xml:space="preserve"><value>{0} 從這裡開始（在你身上）</value></data>
+  <data name="RotationExplorer_MarkStartsOnTarget" xml:space="preserve"><value>{0} 從這裡開始（在目標身上）</value></data>
+  <data name="RotationExplorer_MarkEndsOnYou" xml:space="preserve"><value>{0} 在這裡結束（在你身上）</value></data>
+  <data name="RotationExplorer_MarkEndsOnTarget" xml:space="preserve"><value>{0} 在這裡結束（在目標身上）</value></data>
+  <data name="RotationExplorer_MarkLastsOnYou" xml:space="preserve"><value>{0} 持續到此路徑之後（在你身上）</value></data>
+  <data name="RotationExplorer_MarkLastsOnTarget" xml:space="preserve"><value>{0} 持續到此路徑之後（在目標身上）</value></data>
+  <data name="RotationExplorer_MarkFor" xml:space="preserve"><value>自 {2} 施放 {1} 起，持續 {0}</value></data>
+  <data name="RotationExplorer_MarkForAdded" xml:space="preserve"><value>自 {2} 加入 {1} 起，持續 {0}</value></data>
+  <data name="RotationExplorer_MarkUntilRemoved" xml:space="preserve"><value>自 {1} 施放 {0} 起，持續到被移除</value></data>
+  <data name="RotationExplorer_MarkAfterCast" xml:space="preserve"><value>於 {2} 施放 {1} 後 {0}</value></data>
+  <data name="RotationExplorer_MarkAfterAdded" xml:space="preserve"><value>於 {2} 加入 {1} 後 {0}</value></data>
+  <data name="RotationExplorer_MarkRenews" xml:space="preserve"><value>刷新效果：它原本仍在作用中</value></data>
+  <data name="RotationExplorer_MarkStillOn" xml:space="preserve"><value>仍在作用中：於此節點後 {0} 結束</value></data>
+  <data name="RotationExplorer_MarkTurn" xml:space="preserve"><value>本輪 {0} 時，回跳迴圈的第 {1} 圈</value></data>
+  <data name="RotationExplorer_MenuJumpToSource" xml:space="preserve"><value>跳到來源</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercent" xml:space="preserve"><value>以百分比顯示略過的施放</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercentTip" xml:space="preserve"><value>節點圖示上的數字改為顯示其經過次數中被略過的佔比（86.3%），而不是次數（1899/2200）。</value></data>
+  <data name="Settings_RotationExplorer_BuffStarts" xml:space="preserve"><value>增益起始節點</value></data>
+  <data name="Settings_RotationExplorer_BuffStartsTip" xml:space="preserve"><value>在每個施放時會為你加上增益的節點正後方，於從那裡延伸的每條路徑上，加一個藍色虛線框的小節點：增益從這裡開始。</value></data>
+  <data name="Settings_RotationExplorer_BuffEnds" xml:space="preserve"><value>增益結束節點</value></data>
+  <data name="Settings_RotationExplorer_BuffEndsTip" xml:space="preserve"><value>在每條路徑上你身上的增益結束之處，加一個藍色虛線框、增益圖示被劃掉的小節點，你自己的增益和其他玩家給的增益都算。路徑最後一個節點之後仍在作用中的增益，其小節點會緊接在該節點之後，並顯示剩餘時間。</value></data>
+  <data name="Settings_RotationExplorer_DebuffStarts" xml:space="preserve"><value>減益起始節點</value></data>
+  <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>在每個施放時會為目標加上減益的節點正後方，於從那裡延伸的每條路徑上，加一個紅色虛線框的小節點：減益從這裡開始。</value></data>
+  <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>減益結束節點</value></data>
+  <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>在每條路徑上目標身上的減益結束之處，加一個紅色虛線框、減益圖示被劃掉的小節點，你自己的減益和其他玩家給的減益都算。路徑最後一個節點之後仍在作用中的減益，其小節點會緊接在該節點之後，並顯示剩餘時間。</value></data>
 </root>

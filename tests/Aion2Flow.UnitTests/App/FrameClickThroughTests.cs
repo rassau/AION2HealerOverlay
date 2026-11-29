@@ -133,6 +133,7 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.FightGraphsKey)]
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
     [InlineData(SettingsFlyoutViewModel.TwinLibraryKey)]
+    [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void Each_Frame_Takes_Clicks_On_Its_Title_Line_While_Its_Setting_Is_On(string frame)
     {
         AvaloniaTestHost.Run(() =>
@@ -187,6 +188,13 @@ public sealed class FrameClickThroughTests
                         cubes.Show(owner);
                         (window, gameFocused) = (cubes, () => cubes.SetAppFocusPresentation(false));
                         break;
+                    case SettingsFlyoutViewModel.RotationExplorerKey:
+                        RotationExplorerWindow.Open(resources, services.Localization, new DigitalTwinLibrary(twinFolder), twins, settings, services.SettingsService,
+                            services.UiScale, owner, activate: false);
+                        var explorer = Assert.Single(owner.OwnedWindows.OfType<RotationExplorerWindow>());
+                        // FocusClickThrough's part, which has no services here.
+                        (window, gameFocused) = (explorer, () => FrameClickThrough.Of(explorer)!.SetAppFocused(false));
+                        break;
                     default:
                         DigitalTwinLibraryWindow.Open(new DigitalTwinLibrary(twinFolder), twins, services.Localization, new Dictionary<int, string>(), null, settings,
                             services.UiScale, owner, activate: false);
@@ -220,6 +228,7 @@ public sealed class FrameClickThroughTests
             {
                 skillMonitor?.Close();
                 DigitalTwinLibraryWindow.CloseOpen();
+                RotationExplorerWindow.CloseOpen();
                 foreach (var owned in owner.OwnedWindows.ToArray())
                     owned.Close();
                 owner.Close();
@@ -233,12 +242,13 @@ public sealed class FrameClickThroughTests
 
     // Avalonia's Shutdown() ("Update now", Windows shutting down) closes each frame once more after the meter closed it, when
     // the gone window's Position reads 0,0: the frame keeps the place it saved as it closed (the next start put them all in the
-    // top left corner), and the skill monitor at 150 % its width (the gone window's scale reads 1). The group frame's is in
-    // GroupFrameSidesTests.
+    // top left corner), the skill monitor at 150 % its width (the gone window's scale reads 1) and the rotation explorer its
+    // body's width. The group frame's is in GroupFrameSidesTests.
     [Theory]
     [InlineData(SettingsFlyoutViewModel.SkillMonitorKey)]
     [InlineData(SettingsFlyoutViewModel.FightGraphsKey)]
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
+    [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
         AvaloniaTestHost.Run(() =>
@@ -251,6 +261,7 @@ public sealed class FrameClickThroughTests
             var capture = new WinDivertCaptureService(new ProcessPortDiscoveryService());
             var resources = new GameResourceService(services.Language);
             var frameClock = new AvaloniaFrameClockService();
+            using var twins = new DigitalTwinService();
             SkillMonitorWindowController? skillMonitor = null;
             // The skill monitor saves where the overlay's services are (its own constructor's), shared by the tests: put back.
             var shared = Ioc.Default.GetRequiredService<SettingsService>();
@@ -283,6 +294,14 @@ public sealed class FrameClickThroughTests
                         };
                         window.Show(owner);
                         saved = () => services.SettingsService.Current.FightGraphsPosition;
+                        break;
+                    case SettingsFlyoutViewModel.RotationExplorerKey:
+                        var twinFolder = Path.Combine(Path.GetDirectoryName(services.SettingsService.FilePath)!, "twins");
+                        RotationExplorerWindow.Open(resources, services.Localization, new DigitalTwinLibrary(twinFolder), twins, settings, services.SettingsService,
+                            services.UiScale, owner);
+                        window = Assert.Single(owner.OwnedWindows.OfType<RotationExplorerWindow>());
+                        saved = () => services.SettingsService.Current.RotationExplorerPosition;
+                        width = () => services.SettingsService.Current.RotationExplorerWidth;
                         break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)
@@ -415,13 +434,13 @@ public sealed class FrameClickThroughTests
         return isTransparent;
     }
 
-    // A frame's settings, in a file of their own.
+    // A frame's settings, in a folder of their own (the rotation explorer keeps its file next to them).
     private sealed class FrameServices : IDisposable
     {
         public FrameServices()
         {
             (Localization, _) = ViewTestServices.Get();
-            SettingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-clickthrough-{Guid.NewGuid():N}.json"));
+            SettingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-clickthrough-{Guid.NewGuid():N}", "settings.json"));
             UiScale = new UiScaleService(SettingsService);
             Settings = new SettingsFlyoutViewModel(Localization, Language, SettingsService, new PlayerNameDisplayService(SettingsService, Localization), UiScale,
                 new AppUpdateService(), Watcher, new GlobalHotkeyService());
@@ -443,7 +462,9 @@ public sealed class FrameClickThroughTests
         {
             UiScale.Dispose();
             Watcher.Dispose();
-            File.Delete(SettingsService.FilePath);
+            var folder = Path.GetDirectoryName(SettingsService.FilePath)!;
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
         }
     }
 }

@@ -109,10 +109,10 @@ public partial class SettingsFlyoutView : UserControl
         Menu[] menus =
         [
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
-            MeterSortMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
+            MeterGrowthMenu, MeterSortMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, TrainingDummyMenu,
-            GroupFrameLootMenu, GeneralLootMenu,
+            GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -161,6 +161,9 @@ public partial class SettingsFlyoutView : UserControl
         void HiddenCubesVisuals(Menu menu) => Rows(menu).Visuals(() => vm.HiddenCubesScalePercent, percent => vm.HiddenCubesScalePercent = percent,
             () => vm.HiddenCubesOpacityPercent, percent => vm.HiddenCubesOpacityPercent = percent);
 
+        void RotationExplorerVisuals(Menu menu) => Rows(menu).Visuals(() => vm.RotationExplorerScalePercent, percent => vm.RotationExplorerScalePercent = percent,
+            () => vm.RotationExplorerOpacityPercent, percent => vm.RotationExplorerOpacityPercent = percent);
+
         // Training dummy pulls: how long one runs (a fixed length makes them comparable, and only full ones are bests),
         // the choices in a submenu of their own; and the pause that ends one.
         var dummies = Rows(TrainingDummyMenu);
@@ -193,10 +196,15 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsTwinLibraryMenu).Clickable(SettingsFlyoutViewModel.TwinLibraryKey);
         HiddenCubesVisuals(VisualsHiddenCubesMenu);
         Rows(VisualsHiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
+        RotationExplorerVisuals(VisualsRotationExplorerMenu);
+        Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
 
         _sections.Add(new GroupFrameSettingsMenu(vm, AudioMenu.Items, GroupFrameRows.Alert));
 
+        // Which way the meter grows: downward (at first) or upward from its bottom right corner, its grip then top left.
+        Rows(MeterGrowthMenu).Toggle("Settings_MeterGrowth", () => vm.MeterGrowsUp = !vm.MeterGrowsUp,
+            () => vm.Localization[vm.MeterGrowsUp ? "Settings_MeterGrowth_Up" : "Settings_MeterGrowth_Down"], static () => false);
         // The meter's order: the highest first or the lowest (a click on the sorted column's head turns it round too).
         Rows(MeterSortMenu).Toggle("Settings_CombatantSortOrder", () => vm.CombatantSortAscending = !vm.CombatantSortAscending,
             () => vm.CombatantSortOrderDisplay, static () => false);
@@ -265,6 +273,17 @@ public partial class SettingsFlyoutView : UserControl
             min: 5, max: 100, step: 1, text: static tenths => (tenths / 10d).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) + " s");
         Rows(TwinLibraryMenu).Clickable(SettingsFlyoutViewModel.TwinLibraryKey);
         TwinLibraryVisuals(TwinLibraryVisualsMenu);
+
+        // The explorer's tab: what its plane shows (the skip badges' form, the buff and debuff marks), where it takes clicks,
+        // then its Visuals (its target and loop length are in its window).
+        var explorer = Rows(RotationExplorerMenu);
+        explorer.OnOff("Settings_RotationExplorer_LeftOutPercent", () => vm.RotationExplorerLeftOutAsPercent, on => vm.RotationExplorerLeftOutAsPercent = on);
+        explorer.OnOff("Settings_RotationExplorer_BuffStarts", () => vm.RotationExplorerBuffStarts, on => vm.RotationExplorerBuffStarts = on);
+        explorer.OnOff("Settings_RotationExplorer_BuffEnds", () => vm.RotationExplorerBuffEnds, on => vm.RotationExplorerBuffEnds = on);
+        explorer.OnOff("Settings_RotationExplorer_DebuffStarts", () => vm.RotationExplorerDebuffStarts, on => vm.RotationExplorerDebuffStarts = on);
+        explorer.OnOff("Settings_RotationExplorer_DebuffEnds", () => vm.RotationExplorerDebuffEnds, on => vm.RotationExplorerDebuffEnds = on);
+        explorer.Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
+        RotationExplorerVisuals(RotationExplorerVisualsMenu);
 
         // Recording all packets, and saving them where the user picks.
         var debugging = Rows(DebuggingMenu);
@@ -1542,7 +1561,7 @@ public partial class SettingsFlyoutView : UserControl
         return grid;
     }
 
-    private static Avalonia.Controls.Shapes.Path? CreateCheckmark(bool visible)
+    internal static Avalonia.Controls.Shapes.Path? CreateCheckmark(bool visible)
     {
         if (!visible)
         {

@@ -191,6 +191,12 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>Ein: Die angekreuzten Debuffs auf deinem Ziel werden angezeigt, egal wer sie gewirkt hat. Aus: Nur deine eigenen dort. Auf dir ändert sich nichts: Ein Debuff auf dir zählt wie bisher als Buff. Die Spieldaten sagen, was Debuff und was Buff ist; nur wo sie eine Fähigkeit als beides oder keins von beiden führen, entscheidet die Seite dessen, der sie gewirkt hat: Eine von der anderen Seite ist ein Debuff, auf einem Gegner alle außer seinen eigenen und denen seiner Seite (die Seiten gehen nach Fraktion; deine Gruppe und dein Korps gehören immer zu dir, ein Spieler, der auf dieser Karte gegen dich, deine Gruppe oder dein Korps gekämpft hat, egal welcher Fraktion zur anderen Seite, und jeder andere Spieler ohne bekannte Fraktion zu dir). Dein Ziel ist, wem deine letzte gezielte Fähigkeit galt. Abklingzeiten sind immer deine eigenen. Anfangs aus.</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>Sichtbare Zeilen</value></data>
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>Wie viele Spieler die Tabelle des DPS-Meters und jeder seiner Bosskämpfe auf einmal zeigen; die übrigen scrollst du mit dem Mausrad. Anfangs 5.</value></data>
+  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Jetzt vom Ziehpunkt des DPS-Meters bestimmt: Es zeigt so viele Zeilen, wie in die gezogene Höhe passen. Ein Doppelklick auf den Ziehpunkt stellt diese Einstellung wieder her.</value></data>
+  <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Ziehpunkt</value></data>
+  <data name="Settings_MeterGrowth" xml:space="preserve"><value>Richtung</value></data>
+  <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Nach unten (anfangs): Die Oberkante des DPS-Meters bleibt, wo sie ist, und es wächst und schrumpft unten, sein Ziehpunkt unten rechts. Nach oben: Seine untere rechte Ecke bleibt, wo sie ist (für ein DPS-Meter in der unteren rechten Bildschirmecke), und es wächst und schrumpft oben, sein Ziehpunkt oben links in der Titelleiste; es wird nie höher als der Platz darüber, sodass seine Titelleiste auf dem Bildschirm bleibt (es zeigt dann weniger Zeilen). Die Zeilen behalten in beiden Fällen ihre Reihenfolge.</value></data>
+  <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Wächst nach unten</value></data>
+  <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Wächst nach oben</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistikumfang</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Welche Spieler das DPS-Meter auflistet: nur dich, deine Gruppe, dein ganzes Korps oder alle im Kampf (anfangs).</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Nur ich</value></data>
@@ -212,6 +218,7 @@
   <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Klappt das DPS-Meter und jedes Fenster ein wie ihr Auge; erneut gedrückt, während alle eingeklappt sind, kommen alle zurück.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>Minimieren: nur die Titelzeile bleibt; erneut klicken zeigt wieder alles</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>Minimieren: nur die Titelleiste und die untere Leiste bleiben; erneut klicken zeigt wieder alles</value></data>
+  <data name="Meter_ResizeTip" xml:space="preserve"><value>Ziehen legt fest, wie hoch das DPS-Meter höchstens wird (es zeigt so viele Zeilen, wie hineinpassen). Doppelklick: wieder automatisch.</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>Schließen: schaltet das Fenster aus (wieder an über die Titelleiste des DPS-Meters oder die Einstellungen)</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>Klickbar ohne Fokus: Ein. Dieses Fenster nimmt Klicks an, während das Spiel den Fokus hat. Ein Klick lässt die Maus stattdessen hindurch zum Spiel.</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>Klickbar ohne Fokus: Aus. Während das Spiel den Fokus hat, geht die Maus durch dieses Fenster zum Spiel, außer über seiner Titelzeile, solange „Titelzeile immer klickbar“ ein ist. Ein Klick lässt es stattdessen Klicks annehmen.</value></data>
@@ -862,7 +869,7 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>Ping</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>Dein Ping, und in Klammern, unter welchem Wert 99 % der letzten zwei Minuten blieben. Ein Klick öffnet den Graphen der letzten Stunde; er bleibt offen, bis du erneut klickst.</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Jedes Fenster hat eine Hand wie diese unten rechts im DPS-Meter; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie jedes Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Fenster</value></data>
   <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel und die Zwillingsbibliothek. Gold heißt an.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Gruppenfenster</value></data>
@@ -885,4 +892,172 @@
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>Tasten, die wirken, während das Spiel den Fokus hat: Reset, die Hand des DPS-Meters (Klickbar ohne Fokus), alle Fenster minimieren und eine Szene speichern oder anwenden.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>Das war's</value></data>
   <data name="Tutorial_Done_Text" xml:space="preserve"><value>Dein Layout kommt jetzt zurück. Die Tour startest du hier erneut, unter Einstellungen → Allgemein. Viel Erfolg im Kampf!</value></data>
+  <data name="RotationExplorer_Title" xml:space="preserve"><value>Rotations-Explorer</value></data>
+  <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>Schließen: Den Explorer öffnest du über die Titelleiste des DPS-Meters wieder; deine Bäume bleiben erhalten</value></data>
+  <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>Ziehen ändert die Größe</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>Beispielwerte aus der Untersuchung vom 14.–20. Nov. 2026 (ein Kleriker an einer Trainingspuppe), noch nicht deine: Ändere sie so, dass sie zu deinen passen.</value></data>
+  <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>Beispielwerte</value></data>
+  <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>Was die Fähigkeiten treffen und worauf die Debuffs anderer Klassen landen.</value></data>
+  <data name="RotationExplorer_Dummy" xml:space="preserve"><value>Trainingspuppe</value></data>
+  <data name="RotationExplorer_LoopTip" xml:space="preserve"><value>Wie lange die Schleife jedes Knotens (Wurzel → Knoten → Wurzel) für seine DPS läuft</value></data>
+  <data name="RotationExplorer_LoopMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="RotationExplorer_Fit" xml:space="preserve"><value>Alles</value></data>
+  <data name="RotationExplorer_FitTip" xml:space="preserve"><value>Zoomt und verschiebt die Ansicht so, dass jeder Knoten zu sehen ist, soweit die Fensterbreite reicht (F)</value></data>
+  <data name="RotationExplorer_Unfit" xml:space="preserve"><value>Zuvor</value></data>
+  <data name="RotationExplorer_UnfitTip" xml:space="preserve"><value>Zurück zur Ansicht vor „Alles“, in der jeder Knoten an seinem Zeitpunkt steht (F, Pos1)</value></data>
+  <data name="RotationExplorer_Export" xml:space="preserve"><value>Rotation exportieren</value></data>
+  <data name="RotationExplorer_ExportTip" xml:space="preserve"><value>Rotation exportieren: den Baum, die Fähigkeitsstufen und Spezialisierungen und die Schleifenlänge in einer JSON-Datei speichern</value></data>
+  <data name="RotationExplorer_ExportAsk" xml:space="preserve"><value>Deine Werte auch in der Datei speichern?</value></data>
+  <data name="RotationExplorer_ExportWithStats" xml:space="preserve"><value>Mit meinen Werten</value></data>
+  <data name="RotationExplorer_ExportWithout" xml:space="preserve"><value>Ohne</value></data>
+  <data name="RotationExplorer_Import" xml:space="preserve"><value>Rotation importieren</value></data>
+  <data name="RotationExplorer_ImportTip" xml:space="preserve"><value>Rotation importieren: eine hier exportierte Rotation laden</value></data>
+  <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>Die Datei enthält auch Werte. Diese nehmen oder deine behalten?</value></data>
+  <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>Werte der Datei</value></data>
+  <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>Meine behalten</value></data>
+  <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>Deine Rotation ({0} Knoten) ersetzen?</value></data>
+  <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>Importieren</value></data>
+  <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>Diese Datei ist keine Rotation, die der Explorer lesen kann.</value></data>
+  <data name="RotationExplorer_ImportOtherClass" xml:space="preserve"><value>Diese Rotation ist für die Klasse {0}; der Explorer zeigt die Klasse {1}.</value></data>
+  <data name="RotationExplorer_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="RotationExplorer_FileType" xml:space="preserve"><value>Rotation (JSON)</value></data>
+  <data name="RotationExplorer_Empty" xml:space="preserve"><value>Zieh eine Fähigkeit hierher oder klick rechts auf eine: Die erste ist die Wurzel.</value></data>
+  <data name="RotationExplorer_Hint" xml:space="preserve"><value>Fähigkeit klicken: hinter die Auswahl · ziehen: frei oder auf Knoten · Mausrad: Zeit zoomen · Entf: löschen</value></data>
+  <data name="RotationExplorer_NoCharacter" xml:space="preserve"><value>Dein Charakter ist noch nicht bekannt: Betritt einmal eine Karte, während das Overlay läuft.</value></data>
+  <data name="RotationExplorer_ClassNotModelled" xml:space="preserve"><value>Schaden ist bisher nur für Kleriker modelliert: für diese Klasse noch keine Werte.</value></data>
+  <data name="RotationExplorer_ClassAssumed" xml:space="preserve"><value>Deine Klasse ist noch nicht bekannt: Bis ein Kampf sie verrät, siehst du die Fähigkeiten des Klerikers.</value></data>
+  <data name="RotationExplorer_MpNotModelled" xml:space="preserve"><value>MP werden nicht modelliert: Abfolgen, denen die MP ausgehen würden, zählen voll.</value></data>
+  <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>Die Zahlen ließen sich nicht berechnen: siehe Logdatei.</value></data>
+  <data name="RotationExplorer_You" xml:space="preserve"><value>Du</value></data>
+  <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>Angriffskraft (wie der Schaden sie nutzt)</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>Die Angriffskraft, die deine Treffer ihrem Verhalten nach haben. Dein Charakterfenster zeigt weniger. Angriffskraft und Schadensmultiplikator lassen sich nur durch einen Test ohne Ausrüstung unterscheiden, eine Änderung hier ist also eine Schätzung.</value></data>
+  <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>Schadensverstärkung</value></data>
+  <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>Schadensverstärkung und PvE-Schadensverstärkung aus deinem Charakterfenster zusammen; Buffs kommen noch dazu.</value></data>
+  <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>Kritischer Schaden</value></data>
+  <data name="RotationExplorer_Stat_CritDamageTip" xml:space="preserve"><value>150 % plus deine Kritische Schadensverstärkung (die Stufe von Segen der Erde in der Liste rechts).</value></data>
+  <data name="RotationExplorer_Stat_Cooldowns" xml:space="preserve"><value>Abklingzeiten</value></data>
+  <data name="RotationExplorer_Stat_CooldownsTip" xml:space="preserve"><value>Wie lange deine Abklingzeiten wirklich laufen, in Prozent der Angabe in der Fähigkeitsbeschreibung.</value></data>
+  <data name="RotationExplorer_Stat_DischargeOffer" xml:space="preserve"><value>Entladung angeboten</value></data>
+  <data name="RotationExplorer_Stat_DischargeOfferTip" xml:space="preserve"><value>Wie oft Entladung nach Blitz und Donner angeboten wird (mit Spezialisierung 2 von Rache der Erde; ohne sie 20 Prozentpunkte weniger).</value></data>
+  <data name="RotationExplorer_Stat_Theostone" xml:space="preserve"><value>Götterstein-Auslösungen</value></data>
+  <data name="RotationExplorer_Stat_TheostoneTip" xml:space="preserve"><value>Wie oft dein Götterstein zuschlägt, in Prozent der Treffer von Fähigkeiten, die du drückst (0: keiner).</value></data>
+  <data name="RotationExplorer_Stat_Perfect" xml:space="preserve"><value>Perfektionstreffer</value></data>
+  <data name="RotationExplorer_Stat_PerfectTip" xml:space="preserve"><value>Mit wie viel mehr Angriffskraft ein Perfektionstreffer zählt (sein Schaden schwankt nicht).</value></data>
+  <data name="RotationExplorer_Stat_ExtraHit" xml:space="preserve"><value>Zusatztreffer</value></data>
+  <data name="RotationExplorer_Stat_ExtraHitTip" xml:space="preserve"><value>Was jeder Zusatztreffer eines Mehrfachtreffers bringt, in Prozent des Angriffskraft-Anteils der Fähigkeit.</value></data>
+  <data name="RotationExplorer_Stat_CritRate" xml:space="preserve"><value>Kritische Trefferrate</value></data>
+  <data name="RotationExplorer_Stat_CritRateTip" xml:space="preserve"><value>Wie oft deine Treffer bei diesem Ziel kritisch sind: Jedes Ziel hat seine eigene.</value></data>
+  <data name="RotationExplorer_Stat_SmiteRate" xml:space="preserve"><value>Wuchtrate</value></data>
+  <data name="RotationExplorer_Stat_SmiteRateTip" xml:space="preserve"><value>Wie oft ein Treffer bei diesem Ziel ein Wuchttreffer ist (doppelter Schaden).</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoosted" xml:space="preserve"><value>… mit Segen der Erde</value></data>
+  <data name="RotationExplorer_Stat_SmiteBoostedTip" xml:space="preserve"><value>Segen der Erde (der Buff von Strafe der Erde) erhöht die Doppelchance.</value></data>
+  <data name="RotationExplorer_Stat_PerfectRate" xml:space="preserve"><value>Perfektionsrate</value></data>
+  <data name="RotationExplorer_Stat_PerfectRateTip" xml:space="preserve"><value>Wie oft ein Treffer bei diesem Ziel ein Perfektionstreffer ist.</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRate" xml:space="preserve"><value>Mehrfachtrefferrate</value></data>
+  <data name="RotationExplorer_Stat_MultiHitRateTip" xml:space="preserve"><value>Wie oft ein Treffer bei diesem Ziel Zusatztreffer bringt.</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCrit" xml:space="preserve"><value>Verdammnis kritisch</value></data>
+  <data name="RotationExplorer_Stat_CondemnationCritTip" xml:space="preserve"><value>Wie oft Verdammnis bei diesem Ziel kritisch trifft, solange deine Strafe der Erde nicht auf ihm liegt; jeder kritische Treffer setzt Verdammnis zurück. Mit deiner Strafe der Erde auf dem Ziel trifft Verdammnis immer kritisch.</value></data>
+  <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>Schadensanteil 1, Verteidigungsabzug 0: Die Puppe hat keine Verteidigung.</value></data>
+  <data name="RotationExplorer_StatExample" xml:space="preserve"><value>Beispielwert: {0}. Klicken, um deinen einzugeben.</value></data>
+  <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>Dein Wert (Beispiel: {0}). Der Pfeil setzt ihn zurück.</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Zurück zum Beispielwert</value></data>
+  <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{0} Einsätze in {1} · {2} DPS · {3} Schaden</value></data>
+  <data name="RotationExplorer_Root" xml:space="preserve"><value>Die Wurzel: Hier beginnt jede Schleife.</value></data>
+  <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>Nicht mit der Wurzel verbunden: Werte erst nach dem Verbinden.</value></data>
+  <data name="RotationExplorer_MakeRoot" xml:space="preserve"><value>Zur Wurzel machen</value></data>
+  <data name="RotationExplorer_Detach" xml:space="preserve"><value>Abtrennen</value></data>
+  <data name="RotationExplorer_Delete" xml:space="preserve"><value>Löschen (Entf)</value></data>
+  <data name="RotationExplorer_DeleteBranch" xml:space="preserve"><value>Mit seinem Zweig löschen (Umschalt+Entf)</value></data>
+  <data name="RotationExplorer_DeleteBranchArmed" xml:space="preserve"><value>Noch einmal Umschalt+Entf löscht diesen Zweig ({0} Knoten)</value></data>
+  <data name="RotationExplorer_EditDelay" xml:space="preserve"><value>Verzögerung…</value></data>
+  <data name="RotationExplorer_RemoveEntry" xml:space="preserve"><value>Buff oder Debuff entfernen</value></data>
+  <data name="RotationExplorer_NothingToRemove" xml:space="preserve"><value>Hier wirkt nichts, was sich entfernen ließe</value></data>
+  <data name="RotationExplorer_ChainOf" xml:space="preserve"><value>Kettenfähigkeit nach {0}: ein eigener Knoten</value></data>
+  <data name="RotationExplorer_PassiveNote" xml:space="preserve"><value>Passiv: immer aktiv. Eine Stufenänderung zählt relativ zu Stufe {0}, auf der die Werte gemessen wurden.</value></data>
+  <data name="RotationExplorer_LevelDownTip" xml:space="preserve"><value>Eine Stufe niedriger</value></data>
+  <data name="RotationExplorer_LevelUpTip" xml:space="preserve"><value>Eine Stufe höher</value></data>
+  <data name="RotationExplorer_LevelTip" xml:space="preserve"><value>Stufe {0}: {1}. Klicken zum Eingeben.</value></data>
+  <data name="RotationExplorer_LevelNote" xml:space="preserve"><value>Werte für Fähigkeitsstufe {0}, {1}.</value></data>
+  <data name="RotationExplorer_LevelSeen" xml:space="preserve"><value>gesehen im Kampf vom {0:g}</value></data>
+  <data name="RotationExplorer_LevelWebsite" xml:space="preserve"><value>von der Website, {0:g}</value></data>
+  <data name="RotationExplorer_LevelExample" xml:space="preserve"><value>die des Beispiels</value></data>
+  <data name="RotationExplorer_LevelUnknown" xml:space="preserve"><value>nicht bekannt</value></data>
+  <data name="RotationExplorer_LevelEdited" xml:space="preserve"><value>deine Änderung (beobachtet: {0})</value></data>
+  <data name="RotationExplorer_TierTip" xml:space="preserve"><value>Ab Stufe {0}: {1}</value></data>
+  <data name="RotationExplorer_SpecsTip" xml:space="preserve"><value>Spezialisierungen:</value></data>
+  <data name="RotationExplorer_SpecsExample" xml:space="preserve"><value>die des Beispiels</value></data>
+  <data name="RotationExplorer_SpecsYours" xml:space="preserve"><value>deine</value></data>
+  <data name="RotationExplorer_SpecsMenuTitle" xml:space="preserve"><value>Spezialisierungen auf Stufe {0}: {1} von {2}</value></data>
+  <data name="RotationExplorer_SpecsFromLevel" xml:space="preserve"><value> (ab Stufe {0})</value></data>
+  <data name="RotationExplorer_SpecsBackToExample" xml:space="preserve"><value>Spezialisierungen des Beispiels</value></data>
+  <data name="RotationExplorer_TipSpecNotModelled" xml:space="preserve"><value>Spezialisierung {0} von {1} ist nicht im Modell: ohne sie gerechnet</value></data>
+  <data name="RotationExplorer_TipExpectedBase" xml:space="preserve"><value>Gegen {0}, ohne Buffs: {1} pro Einsatz</value></data>
+  <data name="RotationExplorer_TipCast" xml:space="preserve"><value>Dieser Einsatz: {0} erwartet</value></data>
+  <data name="RotationExplorer_TipCastTicks" xml:space="preserve"><value>({0} direkt + {1} × {2} periodisch)</value></data>
+  <data name="RotationExplorer_TipCastStrikes" xml:space="preserve"><value>({0} Schläge × {1})</value></data>
+  <data name="RotationExplorer_TipCastProcs" xml:space="preserve"><value>+ {0} aus Effekten, die er auslöst</value></data>
+  <data name="RotationExplorer_TipLuck" xml:space="preserve"><value>Glück: {0}–{1} (±1 Standardabweichung)</value></data>
+  <data name="RotationExplorer_TipTime" xml:space="preserve"><value>Eingesetzt {0} nach der Wurzel</value></data>
+  <data name="RotationExplorer_TipPath" xml:space="preserve"><value>Von der Wurzel bis hier: {0} Schaden, jeder Einsatz voll gezählt; bis zu diesem Einsatz verursacht: {1}</value></data>
+  <data name="RotationExplorer_TipLoop" xml:space="preserve"><value>Schleife Wurzel → hier → Wurzel: {0} pro Durchgang, {1:0.0} Durchgänge in {2}: {3} DPS ±{4:0.0} %</value></data>
+  <data name="RotationExplorer_TipSkips" xml:space="preserve"><value>In der Schleife ausgelassen: {0}</value></data>
+  <data name="RotationExplorer_TipSkipItem" xml:space="preserve"><value>{0} {1:0.#} von {2:0.#}</value></data>
+  <data name="RotationExplorer_TipSkippedHere" xml:space="preserve"><value>Hier ausgelassen: {0}; kein Schaden, keine Zeit</value></data>
+  <data name="RotationExplorer_TipLuckMark" xml:space="preserve"><value>Hängt vom Glück ab ({0}): gemittelt über {1} Würfe</value></data>
+  <data name="RotationExplorer_TipDelay" xml:space="preserve"><value>Verzögerung nach dem vorigen Einsatz: {0} ms{1}; Doppelklick oder Enter zum Eingeben, ← → zum Verschieben</value></data>
+  <data name="RotationExplorer_TipDelayMeasured" xml:space="preserve"><value>, der gemessene Median dieses Paars ({0}-mal)</value></data>
+  <data name="RotationExplorer_TipCloseDelay" xml:space="preserve"><value>Zurück zur Wurzel nach {0} ms: Klicken zum Eingeben. Die Schleife läuft Wurzel → … → dieser Knoten → Wurzel.</value></data>
+  <data name="RotationExplorer_TipLoopBack" xml:space="preserve"><value>Rückschleife: zu {0}, {1}-mal, +{2} ms zurück</value></data>
+  <data name="RotationExplorer_TipLoopCut" xml:space="preserve"><value>Rückschleifen nach 4.096 Einsätzen abgeschnitten</value></data>
+  <data name="RotationExplorer_MenuLoopBack" xml:space="preserve"><value>Rückschleife hinzufügen…</value></data>
+  <data name="RotationExplorer_MenuLoopEdit" xml:space="preserve"><value>Rückschleife…</value></data>
+  <data name="RotationExplorer_MenuLoopRemove" xml:space="preserve"><value>Rückschleife entfernen</value></data>
+  <data name="RotationExplorer_LoopBackLabel" xml:space="preserve"><value>×{0} · +{1} ms</value></data>
+  <data name="RotationExplorer_LoopTitle" xml:space="preserve"><value>Rückschleife</value></data>
+  <data name="RotationExplorer_LoopTo" xml:space="preserve"><value>Zurück zu</value></data>
+  <data name="RotationExplorer_LoopItself" xml:space="preserve"><value>sich selbst</value></data>
+  <data name="RotationExplorer_LoopAt" xml:space="preserve"><value>bei {0:0.0} s</value></data>
+  <data name="RotationExplorer_LoopTimes" xml:space="preserve"><value>Wie oft zurück</value></data>
+  <data name="RotationExplorer_LoopFewerTip" xml:space="preserve"><value>Einmal weniger</value></data>
+  <data name="RotationExplorer_LoopMoreTip" xml:space="preserve"><value>Einmal mehr</value></data>
+  <data name="RotationExplorer_LoopRuns" xml:space="preserve"><value>Der Abschnitt von {0} bis hier läuft dann {1}-mal.</value></data>
+  <data name="RotationExplorer_LoopDelay" xml:space="preserve"><value>Verzögerung zurück (ms)</value></data>
+  <data name="RotationExplorer_LoopKeep" xml:space="preserve"><value>Behalten</value></data>
+  <data name="RotationExplorer_LoopKeepTip" xml:space="preserve"><value>Diese Rückschleife behalten (Enter); Esc lässt sie, wie sie war</value></data>
+  <data name="RotationExplorer_TipNotModelled" xml:space="preserve"><value>{0}: noch nicht modelliert, als ohne Wirkung gezählt</value></data>
+  <data name="RotationExplorer_Rule_Cooldown" xml:space="preserve"><value>Abklingzeit läuft</value></data>
+  <data name="RotationExplorer_Rule_NotOffered" xml:space="preserve"><value>{0} wurde nach {1} nicht angeboten</value></data>
+  <data name="RotationExplorer_Rule_AfterSkill" xml:space="preserve"><value>{0} nur direkt nach {1}</value></data>
+  <data name="RotationExplorer_Rule_Window" xml:space="preserve"><value>{0} nur {1}–{2} s nach {3}</value></data>
+  <data name="RotationExplorer_Rule_NeedsDebuff" xml:space="preserve"><value>{0} braucht {1} auf dem Ziel</value></data>
+  <data name="RotationExplorer_Rule_NeedsStagger" xml:space="preserve"><value>{0} nur, solange das Ziel gestaggert ist</value></data>
+  <data name="RotationExplorer_Rule_AlreadyOn" xml:space="preserve"><value>{0} wirkt noch</value></data>
+  <data name="RotationExplorer_Rule_FasterThanMeasured" xml:space="preserve"><value>{0} früher wiederholt als je bei dir gemessen ({1} s)</value></data>
+  <data name="RotationExplorer_Rule_ChainUnusual" xml:space="preserve"><value>{0} wurde nie so lange nach {1} gesehen: gerechnet wie angeboten</value></data>
+  <data name="RotationExplorer_EarthsBlessing" xml:space="preserve"><value>Segen der Erde</value></data>
+  <data name="RotationExplorer_MarkStartsOnYou" xml:space="preserve"><value>{0} beginnt hier (auf dir)</value></data>
+  <data name="RotationExplorer_MarkStartsOnTarget" xml:space="preserve"><value>{0} beginnt hier (auf dem Ziel)</value></data>
+  <data name="RotationExplorer_MarkEndsOnYou" xml:space="preserve"><value>{0} endet hier (auf dir)</value></data>
+  <data name="RotationExplorer_MarkEndsOnTarget" xml:space="preserve"><value>{0} endet hier (auf dem Ziel)</value></data>
+  <data name="RotationExplorer_MarkLastsOnYou" xml:space="preserve"><value>{0} wirkt über diesen Pfad hinaus (auf dir)</value></data>
+  <data name="RotationExplorer_MarkLastsOnTarget" xml:space="preserve"><value>{0} wirkt über diesen Pfad hinaus (auf dem Ziel)</value></data>
+  <data name="RotationExplorer_MarkFor" xml:space="preserve"><value>Wirkt {0} ab dem Einsatz von {1} bei {2}</value></data>
+  <data name="RotationExplorer_MarkForAdded" xml:space="preserve"><value>Wirkt {0} ab dem Hinzufügen von {1} bei {2}</value></data>
+  <data name="RotationExplorer_MarkUntilRemoved" xml:space="preserve"><value>Wirkt ab dem Einsatz von {0} bei {1} bis zum Entfernen</value></data>
+  <data name="RotationExplorer_MarkAfterCast" xml:space="preserve"><value>{0} nach dem Einsatz von {1} bei {2}</value></data>
+  <data name="RotationExplorer_MarkAfterAdded" xml:space="preserve"><value>{0} nach dem Hinzufügen von {1} bei {2}</value></data>
+  <data name="RotationExplorer_MarkRenews" xml:space="preserve"><value>Erneuert, was noch wirkte</value></data>
+  <data name="RotationExplorer_MarkStillOn" xml:space="preserve"><value>Wirkt noch: endet {0} nach diesem Knoten</value></data>
+  <data name="RotationExplorer_MarkTurn" xml:space="preserve"><value>Bei {0} im Durchgang, Runde {1} der Rückschleife</value></data>
+  <data name="RotationExplorer_MenuJumpToSource" xml:space="preserve"><value>Zur Quelle springen</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercent" xml:space="preserve"><value>Ausgelassene Einsätze in Prozent</value></data>
+  <data name="Settings_RotationExplorer_LeftOutPercentTip" xml:space="preserve"><value>Die Zahl auf dem Symbol eines Knotens zeigt den Anteil seiner ausgelassenen Besuche (86,3%) statt der Anzahlen (1899/2200).</value></data>
+  <data name="Settings_RotationExplorer_BuffStarts" xml:space="preserve"><value>Buff-Startknoten</value></data>
+  <data name="Settings_RotationExplorer_BuffStartsTip" xml:space="preserve"><value>Fügt direkt hinter jedem Knoten, dessen Einsatz einen Buff auf dich legt, auf jedem Pfad von dort aus einen kleinen Knoten mit gestricheltem blauem Rand ein: Hier beginnt der Buff.</value></data>
+  <data name="Settings_RotationExplorer_BuffEnds" xml:space="preserve"><value>Buff-Endknoten</value></data>
+  <data name="Settings_RotationExplorer_BuffEndsTip" xml:space="preserve"><value>Fügt auf jedem Pfad einen kleinen Knoten mit gestricheltem blauem Rand und dem durchgestrichenen Symbol des Buffs dort ein, wo ein Buff auf dir endet, für deine Buffs und die, die andere Spieler geben. Einer, der nach dem letzten Knoten eines Pfads noch wirkt, steht direkt dahinter, mit der Restzeit.</value></data>
+  <data name="Settings_RotationExplorer_DebuffStarts" xml:space="preserve"><value>Debuff-Startknoten</value></data>
+  <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>Fügt direkt hinter jedem Knoten, dessen Einsatz einen Debuff auf das Ziel legt, auf jedem Pfad von dort aus einen kleinen Knoten mit gestricheltem rotem Rand ein: Hier beginnt der Debuff.</value></data>
+  <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>Debuff-Endknoten</value></data>
+  <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>Fügt auf jedem Pfad einen kleinen Knoten mit gestricheltem rotem Rand und dem durchgestrichenen Symbol des Debuffs dort ein, wo ein Debuff auf dem Ziel endet, für deine Debuffs und die, die andere Spieler geben. Einer, der nach dem letzten Knoten eines Pfads noch wirkt, steht direkt dahinter, mit der Restzeit.</value></data>
 </root>

@@ -11,6 +11,13 @@ public sealed class AppSettings
 
     public int MaxVisibleCombatantRows { get; set => field = Math.Clamp(value, 5, 10); } = 5;
 
+    // How tall the meter may grow (its grip), in its own units (window pixels ÷ the UI scale); 0: as tall as its rows need,
+    // MaxVisibleCombatantRows then counting (at first).
+    public int MeterMaxHeight { get; set => field = Math.Clamp(value, 0, 10_000); }
+
+    // The meter grows upward from its bottom right corner (MainWindowPosition is that corner then); off: downward (at first).
+    public bool MeterGrowsUp { get; set; }
+
     public CombatantSortMetric CombatantSortMetric { get; set; } = CombatantSortMetric.DamagePerSecond;
 
     // Off: the highest first.
@@ -284,8 +291,8 @@ public sealed class AppSettings
 
     // The overlay's frames that take clicks while the game has focus (SettingsFlyoutViewModel.ClickableFrames); the others
     // let the mouse through until the overlay has focus. The twin library and the playback always took clicks, the meter
-    // did in its old interactive mode.
-    public List<string> ClickableWithoutFocus { get; set => field = value ?? []; } = ["TwinLibrary", "Playback", "Meter"];
+    // did in its old interactive mode; the rotation explorer does from its start, like the twin library.
+    public List<string> ClickableWithoutFocus { get; set => field = value ?? []; } = ["TwinLibrary", "Playback", "Meter", "RotationExplorer"];
 
     // The meter came into ClickableWithoutFocus on, in build 74: settings saved before don't have it there and get it once.
     public bool MeterClickableAdded { get; set; }
@@ -387,4 +394,30 @@ public sealed class AppSettings
     public int HiddenCubesScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
 
     public int HiddenCubesOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
+    public Point? RotationExplorerPosition { get; set; }
+
+    public int RotationExplorerWidth { get; set => field = Math.Max(840, value); } = 1180;
+
+    public int RotationExplorerHeight { get; set => field = Math.Max(420, value); } = 640;
+
+    public int RotationExplorerScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int RotationExplorerOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // It came into ClickableWithoutFocus on (build 86): settings saved before get it once.
+    public bool RotationExplorerClickableAdded { get; set; }
+
+    // Its plane: the skip badges as a share of the visits instead of the counts, and the marks where your buffs and the
+    // target's debuffs start and end on each path; all off at first.
+    public bool RotationExplorerLeftOutAsPercent { get; set; }
+
+    public bool RotationExplorerBuffStarts { get; set; }
+
+    public bool RotationExplorerBuffEnds { get; set; }
+
+    public bool RotationExplorerDebuffStarts { get; set; }
+
+    public bool RotationExplorerDebuffEnds { get; set; }
 }

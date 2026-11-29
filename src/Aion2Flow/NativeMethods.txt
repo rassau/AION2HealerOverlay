@@ -24,6 +24,8 @@ GetWindowLong
 SetWindowLong
 SetWindowPos
 GetCursorPos
+GetWindowRect
+WINDOWPOS
 
 PlaySound
 

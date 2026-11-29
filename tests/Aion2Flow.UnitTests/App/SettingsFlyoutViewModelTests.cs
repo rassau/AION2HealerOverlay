@@ -139,6 +139,52 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal([new System.Drawing.Point(100, 100)], moves);
     }
 
+    // The meter's corner in a scene goes with where it grows: its top left one growing downward, its bottom right one growing
+    // upward (BottomCorner). Applied while it grows the other way, it's moved by the meter's size now (an open meter's), not
+    // left unused; a scene from before kept its top left one. Its direction and its grip's height load and save with the
+    // settings, the height through the other saves too.
+    [Fact]
+    public void A_Scenes_Meter_Corner_Follows_Where_The_Meter_Grows()
+    {
+        using var fixture = new SettingsViewModelFixture(static settings =>
+        {
+            (settings.MeterGrowsUp, settings.MeterMaxHeight) = (true, 420);
+            settings.Scenes = [new FrameScene { Id = 1, Name = "Before", Frames = { [SettingsFlyoutViewModel.MeterKey] = new SceneFrame { Position = new System.Drawing.Point(10, 20) } } }];
+            settings.NextSceneId = 2;
+        });
+        var vm = fixture.ViewModel;
+        Assert.Equal((true, 420, true), (vm.MeterGrowsUp, vm.MeterMaxHeight, vm.IsMeterHeightSet));
+        var corner = new System.Drawing.Point(1_920, 1_040);
+        var moves = new List<System.Drawing.Point>();
+        vm.AttachFramePlacement(SettingsFlyoutViewModel.MeterKey, new FramePlacement(() => corner, moves.Add, static () => new System.Drawing.Size(400, 300)));
+        var up = vm.AddScene("Up")!;
+        vm.MeterGrowsUp = false;
+        corner = new System.Drawing.Point(1_520, 740);
+        var down = vm.AddScene("Down")!;
+        var stored = new SettingsService(fixture.SettingsPath).Current.Scenes.ToDictionary(static scene => scene.Name, static scene => scene.Frames[SettingsFlyoutViewModel.MeterKey]);
+        Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(1_920, 1_040), (bool?)true), (stored["Up"].Position, stored["Up"].BottomCorner));
+        Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(1_520, 740), (bool?)false), (stored["Down"].Position, stored["Down"].BottomCorner));
+
+        // Growing downward: the bottom right corner of "Up" as the top left one 400 × 300 up and left of it; "Before" as it is.
+        vm.ApplyScene(up);
+        vm.ApplyScene(vm.Scenes[0]);
+        vm.MeterGrowsUp = true;
+        // Growing upward: "Down"'s and "Before"'s top left corner as the bottom right one.
+        vm.ApplyScene(down);
+        vm.ApplyScene(vm.Scenes[0]);
+        Assert.Equal([new System.Drawing.Point(1_520, 740), new System.Drawing.Point(10, 20), new System.Drawing.Point(1_920, 1_040), new System.Drawing.Point(410, 320)], moves);
+        var loaded = new SettingsService(fixture.SettingsPath).Current;
+        Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(410, 320), true, 420), (loaded.MainWindowPosition, loaded.MeterGrowsUp, loaded.MeterMaxHeight));
+
+        vm.MeterMaxHeight = 0;
+        vm.MaxVisibleCombatantRows = 7;
+        Assert.False(vm.IsMeterHeightSet);
+        Assert.Equal((0, 7), (new SettingsService(fixture.SettingsPath).Current.MeterMaxHeight, new SettingsService(fixture.SettingsPath).Current.MaxVisibleCombatantRows));
+        vm.MeterMaxHeight = 380;
+        vm.MaxVisibleCombatantRows = 6;
+        Assert.Equal(380, new SettingsService(fixture.SettingsPath).Current.MeterMaxHeight);
+    }
+
     // A workflow needs a scene; it applies its scene when its trigger fires while it's on; off, or once its scene is
     // deleted, it does nothing; workflows are saved with the settings.
     [Fact]
@@ -227,20 +273,20 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal(0x49u, loaded.OverlayInteractionHotkeyVirtualKey);
     }
 
-    // Which frames take clicks while the game has focus: the meter, the twin library and the playback, the others not; a
-    // toggle adds or takes one away, and it's kept.
+    // Which frames take clicks while the game has focus: the meter, the twin library, the rotation explorer and the playback,
+    // the others not; a toggle adds or takes one away, and it's kept.
     [Fact]
     public void ClickableWithoutFocus_Is_Per_Frame_And_Kept()
     {
         using var fixture = new SettingsViewModelFixture(static _ => { });
         var settings = fixture.ViewModel;
-        Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.PlaybackKey],
+        Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.PlaybackKey],
             SettingsFlyoutViewModel.ClickableFrames.Where(settings.IsClickableWithoutFocus));
 
         settings.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.FightGraphsKey);
         settings.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.TwinLibraryKey);
 
-        Assert.Equal([SettingsFlyoutViewModel.PlaybackKey, SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.FightGraphsKey],
+        Assert.Equal([SettingsFlyoutViewModel.PlaybackKey, SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.FightGraphsKey],
             new SettingsService(fixture.SettingsPath).Current.ClickableWithoutFocus);
     }
 
@@ -265,6 +311,29 @@ public sealed class SettingsFlyoutViewModelTests
         using var nextStart = new SettingsViewModelFixture(json: saved);
         Assert.False(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.MeterKey));
         Assert.True(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.TwinLibraryKey));
+    }
+
+    // The rotation explorer came into "Clickable without focus" on, like the twin library: in a new install, and once in
+    // settings saved before it (their list hasn't got it). Turned off, it stays off at the next start.
+    [Fact]
+    public void The_Rotation_Explorer_Is_Clickable_Without_Focus_Unless_Turned_Off()
+    {
+        using (var newInstall = new SettingsViewModelFixture())
+            Assert.True(newInstall.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey));
+
+        string saved;
+        using (var before = new SettingsViewModelFixture(json: """{"ClickableWithoutFocus":["TwinLibrary","Meter"],"MeterClickableAdded":true,"OverlayOpacityPercent":80}"""))
+        {
+            Assert.Equal(80, before.ViewModel.OverlayOpacityPercent);
+            Assert.True(before.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey));
+
+            before.ViewModel.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey);
+            saved = File.ReadAllText(before.SettingsPath);
+        }
+
+        using var nextStart = new SettingsViewModelFixture(json: saved);
+        Assert.False(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey));
+        Assert.True(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.MeterKey));
     }
 
     // "Title line always clickable": the meter's only, in a new install and in settings saved before it was there; a toggle
@@ -330,12 +399,13 @@ public sealed class SettingsFlyoutViewModelTests
         // Its shortcut (and a workflow) apply it by its id.
         Assert.True(vm.ApplyScene(scene.Id));
 
-        Assert.Equal([SettingsFlyoutViewModel.GroupFrameKey, SettingsFlyoutViewModel.TwinLibraryKey], SettingsFlyoutViewModel.Frames.Where(vm.IsClickableWithoutFocus));
+        Assert.Equal([SettingsFlyoutViewModel.GroupFrameKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey],
+            SettingsFlyoutViewModel.Frames.Where(vm.IsClickableWithoutFocus));
         Assert.False(vm.IsClickableWithoutFocus(SettingsFlyoutViewModel.PlaybackKey));
         Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.FightGraphsKey], SettingsFlyoutViewModel.Frames.Where(vm.IsTitleClickable));
         var kept = new SettingsService(fixture.SettingsPath).Current;
         Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.FightGraphsKey], kept.TitleClickable);
-        Assert.Equal([SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.GroupFrameKey], kept.ClickableWithoutFocus);
+        Assert.Equal([SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.GroupFrameKey], kept.ClickableWithoutFocus);
 
         vm.ToggleTitleClickable(SettingsFlyoutViewModel.SkillMonitorKey);
         Assert.Same(scene, vm.AddScene("raid"));
@@ -344,7 +414,8 @@ public sealed class SettingsFlyoutViewModelTests
     }
 
     // A scene saved before it kept the frames' clicks (no values in its file) leaves them as they are, and its check boxes
-    // show the third state; one set by hand is saved and applied, and set back to the third state it's left alone again.
+    // show the third state; one set by hand is saved and applied, and set back to the third state it's left alone again. A
+    // frame that came after it (the rotation explorer) is closed in it, so applying it doesn't open that one.
     [Fact]
     public void A_Scene_From_Before_Leaves_The_Frames_Clicks_As_They_Are()
     {
@@ -354,12 +425,16 @@ public sealed class SettingsFlyoutViewModelTests
         var vm = fixture.ViewModel;
         var scene = Assert.Single(vm.Scenes);
         Assert.All(scene.Frames, static frame => Assert.Equal((null, null), (frame.ClickableWithoutFocus, frame.TitleClickable)));
+        Assert.Equal(SceneFrameState.Closed, scene.Frames.Single(static frame => frame.Frame == SettingsFlyoutViewModel.RotationExplorerKey).State);
         var (clickable, title) = (vm.ClickableWithoutFocus, vm.TitleClickable);
+        var explorerWanted = new List<bool>();
+        vm.RotationExplorerWanted += explorerWanted.Add;
 
         vm.ApplyScene(scene);
 
         Assert.Same(clickable, vm.ClickableWithoutFocus);
         Assert.Same(title, vm.TitleClickable);
+        Assert.Empty(explorerWanted);
 
         var group = scene.Frames.Single(static frame => frame.Frame == SettingsFlyoutViewModel.GroupFrameKey);
         group.TitleClickable = true;

@@ -19,8 +19,11 @@ public sealed record DigitalTwinRowViewModel(string Label, string Value, string?
 // What hovering a skill shows (see SkillTipTemplate): its name, what it does with the numbers at the caster's level when
 // that's known (see GroupFrameViewModel.DescribeAura), the caster's specializations where the skill's code tells them, and
 // which levels the numbers are for. Seen: the level is one the game sent in a fight, or a stigma's range from one (see
-// SeenSkillLevels).
-public sealed record SkillTip(string Name, string? Effect, string? EffectNote, string? Specializations, bool Seen = false)
+// SeenSkillLevels). Expected: what the rotation explorer works out for the skill (see RotationExplorerViewModel), after
+// the specializations; then its lines that say a number may be off (Warnings) and that a cast doesn't happen or a rule
+// isn't met (Problems).
+public sealed record SkillTip(string Name, string? Effect, string? EffectNote, string? Specializations, bool Seen = false, string? Expected = null,
+    string? Warnings = null, string? Problems = null)
 {
     // skillName: the name of the skill the code belongs to, when the code is one of its effects (Earth's Blessing).
     // levelNote: what the note says the numbers' level is, where they're at a level.

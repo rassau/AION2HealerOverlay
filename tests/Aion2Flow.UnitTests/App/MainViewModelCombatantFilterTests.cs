@@ -1172,6 +1172,14 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.Settings.ShowKillsColumn = true;
         Assert.True(fixture.ViewModel.CombatantColumns.ShowKillsColumn);
         Assert.Equal(454d, fixture.ViewModel.CombatantColumns.OverlayWidth);
+
+        // Never narrower than the meter's title line needs (its buttons and room for the map's name, MainWindow).
+        fixture.ViewModel.CombatantColumns.TitleWidth = 470;
+        Assert.Equal(470d, fixture.ViewModel.CombatantColumns.OverlayWidth);
+        fixture.Settings.ShowKillsColumn = false;
+        Assert.Equal(470d, fixture.ViewModel.CombatantColumns.OverlayWidth);
+        fixture.ViewModel.CombatantColumns.TitleWidth = 354;
+        Assert.Equal(414d, fixture.ViewModel.CombatantColumns.OverlayWidth);
     }
 
     [Theory]

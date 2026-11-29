@@ -326,6 +326,15 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     [ObservableProperty]
     public partial bool IsMeterFolded { get; set; }
 
+    // How many players each list of the meter shows at once (the table, the current pull, each open earlier pull): as many
+    // as fit while the grip sets how tall the meter may grow, or growing upward once Visible rows don't fit in the room
+    // above it (FittedRows, worked out by the meter, MainWindow.FitRows), otherwise Settings → DPS meter → Visible rows.
+    public int VisibleRows => FittedRows ?? SettingsFlyout.MaxVisibleCombatantRows;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisibleRows))]
+    public partial int? FittedRows { get; set; }
+
     [ObservableProperty]
     public partial bool IsViewingArchivedEncounter { get; set; }
 
@@ -599,6 +608,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             foreach (var fight in BossFights)
                 fight.ShowSum = SettingsFlyout.ShowBossSumRow;
         }
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MaxVisibleCombatantRows))
+            OnPropertyChanged(nameof(VisibleRows));
     }
 
     [RelayCommand]
@@ -905,6 +916,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // The twin library's window is open: its button in the title bar is gold, like a frame that's on.
     [ObservableProperty]
     public partial bool IsTwinLibraryOpen { get; set; }
+
+    // The rotation explorer's window is open (minimized too): its button in the title bar is gold.
+    [ObservableProperty]
+    public partial bool IsRotationExplorerOpen { get; set; }
 
     // The characters "Update myself on overlay start" looked up this session.
     private readonly HashSet<(int OriginServerId, string Nickname)> _myselvesLookedUp = [];

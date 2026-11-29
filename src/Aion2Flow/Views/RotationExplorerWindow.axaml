@@ -1,0 +1,465 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.RotationExplorerWindow"
+        x:DataType="vm:RotationExplorerViewModel"
+        Title="Aion2Heal"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- Gear and hand only while the overlay has focus (FocusClickThrough sets the window's "interactive"). -->
+        <Style Selector="Window:not(.interactive) Button.RotationExplorerGear, Window:not(.interactive) Button.RotationExplorerHand">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- A stat's value and a skill's level look like text and take a click to type (buttons, so their presses never
+             move the window); gold once you changed them. -->
+        <Style Selector="Button.StatValue, Button.PaletteLevel">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Button.StatValue:pointerover, Button.PaletteLevel:pointerover">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.DetailHudPanelHover}" />
+        </Style>
+
+        <Style Selector="Button.StatValue:pressed /template/ ContentPresenter, Button.PaletteLevel:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.DetailHudPanelHover}" />
+        </Style>
+
+        <Style Selector="Button.StatValue.edited, Button.PaletteLevel.edited">
+            <Setter Property="Foreground" Value="#F5D37A" />
+        </Style>
+
+        <Style Selector="Button.StatValue:disabled">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <!-- The palette's groups, as the skill monitor's class groups; a chain skill indented under its parent. -->
+        <Style Selector="Expander.PaletteGroup">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.DetailSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.DetailHudLine}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+
+        <Style Selector="Border.PaletteRow">
+            <Setter Property="Padding" Value="0,2" />
+        </Style>
+
+        <Style Selector="Border.PaletteRow.chain">
+            <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+
+        <!-- Passives are always on and stay off the plane. -->
+        <Style Selector="Border.PaletteRow.passive">
+            <Setter Property="Cursor" Value="No" />
+        </Style>
+
+        <!-- The top bar's Fit is a toggle: "Unfit" with its hover while the plane is fitted (RotationPlane.IsFitted). Both
+             words are laid out, so the button keeps one width. -->
+        <Style Selector="Button.FitButton">
+            <Setter Property="ToolTip.Tip" Value="{markups:Translate RotationExplorer_FitTip}" />
+        </Style>
+
+        <Style Selector="Button.FitButton.fitted">
+            <Setter Property="ToolTip.Tip" Value="{markups:Translate RotationExplorer_UnfitTip}" />
+        </Style>
+
+        <Style Selector="Button.FitButton:not(.fitted) TextBlock.UnfitWord, Button.FitButton.fitted TextBlock.FitWord">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <!-- The plane's nodes (RotationPlane's NodeView, whose style key is Border): icon in its frame, loop DPS, path damage.
+             Later styles win: the root's gold frame over the selected path's red, a rule broken, an armed branch delete and
+             a drag's target over the selection. -->
+        <Style Selector="Border.RotNode">
+            <Setter Property="Padding" Value="0,1" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <!-- The plane's own colour (FightGraph.Surface): the loop arc and the 1-s grid pass behind a node, not through its numbers. -->
+            <Setter Property="Background" Value="#D0101418" />
+        </Style>
+
+        <Style Selector="Border.RotNode Border.RotFrame">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="Border.RotNode.onPath Border.RotFrame">
+            <Setter Property="BorderBrush" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="Border.RotNode.root Border.RotFrame">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="Border.RotNode.selected">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.DetailHudPanelHover}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.BorderStrong}" />
+        </Style>
+
+        <Style Selector="Border.RotNode.free">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+
+        <Style Selector="Border.RotNode.skipped controls|SkillIcon">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <Style Selector="Border.RotNode.invalid, Border.RotNode.armed, Border.RotNode.dropRefused">
+            <Setter Property="BorderBrush" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="Border.RotNode.dropTarget">
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="TextBlock.RotDelay, TextBlock.RotDamage">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="LineHeight" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="TextBlock.RotDps">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="LineHeight" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <!-- A skill node's delay, "+402", on its incoming link (RotationPlane's NodeView.Edge) in the band above the node:
+             opaque in the plane's colour, so the grid and the lines behind stop at it; orange where the node's timing warns
+             ("!"), red on the selected path, its text faded in a fragment (the box stays opaque). A click types the delay. Its
+             back loop's "×3 · +540 ms" (NodeView.Loop) looks the same in the loop's blue; a click opens the loop's editor. -->
+        <Style Selector="Border.RotEdge, Border.RotLoopBack">
+            <Setter Property="Background" Value="#101418" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Border.RotLoopBack TextBlock.RotDelay">
+            <Setter Property="Foreground" Value="#8FB8E8" />
+        </Style>
+
+        <Style Selector="Border.RotEdge.warn TextBlock.RotDelay">
+            <Setter Property="Foreground" Value="#F0A86E" />
+        </Style>
+
+        <Style Selector="Border.RotEdge.onPath TextBlock.RotDelay">
+            <Setter Property="Foreground" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="Border.RotEdge.free TextBlock.RotDelay, Border.RotLoopBack.free TextBlock.RotDelay">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+
+        <!-- A buff or debuff mark on a link (RotationPlane's MarkView, whose style key is Border): the opening skill's icon in
+             a dashed frame, blue for a buff on you, red on red for a debuff on the target (the group frame's aura colours); an
+             end's icon crossed out and a start's sign in that colour. A press shows its arrow to its source. -->
+        <Style Selector="Border.RotMark">
+            <Setter Property="Background" Value="#D0101418" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Border.RotMark.debuff">
+            <Setter Property="Background" Value="#D05A1A1E" />
+        </Style>
+
+        <Style Selector="Border.RotMark Rectangle">
+            <Setter Property="Stroke" Value="#8FB8E8" />
+        </Style>
+
+        <Style Selector="Border.RotMark Path">
+            <Setter Property="Stroke" Value="#8FB8E8" />
+            <Setter Property="Fill" Value="#8FB8E8" />
+        </Style>
+
+        <Style Selector="Border.RotMark.debuff Rectangle">
+            <Setter Property="Stroke" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="Border.RotMark.debuff Path">
+            <Setter Property="Stroke" Value="#F07C82" />
+            <Setter Property="Fill" Value="#F07C82" />
+        </Style>
+
+        <!-- The back loop editor's targets (RotationPlane.EditLoop) on its card. -->
+        <Style Selector="ListBox.RotLoopTargets">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <!-- On the icon: the selected loop's skips top right, the luck dice bottom left, "?" (not modelled) or "!" (a
+             warning) bottom right. -->
+        <Style Selector="TextBlock.RotSkip">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Background" Value="#C0000000" />
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+
+        <Style Selector="Path.RotLuck">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Stroke" Value="#F5D37A" />
+            <Setter Property="StrokeThickness" Value="1.2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+
+        <Style Selector="TextBlock.RotBadge">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#F0A86E" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+
+        <!-- "↺ +650 ms" on the loop arc's apex: a click types the closing delay. Opaque in the plane's colour, so the arc
+             stops at it instead of striking the text through. -->
+        <Style Selector="Border.RotLoopLabel">
+            <Setter Property="Background" Value="#101418" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Border.RotLoopLabel TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="#F07C82" />
+        </Style>
+
+        <!-- A stigma's tier pips, gold from the level that unlocks them; an active skill's picks, struck through below theirs. -->
+        <Style Selector="Ellipse.Tier">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Setter Property="Stroke" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Ellipse.Tier.on">
+            <Setter Property="Fill" Value="#F5D37A" />
+            <Setter Property="Stroke" Value="#F5D37A" />
+        </Style>
+
+        <Style Selector="TextBlock.Pick:not(.on)">
+            <Setter Property="TextDecorations" Value="Strikethrough" />
+        </Style>
+    </Window.Styles>
+
+    <Window.Resources>
+        <!-- A target in the top bar's drop-down. -->
+        <DataTemplate x:Key="TargetTemplate" x:DataType="vm:TargetOption">
+            <TextBlock Text="{Binding Name}" />
+        </DataTemplate>
+
+        <!-- A stat: its label, its value (click to type yours) and, while edited, the arrow back to the example's. -->
+        <DataTemplate x:Key="StatRowTemplate" x:DataType="vm:StatRow">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="0,1" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="StatValue" Classes.edited="{Binding IsEdited}" Content="{Binding Value}" IsEnabled="{Binding IsEditable}"
+                        Click="StatValueClicked" ToolTip.Tip="{Binding ValueTip}" ToolTip.ShowOnDisabled="True" />
+                <Button Grid.Column="2" Classes="FlyoutInlineButton" Margin="0" IsVisible="{Binding IsEdited}" Command="{Binding ResetCommand}"
+                        ToolTip.Tip="{markups:Translate RotationExplorer_ResetTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource rotate-cw}" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="PaletteMarksPanel">
+            <StackPanel Orientation="Horizontal" Spacing="3" />
+        </ItemsPanelTemplate>
+
+        <!-- A skill of the palette: icon, name, − level +; below a stigma's tier pips or an active skill's picks. A click puts
+             it after the selected node, a drag where it's let go on the plane. -->
+        <DataTemplate x:Key="PaletteRowTemplate" x:DataType="vm:PaletteRow">
+            <Border Classes="PaletteRow" Classes.chain="{Binding IsChain}" Classes.passive="{Binding IsPassive}" Background="Transparent"
+                    ToolTip.Tip="{Binding Tip}" PointerPressed="PaletteRowPressed" PointerMoved="PaletteRowMoved"
+                    PointerReleased="PaletteRowReleased" PointerCaptureLost="PaletteRowCaptureLost">
+                <StackPanel Spacing="1">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                        <controls:SkillIcon Width="26" Height="26" Stretch="UniformToFill" AssetName="{Binding IconAssetName}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="FlyoutInlineButton" Margin="0" IsVisible="{Binding HasLevel}" Command="{Binding LevelDownCommand}"
+                                ToolTip.Tip="{markups:Translate RotationExplorer_LevelDownTip}">
+                            <Path Classes="Glyph GlyphSm" Data="{StaticResource minus}" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="PaletteLevel" Classes.edited="{Binding IsLevelEdited}" IsVisible="{Binding HasLevel}"
+                                Click="LevelClicked" ToolTip.Tip="{Binding LevelTip}">
+                            <TextBlock Text="{Binding Level}" Classes.seen="{Binding IsLevelSeen}" />
+                        </Button>
+                        <Button Grid.Column="4" Classes="FlyoutInlineButton" Margin="0" IsVisible="{Binding HasLevel}" Command="{Binding LevelUpCommand}"
+                                ToolTip.Tip="{markups:Translate RotationExplorer_LevelUpTip}">
+                            <Path Classes="Glyph GlyphSm" Data="{StaticResource plus}" />
+                        </Button>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="3" Margin="30,0,0,0" Background="Transparent" IsVisible="{Binding HasDetail}"
+                                ToolTip.Tip="{Binding SpecsTip}">
+                        <ItemsControl ItemsSource="{Binding Tiers}" ItemsPanel="{StaticResource PaletteMarksPanel}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StigmaTier">
+                                    <Ellipse Classes="Tier" Classes.on="{Binding IsOn}" ToolTip.Tip="{Binding Tip}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Picks}" ItemsPanel="{StaticResource PaletteMarksPanel}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StigmaTier">
+                                    <TextBlock Classes="OverlayCaptionText Pick" Classes.on="{Binding IsOn}" Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- No width on the root: the body carries the size, so the folded window shrinks to its title line. -->
+    <Border x:Name="ExplorerRoot"
+            Classes="SettingsCard"
+            Padding="12"
+            BorderBrush="{StaticResource OverlayBrush.Border}"
+            BorderThickness="1"
+            PointerPressed="DragWindow">
+        <StackPanel Spacing="8">
+            <!-- Buttons only: a drop-down here would fold the frame on release. Phase 2 adds the baseline's light and
+                 Start/Stop after the title. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Background="Transparent">
+                <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate RotationExplorer_Title}" VerticalAlignment="Center" />
+                <!-- The gear: Settings → Rotation explorer (see Open); gone while the explorer is minimized. -->
+                <Button x:Name="GearButton" Grid.Column="1" Classes="FlyoutInlineButton RotationExplorerGear FrameBody"
+                        ToolTip.Tip="{markups:Translate RotationExplorer_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="2" Classes="FlyoutInlineButton RotationExplorerHand" />
+                <Button Grid.Column="3" Classes="FlyoutInlineButton" Click="EyeClicked" ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="4" Classes="FlyoutInlineButton" Click="CloseClicked" ToolTip.Tip="{markups:Translate RotationExplorer_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+
+            <!-- Hidden while folded (OverlayTheme ".minimized .FrameBody"); its Width and Height are the window's size. The
+                 stats on the left, the plane in the middle, the palette on the right. -->
+            <Grid x:Name="ExplorerBody" Classes="FrameBody" ColumnDefinitions="216,*,272" RowDefinitions="Auto,*,Auto" ColumnSpacing="8" RowSpacing="6">
+                <!-- The stats the numbers are worked out with (4.4): where they come from, yours, the target's, what isn't
+                     modelled. -->
+                <ScrollViewer Grid.RowSpan="3" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="4" IsVisible="{Binding IsModelled}">
+                        <TextBlock Classes="OverlayMutedText" Text="{markups:Translate RotationExplorer_Example}" TextWrapping="Wrap" />
+                        <TextBlock Classes="OverlayCaptionText" Margin="0,4,0,0" Text="{markups:Translate RotationExplorer_You}" />
+                        <ItemsControl ItemsSource="{Binding PlayerRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+                        <TextBlock Classes="OverlayCaptionText" Margin="0,4,0,0" Text="{Binding SelectedTarget.Name}" />
+                        <ItemsControl ItemsSource="{Binding TargetRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+                        <TextBlock Classes="OverlayMutedText" Margin="0,4,0,0" Text="{markups:Translate RotationExplorer_MpNotModelled}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- The plane's top bar: target, loop length, Fit (Unfit while fitted), Export and Import (while the class is
+                     modelled), then "example stats" and the selected path's numbers (under the plane while their line doesn't
+                     fit here, see PlaceSummary).
+                     ponytail: the target box is 140 wide, enough for phase 1's only target, so the bar fits the plane at the
+                     smallest body (840); phase 3's longer target names want it wider, and then a wider smallest body. -->
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
+                    <ComboBox Width="140" ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" MaxDropDownHeight="360"
+                              ItemTemplate="{StaticResource TargetTemplate}" ToolTip.Tip="{markups:Translate RotationExplorer_TargetTip}" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding LoopChoices}" SelectedItem="{Binding SelectedLoop}"
+                              ToolTip.Tip="{markups:Translate RotationExplorer_LoopTip}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LoopChoice">
+                                <TextBlock Text="{Binding Text}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="FitButton" Grid.Column="2" Classes="SettingsUpdateButton FitButton" Classes.fitted="{Binding #Plane.IsFitted}"
+                            Click="FitClicked">
+                        <Panel>
+                            <TextBlock Classes="FitWord" HorizontalAlignment="Center" Text="{markups:Translate RotationExplorer_Fit}" />
+                            <TextBlock Classes="UnfitWord" HorizontalAlignment="Center" Text="{markups:Translate RotationExplorer_Unfit}" />
+                        </Panel>
+                    </Button>
+                    <Button x:Name="ExportButton" Grid.Column="3" Classes="FlyoutInlineButton" Margin="0" IsVisible="{Binding IsModelled}" Click="ExportClicked"
+                            ToolTip.Tip="{markups:Translate RotationExplorer_ExportTip}">
+                        <Path Classes="Glyph GlyphMd" Data="{StaticResource download}" />
+                    </Button>
+                    <Button x:Name="ImportButton" Grid.Column="4" Classes="FlyoutInlineButton" Margin="0" IsVisible="{Binding IsModelled}" Click="ImportClicked"
+                            ToolTip.Tip="{markups:Translate RotationExplorer_ImportTip}">
+                        <Path Classes="Glyph GlyphMd" Data="{StaticResource folder-open}" />
+                    </Button>
+                    <TextBlock x:Name="PathSummaryInBar" Grid.Column="5" Classes="OverlayMutedText" Text="{Binding PathSummary}" TextAlignment="Right"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PathSummaryTip}" />
+                </Grid>
+                <controls:RotationPlane x:Name="Plane" Grid.Column="1" Grid.Row="1" />
+                <!-- Under the plane: the path summary while its line doesn't fit beside the top bar's buttons (PlaceSummary), then
+                     what the mouse and the keys do; each wraps where one line doesn't hold it. The hint as it reads unarmed is
+                     laid out unseen behind it, so Shift+Delete's shorter line never moves the plane's bottom edge. -->
+                <StackPanel Grid.Column="1" Grid.Row="2">
+                    <TextBlock x:Name="PathSummaryUnder" Classes="OverlayMutedText" Margin="0,0,0,2" Text="{Binding PathSummary}" TextAlignment="Right"
+                               TextWrapping="Wrap" IsVisible="False" ToolTip.Tip="{Binding PathSummaryTip}" />
+                    <Panel>
+                        <TextBlock Classes="OverlayCaptionText" Text="{markups:Translate RotationExplorer_Hint}" TextWrapping="Wrap" Opacity="0" />
+                        <TextBlock Classes="OverlayCaptionText" Text="{Binding HintText}" TextWrapping="Wrap" />
+                    </Panel>
+                </StackPanel>
+                <!-- The skills to place (4.5), own skills by kind with their levels; above them why there are none, or that the
+                     Cleric is assumed. Rows 0-1 only: the corner grip below it never covers its scroll bar. -->
+                <DockPanel Grid.Column="2" Grid.RowSpan="2">
+                    <TextBlock DockPanel.Dock="Top" Classes="OverlayMutedText" Margin="0,0,0,6" Text="{Binding Note}" TextWrapping="Wrap"
+                               IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Groups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PaletteGroup">
+                                    <Expander Classes="PaletteGroup" Header="{Binding Title}" IsExpanded="True">
+                                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource PaletteRowTemplate}" />
+                                    </Expander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+                <!-- The corner grip: drags the body's size; its press is handled, so it never moves the window. -->
+                <Border x:Name="Grip" Grid.Column="2" Grid.Row="2" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Background="Transparent" Cursor="BottomRightCorner" ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}"
+                        PointerPressed="GripPressed" PointerMoved="GripMoved" PointerReleased="GripReleased">
+                    <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                </Border>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>
