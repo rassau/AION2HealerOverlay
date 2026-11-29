@@ -39,7 +39,22 @@ jobs:
         run: dotnet build ${{ env.SOLUTION_PATH }} -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution ${{ env.SOLUTION_PATH }} -c Release --no-build --max-parallel-test-modules 1
+        # Each failing test also goes out as an annotation (its first lines), readable without signing in, unlike the log.
+        run: |
+          dotnet test --solution ${{ env.SOLUTION_PATH }} -c Release --no-build --max-parallel-test-modules 1 | Tee-Object -Variable output
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $lines = @($output | ForEach-Object { "$_" -replace "`e\[[0-9;]*m", '' })
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^\s*failed\s') {
+                $end = [Math]::Min($i + 8, $lines.Count - 1)
+                for ($j = $i + 1; $j -le $end; $j++) { if ($lines[$j] -match '^\s*failed\s') { $end = $j - 1; break } }
+                $detail = ($lines[$i..$end] | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join ' | '
+                Write-Output ('::error title=Test failed::' + $detail.Replace('%', '%25'))
+              }
+            }
+          }
+          exit $code
 
       - name: Publish
         run: dotnet publish ${{ env.PROJECT_PATH }} -c Release -o "$env:RUNNER_TEMP\publish"
