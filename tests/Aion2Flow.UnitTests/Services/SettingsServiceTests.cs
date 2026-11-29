@@ -123,6 +123,45 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The fight graphs' height from their grip, their direction and which corner their place is: automatic, downward and
+    // the top left one at first, in a settings file from before them too; as set, through the other saves (each copies the
+    // settings first) and the next start. 0 stays automatic.
+    [Fact]
+    public void Fight_Graphs_Height_Direction_And_Corner_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (int, bool, bool) Read(string file)
+            {
+                var current = new SettingsService(file).Current;
+                return (current.FightGraphsHeight, current.FightGraphsGrowsUp, current.FightGraphsBottomCorner);
+            }
+
+            Assert.Equal((0, false, false), Read(path));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7,"FightGraphsPosition":{"X":10,"Y":20}}""");
+            Assert.Equal((0, false, false), Read(path));
+            Assert.Equal(new System.Drawing.Point(10, 20), new SettingsService(path).Current.FightGraphsPosition);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.FightGraphsHeight, s.FightGraphsGrowsUp, s.FightGraphsBottomCorner) = (480, true, true));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((480, true, true), Read(path));
+            Assert.Equal(8, new SettingsService(path).Current.MaxVisibleCombatantRows);
+
+            settings.Update(static s => s.FightGraphsHeight = 0);
+            Assert.Equal(0, new SettingsService(path).Current.FightGraphsHeight);
+            settings.Update(static s => s.FightGraphsHeight = -5);
+            Assert.Equal(0, settings.Current.FightGraphsHeight);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // What the rotation explorer's plane shows (the skip badges as a share, the buff and debuff marks where they start and
     // end) is off at first; as switched, it goes through the other saves and the next start.
     [Fact]

@@ -100,9 +100,9 @@ public sealed partial class SceneViewModel : ObservableObject
             frame.Set(captured.Frames.GetValueOrDefault(frame.Frame) ?? new SceneFrame());
     }
 
-    // Only where the frames are now (its positions button): each frame's place, the group frame's and the meter's with their
-    // corner. A frame without a place now (off every screen, or never shown) keeps the scene's; states and clicks stay as
-    // they are.
+    // Only where the frames are now (its positions button): each frame's place, the group frame's, the meter's and the fight
+    // graphs' with their corner. A frame without a place now (off every screen, or never shown) keeps the scene's; states and
+    // clicks stay as they are.
     internal void ReplacePlaces(FrameScene captured)
     {
         foreach (var (frame, saved) in captured.Frames)

@@ -7,8 +7,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Cloris.Aion2Flow.ViewModels;
 
 // A frame's window while it's open (FrameChrome, the meter): where it is, as the corner its position setting keeps, and
-// moving it there; Size, its size in pixels (the meter's, whose corner depends on where it grows).
-public sealed record FramePlacement(Func<Point> Corner, Action<Point> MoveTo, Func<Size>? Size = null)
+// moving it there; Size, its size in pixels (the meter's, whose corner depends on where it grows); PlaceBy, putting it in
+// place itself by a corner of either kind (true: its bottom right one), for the fight graphs: their corner depends on where
+// they grow and their size on where they are (the room on the screen there).
+public sealed record FramePlacement(Func<Point> Corner, Action<Point> MoveTo, Func<Size>? Size = null, Action<Point, bool>? PlaceBy = null)
 {
     // A window's corner as another one: its top left one (false) or its bottom right one (true), by its size in pixels.
     public static Point MoveCorner(Point corner, Size size, bool bottomRight, bool toBottomRight) =>
@@ -83,7 +85,8 @@ public sealed partial class SettingsFlyoutViewModel
                 State = !IsFrameOn(frame) ? SceneFrameState.Closed : IsMinimized(frame) ? SceneFrameState.Folded : SceneFrameState.Open,
                 Position = position is { } corner && OnScreen(corner) ? corner : null,
                 RightCorner = frame == GroupFrameKey ? GroupFrameAuraSide == GroupFrameSide.Left : null,
-                BottomCorner = frame == MeterKey ? MeterGrowsUp : null,
+                // By where it grows; a closed fight graphs' saved place is the kind kept with it.
+                BottomCorner = placement is null && frame == FightGraphsKey ? saved.FightGraphsBottomCorner : GrowsUp(frame),
                 ClickableWithoutFocus = IsClickableWithoutFocus(frame),
                 TitleClickable = IsTitleClickable(frame)
             };
@@ -219,7 +222,7 @@ public sealed partial class SettingsFlyoutViewModel
     // scene closes keeps its own), where it takes clicks (unless the scene leaves that as it is), on or off, and an open
     // window moved to its place. A place off every screen stays unused, and so does the group frame's when its auras
     // changed sides since (its corner is another one then); the meter's, kept while it grew the other way, is moved by its
-    // size now.
+    // size now (AsKept), and the fight graphs place themselves by theirs (PlaceBy).
     public void ApplyScene(SceneViewModel scene) => ApplyFrames(scene.ToModel());
 
     // The frames as CaptureFrames had them (a scene's, or those the tutorial puts back: a hand switched during the tour
@@ -229,13 +232,11 @@ public sealed partial class SettingsFlyoutViewModel
         var auraSideRight = GroupFrameAuraSide == GroupFrameSide.Left;
         var places = model.Frames
             .Where(pair => pair.Value.Position is { } corner && OnScreen(corner) && (pair.Value.RightCorner is not { } right || right == auraSideRight))
-            .ToDictionary(static pair => pair.Key, pair => pair.Key == MeterKey && _framePlacements.GetValueOrDefault(MeterKey)?.Size is { } size
-                ? FramePlacement.MoveCorner(pair.Value.Position!.Value, size(), pair.Value.BottomCorner ?? false, MeterGrowsUp)
-                : pair.Value.Position!.Value);
+            .ToDictionary(static pair => pair.Key, pair => AsKept(pair.Key, pair.Value.Position!.Value, pair.Value.BottomCorner ?? false));
         _settingsService.Update(settings =>
         {
-            foreach (var (frame, position) in places)
-                StorePosition(settings, frame, position);
+            foreach (var (frame, place) in places)
+                StorePosition(settings, frame, place.Corner, place.Bottom);
         });
         MinimizedFrames = [.. Frames.Where(frame => model.Frames.TryGetValue(frame, out var saved)
             ? saved.State == SceneFrameState.Folded || saved.State == SceneFrameState.Closed && IsMinimized(frame)
@@ -252,12 +253,37 @@ public sealed partial class SettingsFlyoutViewModel
         (ClickableWithoutFocus, TitleClickable) = (clickable, title);
         foreach (var (frame, saved) in model.Frames)
             SetFrameOn(frame, saved.State != SceneFrameState.Closed);
-        foreach (var (frame, position) in places)
+        // Open windows to their place (a frame the scene just turned on opened there); the fight graphs by the scene's corner
+        // of either kind, as tall as they were there (PlaceBy).
+        foreach (var (frame, place) in places)
         {
-            if (_framePlacements.TryGetValue(frame, out var placement))
-                placement.MoveTo(position);
+            if (!_framePlacements.TryGetValue(frame, out var placement))
+                continue;
+
+            if (placement.PlaceBy is { } placeBy)
+                placeBy(place.Corner, place.Bottom);
+            else
+                placement.MoveTo(place.Corner);
         }
     }
+
+    // Whether a frame grows upward, its place then its bottom right corner; null for those that only grow downward.
+    private bool? GrowsUp(string frame) => frame switch
+    {
+        MeterKey => MeterGrowsUp,
+        FightGraphsKey => FightGraphsGrowsUp,
+        _ => null
+    };
+
+    // A frame's place (bottom: its bottom right corner) as the corner it keeps now: the meter's moved by its open window's
+    // size where it grows the other way. As it is otherwise, with its kind: the fight graphs place themselves by it
+    // (PlaceBy), and closed they open by the kind kept with their place (FightGraphsBottomCorner).
+    // ponytail: by the size the meter has now, before the scene's fold applies; keep the size in the scene if a meter
+    // folded in one and open in the other lands too far off.
+    private (Point Corner, bool Bottom) AsKept(string frame, Point corner, bool bottom) =>
+        GrowsUp(frame) is { } up && _framePlacements.GetValueOrDefault(frame)?.Size is { } size
+            ? (FramePlacement.MoveCorner(corner, size(), bottom, up), up)
+            : (corner, bottom);
 
     private bool OnScreen(Point corner) => IsOnScreen?.Invoke(corner) != false;
 
@@ -316,7 +342,8 @@ public sealed partial class SettingsFlyoutViewModel
         _ => null
     };
 
-    private static void StorePosition(AppSettings settings, string frame, Point position)
+    // bottom: the place is a bottom right corner, kept with the fight graphs' place.
+    private static void StorePosition(AppSettings settings, string frame, Point position, bool bottom)
     {
         switch (frame)
         {
@@ -330,7 +357,7 @@ public sealed partial class SettingsFlyoutViewModel
                 settings.SkillMonitorPosition = position;
                 break;
             case FightGraphsKey:
-                settings.FightGraphsPosition = position;
+                (settings.FightGraphsPosition, settings.FightGraphsBottomCorner) = (position, bottom);
                 break;
             case HiddenCubesKey:
                 settings.HiddenCubesPosition = position;

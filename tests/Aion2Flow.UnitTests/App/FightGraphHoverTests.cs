@@ -165,6 +165,79 @@ public sealed class FightGraphHoverTests
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
                 Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+        });
+    }
+
+    // The card sits by the cursor at the frame's scale (its gap the frame's: 16 across, 12 down): right of it where it fits
+    // in the frame, otherwise left of it, inside the frame either way. At 150 % (and 50 %) the card went off by the
+    // cursor's place times the scale's change: placed with the window's points among the frame's units.
+    [Theory]
+    [InlineData(150)]
+    [InlineData(50)]
+    public void The_Card_Sits_By_The_Cursor_At_The_Frames_Scale(int percent)
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-hover-{Guid.NewGuid():N}.json"));
+            settingsService.Update(s => s.FightGraphsScalePercent = percent);
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            var names = new PlayerNameDisplayService(settingsService, localization);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, names, uiScale, new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+            var capture = new WinDivertCaptureService(new ProcessPortDiscoveryService());
+            capture.Scene.Reset(DateTimeOffset.Now);
+            var frameBatch = new UiFrameBatchService();
+            var main = new MainViewModel(capture, new ProcessPortDiscoveryService(), language, new GameResourceService(language), new EncounterArchiveService(),
+                new CombatantDetailsFlyoutViewModel(localization, frameBatch), localization, settings, frameBatch);
+            var vm = new FightGraphsViewModel(main, settings, names, settingsService);
+            var frameClock = new AvaloniaFrameClockService();
+            var window = new FightGraphsWindow(frameClock, uiScale, settingsService) { DataContext = vm };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                frameClock.Dispose();
+                // A card too wide to fit right of the overview's last second.
+                vm.HasFight = true;
+                vm.OverviewModel = new FightGraphModel(60, [new FightGraphSeries("Damage of the whole party, every member's share", [.. Enumerable.Range(0, 60).Select(static second => 1_000d + second)],
+                    Colors.White, FightGraphStyle.Line, FightGraph.Compact)], []);
+                NextFrame(window);
+                var overview = window.GetVisualDescendants().OfType<FightGraph>().First(static graph => graph.IsEffectivelyVisible);
+                Point At(int second) => overview.TranslatePoint(new Point(42 + (second + 1d) / 60 * (overview.Bounds.Width - 42 - 8), overview.Bounds.Height / 2), window)!.Value;
+                // The card as the window shows it, in the window's points.
+                Rect Card()
+                {
+                    NextFrame(window);
+                    var card = window.HoverCard;
+                    return new Rect(card.TranslatePoint(default, window)!.Value, card.TranslatePoint(new Point(card.Bounds.Width, card.Bounds.Height), window)!.Value);
+                }
+
+                var (scale, frameWidth) = (percent / 100d, window.Bounds.Width);
+                var near = At(4);
+                HoverAt(window, overview, near, 4);
+                var shown = Card();
+                Assert.True(window.HoverCard.IsVisible);
+                Assert.InRange(shown.X, near.X + 16 * scale - 1, near.X + 16 * scale + 1);
+                Assert.InRange(shown.Y, near.Y + 12 * scale - 1, near.Y + 12 * scale + 1);
+
+                var far = At(59);
+                HoverAt(window, overview, far, 59);
+                shown = Card();
+                Assert.InRange(shown.Right, far.X - 16 * scale - 1, far.X - 16 * scale + 1);
+                Assert.InRange(shown.Y, far.Y + 12 * scale - 1, far.Y + 12 * scale + 1);
+                Assert.True(shown.X >= 0 && shown.Right <= frameWidth, $"{shown} in a frame {frameWidth} wide");
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
             }
         });
     }

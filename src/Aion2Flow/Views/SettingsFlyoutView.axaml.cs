@@ -255,7 +255,7 @@ public partial class SettingsFlyoutView : UserControl
 
         _sections.Add(new FightGraphsSettingsMenu(vm, FightGraphsEnableMenu.Items, FightGraphsRows.Enable));
         _sections.Add(new FightGraphsSettingsMenu(vm, FightGraphsMenu.Items, FightGraphsRows.Display | FightGraphsRows.Clickable));
-        _sections.Add(new FightGraphsSettingsMenu(vm, FightGraphsVisualsMenu.Items, FightGraphsRows.Visuals));
+        _sections.Add(new FightGraphsSettingsMenu(vm, FightGraphsVisualsMenu.Items, FightGraphsRows.Visuals | FightGraphsRows.Growth));
 
         Rows(HiddenCubesEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.HiddenCubesEnabled, on => vm.HiddenCubesEnabled = on);
         HiddenCubesSound(HiddenCubesMenu);

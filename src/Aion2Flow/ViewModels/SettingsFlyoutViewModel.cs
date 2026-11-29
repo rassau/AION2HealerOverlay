@@ -155,6 +155,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             FightGraphsShowOverview = persisted.FightGraphsShowOverview;
             FightGraphsNewBestsInTitle = persisted.FightGraphsNewBestsInTitle;
             FightGraphsScalePercent = persisted.FightGraphsScalePercent;
+            FightGraphsHeight = persisted.FightGraphsHeight;
+            FightGraphsGrowsUp = persisted.FightGraphsGrowsUp;
             FightGraphsBestMetric = persisted.FightGraphsBestMetric;
             FightGraphsUhs = persisted.FightGraphsUhs;
             FightGraphsTaken = persisted.FightGraphsTaken;
@@ -584,6 +586,23 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // Saved once its slider is let go (SaveOverlayOpacity), like the other sliders.
     [ObservableProperty]
     public partial int FightGraphsScalePercent { get; set; } = 100;
+
+    // How tall the fight graphs frame is in its own units, set with its grip (0: as tall as what it shows). Saved as it's
+    // set, apart from the rest (like the meter's grip height).
+    [ObservableProperty]
+    public partial int FightGraphsHeight { get; set; }
+
+    partial void OnFightGraphsHeightChanged(int value)
+    {
+        if (!_isApplyingPersistedSettings)
+            _settingsService.Update(s => s.FightGraphsHeight = value);
+    }
+
+    // The frame grows upward from its bottom right corner (its grip then top left in its title line), or downward (at first).
+    [ObservableProperty]
+    public partial bool FightGraphsGrowsUp { get; set; }
+
+    partial void OnFightGraphsGrowsUpChanged(bool value) => PersistSettings();
 
     // The metric that picks a boss's best pull (the graphs' dotted line).
     [ObservableProperty]
@@ -1635,6 +1654,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.FightGraphsShowOverview = FightGraphsShowOverview;
             s.FightGraphsNewBestsInTitle = FightGraphsNewBestsInTitle;
             s.FightGraphsScalePercent = FightGraphsScalePercent;
+            s.FightGraphsGrowsUp = FightGraphsGrowsUp;
             s.FightGraphsBestMetric = FightGraphsBestMetric;
             s.FightGraphsUhs = FightGraphsUhs;
             s.FightGraphsTaken = FightGraphsTaken;

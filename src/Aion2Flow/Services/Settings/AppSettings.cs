@@ -222,10 +222,22 @@ public sealed class AppSettings
 
     public List<string> GroupFrameAlertSounds { get; set => field = value ?? []; } = [];
 
-    // The fight graphs frame: off at first; its top left corner.
+    // The fight graphs frame: off at first; its top left corner, or its bottom right one (FightGraphsBottomCorner).
     public bool FightGraphsEnabled { get; set; }
 
     public Point? FightGraphsPosition { get; set; }
+
+    // FightGraphsPosition is the frame's bottom right corner (it grew upward then), not its top left one; settings from before
+    // keep the top left one. Kept with the place, so the frame opens where it was after its direction changed while it was
+    // closed (or a scene gave it a place of the other kind).
+    public bool FightGraphsBottomCorner { get; set; }
+
+    // How tall the frame is (its grip), in its own units (window pixels ÷ its scale), the same on every tab; 0: as tall as
+    // what it shows (at first). Either way no taller than the screen has room for.
+    public int FightGraphsHeight { get; set => field = Math.Clamp(value, 0, 10_000); }
+
+    // The frame grows upward from its bottom right corner; off: downward (at first).
+    public bool FightGraphsGrowsUp { get; set; }
 
     // The frame's own size, apart from the main UI scale (like the group frame's).
     public int FightGraphsScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;

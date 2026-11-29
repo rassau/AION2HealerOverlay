@@ -26,6 +26,7 @@ SetWindowPos
 GetCursorPos
 GetWindowRect
 WINDOWPOS
+DefWindowProc
 
 PlaySound
 

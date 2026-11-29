@@ -14,6 +14,8 @@ internal enum FightGraphsRows
     Display = 2,
     Visuals = 4,
     Clickable = 8,
+    // Which way the frame grows (its tab's Visuals only, as for the meter).
+    Growth = 16,
 }
 
 // The fight graphs' settings rows of the chosen sections, filled into a menu of the settings window.
@@ -54,6 +56,11 @@ internal sealed class FightGraphsSettingsMenu : SettingsRows
 
         if (rows.HasFlag(FightGraphsRows.Visuals))
             Visuals(() => vm.FightGraphsScalePercent, percent => vm.FightGraphsScalePercent = percent, () => vm.FightGraphsOpacityPercent, percent => vm.FightGraphsOpacityPercent = percent);
+
+        // Downward (at first) or upward from its bottom right corner, its grip then top left: the meter's words, a tip of its own.
+        if (rows.HasFlag(FightGraphsRows.Growth))
+            Toggle("Settings_MeterGrowth", () => vm.FightGraphsGrowsUp = !vm.FightGraphsGrowsUp,
+                () => vm.Localization[vm.FightGraphsGrowsUp ? "Settings_MeterGrowth_Up" : "Settings_MeterGrowth_Down"], static () => false, tip: "Settings_FightGraphsGrowthTip");
 
         if (rows.HasFlag(FightGraphsRows.Clickable))
             Clickable(SettingsFlyoutViewModel.FightGraphsKey);

@@ -197,6 +197,7 @@
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>向下（預設）：統計表上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕右下角的統計表，在上方變長或變短，拖曳把手在標題列左上；統計表不會高過上方的空間，因此標題列始終留在螢幕內（此時顯示的行數會變少）。兩種方式下各列的順序都不變。</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>向下延伸</value></data>
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>向上延伸</value></data>
+  <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>向下（預設）：視窗上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕下方的戰鬥圖表，在上方變長或變短，拖曳把手在標題列左上；用拖曳把手設定高度後，切換分頁或戰鬥時標題列也不會移動。兩種方式下都不會超出螢幕邊緣：放不下的部分可捲動。</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>統計範圍</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>自己</value></data>
@@ -219,6 +220,7 @@
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列，再按一次全部顯示</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列和底部列，再按一次全部顯示</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>拖曳以設定統計表最多能長多高（顯示放得下的行數）。按兩下：恢復自動。</value></data>
+  <data name="FightGraphs_ResizeTip" xml:space="preserve"><value>拖曳以設定戰鬥圖表的高度，各分頁相同（放不下的部分可捲動）。按兩下：恢復自動。</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>關閉：關掉此視窗（可從 DPS 統計表的標題列或設定重新開啟）</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>未聚焦時可點擊：開啟。遊戲有焦點時，此視窗也能點擊。點一下即改為讓滑鼠穿過它到遊戲。</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>未聚焦時可點擊：關閉。遊戲有焦點時，滑鼠會穿過此視窗到遊戲；但「標題列永遠可點擊」開啟時，標題列仍能點擊。點一下即改為讓它也能點擊。</value></data>

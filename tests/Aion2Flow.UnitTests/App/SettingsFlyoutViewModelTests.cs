@@ -185,6 +185,93 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal(380, new SettingsService(fixture.SettingsPath).Current.MeterMaxHeight);
     }
 
+    // The fight graphs' corner in a scene goes with where they grow, as the meter's does (BottomCorner); a scene from before
+    // kept the top left one. Applied, the place is kept as the scene has it, with its kind (FightGraphsBottomCorner), and an
+    // open frame places itself by it (PlaceBy: their size, and so where a corner of the other kind puts them, depends on the
+    // room there), also one the scene just turned on; closed (the frame still on, as after Alt+F4) it opens by it. A closed
+    // frame goes into a scene with its saved place's kind, though it grows the other way since. Their direction and their
+    // grip's height load and save with the settings, the height through the other saves too.
+    [Fact]
+    public void A_Scenes_Fight_Graphs_Corner_Follows_Where_They_Grow()
+    {
+        using var fixture = new SettingsViewModelFixture(static settings =>
+        {
+            (settings.FightGraphsEnabled, settings.FightGraphsGrowsUp, settings.FightGraphsHeight) = (true, true, 480);
+            settings.Scenes = [new FrameScene { Id = 1, Name = "Before", Frames = { [SettingsFlyoutViewModel.FightGraphsKey] = new SceneFrame { Position = new System.Drawing.Point(10, 20) } } }];
+            settings.NextSceneId = 2;
+        });
+        var vm = fixture.ViewModel;
+        Assert.Equal((true, 480), (vm.FightGraphsGrowsUp, vm.FightGraphsHeight));
+        var corner = new System.Drawing.Point(1_900, 1_000);
+        var moves = new List<System.Drawing.Point>();
+        var placed = new List<(System.Drawing.Point?, bool?)>();
+        var open = new FramePlacement(() => corner, moves.Add, PlaceBy: (at, bottomRight) => placed.Add((at, bottomRight)));
+        vm.AttachFramePlacement(SettingsFlyoutViewModel.FightGraphsKey, open);
+        var up = vm.AddScene("Up")!;
+        vm.FightGraphsGrowsUp = false;
+        corner = new System.Drawing.Point(1_050, 600);
+        var down = vm.AddScene("Down")!;
+        static (System.Drawing.Point?, bool?) At(int x, int y, bool bottomRight) => (new System.Drawing.Point(x, y), bottomRight);
+        (System.Drawing.Point?, bool?) Stored(string name)
+        {
+            var frame = new SettingsService(fixture.SettingsPath).Current.Scenes.Single(scene => scene.Name == name).Frames[SettingsFlyoutViewModel.FightGraphsKey];
+            return (frame.Position, frame.BottomCorner);
+        }
+
+        (System.Drawing.Point?, bool?) Saved()
+        {
+            var saved = new SettingsService(fixture.SettingsPath).Current;
+            return (saved.FightGraphsPosition, saved.FightGraphsBottomCorner);
+        }
+
+        Assert.Equal(At(1_900, 1_000, true), Stored("Up"));
+        Assert.Equal(At(1_050, 600, false), Stored("Down"));
+
+        // Open, growing downward: "Up"'s bottom right corner kept as one, the frame placed by it; "Before"'s top left one
+        // likewise. Growing upward: "Down"'s top left one. None through MoveTo: where a corner of the other kind puts the
+        // frame is the frame's to work out.
+        vm.ApplyScene(up);
+        Assert.Equal(At(1_900, 1_000, true), Saved());
+        vm.ApplyScene(vm.Scenes[0]);
+        vm.FightGraphsGrowsUp = true;
+        vm.ApplyScene(down);
+        Assert.Equal([At(1_900, 1_000, true), At(10, 20, false), At(1_050, 600, false)], placed);
+        Assert.Equal(At(1_050, 600, false), Saved());
+        Assert.Empty(moves);
+
+        // Closed, growing upward: "Down"'s top left corner kept as one, "Up"'s bottom right one likewise; nothing placed.
+        vm.DetachFramePlacement(SettingsFlyoutViewModel.FightGraphsKey, open);
+        vm.ApplyScene(down);
+        Assert.Equal(At(1_050, 600, false), Saved());
+        vm.ApplyScene(up);
+        Assert.Equal(At(1_900, 1_000, true), Saved());
+        Assert.Equal(3, placed.Count);
+
+        // Switched while closed: a scene takes the saved bottom right corner as one.
+        vm.FightGraphsGrowsUp = false;
+        vm.AddScene("Closed");
+        Assert.Equal(At(1_900, 1_000, true), Stored("Closed"));
+
+        // Turned off, then on by a scene: the window it opens places itself by the scene's corner too, once it's there.
+        vm.FightGraphsEnabled = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsFlyoutViewModel.FightGraphsEnabled) && vm.FightGraphsEnabled)
+                vm.AttachFramePlacement(SettingsFlyoutViewModel.FightGraphsKey, open);
+        };
+        vm.ApplyScene(down);
+        Assert.True(vm.FightGraphsEnabled);
+        Assert.Equal(At(1_050, 600, false), Assert.Single(placed.Skip(3)));
+        Assert.Empty(moves);
+
+        vm.FightGraphsHeight = 0;
+        vm.MaxVisibleCombatantRows = 7;
+        Assert.Equal((0, false), (new SettingsService(fixture.SettingsPath).Current.FightGraphsHeight, new SettingsService(fixture.SettingsPath).Current.FightGraphsGrowsUp));
+        vm.FightGraphsHeight = 360;
+        vm.MaxVisibleCombatantRows = 6;
+        Assert.Equal(360, new SettingsService(fixture.SettingsPath).Current.FightGraphsHeight);
+    }
+
     // A workflow needs a scene; it applies its scene when its trigger fires while it's on; off, or once its scene is
     // deleted, it does nothing; workflows are saved with the settings.
     [Fact]

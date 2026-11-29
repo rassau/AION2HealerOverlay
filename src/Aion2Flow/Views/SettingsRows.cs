@@ -36,10 +36,11 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             ToolTip.SetTip(row, text);
     }
 
-    public MenuItem Toggle(string labelKey, Action toggle, Func<string> value, Func<bool> isChecked)
+    // tip: the hover text's key, when not the label key + "Tip".
+    public MenuItem Toggle(string labelKey, Action toggle, Func<string> value, Func<bool> isChecked, string? tip = null)
     {
         var item = Toggle(toggle);
-        Tip(item, labelKey + "Tip");
+        Tip(item, tip ?? labelKey + "Tip");
         Add(item, () => SettingsFlyoutView.RefreshToggleMenuItem(item, Vm.Localization[labelKey], value(), isChecked()));
         return item;
     }

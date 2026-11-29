@@ -227,6 +227,57 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // Fight graphs: which way the frame grows, last in its tab's Visuals under its size and opacity, in the meter's words
+    // with a hover text of its own (downward at first; a click turns it round, kept); not in the Visuals tab, as for the
+    // meter.
+    [Fact]
+    public void The_Fight_Graphs_Tab_Sets_Its_Direction()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                // The frame on: its tab's rows take clicks only then.
+                settings.FightGraphsEnabled = true;
+                window = SettingsWindow.Open(settings, SettingsTab.FightGraphs, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var visuals = view.FindControl<Menu>("FightGraphsVisualsMenu")!.Items;
+                Assert.Equal([localization["Settings_Visuals_Scale"], localization["Settings_OverlayOpacity"], localization["Settings_MeterGrowth"]],
+                    visuals.Select(static row => Header(row)[0]));
+
+                var row = (MenuItem)visuals[^1]!;
+                Assert.Equal([localization["Settings_MeterGrowth"], localization["Settings_MeterGrowth_Down"]], Header(row));
+                Assert.Equal(localization["Settings_FightGraphsGrowthTip"], ToolTip.GetTip(row));
+                Assert.True(row.IsEffectivelyEnabled);
+                row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.FightGraphsGrowsUp);
+                Assert.Equal(localization["Settings_MeterGrowth_Up"], Header(row)[1]);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.FightGraphsGrowsUp);
+
+                Assert.DoesNotContain(localization["Settings_MeterGrowth"], view.FindControl<Menu>("VisualsFightGraphsMenu")!.Items.Select(static item => Header(item)[0]));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     // Group frame: the buffs' and debuffs' settings together in their own section, "Scroll and food buffs" among them (shown
     // at first, says on hover what it covers; a click hides them, kept), and none of them left in the rows above or in the
     // tab's Visuals.

@@ -197,6 +197,7 @@
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Downward (at first): the meter's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for a meter in a screen's bottom right corner, and it grows and shrinks at the top, its grip at the top left of its title bar; it never grows taller than the room above it, so its title bar stays on the screen (it shows fewer rows then). The rows keep their order either way.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Grows downward</value></data>
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Grows upward</value></data>
+  <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>Downward (at first): the frame's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for fight graphs low on the screen, and it grows and shrinks at the top, its grip at the top left of its title line; with a height set by the grip, tabs and pulls leave its title line where it is. Either way it never runs past the screen's edge: what doesn't fit scrolls.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistics scope</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Which players the meter lists: only you, your party, your whole force, or everyone in the fight (at first).</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Self</value></data>
@@ -219,6 +220,7 @@
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>Minimize: only the title line stays; click again to show everything</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>Minimize: only the title bar and the bottom bar stay; click again to show everything</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>Drag to set how tall the meter may grow (it shows as many rows as fit). Double-click: automatic again.</value></data>
+  <data name="FightGraphs_ResizeTip" xml:space="preserve"><value>Drag to set how tall the fight graphs are, the same on every tab (what doesn't fit scrolls). Double-click: automatic again.</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>Close: turns the frame off (on again from the meter's title bar or the settings)</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>Clickable without focus: on. This frame takes clicks while the game has focus. Click to let the mouse through it to the game instead.</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>Clickable without focus: off. While the game has focus, the mouse goes through this frame to the game, except over its title line while "Title line always clickable" is on. Click to make it take clicks instead.</value></data>

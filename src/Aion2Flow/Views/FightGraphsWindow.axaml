@@ -36,10 +36,31 @@
             <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
         </Style>
 
-        <!-- Hidden without the overlay's focus, and not to be hit by chance when the frame takes clicks then. -->
-        <Style Selector="Border.FightGraphsRoot:not(.interactive) Button.FightGraphsSettings, Border.FightGraphsRoot:not(.interactive) Button.FightGraphsOverviewToggle, Border.FightGraphsRoot:not(.interactive) Button.FightGraphsChrome">
+        <!-- Hidden without the overlay's focus, and not to be hit by chance when the frame takes clicks then; the grip too
+             (OverlayTheme's MeterGrip look). -->
+        <Style Selector="Border.FightGraphsRoot:not(.interactive) Button.FightGraphsSettings, Border.FightGraphsRoot:not(.interactive) Button.FightGraphsOverviewToggle, Border.FightGraphsRoot:not(.interactive) Button.FightGraphsChrome, Border.FightGraphsRoot:not(.interactive) Border.MeterGrip">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- Without a height from the grip the runs and the comparison stop at these and scroll; under one ("sized", see
+             FightGraphsWindow.ApplyHeight) they take what's left of it. -->
+        <Style Selector="Border.FightGraphsRoot:not(.sized) ScrollViewer.FightRunsList">
+            <Setter Property="MaxHeight" Value="420" />
+        </Style>
+
+        <Style Selector="Border.FightGraphsRoot:not(.sized) ScrollViewer.FightCompareList">
+            <Setter Property="MaxHeight" Value="640" />
+        </Style>
+
+        <!-- The curves and options right of the graphs scroll where a height leaves them too little room; while the grip shows
+             (the overlay's focus) they end above its corner, so it covers neither their scroll bar nor a box. -->
+        <Style Selector="Border.FightGraphsRoot ScrollViewer.FightGraphsLegends">
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+
+        <Style Selector="Border.FightGraphsRoot.interactive ScrollViewer.FightGraphsLegends">
+            <Setter Property="Margin" Value="6,0,0,8" />
         </Style>
 
         <!-- While the game has focus only what's in use shows: the open graphs and the curves that are on; folded graphs,
@@ -304,9 +325,24 @@
                                    ToolTip.Tip="{Binding BannerText}"
                                    IsVisible="{Binding TitleBestText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </DockPanel>
-                    <Grid Classes="FrameBody" ColumnDefinitions="Auto,*,Auto">
-                        <TextBlock Classes="FightGraphsTitle" Text="{markups:Translate Settings_FightGraphs}" IsVisible="{Binding !HasRuns}" />
-                        <StackPanel Classes="DetailDirectionTabs"
+                    <Grid Classes="FrameBody" ColumnDefinitions="Auto,Auto,*,Auto">
+                        <!-- The grip while the frame grows upward (FightGraphsWindow.GripPressed): in the top left corner, the
+                             bottom one's mirrored, a little apart from the first tab, like the meter's. -->
+                        <Border x:Name="TopGrip"
+                                Classes="MeterGrip"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Top"
+                                IsVisible="{Binding Settings.FightGraphsGrowsUp}"
+                                ToolTip.Tip="{markups:Translate FightGraphs_ResizeTip}"
+                                PointerPressed="GripPressed"
+                                PointerMoved="GripMoved"
+                                PointerReleased="GripReleased"
+                                PointerCaptureLost="GripCaptureLost">
+                            <Path Classes="Glyph" Width="10" Height="10" Data="M2 10 10 2M2 6 6 2" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="FightGraphsTitle" Text="{markups:Translate Settings_FightGraphs}" IsVisible="{Binding !HasRuns}" />
+                        <StackPanel Grid.Column="1"
+                                    Classes="DetailDirectionTabs"
                                     Orientation="Horizontal"
                                     Spacing="2"
                                     Margin="0,0,10,0"
@@ -322,7 +358,7 @@
                                           ToolTip.Tip="{markups:Translate FightGraphs_CompareTip}"
                                           ToolTip.ShowOnDisabled="True" />
                         </StackPanel>
-                        <Button Grid.Column="2"
+                        <Button Grid.Column="3"
                                 Classes="BottomBarButton FightGraphsSettings"
                                 Click="SettingsClicked"
                                 ToolTip.Tip="{markups:Translate Settings_FightGraphs}">
@@ -435,25 +471,28 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                        <!-- The curves and the members' options only while a graph is open (HasOpenGraph); the IsVisible on
-                             a panel of their own, so the style hiding the options without focus still reaches them. Smooth
-                             curves go for the overview too. -->
-                        <StackPanel IsVisible="{Binding HasOpenGraph}">
-                            <ItemsControl ItemsSource="{Binding Legend}" ItemTemplate="{StaticResource LegendTemplate}" />
+                    <!-- Scrolls and leaves the grip's corner free (FightGraphsLegends). -->
+                    <ScrollViewer Grid.Column="1" Classes="FightGraphsLegends" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- The curves and the members' options only while a graph is open (HasOpenGraph); the IsVisible on
+                                 a panel of their own, so the style hiding the options without focus still reaches them. Smooth
+                                 curves go for the overview too. -->
+                            <StackPanel IsVisible="{Binding HasOpenGraph}">
+                                <ItemsControl ItemsSource="{Binding Legend}" ItemTemplate="{StaticResource LegendTemplate}" />
+                                <CheckBox Classes="FightGraphsOption"
+                                          IsChecked="{Binding Settings.FightGraphsShowMembers}"
+                                          Content="{markups:Translate Settings_FightGraphs_Members}" />
+                                <CheckBox Classes="FightGraphsOption"
+                                          IsChecked="{Binding Settings.FightGraphsShowOtherDeaths}"
+                                          Content="{markups:Translate Settings_FightGraphs_OtherDeaths}"
+                                          ToolTip.Tip="{markups:Translate Settings_FightGraphs_OtherDeathsTip}" />
+                            </StackPanel>
                             <CheckBox Classes="FightGraphsOption"
-                                      IsChecked="{Binding Settings.FightGraphsShowMembers}"
-                                      Content="{markups:Translate Settings_FightGraphs_Members}" />
-                            <CheckBox Classes="FightGraphsOption"
-                                      IsChecked="{Binding Settings.FightGraphsShowOtherDeaths}"
-                                      Content="{markups:Translate Settings_FightGraphs_OtherDeaths}"
-                                      ToolTip.Tip="{markups:Translate Settings_FightGraphs_OtherDeathsTip}" />
+                                      IsChecked="{Binding Settings.FightGraphsSmoothCurves}"
+                                      Content="{markups:Translate Settings_FightGraphs_Smooth}"
+                                      ToolTip.Tip="{markups:Translate Settings_FightGraphs_SmoothTip}" />
                         </StackPanel>
-                        <CheckBox Classes="FightGraphsOption"
-                                  IsChecked="{Binding Settings.FightGraphsSmoothCurves}"
-                                  Content="{markups:Translate Settings_FightGraphs_Smooth}"
-                                  ToolTip.Tip="{markups:Translate Settings_FightGraphs_SmoothTip}" />
-                    </StackPanel>
+                    </ScrollViewer>
                 </Grid>
                 </DockPanel>
 
@@ -512,33 +551,38 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Panel>
-                        <StackPanel IsVisible="{Binding IsBestTab}">
-                            <TextBlock Classes="FightGraphsStatus"
+                    <!-- The list last, so under a height it takes what's left and scrolls; the bottom margin leaves the grip's
+                         corner free (the lists' scroll bars run down the right edge). -->
+                    <Panel Margin="0,0,0,8">
+                        <DockPanel IsVisible="{Binding IsBestTab}">
+                            <TextBlock DockPanel.Dock="Top"
+                                       Classes="FightGraphsStatus"
                                        Margin="4,6"
                                        TextWrapping="Wrap"
                                        Text="{Binding Runs.BestEmptyText}"
                                        IsVisible="{Binding Runs.BestEmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding Runs.BestRows}" ItemTemplate="{StaticResource RunRowTemplate}" />
-                            </ScrollViewer>
                             <!-- While the overview shows the group's damage taken (Taken*): the bests still go by the user's own. -->
-                            <TextBlock Classes="FightGraphsStatus"
+                            <TextBlock DockPanel.Dock="Bottom"
+                                       Classes="FightGraphsStatus"
                                        Margin="4,6"
                                        TextWrapping="Wrap"
                                        Text="{Binding Runs.TakenNote}"
                                        IsVisible="{Binding Runs.TakenNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding IsStoredTab}">
-                            <TextBlock Classes="FightGraphsStatus"
+                            <ScrollViewer Classes="FightRunsList" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Runs.BestRows}" ItemTemplate="{StaticResource RunRowTemplate}" />
+                            </ScrollViewer>
+                        </DockPanel>
+                        <DockPanel IsVisible="{Binding IsStoredTab}">
+                            <TextBlock DockPanel.Dock="Top"
+                                       Classes="FightGraphsStatus"
                                        Margin="4,6"
                                        TextWrapping="Wrap"
                                        Text="{Binding Runs.StoredEmptyText}"
                                        IsVisible="{Binding Runs.StoredEmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer Classes="FightRunsList" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding Runs.StoredRows}" ItemTemplate="{StaticResource RunRowTemplate}" />
                             </ScrollViewer>
-                        </StackPanel>
+                        </DockPanel>
                     </Panel>
                 </DockPanel>
 
@@ -556,7 +600,7 @@
                                    IsVisible="{Binding CompareStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,150" Margin="0,6,0,0">
-                        <ScrollViewer MaxHeight="640" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer Classes="FightCompareList" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding CompareMetrics}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FightCompareMetric">
@@ -585,31 +629,51 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                        <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                            <!-- As in the Fight tab (its sections fold with the Fight tab's graphs). -->
-                            <StackPanel IsVisible="{Binding HasOpenGraph}">
-                                <ItemsControl ItemsSource="{Binding CompareLegend}" ItemTemplate="{StaticResource LegendTemplate}" />
+                        <ScrollViewer Grid.Column="1" Classes="FightGraphsLegends" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!-- As in the Fight tab (its sections fold with the Fight tab's graphs). -->
+                                <StackPanel IsVisible="{Binding HasOpenGraph}">
+                                    <ItemsControl ItemsSource="{Binding CompareLegend}" ItemTemplate="{StaticResource LegendTemplate}" />
+                                    <CheckBox Classes="FightGraphsOption"
+                                              IsChecked="{Binding Settings.FightGraphsShowMembers}"
+                                              Content="{markups:Translate Settings_FightGraphs_Members}" />
+                                    <CheckBox Classes="FightGraphsOption"
+                                              IsChecked="{Binding Settings.FightGraphsShowOtherDeaths}"
+                                              Content="{markups:Translate Settings_FightGraphs_OtherDeaths}"
+                                              ToolTip.Tip="{markups:Translate Settings_FightGraphs_OtherDeathsTip}" />
+                                </StackPanel>
                                 <CheckBox Classes="FightGraphsOption"
-                                          IsChecked="{Binding Settings.FightGraphsShowMembers}"
-                                          Content="{markups:Translate Settings_FightGraphs_Members}" />
-                                <CheckBox Classes="FightGraphsOption"
-                                          IsChecked="{Binding Settings.FightGraphsShowOtherDeaths}"
-                                          Content="{markups:Translate Settings_FightGraphs_OtherDeaths}"
-                                          ToolTip.Tip="{markups:Translate Settings_FightGraphs_OtherDeathsTip}" />
+                                          IsChecked="{Binding Settings.FightGraphsSmoothCurves}"
+                                          Content="{markups:Translate Settings_FightGraphs_Smooth}"
+                                          ToolTip.Tip="{markups:Translate Settings_FightGraphs_SmoothTip}" />
                             </StackPanel>
-                            <CheckBox Classes="FightGraphsOption"
-                                      IsChecked="{Binding Settings.FightGraphsSmoothCurves}"
-                                      Content="{markups:Translate Settings_FightGraphs_Smooth}"
-                                      ToolTip.Tip="{markups:Translate Settings_FightGraphs_SmoothTip}" />
-                        </StackPanel>
+                        </ScrollViewer>
                     </Grid>
                 </DockPanel>
+
+                <!-- The grip while the frame grows downward (FightGraphsWindow.GripPressed): drags how tall the frame is, the
+                     same on every tab; a double-click makes it automatic again. In the bottom right corner, reaching into the
+                     frame's padding, where the lists and the legends leave it room. Shown while the overlay has focus and
+                     the frame is open. -->
+                <Border x:Name="BottomGrip"
+                        Classes="MeterGrip"
+                        Margin="0,0,-6,-6"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        IsVisible="{Binding !Settings.FightGraphsGrowsUp}"
+                        ToolTip.Tip="{markups:Translate FightGraphs_ResizeTip}"
+                        PointerPressed="GripPressed"
+                        PointerMoved="GripMoved"
+                        PointerReleased="GripReleased"
+                        PointerCaptureLost="GripCaptureLost">
+                    <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                </Border>
                 </Panel>
             </DockPanel>
         </Border>
 
         <!-- The values at the moment under the cursor, next to it (see FightGraph.Describe). -->
-        <Canvas IsHitTestVisible="False">
+        <Canvas x:Name="HoverCanvas" IsHitTestVisible="False">
             <Border x:Name="HoverCard" Classes="FightGraphsHoverCard" IsVisible="False">
                 <ItemsControl x:Name="HoverLines">
                     <ItemsControl.ItemTemplate>

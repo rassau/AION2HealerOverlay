@@ -62,6 +62,9 @@ internal sealed class FightGraphsWindowController
         window.Closed += WindowClosed;
         window.Activated += WindowFocusChanged;
         window.Deactivated += WindowFocusChanged;
+        // With its focus look from the start (the folded graphs' heads show with the overlay's focus): it opens as tall as it
+        // shows, so a place kept as the other kind of corner lands where it was (FightGraphsWindow.Place).
+        window.SetAppFocusPresentation(NativeOverlayWindowStyles.IsCurrentProcessForeground() || owner.IsActive);
         window.Show(owner);
         SynchronizeWindowState();
     }

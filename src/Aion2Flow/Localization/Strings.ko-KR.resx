@@ -197,6 +197,7 @@
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>아래로(기본값): 미터의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 오른쪽 아래에 둔 미터가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 표시줄 왼쪽 위에 있습니다. 미터는 위쪽 공간보다 높아지지 않으므로 제목 표시줄은 늘 화면 안에 있습니다(이때는 보이는 행이 줄어듭니다). 어느 쪽이든 행의 순서는 그대로입니다.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>아래로 확장</value></data>
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>위로 확장</value></data>
+  <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>아래로(기본값): 창의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 아래쪽에 둔 전투 그래프가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 줄 왼쪽 위에 있습니다. 손잡이로 높이를 정해 두면 탭이나 전투를 바꿔도 제목 줄이 움직이지 않습니다. 어느 쪽이든 화면 가장자리를 넘지 않으며, 들어가지 않는 부분은 스크롤됩니다.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>통계 범위</value></data>
   <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>미터에 표시할 플레이어: 나만, 내 파티, 포스 전체, 또는 전투의 모두(기본값).</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>나</value></data>
@@ -219,6 +220,7 @@
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>최소화: 제목 줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>최소화: 제목 표시줄과 아래쪽 표시줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>끌어서 미터가 커질 수 있는 최대 높이를 정합니다(들어가는 만큼 행을 보여 줍니다). 더블클릭: 다시 자동.</value></data>
+  <data name="FightGraphs_ResizeTip" xml:space="preserve"><value>끌어서 전투 그래프의 높이를 정합니다. 모든 탭에서 같습니다(들어가지 않는 부분은 스크롤됩니다). 더블클릭: 다시 자동.</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>닫기: 이 창을 끕니다 (DPS 미터 제목 표시줄이나 설정에서 다시 켤 수 있습니다)</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>포커스 없이 클릭: 켜짐. 게임에 포커스가 있어도 이 창이 클릭을 받습니다. 클릭하면 대신 마우스가 창을 지나 게임으로 갑니다.</value></data>
   <data name="Frame_ClickableOffTip" xml:space="preserve"><value>포커스 없이 클릭: 꺼짐. 게임에 포커스가 있을 때 마우스가 이 창을 지나 게임으로 갑니다. 단, '제목 줄 항상 클릭'이 켜져 있으면 제목 줄은 클릭을 받습니다. 클릭하면 대신 창이 클릭을 받습니다.</value></data>

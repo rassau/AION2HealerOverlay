@@ -106,6 +106,12 @@ Turned on under Settings → **Fight graphs**:
 - Personal bests for each boss and character: your best pull as a dotted line in every graph, and a banner when a pull
   beats it; folded, the frame's title line names the new bests.
 - **Best runs** and **Stored runs** tabs, and a comparison of two to five stored runs, metric by metric.
+- A grip in the frame's bottom right corner (shown while the overlay has focus and the frame isn't folded) sets how
+  tall it is, the same on every tab and pull: what doesn't fit scrolls; a double-click on the grip makes the height
+  automatic again. **Direction** (Settings → **Fight graphs**) lets it grow upward instead, keeping its bottom right
+  corner, for fight graphs low on the screen; the grip then sits at the top left of its title line. Either way the
+  frame stays on the screen, automatic height included: it ends at the bottom of the screen, above the taskbar (at
+  its top, growing upward), and scrolls what doesn't fit.
 
 ### Digital twins
 

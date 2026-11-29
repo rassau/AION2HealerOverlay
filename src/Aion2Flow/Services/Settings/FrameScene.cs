@@ -11,8 +11,8 @@ public enum SceneFrameState
 }
 
 // A frame in a scene: its state, and where it was (the corner the frame's own position setting keeps). RightCorner: the
-// group frame's top right corner (its auras were on the left), not its top left one. BottomCorner: the meter's bottom right
-// corner (it grew upward), not its top left one; null in scenes from before, which kept its top left one.
+// group frame's top right corner (its auras were on the left), not its top left one. BottomCorner: the meter's or the fight
+// graphs' bottom right corner (it grew upward), not its top left one; null in scenes from before, which kept the top left one.
 public sealed class SceneFrame
 {
     public SceneFrameState State { get; set; }
