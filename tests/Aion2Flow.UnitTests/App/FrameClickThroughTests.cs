@@ -216,7 +216,10 @@ public sealed class FrameClickThroughTests
                 Assert.Equal((OverlayWindowInputState.ClickThrough, true), (clickThrough.State, IsInputTransparent(window)));
 
                 settings.ToggleTitleClickable(frame);
-                Assert.Equal((OverlayWindowInputState.ClickThroughArmed, false), (clickThrough.State, IsInputTransparent(window)));
+                // Off the screen the frame is never under the cursor; should it count as under it, where both were.
+                Assert.True((clickThrough.State, IsInputTransparent(window)) == (OverlayWindowInputState.ClickThroughArmed, false),
+                    $"{clickThrough.State}: the frame at {window.Position}, {window.Bounds.Size}; the cursor at "
+                    + (NativeOverlayWindowStyles.TryGetCursorPosition(out var cursor) ? cursor.ToString() : "?"));
 
                 settings.ToggleTitleClickable(frame);
                 Assert.Equal((OverlayWindowInputState.ClickThrough, true), (clickThrough.State, IsInputTransparent(window)));
