@@ -53,6 +53,25 @@ public sealed class PlayerKnownByIdTests
         Assert.Equal((4507, (1002, "Alt")), (registry.LocalPlayerEntityId, registry.LocalPlayerIdentity));
     }
 
+    // Only this map's own-character packet (0x3336) names the player for good, what the rotation explorer's stats from the
+    // game go by: not a claim by the id alone on a remembered character, nor the name the map before carries over.
+    [Fact]
+    public void Only_This_Maps_Own_Character_Packet_Names_The_Player_For_Good()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.RememberLocalPlayerIdentity(1001, "Abcd");
+        registry.UpsertPcMetadata(4507, string.Empty, isLocalPlayer: true);
+        Assert.Equal((4507, (1001, "Abcd"), false), (registry.LocalPlayerEntityId, registry.LocalPlayerIdentity, registry.LocalPlayerNamedByOwnPacket));
+
+        registry.UpsertPcMetadata(4507, "Efgh", isLocalPlayer: true, originServerId: 1001);
+        Assert.Equal(((1001, "Efgh"), true), (registry.LocalPlayerIdentity, registry.LocalPlayerNamedByOwnPacket));
+
+        var next = new RuntimeMetadataRegistry(registry.CreateContinuity());
+        Assert.Equal((4507, (1001, "Efgh"), false), (next.LocalPlayerEntityId, next.LocalPlayerIdentity, next.LocalPlayerNamedByOwnPacket));
+        next.UpsertPcMetadata(4507, "Efgh", isLocalPlayer: true, originServerId: 1001);
+        Assert.True(next.LocalPlayerNamedByOwnPacket);
+    }
+
     // Leaving a map, the next map's own id came before the boundary: the next scene starts with it (CreateContinuity), and a
     // packet naming it there names the player too.
     [Fact]

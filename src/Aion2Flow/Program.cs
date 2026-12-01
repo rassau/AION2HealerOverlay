@@ -145,6 +145,8 @@ internal static class Program
         services.AddSingleton<GroupFrameWindowController>();
         services.AddSingleton<FightGraphsWindowController>();
         services.AddSingleton<HiddenCubesWindowController>();
+        services.AddSingleton<PetFarmingWindowController>();
+        services.AddSingleton<MapWindowController>();
         services.AddSingleton<SettingsFlyoutViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainAppWindow>();

@@ -136,14 +136,37 @@
   <data name="HiddenCubes_Title" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_HiddenCubes_Sound" xml:space="preserve"><value>新方塊提示音</value></data>
   <data name="Settings_HiddenCubes_SoundTip" xml:space="preserve"><value>有新的隱藏方塊出現在視窗中時，以首領警報的音量播放提示音。預設關閉。</value></data>
+  <data name="PetFarming_Title" xml:space="preserve"><value>寵物刷怪</value></data>
+  <data name="PetFarming_Pet" xml:space="preserve"><value>寵物 {0}</value></data>
+  <data name="PetFarming_Max" xml:space="preserve"><value>滿級</value></data>
+  <data name="PetFarming_Empty" xml:space="preserve"><value>最近 5 分鐘內計數增加的寵物會顯示在這裡。</value></data>
+  <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>每一行指向該寵物最近怪物的方向箭頭位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
+  <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>每一行到該寵物最近怪物的距離（公尺）位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
+  <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>怪物進入視野時的音效</value></data>
+  <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>開啟（預設）：原本沒有任何能為視窗中寵物增加計數的怪物在視野內，而有一隻進入視野時播放音效。已滿級的寵物不算。關閉：不播放。</value></data>
+  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>播放的音效：叮（預設）、鈴聲、敲門聲、提示音，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_PetFarming_VolumeTip" xml:space="preserve"><value>此視窗音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_PetFarming_PlayTip" xml:space="preserve"><value>以此音量播放此視窗的音效試聽。</value></data>
+  <data name="Map_Title" xml:space="preserve"><value>地圖</value></data>
+  <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻怪物周圍顯示白色圓圈，在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。再點一次即可結束。</value></data>
+  <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置，而位置只會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次）：最近 10 秒內沒有。</value></data>
+  <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺：預設 299 m，測量時在各種大小下都與遊戲的小地圖相符。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時儲存。</value></data>
+  <data name="Map_StretchX" xml:space="preserve"><value>X 拉伸</value></data>
+  <data name="Map_StretchY" xml:space="preserve"><value>Y 拉伸</value></data>
+  <data name="Map_StretchTip" xml:space="preserve"><value>在縮放之外，只把地圖左右（X）或上下（Y）拉伸：用於寬度和高度無法用同一個縮放對齊的小地圖（例如遊戲換了螢幕解析度或介面縮放之後）。預設 100 %：照縮放。先調好縮放，再朝圓圈仍偏離白點的方向拉伸；要微調時先點一下滑塊，再用 ←/→ 每次移動 1 %。放開時儲存。</value></data>
+  <data name="Settings_Map_ShowPets" xml:space="preserve"><value>寵物怪物</value></data>
+  <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>在視野內每隻活著、且掉落物能為寵物刷怪視窗所列寵物（已滿級的除外）增加計數的怪物周圍顯示金色圓圈；小地圖本身的點會在圓圈內。預設顯示。</value></data>
+  <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
+  <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。預設顯示。</value></data>
   <data name="Settings_GroupFrame_Alert" xml:space="preserve"><value>首領警報</value></data>
   <data name="Settings_GroupFrame_AlertEnabled" xml:space="preserve"><value>首領鎖定你時發出聲音</value></data>
   <data name="Settings_GroupFrame_AlertEnabledTip" xml:space="preserve"><value>開啟：首領轉向你時（隊伍框架顯示「⚠ 首領正在鎖定你」）播放音效；靜默時間內不再重複。需要開啟隊伍框架。預設關閉。</value></data>
   <data name="Settings_GroupFrame_AlertSound" xml:space="preserve"><value>音效</value></data>
-  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
+  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音、叮，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
   <data name="Settings_GroupFrame_AlertChime" xml:space="preserve"><value>鈴聲</value></data>
   <data name="Settings_GroupFrame_AlertKnock" xml:space="preserve"><value>敲門聲</value></data>
   <data name="Settings_GroupFrame_AlertBlip" xml:space="preserve"><value>提示音</value></data>
+  <data name="Settings_GroupFrame_AlertPling" xml:space="preserve"><value>叮</value></data>
   <data name="Settings_GroupFrame_AlertAdd" xml:space="preserve"><value>從檔案新增…</value></data>
   <data name="Settings_GroupFrame_AlertAddTip" xml:space="preserve"><value>在編輯器中從音效或影片檔（mp3、mp4…）剪出最長 10 秒的音效，並以你取的名稱新增。</value></data>
   <data name="Settings_GroupFrame_AlertExport" xml:space="preserve"><value>匯出（分享用）</value></data>
@@ -207,7 +230,7 @@
   <data name="Settings_Language" xml:space="preserve"><value>語言</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>覆蓋層的語言。遊戲中的名稱（技能、首領、地圖）在英文、韓文與德文時跟著切換，中文時維持英文。預設為 Windows 的語言（覆蓋層不支援該語言時為英文）。</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>介面縮放</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>DPS 統計表及其詳細資料、設定與回放的大小；各視窗另有自己的縮放。預設 100 %，放開滑桿時才會改變。</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>DPS 統計表及其詳細資料、設定與回放的大小；除地圖外，各視窗另有自己的縮放。預設 100 %，放開滑桿時才會改變。</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>不透明度</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>統計表的外觀：60 %（預設）時背景半透明、文字清晰；調高時背景逐漸填滿，100 % 時完全不透明；調低時整個統計表變淡，20 % 時幾乎看不見。</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>整個視窗的不透明度：100 %（預設）為原本的樣子，調低會變淡，最低 20 %。</value></data>
@@ -873,7 +896,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊與數位分身庫。金色表示開啟。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖與數位分身庫。金色表示開啟。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>
@@ -897,7 +920,7 @@
   <data name="RotationExplorer_Title" xml:space="preserve"><value>技能循環探索器</value></data>
   <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>關閉：可從 DPS 統計表的標題列再次開啟探索器；你的樹狀圖會保留</value></data>
   <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>拖曳以調整大小</value></data>
-  <data name="RotationExplorer_Example" xml:space="preserve"><value>範例屬性，取自 2026 年 11 月 14–20 日的研究（治癒星對訓練稻草人），還不是你的：請修改成與你相符的數值。</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>範例屬性，取自 2026 年 11 月 14–20 日的研究（治癒星對訓練稻草人）。覆蓋層執行時，下次換地圖或傳送時會從遊戲取得你的屬性；在那之前你可以修改這些數值。</value></data>
   <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>範例屬性</value></data>
   <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>技能攻擊的目標，其他職業的減益也會施加在它身上。</value></data>
   <data name="RotationExplorer_Dummy" xml:space="preserve"><value>訓練稻草人</value></data>
@@ -917,6 +940,7 @@
   <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>檔案中也有屬性。要使用它們，還是保留你的？</value></data>
   <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>使用檔案的屬性</value></data>
   <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>保留我的</value></data>
+  <data name="RotationExplorer_ImportExampleStats" xml:space="preserve"><value>此技能循環帶的是範例屬性：與你從遊戲取得的屬性不相容，因此沿用你的屬性。</value></data>
   <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>要取代你的技能循環（{0} 個節點）嗎？</value></data>
   <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>匯入</value></data>
   <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>此檔案不是探索器能讀取的技能循環。</value></data>
@@ -932,7 +956,7 @@
   <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>無法算出數值：請查看記錄檔。</value></data>
   <data name="RotationExplorer_You" xml:space="preserve"><value>你</value></data>
   <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>攻擊力（傷害計算用）</value></data>
-  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>你的攻擊實際表現出的攻擊力。角色資訊中顯示的較低。除非不穿裝備進行測試，否則無法區分攻擊力與傷害倍率，所以在這裡修改只是猜測。</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>你的攻擊實際表現出的攻擊力：角色資訊中的攻擊力，加上也作用於裝備攻擊力的武器傷害增幅、PvE 攻擊力與正面攻擊力（稻草人是從正面受到攻擊），所以比角色資訊顯示的高。</value></data>
   <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>傷害增幅</value></data>
   <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>角色資訊中的傷害增幅與 PvE 傷害增幅合計；增益會再加上去。</value></data>
   <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>暴擊傷害</value></data>
@@ -962,7 +986,22 @@
   <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>傷害比例 1、防禦減傷 0：稻草人沒有防禦力。</value></data>
   <data name="RotationExplorer_StatExample" xml:space="preserve"><value>範例值：{0}。點擊可輸入你的數值。</value></data>
   <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>你的數值（範例：{0}）。箭頭按鈕可將它還原。</value></data>
-  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>恢復為範例值</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>恢復為未經你修改的數值</value></data>
+  <data name="RotationExplorer_StatsRead" xml:space="preserve"><value>遊戲送來的你的屬性，不含增益（自 {0:g} 起為這些數值）。每次換地圖或傳送後會隨裝備變動；儲存可保留目前的數值。</value></data>
+  <data name="RotationExplorer_StatsSaved" xml:space="preserve"><value>你於 {0:g} 儲存的屬性，連同當時的技能等級：裝備變動時仍保持不變。</value></data>
+  <data name="RotationExplorer_StatsReadShort" xml:space="preserve"><value>你的屬性</value></data>
+  <data name="RotationExplorer_StatsSavedShort" xml:space="preserve"><value>已儲存的屬性</value></data>
+  <data name="RotationExplorer_SaveStats" xml:space="preserve"><value>儲存這些屬性</value></data>
+  <data name="RotationExplorer_SaveStatsTip" xml:space="preserve"><value>為此角色的技能循環保留這些屬性與目前顯示的技能等級，之後裝備怎麼變都一樣。</value></data>
+  <data name="RotationExplorer_UseGameStats" xml:space="preserve"><value>使用遊戲的屬性</value></data>
+  <data name="RotationExplorer_UseGameStatsTip" xml:space="preserve"><value>放開已儲存的屬性：遊戲最新的屬性重新生效，並隨裝備變動。</value></data>
+  <data name="RotationExplorer_StatRead" xml:space="preserve"><value>依你從遊戲取得的屬性：{0}。點擊可輸入你的數值。</value></data>
+  <data name="RotationExplorer_StatReadEdited" xml:space="preserve"><value>你的數值（依你從遊戲取得的屬性：{0}）。箭頭按鈕可將它還原。</value></data>
+  <data name="RotationExplorer_StatSaved" xml:space="preserve"><value>依你已儲存的屬性：{0}。點擊可輸入你的數值。</value></data>
+  <data name="RotationExplorer_StatSavedEdited" xml:space="preserve"><value>你的數值（依你已儲存的屬性：{0}）。箭頭按鈕可將它還原。</value></data>
+  <data name="RotationExplorer_LevelSaved" xml:space="preserve"><value>於 {0:g} 隨屬性一起儲存</value></data>
+  <data name="RotationExplorer_Stat_PowerShards" xml:space="preserve"><value>Power Shards</value></data>
+  <data name="RotationExplorer_Stat_PowerShardsTip" xml:space="preserve"><value>Power Shards 為你按下的技能打擊增加的傷害（不含額外打擊、觸發效果、持續傷害與召喚）：使用時約 5 %（2026 年 11 月 30 日），不用時為 0。遊戲的屬性中沒有它。</value></data>
   <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{1} 內施放 {0} 次 · {2} DPS · 傷害 {3}</value></data>
   <data name="RotationExplorer_Root" xml:space="preserve"><value>根節點：每個迴圈都從這裡開始。</value></data>
   <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>未連到根節點：連上之前沒有數值。</value></data>

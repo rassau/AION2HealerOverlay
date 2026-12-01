@@ -193,7 +193,10 @@ public sealed class RotationSimulator(PlayerStats stats, TargetModel target)
             {
                 var at = cast.At + part.OffsetMs;
                 var seq = part.OffsetMs == 0 ? cast.Seq : int.MaxValue;
-                var hit = Of(_kit.Resolve(part, at, seq, w.Auras), w.Auras.StateAt(at, seq));
+                // The cast's own hit lands before the windows it opens, but still in a window its recast replaces: Chain
+                // of Torment's direct hit takes no bracket from the CoT it lays (30 Nov 2026, all its hits).
+                var seen = part.OffsetMs == 0 ? cast.Seq - 1 : int.MaxValue;
+                var hit = Of(_kit.Resolve(part, at, seen, w.Auras), w.Auras.StateAt(at, seen));
                 if (Add(at, hit, ref book))
                     book.Direct += hit.Mean;
                 if (spec.Pressed)
@@ -226,10 +229,11 @@ public sealed class RotationSimulator(PlayerStats stats, TargetModel target)
 
             if (spec.Summon is { } summon)
             {
+                var struck = _kit.Resolve(summon.Strike, cast.At, cast.Seq, w.Auras);     // its Critical as summoned
                 for (var k = 0; k < summon.Strikes; k++)
                 {
                     var at = cast.At + summon.FirstMs + summon.StepMs * k;
-                    var strike = Of(summon.Strike, w.Auras.StateAt(at, int.MaxValue, (cast.At, cast.Seq)));
+                    var strike = Of(struck, w.Auras.StateAt(at, int.MaxValue, (cast.At, cast.Seq)));
                     if (Add(at, strike, ref book))
                     {
                         book.Strikes++;

@@ -132,6 +132,8 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.SkillMonitorKey)]
     [InlineData(SettingsFlyoutViewModel.FightGraphsKey)]
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
+    [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
+    [InlineData(SettingsFlyoutViewModel.MapKey)]
     [InlineData(SettingsFlyoutViewModel.TwinLibraryKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void Each_Frame_Takes_Clicks_On_Its_Title_Line_While_Its_Setting_Is_On(string frame)
@@ -187,6 +189,16 @@ public sealed class FrameClickThroughTests
                         var cubes = new HiddenCubesWindow { DataContext = new HiddenCubesViewModel(capture, services.Localization, settings) };
                         cubes.Show(owner);
                         (window, gameFocused) = (cubes, () => cubes.SetAppFocusPresentation(false));
+                        break;
+                    case SettingsFlyoutViewModel.PetFarmingKey:
+                        var pets = new PetFarmingWindow { DataContext = new PetFarmingViewModel(capture, services.Localization, settings, resources) };
+                        pets.Show(owner);
+                        (window, gameFocused) = (pets, () => pets.SetAppFocusPresentation(false));
+                        break;
+                    case SettingsFlyoutViewModel.MapKey:
+                        var map = new MapWindow { DataContext = new MapViewModel(capture, settings) };
+                        map.Show(owner);
+                        (window, gameFocused) = (map, () => map.SetAppFocusPresentation(false));
                         break;
                     case SettingsFlyoutViewModel.RotationExplorerKey:
                         RotationExplorerWindow.Open(resources, services.Localization, new DigitalTwinLibrary(twinFolder), twins, settings, services.SettingsService,
@@ -251,6 +263,8 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.SkillMonitorKey)]
     [InlineData(SettingsFlyoutViewModel.FightGraphsKey)]
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
+    [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
+    [InlineData(SettingsFlyoutViewModel.MapKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
@@ -305,6 +319,19 @@ public sealed class FrameClickThroughTests
                         window = Assert.Single(owner.OwnedWindows.OfType<RotationExplorerWindow>());
                         saved = () => services.SettingsService.Current.RotationExplorerPosition;
                         width = () => services.SettingsService.Current.RotationExplorerWidth;
+                        break;
+                    case SettingsFlyoutViewModel.PetFarmingKey:
+                        window = new PetFarmingWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)
+                        {
+                            DataContext = new PetFarmingViewModel(capture, services.Localization, settings, resources)
+                        };
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.PetFarmingPosition;
+                        break;
+                    case SettingsFlyoutViewModel.MapKey:
+                        window = new MapWindow(frameClock, services.UiScale, services.SettingsService) { DataContext = new MapViewModel(capture, settings) };
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.MapPosition;
                         break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)

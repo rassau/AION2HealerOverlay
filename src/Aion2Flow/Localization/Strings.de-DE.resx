@@ -136,14 +136,37 @@
   <data name="HiddenCubes_Title" xml:space="preserve"><value>Versteckte Würfel</value></data>
   <data name="Settings_HiddenCubes_Sound" xml:space="preserve"><value>Ton bei neuem Würfel</value></data>
   <data name="Settings_HiddenCubes_SoundTip" xml:space="preserve"><value>Ein Piep, wenn ein neuer versteckter Würfel im Fenster erscheint, in der Lautstärke des Boss-Alarms. Anfangs aus.</value></data>
+  <data name="PetFarming_Title" xml:space="preserve"><value>Haustiere farmen</value></data>
+  <data name="PetFarming_Pet" xml:space="preserve"><value>Haustier {0}</value></data>
+  <data name="PetFarming_Max" xml:space="preserve"><value>max</value></data>
+  <data name="PetFarming_Empty" xml:space="preserve"><value>Hier erscheinen die Haustiere, deren Zähler in den letzten 5 Minuten gestiegen ist.</value></data>
+  <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>Wohin der Richtungspfeil jeder Zeile zum nächsten Monster dieses Haustiers kommt: rechts vom Namen (anfangs), links davon oder nirgends. Ein Klick wechselt zum nächsten.</value></data>
+  <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>Wohin die Entfernung jeder Zeile in Metern zum nächsten Monster dieses Haustiers kommt: rechts vom Namen (anfangs), links davon oder nirgends. Ein Klick wechselt zum nächsten.</value></data>
+  <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>Ton, wenn ein Monster in Sicht kommt</value></data>
+  <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>Ein (anfangs): Ein Ton spielt, wenn ein Monster in Sicht kommt, dessen Beute für ein Haustier im Fenster zählt, und vorher keines in Sicht war. Haustiere auf max zählen nicht. Aus: kein Ton.</value></data>
+  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>Der Ton: Pling (anfangs), Glocke, Klopfen, Piep oder einer deiner eigenen (die letzten fünf hinzugefügten, dieselben wie beim Boss-Alarm). Die Auswahl spielt ihn ab.</value></data>
+  <data name="Settings_PetFarming_VolumeTip" xml:space="preserve"><value>Wie laut der Ton des Fensters spielt: 100 % (anfangs) ist der Ton, wie er ist, bis 200 % für leise eigene Töne.</value></data>
+  <data name="Settings_PetFarming_PlayTip" xml:space="preserve"><value>Spielt den Ton des Fensters in dieser Lautstärke ab, zum Ausprobieren.</value></data>
+  <data name="Map_Title" xml:space="preserve"><value>Karte</value></data>
+  <data name="Map_CalibrateTip" xml:space="preserve"><value>Kalibrieren: ein weißer Ring um jedes Monster in Sicht, ein Kreuz, wo du stehst, der Rand der Karte und unter ihr Zoom und Streckung. Um die Karte über die Minikarte des Spiels zu legen, gib dem Overlay den Fokus und bleib stehen: Zieh das Fenster so, dass seine Karte den Kartenbereich der Minikarte bedeckt und das Kreuz auf deinem Pfeil sitzt, pass seine Größe mit dem Ziehpunkt in der Ecke an und schieb dann den Zoom, bis die Ringe auf den weißen Punkten der Minikarte sitzen; passen sie nur in einer Richtung, streck X oder Y. Jeder Schritt wird gleich gespeichert. Ein weiterer Klick beendet es.</value></data>
+  <data name="Map_NoPosition" xml:space="preserve"><value>Die Karte braucht deine eigene Position, und die kommt nur mit deinen eigenen Auren (beim Kleriker mit Licht des Schutzes jede Sekunde): seit 10 s keine.</value></data>
+  <data name="Map_ZoomTip" xml:space="preserve"><value>Wie viele Meter die Breite der Karte umfasst: anfangs 299 m, was beim Messen zur Minikarte des Spiels in jeder Größe passte. Schieb ihn, bis die Ringe auf den weißen Punkten der Minikarte sitzen, und erneut, wenn du die Minikarte im Spiel zoomst; für feine Schritte klick auf seinen Schieber, dann verschieben ←/→ ihn um je 1 m. Gespeichert, sobald du loslässt.</value></data>
+  <data name="Map_StretchX" xml:space="preserve"><value>Streckung X</value></data>
+  <data name="Map_StretchY" xml:space="preserve"><value>Streckung Y</value></data>
+  <data name="Map_StretchTip" xml:space="preserve"><value>Streckt die Karte nur in der Breite (X) oder in der Höhe (Y), zusätzlich zum Zoom: für eine Minikarte, deren Breite und Höhe nicht zum selben Zoom passen (etwa nach einer anderen Bildschirmauflösung oder UI-Skalierung im Spiel). Anfangs 100 %: wie der Zoom sagt. Stell zuerst den Zoom ein, dann streck in die Richtung, in der die Ringe die Punkte noch verfehlen; für feine Schritte klick auf den Schieber, dann verschieben ←/→ ihn um je 1 %. Gespeichert, sobald du loslässt.</value></data>
+  <data name="Settings_Map_ShowPets" xml:space="preserve"><value>Monster der Haustiere</value></data>
+  <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>Ein goldener Ring um jedes lebende Monster in Sicht, dessen Beute für ein Haustier im Fenster „Haustiere farmen“ zählt (Haustiere auf max nicht); der Punkt der Minikarte bleibt darin zu sehen. Anfangs angezeigt.</value></data>
+  <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>Versteckte Würfel</value></data>
+  <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>Eine kleine goldene Raute auf jedem versteckten Würfel, den der Server gemeldet hat (bis etwa 110 m von dir), daneben ein grüner Pfeil nach oben, wenn der Würfel mehr als 3 m über dir liegt, und ein roter nach unten, wenn er mehr als 3 m unter dir liegt. Anfangs angezeigt.</value></data>
   <data name="Settings_GroupFrame_Alert" xml:space="preserve"><value>Boss-Alarm</value></data>
   <data name="Settings_GroupFrame_AlertEnabled" xml:space="preserve"><value>Ton, wenn der Boss dich anvisiert</value></data>
   <data name="Settings_GroupFrame_AlertEnabledTip" xml:space="preserve"><value>Ein: Ein Ton spielt, wenn sich ein Boss dir zuwendet, wie das Gruppenfenster „⚠ Boss zielt auf dich“ zeigt; innerhalb der Ruhezeit nicht noch einmal. Braucht das eingeschaltete Gruppenfenster. Anfangs aus.</value></data>
   <data name="Settings_GroupFrame_AlertSound" xml:space="preserve"><value>Ton</value></data>
-  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>Der Ton des Alarms: Glocke (anfangs), Klopfen, Piep oder einer deiner eigenen (die letzten fünf hinzugefügten). Die Auswahl spielt ihn ab.</value></data>
+  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>Der Ton des Alarms: Glocke (anfangs), Klopfen, Piep, Pling oder einer deiner eigenen (die letzten fünf hinzugefügten). Die Auswahl spielt ihn ab.</value></data>
   <data name="Settings_GroupFrame_AlertChime" xml:space="preserve"><value>Glocke</value></data>
   <data name="Settings_GroupFrame_AlertKnock" xml:space="preserve"><value>Klopfen</value></data>
   <data name="Settings_GroupFrame_AlertBlip" xml:space="preserve"><value>Piep</value></data>
+  <data name="Settings_GroupFrame_AlertPling" xml:space="preserve"><value>Pling</value></data>
   <data name="Settings_GroupFrame_AlertAdd" xml:space="preserve"><value>Aus Datei hinzufügen…</value></data>
   <data name="Settings_GroupFrame_AlertAddTip" xml:space="preserve"><value>Schneidet in einem Editor einen Ton von höchstens 10 s aus einer Audio- oder Videodatei (mp3, mp4, …) und fügt ihn unter einem eigenen Namen hinzu.</value></data>
   <data name="Settings_GroupFrame_AlertExport" xml:space="preserve"><value>Exportieren (zum Teilen)</value></data>
@@ -207,7 +230,7 @@
   <data name="Settings_Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>Die Sprache des Overlays. Namen aus dem Spiel (Fähigkeiten, Bosse, Karten) folgen ihr auf Englisch, Koreanisch und Deutsch; bei Chinesisch bleiben sie englisch. Anfangs die Sprache von Windows (Englisch, wenn das Overlay sie nicht hat).</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>Oberflächenskalierung</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>Die Größe des DPS-Meters samt Details, der Einstellungen und der Wiedergabe; jedes Fenster hat eine eigene Skalierung. Anfangs 100 %; sie ändert sich, sobald du den Regler loslässt.</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>Die Größe des DPS-Meters samt Details, der Einstellungen und der Wiedergabe; jedes Fenster außer der Karte hat eine eigene Skalierung. Anfangs 100 %; sie ändert sich, sobald du den Regler loslässt.</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>Deckkraft</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>Das Aussehen des DPS-Meters: bei 60 % (anfangs) ein durchscheinendes Feld mit voll deckender Schrift; darüber füllt sich das Feld, bis es bei 100 % deckend ist; darunter verblasst das ganze DPS-Meter, bis es bei 20 % kaum noch zu sehen ist.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>Wie durchscheinend das ganze Fenster ist: 100 % (anfangs) ist sein eigenes Aussehen, weniger lässt es verblassen, bis 20 %.</value></data>
@@ -873,7 +896,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie jedes Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Fenster</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel und die Zwillingsbibliothek. Gold heißt an.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte und die Zwillingsbibliothek. Gold heißt an.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Gruppenfenster</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>HP und Schilde deiner Gruppe, ein roter Rahmen um den, den der Boss anvisiert, violett für einen Debuff, ein Kreuz für Tode, und deine HoTs und Buffs mit ihrer Restzeit. Hier die Gruppe am Ende des Kampfes.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Beutebeutel</value></data>
@@ -897,7 +920,7 @@
   <data name="RotationExplorer_Title" xml:space="preserve"><value>Rotations-Explorer</value></data>
   <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>Schließen: Den Explorer öffnest du über die Titelleiste des DPS-Meters wieder; deine Bäume bleiben erhalten</value></data>
   <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>Ziehen ändert die Größe</value></data>
-  <data name="RotationExplorer_Example" xml:space="preserve"><value>Beispielwerte aus der Untersuchung vom 14.–20. Nov. 2026 (ein Kleriker an einer Trainingspuppe), noch nicht deine: Ändere sie so, dass sie zu deinen passen.</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>Beispielwerte aus der Untersuchung vom 14.–20. Nov. 2026 (ein Kleriker an einer Trainingspuppe). Deine eigenen holt das Overlay beim nächsten Kartenwechsel oder Teleport aus dem Spiel; bis dahin kannst du diese ändern.</value></data>
   <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>Beispielwerte</value></data>
   <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>Was die Fähigkeiten treffen und worauf die Debuffs anderer Klassen landen.</value></data>
   <data name="RotationExplorer_Dummy" xml:space="preserve"><value>Trainingspuppe</value></data>
@@ -917,6 +940,7 @@
   <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>Die Datei enthält auch Werte. Diese nehmen oder deine behalten?</value></data>
   <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>Werte der Datei</value></data>
   <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>Meine behalten</value></data>
+  <data name="RotationExplorer_ImportExampleStats" xml:space="preserve"><value>Diese Rotation hatte die Beispielwerte: Sie passen nicht zu deinen Werten aus dem Spiel, darum gelten deine.</value></data>
   <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>Deine Rotation ({0} Knoten) ersetzen?</value></data>
   <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>Importieren</value></data>
   <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>Diese Datei ist keine Rotation, die der Explorer lesen kann.</value></data>
@@ -932,7 +956,7 @@
   <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>Die Zahlen ließen sich nicht berechnen: siehe Logdatei.</value></data>
   <data name="RotationExplorer_You" xml:space="preserve"><value>Du</value></data>
   <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>Angriffskraft (wie der Schaden sie nutzt)</value></data>
-  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>Die Angriffskraft, die deine Treffer ihrem Verhalten nach haben. Dein Charakterfenster zeigt weniger. Angriffskraft und Schadensmultiplikator lassen sich nur durch einen Test ohne Ausrüstung unterscheiden, eine Änderung hier ist also eine Schätzung.</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>Die Angriffskraft, die deine Treffer ihrem Verhalten nach haben: die deines Charakterfensters, dazu die Waffen-Schadensverstärkung auch auf der Angriffskraft der Ausrüstung, der PvE-Angriff und der Angriff von vorn (die Puppe wird von vorn getroffen), also mehr, als das Fenster zeigt.</value></data>
   <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>Schadensverstärkung</value></data>
   <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>Schadensverstärkung und PvE-Schadensverstärkung aus deinem Charakterfenster zusammen; Buffs kommen noch dazu.</value></data>
   <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>Kritischer Schaden</value></data>
@@ -962,7 +986,22 @@
   <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>Schadensanteil 1, Verteidigungsabzug 0: Die Puppe hat keine Verteidigung.</value></data>
   <data name="RotationExplorer_StatExample" xml:space="preserve"><value>Beispielwert: {0}. Klicken, um deinen einzugeben.</value></data>
   <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>Dein Wert (Beispiel: {0}). Der Pfeil setzt ihn zurück.</value></data>
-  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Zurück zum Beispielwert</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Zurück zum Wert ohne deine Änderung</value></data>
+  <data name="RotationExplorer_StatsRead" xml:space="preserve"><value>Deine Werte, wie das Spiel sie schickt, ohne deine Buffs (diese seit {0:g}). Sie folgen deiner Ausrüstung ab jedem Kartenwechsel oder Teleport; Speichern behält sie, wie sie sind.</value></data>
+  <data name="RotationExplorer_StatsSaved" xml:space="preserve"><value>Deine Werte, gespeichert am {0:g}, mit den Fähigkeitsstufen von damals: Sie bleiben, wie sie sind, auch wenn sich deine Ausrüstung ändert.</value></data>
+  <data name="RotationExplorer_StatsReadShort" xml:space="preserve"><value>deine Werte</value></data>
+  <data name="RotationExplorer_StatsSavedShort" xml:space="preserve"><value>gespeicherte Werte</value></data>
+  <data name="RotationExplorer_SaveStats" xml:space="preserve"><value>Diese Werte speichern</value></data>
+  <data name="RotationExplorer_SaveStatsTip" xml:space="preserve"><value>Behält diese Werte und die gezeigten Fähigkeitsstufen für die Rotationen dieses Charakters, was die Ausrüstung später auch tut.</value></data>
+  <data name="RotationExplorer_UseGameStats" xml:space="preserve"><value>Werte des Spiels nehmen</value></data>
+  <data name="RotationExplorer_UseGameStatsTip" xml:space="preserve"><value>Gibt die gespeicherten Werte frei: Die neuesten des Spiels zählen wieder und folgen der Ausrüstung.</value></data>
+  <data name="RotationExplorer_StatRead" xml:space="preserve"><value>Mit deinen Werten aus dem Spiel: {0}. Klicken, um deinen einzugeben.</value></data>
+  <data name="RotationExplorer_StatReadEdited" xml:space="preserve"><value>Dein Wert (mit deinen Werten aus dem Spiel: {0}). Der Pfeil setzt ihn zurück.</value></data>
+  <data name="RotationExplorer_StatSaved" xml:space="preserve"><value>Mit deinen gespeicherten Werten: {0}. Klicken, um deinen einzugeben.</value></data>
+  <data name="RotationExplorer_StatSavedEdited" xml:space="preserve"><value>Dein Wert (mit deinen gespeicherten Werten: {0}). Der Pfeil setzt ihn zurück.</value></data>
+  <data name="RotationExplorer_LevelSaved" xml:space="preserve"><value>mit den Werten gespeichert am {0:g}</value></data>
+  <data name="RotationExplorer_Stat_PowerShards" xml:space="preserve"><value>Power Shards</value></data>
+  <data name="RotationExplorer_Stat_PowerShardsTip" xml:space="preserve"><value>Was Power Shards den Treffern deiner gedrückten Fähigkeiten hinzufügen (nicht ihren Zusatztreffern, ausgelösten Effekten, periodischem Schaden oder Beschwörungen): etwa 5 %, solange du sie nutzt (30. Nov. 2026), ohne sie 0. Die Werte des Spiels enthalten sie nicht.</value></data>
   <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{0} Einsätze in {1} · {2} DPS · {3} Schaden</value></data>
   <data name="RotationExplorer_Root" xml:space="preserve"><value>Die Wurzel: Hier beginnt jede Schleife.</value></data>
   <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>Nicht mit der Wurzel verbunden: Werte erst nach dem Verbinden.</value></data>

@@ -136,14 +136,37 @@
   <data name="HiddenCubes_Title" xml:space="preserve"><value>Hidden Cubes</value></data>
   <data name="Settings_HiddenCubes_Sound" xml:space="preserve"><value>Sound for a new cube</value></data>
   <data name="Settings_HiddenCubes_SoundTip" xml:space="preserve"><value>A blip when a new Hidden Cube shows up in the frame, at the boss alert's volume. Off at first.</value></data>
+  <data name="PetFarming_Title" xml:space="preserve"><value>Pet farming</value></data>
+  <data name="PetFarming_Pet" xml:space="preserve"><value>Pet {0}</value></data>
+  <data name="PetFarming_Max" xml:space="preserve"><value>max</value></data>
+  <data name="PetFarming_Empty" xml:space="preserve"><value>Pets whose count rose in the last 5 minutes show here.</value></data>
+  <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>Where each line's direction arrow to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next.</value></data>
+  <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>Where each line's distance in metres to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next.</value></data>
+  <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>Sound when a creature comes into sight</value></data>
+  <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>On (at first): a sound plays when a creature whose loot counts for a pet in the frame comes into sight while none was. Pets at max don't count. Off: no sound.</value></data>
+  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>The sound it plays: the pling (at first), the chime, knock, blip or one of your own (the last five added, the same as the boss alert's). Picking one plays it.</value></data>
+  <data name="Settings_PetFarming_VolumeTip" xml:space="preserve"><value>How loud the frame's sound plays: 100 % (at first) is the sound as it is, up to 200 % for quiet sounds of your own.</value></data>
+  <data name="Settings_PetFarming_PlayTip" xml:space="preserve"><value>Plays the frame's sound at this volume, to try it.</value></data>
+  <data name="Map_Title" xml:space="preserve"><value>Map</value></data>
+  <data name="Map_CalibrateTip" xml:space="preserve"><value>Calibrate: a white ring round every monster in sight, a cross where you stand, the map's edge and, under it, the zoom and the stretch. To lay the map over the game's minimap, give the overlay focus and stand still: drag the frame so its map covers the minimap's map area with the cross on your arrow, size it with the corner grip, then move the zoom until the rings sit on the minimap's white dots; if they fit one way but not the other, stretch X or Y. Each step is kept as you go. Click again to stop.</value></data>
+  <data name="Map_NoPosition" xml:space="preserve"><value>The map needs your own position, which comes only with your own auras (a Cleric's Light of Protection every second): none in the last 10 s.</value></data>
+  <data name="Map_ZoomTip" xml:space="preserve"><value>How many metres the map's width spans: 299 m at first, which fitted the game's minimap at every size when it was measured. Move it until the rings sit on the minimap's white dots, and again after you zoom the minimap in the game; for fine steps click its knob, then ←/→ move it 1 m at a time. Kept once let go.</value></data>
+  <data name="Map_StretchX" xml:space="preserve"><value>Stretch X</value></data>
+  <data name="Map_StretchY" xml:space="preserve"><value>Stretch Y</value></data>
+  <data name="Map_StretchTip" xml:space="preserve"><value>Stretches the map left-right (X) or up-down (Y) only, on top of the zoom, for a minimap whose width and height don't fit the same zoom (after another screen resolution or UI scale in the game, say). 100 % at first: as the zoom says. Set the zoom first, then stretch the way the rings still miss the dots; for fine steps click the knob, then ←/→ move it 1 % at a time. Kept once let go.</value></data>
+  <data name="Settings_Map_ShowPets" xml:space="preserve"><value>Pet creatures</value></data>
+  <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>A gold ring round each living creature in sight whose loot counts for a pet the pet farming frame lists (pets at max left out); the minimap's own dot shows inside it. Shown at first.</value></data>
+  <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>Hidden Cubes</value></data>
+  <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>A small gold diamond on each Hidden Cube the server announced (within about 110 m of you), with a green arrow up beside it when the cube lies more than 3 m above you and a red one down when it lies more than 3 m below. Shown at first.</value></data>
   <data name="Settings_GroupFrame_Alert" xml:space="preserve"><value>Boss alert</value></data>
   <data name="Settings_GroupFrame_AlertEnabled" xml:space="preserve"><value>Sound when the boss targets you</value></data>
   <data name="Settings_GroupFrame_AlertEnabledTip" xml:space="preserve"><value>On: a sound plays when a boss turns to you, as the group frame shows "⚠ Boss targets you"; not again within the quiet time. Needs the group frame on. Off at first.</value></data>
   <data name="Settings_GroupFrame_AlertSound" xml:space="preserve"><value>Sound</value></data>
-  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>The sound the alert plays: the chime (at first), knock, blip or one of your own (the last five added). Picking one plays it.</value></data>
+  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>The sound the alert plays: the chime (at first), knock, blip, pling or one of your own (the last five added). Picking one plays it.</value></data>
   <data name="Settings_GroupFrame_AlertChime" xml:space="preserve"><value>Chime</value></data>
   <data name="Settings_GroupFrame_AlertKnock" xml:space="preserve"><value>Knock</value></data>
   <data name="Settings_GroupFrame_AlertBlip" xml:space="preserve"><value>Blip</value></data>
+  <data name="Settings_GroupFrame_AlertPling" xml:space="preserve"><value>Pling</value></data>
   <data name="Settings_GroupFrame_AlertAdd" xml:space="preserve"><value>Add from file…</value></data>
   <data name="Settings_GroupFrame_AlertAddTip" xml:space="preserve"><value>Cuts a sound of up to 10 s from a sound or video file (mp3, mp4, …) in an editor and adds it under a name of yours.</value></data>
   <data name="Settings_GroupFrame_AlertExport" xml:space="preserve"><value>Export (to share)</value></data>
@@ -207,7 +230,7 @@
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>The overlay's language. Names from the game (skills, bosses, maps) follow it in English, Korean and German; with Chinese they stay English. At first the Windows language (English when the overlay doesn't have it).</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>UI scale</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>The size of the DPS meter and its details, the settings and the playback; each frame has a Scale of its own. 100 % at first; it changes once you let go of the slider.</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>The size of the DPS meter and its details, the settings and the playback; each frame but the map has a Scale of its own. 100 % at first; it changes once you let go of the slider.</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>Opacity</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>The look of the meter: at 60 % (at first) a see-through panel with text at full strength; above, the panel fills in until it's solid at 100 %; below, the whole meter fades, down to barely visible at 20 %.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>How see-through the whole frame is: 100 % (at first) is its own look, lower fades it, down to 20 %.</value></data>
@@ -874,7 +897,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like every frame, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Frames</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes and the twin library. Gold means on.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map and the twin library. Gold means on.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Group frame</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>Your group's HP and shields, a red frame around whom the boss targets, violet for a debuff, a cross for deaths, and your HoTs and buffs with their time left. Here the group at the end of the fight.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Loot bag</value></data>
@@ -898,7 +921,7 @@
   <data name="RotationExplorer_Title" xml:space="preserve"><value>Rotation explorer</value></data>
   <data name="RotationExplorer_CloseTip" xml:space="preserve"><value>Close: the explorer opens again from the meter's title bar; your trees are kept</value></data>
   <data name="RotationExplorer_ResizeTip" xml:space="preserve"><value>Drag to change the size</value></data>
-  <data name="RotationExplorer_Example" xml:space="preserve"><value>Example stats from the research of 14-20 Nov 2026 (a Cleric on a training dummy), not yours yet: edit them to match yours.</value></data>
+  <data name="RotationExplorer_Example" xml:space="preserve"><value>Example stats from the research of 14-20 Nov 2026 (a Cleric on a training dummy). Yours come from the game at your next map change or teleport while the overlay runs; until then you can edit these.</value></data>
   <data name="RotationExplorer_ExampleShort" xml:space="preserve"><value>example stats</value></data>
   <data name="RotationExplorer_TargetTip" xml:space="preserve"><value>What the skills hit and other classes' debuffs land on.</value></data>
   <data name="RotationExplorer_Dummy" xml:space="preserve"><value>Training dummy</value></data>
@@ -918,6 +941,7 @@
   <data name="RotationExplorer_ImportStatsAsk" xml:space="preserve"><value>The file has stats too. Use them, or keep yours?</value></data>
   <data name="RotationExplorer_ImportUseStats" xml:space="preserve"><value>Use the file's stats</value></data>
   <data name="RotationExplorer_ImportKeepStats" xml:space="preserve"><value>Keep mine</value></data>
+  <data name="RotationExplorer_ImportExampleStats" xml:space="preserve"><value>This rotation had the example stats: they don't fit your stats from the game, so yours count.</value></data>
   <data name="RotationExplorer_ImportReplaceAsk" xml:space="preserve"><value>Replace your rotation ({0} nodes)?</value></data>
   <data name="RotationExplorer_ImportReplace" xml:space="preserve"><value>Import</value></data>
   <data name="RotationExplorer_ImportRefused" xml:space="preserve"><value>This file isn't a rotation the explorer can read.</value></data>
@@ -933,7 +957,7 @@
   <data name="RotationExplorer_ComputeFailed" xml:space="preserve"><value>The numbers couldn't be worked out: see the log.</value></data>
   <data name="RotationExplorer_You" xml:space="preserve"><value>You</value></data>
   <data name="RotationExplorer_Stat_Attack" xml:space="preserve"><value>Attack (as damage uses it)</value></data>
-  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>The Attack your hits behave as if they had. Your sheet shows less. Attack and the damage multiplier can't be told apart without a test without gear, so an edit here is a guess.</value></data>
+  <data name="RotationExplorer_Stat_AttackTip" xml:space="preserve"><value>The Attack your hits behave as if they had: your stats tab's, with Weapon Damage Boost on the gear's Attack too and PvE Attack and Front Attack added (the dummy is hit from the front), so more than the tab shows.</value></data>
   <data name="RotationExplorer_Stat_DamageBoost" xml:space="preserve"><value>Damage boost</value></data>
   <data name="RotationExplorer_Stat_DamageBoostTip" xml:space="preserve"><value>Damage Boost and PvE Damage Boost from your sheet together; buffs add to it.</value></data>
   <data name="RotationExplorer_Stat_CritDamage" xml:space="preserve"><value>Critical damage</value></data>
@@ -963,7 +987,22 @@
   <data name="RotationExplorer_Stat_NoDefense" xml:space="preserve"><value>Damage share 1, Defense cut 0: the dummy has no Defense.</value></data>
   <data name="RotationExplorer_StatExample" xml:space="preserve"><value>Example value: {0}. Click to type yours.</value></data>
   <data name="RotationExplorer_StatEdited" xml:space="preserve"><value>Your value (example: {0}). The arrow puts it back.</value></data>
-  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Back to the example value</value></data>
+  <data name="RotationExplorer_ResetTip" xml:space="preserve"><value>Back to the value without your change</value></data>
+  <data name="RotationExplorer_StatsRead" xml:space="preserve"><value>Your stats as the game sends them, without your buffs (these since {0:g}). They follow your gear from each map change or teleport; Save keeps them as they are.</value></data>
+  <data name="RotationExplorer_StatsSaved" xml:space="preserve"><value>Your stats as saved on {0:g}, with that day's skill levels: they stay as they are when your gear changes.</value></data>
+  <data name="RotationExplorer_StatsReadShort" xml:space="preserve"><value>your stats</value></data>
+  <data name="RotationExplorer_StatsSavedShort" xml:space="preserve"><value>saved stats</value></data>
+  <data name="RotationExplorer_SaveStats" xml:space="preserve"><value>Save these stats</value></data>
+  <data name="RotationExplorer_SaveStatsTip" xml:space="preserve"><value>Keeps these stats and the skill levels shown for this character's rotations, whatever the gear does later.</value></data>
+  <data name="RotationExplorer_UseGameStats" xml:space="preserve"><value>Use the game's stats</value></data>
+  <data name="RotationExplorer_UseGameStatsTip" xml:space="preserve"><value>Lets the saved stats go: the game's newest count again and follow the gear.</value></data>
+  <data name="RotationExplorer_StatRead" xml:space="preserve"><value>With your stats from the game: {0}. Click to type yours.</value></data>
+  <data name="RotationExplorer_StatReadEdited" xml:space="preserve"><value>Your value (with your stats from the game: {0}). The arrow puts it back.</value></data>
+  <data name="RotationExplorer_StatSaved" xml:space="preserve"><value>With your saved stats: {0}. Click to type yours.</value></data>
+  <data name="RotationExplorer_StatSavedEdited" xml:space="preserve"><value>Your value (with your saved stats: {0}). The arrow puts it back.</value></data>
+  <data name="RotationExplorer_LevelSaved" xml:space="preserve"><value>saved with the stats on {0:g}</value></data>
+  <data name="RotationExplorer_Stat_PowerShards" xml:space="preserve"><value>Power Shards</value></data>
+  <data name="RotationExplorer_Stat_PowerShardsTip" xml:space="preserve"><value>What Power Shards add to your pressed skills' hits (not to their extra hits, procs, ticks or summons): about 5 % while you use them (30 Nov 2026), 0 without. The game's stats don't hold them.</value></data>
   <data name="RotationExplorer_PathSummary" xml:space="preserve"><value>{0} casts in {1} · {2} DPS · {3} damage</value></data>
   <data name="RotationExplorer_Root" xml:space="preserve"><value>The root: every loop starts here.</value></data>
   <data name="RotationExplorer_Unconnected" xml:space="preserve"><value>Not connected to the root: no values until it is.</value></data>

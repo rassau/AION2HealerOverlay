@@ -649,6 +649,18 @@
                                 ToolTip.Tip="{markups:Translate HiddenCubes_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource box}" />
                         </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.PetFarmingEnabled}"
+                                Click="NavPetFarmingClicked"
+                                ToolTip.Tip="{markups:Translate PetFarming_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource paw-print}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.MapEnabled}"
+                                Click="NavMapClicked"
+                                ToolTip.Tip="{markups:Translate Map_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource map}" />
+                        </Button>
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsTwinLibraryOpen}"

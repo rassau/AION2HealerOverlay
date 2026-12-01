@@ -1,6 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Cloris.Aion2Flow.Assets.Icons;
+using Cloris.Aion2Flow.Services.Audio;
+using Cloris.Aion2Flow.Services.Logging;
+using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Views;
@@ -79,6 +86,130 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             OnOff("Settings_TitleClickable", () => Vm.IsTitleClickable(frame), _ => Vm.ToggleTitleClickable(frame));
     }
 
+    // Where a part of a frame's rows goes (the group frame's and the pet farming frame's arrow and distance): a click goes
+    // left, right, off, and round again.
+    public MenuItem SideToggle(string labelKey, Func<GroupFrameSide> get, Action<GroupFrameSide> set, string? tip = null) =>
+        Toggle(labelKey, () => set(get() switch
+        {
+            GroupFrameSide.Left => GroupFrameSide.Right,
+            GroupFrameSide.Right => GroupFrameSide.Off,
+            _ => GroupFrameSide.Left,
+        }), () => SideText(get()), static () => false, tip);
+
+    // An alert's sound (the boss alert's, the pet farming frame's): the built-in chime, knock, blip and pling, the user's
+    // own sounds, each with a button to export it, and a row to add one from a file, which then becomes this alert's. A
+    // click picks a sound and plays it. The list is built anew only when the user's sounds change, as picking one leaves it
+    // open. tip: the row's hover text's key.
+    public MenuItem SoundList(string tip, Func<string?> get, Action<string?> set, Action play)
+    {
+        var list = Row();
+        Tip(list, tip);
+        string[]? shown = null;
+        Add(list, () =>
+        {
+            SettingsFlyoutView.SetRowHeader(list, Vm.Localization["Settings_GroupFrame_AlertSound"], SoundName(get()));
+            if (shown is null || !shown.SequenceEqual(Vm.GroupFrameAlertSounds))
+            {
+                shown = [.. Vm.GroupFrameAlertSounds];
+                list.Items.Clear();
+                foreach (var name in (string[])[string.Empty, AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, .. shown])
+                    list.Items.Add(Sound(name));
+                var add = new MenuItem { Header = Vm.Localization["Settings_GroupFrame_AlertAdd"] };
+                add.Classes.AddRange(["FlyoutMenuItem", "SettingsOptionItem"]);
+                Tip(add, "Settings_GroupFrame_AlertAddTip");
+                // The editor, over the settings window; what it saves becomes this alert's sound.
+                add.Click += (sender, e) =>
+                {
+                    e.Handled = true;
+                    AlertSoundEditorWindow.Open(Vm, (sender as Control)?.FindLogicalAncestorOfType<Window>(), added => set(added));
+                };
+                list.Items.Add(add);
+            }
+
+            SettingsFlyoutView.RefreshTaggedMenuCheckmarks<string>(list, name => name == (get() ?? string.Empty));
+        });
+        return list;
+
+        // A sound to pick, the chime by the empty name. The built-in ones ship with the overlay, so only the user's own have
+        // an export button.
+        MenuItem Sound(string name)
+        {
+            var text = new TextBlock { Text = SoundName(name), TextTrimming = TextTrimming.CharacterEllipsis };
+            text.Classes.Add("SettingsRowLabel");
+            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { text } };
+            if (!AlertSounds.IsBuiltIn(name))
+            {
+                var glyph = new Avalonia.Controls.Shapes.Path { Data = IconGeometries.Download };
+                glyph.Classes.AddRange(["Glyph", "GlyphSm"]);
+                var export = new Button { Content = glyph, Tag = name };
+                export.Classes.Add("FlyoutInlineButton");
+                ToolTip.SetTip(export, Vm.Localization["Settings_GroupFrame_AlertExport"]);
+                export.Click += ExportClicked;
+                Grid.SetColumn(export, 1);
+                header.Children.Add(export);
+            }
+
+            var item = new MenuItem { Header = header, Tag = name, StaysOpenOnClick = true };
+            item.Classes.AddRange(["FlyoutMenuItem", "SettingsOptionItem"]);
+            item.Click += (_, e) =>
+            {
+                set(name.Length > 0 ? name : null);
+                play();
+                e.Handled = true;
+            };
+            return item;
+        }
+    }
+
+    protected string SideText(GroupFrameSide side) => Vm.Localization[side switch
+    {
+        GroupFrameSide.Left => "Settings_GroupFrame_ShieldBar_Left",
+        GroupFrameSide.Off => "Settings_SkillMonitor_Off",
+        _ => "Settings_GroupFrame_ShieldBar_Right",
+    }];
+
+    // A sound by its name: the built-in ones (the chime null or empty) by their texts, the user's own as they're called.
+    private string SoundName(string? name) => name switch
+    {
+        null or "" => Vm.Localization["Settings_GroupFrame_AlertChime"],
+        AlertSounds.KnockName => Vm.Localization["Settings_GroupFrame_AlertKnock"],
+        AlertSounds.BlipName => Vm.Localization["Settings_GroupFrame_AlertBlip"],
+        AlertSounds.PlingName => Vm.Localization["Settings_GroupFrame_AlertPling"],
+        _ => name,
+    };
+
+    // A copy of a sound of the user's where they pick, to pass on: whoever gets it adds it with "Add from file…".
+    private async void ExportClicked(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Button { Tag: string name } button || button.FindLogicalAncestorOfType<Window>() is not { } owner)
+            return;
+
+        try
+        {
+            using var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Vm.Localization["Settings_GroupFrame_AlertExport"],
+                SuggestedFileName = name + ".wav",
+                DefaultExtension = "wav",
+                FileTypeChoices = [new FilePickerFileType(Vm.Localization["Settings_GroupFrame_AlertFileType"]) { Patterns = ["*.wav"] }],
+                ShowOverwritePrompt = true
+            });
+            if (file is null)
+                return;
+
+            await using var target = await file.OpenWriteAsync();
+            if (target.CanSeek)
+                target.SetLength(0);
+            await using var source = File.OpenRead(Vm.AlertSounds.PathOf(name));
+            await source.CopyToAsync(target);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write(AppLogLevel.Warning, $"Exporting the alert sound '{name}' failed: {ex}");
+        }
+    }
+
     protected string OnOffText(bool on) => Vm.Localization[on ? "Settings_SkillMonitor_On" : "Settings_SkillMonitor_Off"];
 
     protected string ShowHideText(bool shown) => Vm.Localization[shown ? "Settings_MainMetricVisibility_Show" : "Settings_MainMetricVisibility_Hide"];
@@ -129,8 +260,7 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             if (live)
                 set(Value());
         };
-        slider.AddHandler(InputElement.PointerReleasedEvent, (_, _) => LetGo(), RoutingStrategies.Bubble, handledEventsToo: true);
-        slider.KeyUp += (_, _) => LetGo();
+        OnLetGo(slider, LetGo);
         var row = new MenuItem
         {
             Header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 10, Children = { label, slider, value } },
@@ -139,5 +269,13 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         row.Classes.AddRange(["FlyoutMenuItem", "FlyoutPanelRow", "SettingsRowItem"]);
         items.Add(row);
         return (row, label, slider);
+    }
+
+    // A slider let go: the mouse released (the thumb handles that itself) or a key that moved it (the map frame's zoom and
+    // stretch too).
+    internal static void OnLetGo(Slider slider, Action letGo)
+    {
+        slider.AddHandler(InputElement.PointerReleasedEvent, (_, _) => letGo(), RoutingStrategies.Bubble, handledEventsToo: true);
+        slider.KeyUp += (_, _) => letGo();
     }
 }

@@ -71,7 +71,7 @@ public sealed class RotationSimulatorTests
         Assert.True(CastTimes(crits, condemnations, 2).Last() > 119_000);
         var result = Run(crits, condemnations, 2);
         Assert.Equal(RotationFlags.None, result.Flags);
-        Assert.Equal((128, 7_100.9), (result.Worlds, Math.Round(result.LoopDps, 1)));
+        Assert.Equal((128, 7_034.3), (result.Worlds, Math.Round(result.LoopDps, 1)));       // CoT's own hit without its CoT
     }
 
     // The closing delay sets the loop: Earth's Retribution every 500 ms for 10 s is 20 casts, every second one with its
@@ -160,19 +160,19 @@ public sealed class RotationSimulatorTests
         var casts = Walk(always, filler, 60_000).Casts;
         Assert.Equal((103, 1_760d), (casts.Count, casts[3].At - casts[0].At));
         var result = Run(always, filler, 1);
-        Assert.Equal((1, 9_411.9), (result.Worlds, Math.Round(result.LoopDps, 1)));
+        Assert.Equal((1, 9_393.1), (result.Worlds, Math.Round(result.LoopDps, 1)));
         var never = new RotationSimulator(WithDischarge(0), Plain);
         casts = Walk(never, filler, 60_000).Casts;
         Assert.Equal((128, 940d), (casts.Count, casts[2].At - casts[0].At));
         result = Run(never, filler, 1);
-        Assert.Equal((1, 6_579.3), (result.Worlds, Math.Round(result.LoopDps, 1)));
+        Assert.Equal((1, 6_571.3), (result.Worlds, Math.Round(result.LoopDps, 1)));
         var measured = Run(new RotationSimulator(NoTheostone, Plain), filler, 1, worlds: 64);
-        Assert.Equal(8_745.1, measured.LoopDps, 0.1);
+        Assert.Equal(8_729.2, measured.LoopDps, 0.1);
         Assert.Equal(17.78, measured.Steps[2].Visits - measured.Steps[2].Cast, 0.01);
         Assert.True(measured.Steps[2].Luck);
         Assert.Equal(SkipReason.NotOffered, measured.Steps[2].Reason);
         var adaptive = Run(new RotationSimulator(NoTheostone, Plain), filler, 1);
-        Assert.Equal((110, 8_714.9), (adaptive.Worlds, Math.Round(adaptive.LoopDps, 1)));
+        Assert.Equal((110, 8_699.2), (adaptive.Worlds, Math.Round(adaptive.LoopDps, 1)));
 
         var simulator = new RotationSimulator(NoTheostone, Plain);
         var cleared = Walk(simulator, Chain(500, Skill(EarthsRetribution), Skill(EarthPunishment, 400), Skill(ThunderAndLightning, 900)), 30_000);
@@ -324,7 +324,9 @@ public sealed class RotationSimulatorTests
     }
 
     // The opener on Feruk (frozen share and cut, the 12-14 Nov rates, Condemnation's own 6/87, the Theostone on) and on the
-    // dummy over 16 worlds, as engine_worlds.py computes it with the same SplitMix64 draws.
+    // dummy over 16 worlds, as engine_worlds.py computed it with the same SplitMix64 draws, then moved by the 30 Nov table
+    // fit (each step checked against its port, research/rotation/dmg30): CoT's and DM's own hits without the windows they
+    // lay, the Critical's constant times K, Divine Aura's Critical under Prayer, the chain skills' rows.
     [Fact]
     public void The_Opener_On_Feruk_Matches_The_Reference()
     {
@@ -338,14 +340,14 @@ public sealed class RotationSimulatorTests
             Skill(EarthsRetribution, 820), Skill(ThunderAndLightning, 400));
         var simulator = new RotationSimulator(PlayerStats.Example, feruk);
         var two = Run(simulator, opener, 2, worlds: 16);
-        Assert.Equal((852_853.4, 811_544.6, 11_338.8), (Math.Round(two.PathDamage, 1), Math.Round(two.LandedByNode, 1), Math.Round(two.NodeAtMs, 1)));
-        Assert.Equal((50_351.4, 2.17), (Math.Round(two.LoopDps, 1), Math.Round(100 * two.LoopBand, 2)));
+        Assert.Equal((850_920.8, 809_611.6, 11_338.8), (Math.Round(two.PathDamage, 1), Math.Round(two.LandedByNode, 1), Math.Round(two.NodeAtMs, 1)));
+        Assert.Equal((50_274.6, 2.18), (Math.Round(two.LoopDps, 1), Math.Round(100 * two.LoopBand, 2)));
         Assert.Equal(RotationFlags.None, two.Flags);
         var ten = Run(simulator, opener, 10, worlds: 16);
-        Assert.Equal((49_242.9, 1.09), (Math.Round(ten.LoopDps, 1), Math.Round(100 * ten.LoopBand, 2)));
+        Assert.Equal((49_185.3, 1.09), (Math.Round(ten.LoopDps, 1), Math.Round(100 * ten.LoopBand, 2)));
 
         var dummy = Run(new RotationSimulator(PlayerStats.Example, TargetModel.Dummy), opener, 2, worlds: 16);
-        Assert.Equal((59_626.9, 982_253.0), (Math.Round(dummy.LoopDps, 1), Math.Round(dummy.PathDamage, 1)));
+        Assert.Equal((59_556.6, 979_928.7), (Math.Round(dummy.LoopDps, 1), Math.Round(dummy.PathDamage, 1)));
     }
 
     // A back loop goes back before the node goes on, and the node's numbers count every turn: Earth's Retribution (no

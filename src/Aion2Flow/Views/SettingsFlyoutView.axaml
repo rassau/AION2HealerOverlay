@@ -69,7 +69,7 @@
         </Style>
 
         <!-- A frame's settings while the frame is off: faded, and they take no clicks, but still explain themselves on hover
-             (the group frame, the fight graphs and the Hidden Cubes are off at first). -->
+             (the group frame, the fight graphs, the Hidden Cubes and the pet farming frame are off at first). -->
         <Style Selector="StackPanel.FrameSettings:disabled">
             <Setter Property="Opacity" Value="0.4" />
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
@@ -124,6 +124,8 @@
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
+            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
+            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
@@ -597,6 +599,14 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate HiddenCubes_Title}" />
                         <Menu x:Name="VisualsHiddenCubesMenu" Classes="SettingsMenu" />
                     </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate PetFarming_Title}" />
+                        <Menu x:Name="VisualsPetFarmingMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MapEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Map_Title}" />
+                        <Menu x:Name="VisualsMapMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
                     <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
@@ -612,6 +622,10 @@
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding HiddenCubesEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate HiddenCubes_Title}" />
                         <Menu x:Name="AudioHiddenCubesMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate PetFarming_Title}" />
+                        <Menu x:Name="AudioPetFarmingMenu" Classes="SettingsMenu" />
                     </StackPanel>
                 </StackPanel>
 
@@ -726,6 +740,27 @@
                         <Menu x:Name="HiddenCubesMenu" Classes="SettingsMenu" />
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                         <Menu x:Name="HiddenCubesVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- The pet farming frame: on or off, where each line's arrow and distance go, its sound, where it takes
+                     clicks, then its Visuals. -->
+                <StackPanel IsVisible="{Binding IsPetFarmingTab}">
+                    <Menu x:Name="PetFarmingEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}">
+                        <Menu x:Name="PetFarmingMenu" Classes="SettingsMenu" />
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="PetFarmingVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- The map frame: on or off, what it shows, where it takes clicks, then its opacity (its size and zoom are set
+                     in the frame, by its grip and while calibrating). -->
+                <StackPanel IsVisible="{Binding IsMapTab}">
+                    <Menu x:Name="MapEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MapEnabled}">
+                        <Menu x:Name="MapMenu" Classes="SettingsMenu" />
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="MapVisualsMenu" Classes="SettingsMenu" />
                     </StackPanel>
                 </StackPanel>
                 <!-- The library opens with lookups off too, so nothing here fades. The lookups come first, the pause between

@@ -7,8 +7,8 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 
 // Placed objects, read for the cube finder (see HiddenCubes) and otherwise left to the rest of the parser as before: the
 // handlers say "not parsed". 0x3436: id (varint), kind (u16), code (u32), x, y, z (floats, cm), then heading, flags, the
-// time it appeared and more. 0x3536: id, then its state, whose first byte is 4 once it's gone after use (1 while it's
-// there). 0x058D: id, taken away.
+// time it appeared and more; it comes as the object comes within your range. 0x3536: id, then its state, whose first
+// byte is 1 once it's out of your range and 4 once it's gone after use. 0x058D: id, taken away.
 internal static class PacketObjectHandler
 {
     public static bool ParseSpawn3436Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
@@ -20,8 +20,14 @@ internal static class PacketObjectHandler
 
     public static bool ParseState3536Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
-        if (TryReadState(packet, out var entityId, out var state) && state == 4)
-            HiddenCubes.Remove(entityId);
+        if (TryReadState(packet, out var entityId, out var state))
+        {
+            if (state == 4)
+                HiddenCubes.Remove(entityId);
+            else if (state == 1)
+                HiddenCubes.LeftRange(entityId, context.TimestampMilliseconds);
+        }
+
         return false;
     }
 

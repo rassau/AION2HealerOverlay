@@ -572,6 +572,8 @@ public sealed class RotationTreeTests
                     Picks = { [DivineAura] = [3], [Condemnation] = [] },
                     Edits = { ["attack"] = 3_150, ["critDamage"] = 1.62 },
                     TargetEdits = { ["dummy"] = new() { ["critRate"] = 0.45 } },
+                    ReadStats = new() { At = new DateTimeOffset(2026, 11, 30, 21, 14, 3, TimeSpan.FromHours(1)), Table = { [19] = 382, [317] = 1_787 } },
+                    SavedStats = new() { At = new DateTimeOffset(2026, 11, 29, 20, 0, 0, TimeSpan.Zero), Table = { [19] = 382, [317] = 1_609 }, Levels = { [EarthsRetribution] = 15 } },
                 },
             ],
         };

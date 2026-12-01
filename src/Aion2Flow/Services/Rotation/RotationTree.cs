@@ -6,8 +6,8 @@ using Cloris.Aion2Flow.Services.Logging;
 
 namespace Cloris.Aion2Flow.Services.Rotation;
 
-// The explorer's file: per character the plane, the levels and specializations set by hand, the stats as edited and the
-// last known class; the loop length for all. Its own source-generated context with the default (PascalCase) names, for good: Version tells
+// The explorer's file: per character the plane, the levels and specializations set by hand, the stats as edited, the
+// game's last stat table and a kept one, and the last known class; the loop length for all. Its own source-generated context with the default (PascalCase) names, for good: Version tells
 // formats apart (the asset's camelCase context never holds it).
 public sealed class RotationExplorerFile
 {
@@ -171,12 +171,16 @@ public sealed class RotationExport
     }
 }
 
-// An export's stats: every row of the panel's You part and of its target's, keyed as RotationStats keys them.
+// An export's stats: every row of the panel's You part and of its target's, keyed as RotationStats keys them; with stats
+// from the game also the table they came from and the levels the table holds the passives at (both null for the
+// example's, so for every file of v1.0.93-94).
 public sealed class RotationExportStats
 {
     public Dictionary<string, double> Player { get; set; } = [];
     public string Target { get; set; } = "dummy";
     public Dictionary<string, double> TargetStats { get; set; } = [];
+    public Dictionary<int, int>? Table { get; set; }                   // stat id → value as the game sent it
+    public Dictionary<int, int>? TableLevels { get; set; }             // base skill id → level (not the user's own)
 }
 
 public sealed class RotationCharacter
@@ -190,6 +194,8 @@ public sealed class RotationCharacter
     public Dictionary<int, int[]> Picks { get; set; } = [];            // active skill id → your specializations, ascending (none: the example's)
     public Dictionary<string, double> Edits { get; set; } = [];        // player stat key (RotationStats.Fields) → value
     public Dictionary<string, Dictionary<string, double>> TargetEdits { get; set; } = [];   // target key → stat key → value
+    public RotationStatsSnapshot? ReadStats { get; set; }              // the game's last stat table for them (each map arrival)
+    public RotationStatsSnapshot? SavedStats { get; set; }             // the one the user kept: used instead, gear changes or not
 
     // An active skill whose specializations can be picked (not a chain skill, a stigma or a passive), by its base id.
     public static bool CanPick(int skillId) =>
@@ -199,6 +205,16 @@ public sealed class RotationCharacter
     internal static Dictionary<int, int[]> Repaired(Dictionary<int, int[]> picks) =>
         picks.Where(static pair => CanPick(pair.Key) && pair.Value is not null)
             .ToDictionary(static pair => pair.Key, static pair => pair.Value.Where(static spec => spec is >= 1 and <= 5).Distinct().Order().ToArray());
+}
+
+// A character's stats as the game sent them: the own stat table of a map arrival (OwnStats.Arrival: no own buffs yet) and
+// since when (read: the arrival that first sent these; saved: when the user saved them); a saved one also keeps the skill
+// levels the palette showed then, so neither follows the gear any more.
+public sealed class RotationStatsSnapshot
+{
+    public DateTimeOffset At { get; set; }
+    public Dictionary<int, int> Table { get; set; } = [];             // stat id → value as sent
+    public Dictionary<int, int> Levels { get; set; } = [];            // saved: base skill id → the level shown (yours not counted)
 }
 
 // One node of a character's plane, saved as is. Skill: a cast of a skill (own or chain). Add: another player's buff on

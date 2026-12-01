@@ -1,9 +1,12 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using Cloris.Aion2Flow.Protocol.Readers;
 
 namespace Cloris.Aion2Flow.Protocol.Packets;
 
-internal readonly record struct Packet4136State(int EntityId, byte Mode0, byte Mode1, byte Mode2, int? NpcCode, int? CurrentHp, int? MaxHp, int? OwnerId, int TailLength);
+// Position: where an NPC read by its code stands as it comes into sight (cm), null for summons and where it isn't read.
+internal readonly record struct Packet4136State(int EntityId, byte Mode0, byte Mode1, byte Mode2, int? NpcCode, int? CurrentHp, int? MaxHp, int? OwnerId, int TailLength,
+    Vector3? Position = null);
 
 internal static class Packet4136Parser
 {
@@ -13,8 +16,11 @@ internal static class Packet4136Parser
     private const int NpcCodeOffsetAfterModes = 3;
     private const int NpcCodeOffsetFromModes = 5;
     private const int DirectMode5FMinimumNpcCodeOffsetFromModes = 4;
-    private const int ExtendedStateBodyLength = 106;
-    private const int ExtendedNpcStateBodyLength = 116;
+    // After the code: a flags byte, 02, then x, y, z (floats, cm) and the heading (a float, degrees). Flags 08 puts 12 more
+    // bytes after the heading, before the HP pair (2,083 of 2,083 frames of two recordings, 1 Dec 2026).
+    private const int FlagsOffsetFromNpcCode = 4;
+    private const int PositionOffsetFromNpcCode = 6;
+    private const byte ExtendedStateFlag = 0x08;
 
     private static ReadOnlySpan<byte> OwnerSectionSentinel => [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
 
@@ -44,6 +50,7 @@ internal static class Packet4136Parser
         int? currentHp = null;
         int? maxHp = null;
         int? ownerId = null;
+        Vector3? position = null;
         if (TryReadOwnedNpc(packet, tailStart, entityId, mode0, mode1, mode2, out var summonNpcCode, out var parsedOwnerId) ||
             TryReadSkillSpawnedOwnedNpc(packet, tailStart, entityId, mode0, mode2, out summonNpcCode, out parsedOwnerId))
         {
@@ -55,7 +62,8 @@ internal static class Packet4136Parser
             if (TryReadNpcCode(packet, tailStart, mode0, mode2, out var parsedNpcCode, out var npcCodeOffset))
             {
                 npcCode = parsedNpcCode;
-                var hpOffset = npcCodeOffset + ResolveHpPairOffsetFromNpcCodeStart(packet.Length - tailStart, mode0, mode1, mode2);
+                position = TryReadPosition(packet, npcCodeOffset);
+                var hpOffset = npcCodeOffset + ResolveHpPairOffsetFromNpcCodeStart(packet, npcCodeOffset);
                 if (PacketNpcStateFields.TryReadStateHpPair(packet, hpOffset, out var hp))
                 {
                     currentHp = hp.CurrentHp;
@@ -64,20 +72,28 @@ internal static class Packet4136Parser
             }
         }
 
-        result = new Packet4136State(entityId, mode0, mode1, mode2, npcCode, currentHp, maxHp, ownerId, reader.Remaining);
+        result = new Packet4136State(entityId, mode0, mode1, mode2, npcCode, currentHp, maxHp, ownerId, reader.Remaining, position);
         return true;
     }
 
-    private static int ResolveHpPairOffsetFromNpcCodeStart(int bodyLength, byte mode0, byte mode1, byte mode2)
-    {
-        if (mode2 == 0x00 &&
-            ((mode0 == 0x85 && mode1 == 0x21 && bodyLength == ExtendedNpcStateBodyLength) ||
-             (mode0 == 0x05 && mode1 == 0x20 && bodyLength == ExtendedStateBodyLength)))
-        {
-            return PacketNpcStateFields.ExtendedStateHpPairOffsetFromNpcCodeStart;
-        }
+    // The flags byte says where the HP pair is, not the frame's length: the extended frames of Nov 2026 are 112 and 122
+    // bytes long after the id (the 106 and 116 this went by before never came), and their HP was lost (91 frames).
+    private static int ResolveHpPairOffsetFromNpcCodeStart(ReadOnlySpan<byte> packet, int npcCodeOffset) =>
+        npcCodeOffset + FlagsOffsetFromNpcCode < packet.Length && (packet[npcCodeOffset + FlagsOffsetFromNpcCode] & ExtendedStateFlag) != 0
+            ? PacketNpcStateFields.ExtendedStateHpPairOffsetFromNpcCodeStart
+            : PacketNpcStateFields.StateHpPairOffsetFromNpcCodeStart;
 
-        return PacketNpcStateFields.StateHpPairOffsetFromNpcCodeStart;
+    // x, y, z on the map with a heading of 0-360 degrees, or nothing.
+    private static Vector3? TryReadPosition(ReadOnlySpan<byte> packet, int npcCodeOffset)
+    {
+        var at = npcCodeOffset + PositionOffsetFromNpcCode;
+        if (at < 0 || at + 16 > packet.Length)
+            return null;
+
+        var position = new Vector3(BinaryPrimitives.ReadSingleLittleEndian(packet[at..]), BinaryPrimitives.ReadSingleLittleEndian(packet[(at + 4)..]),
+            BinaryPrimitives.ReadSingleLittleEndian(packet[(at + 8)..]));
+        var heading = BinaryPrimitives.ReadSingleLittleEndian(packet[(at + 12)..]);
+        return MapPosition.IsOnMap(position) && heading is >= 0 and <= 360 ? position : null;
     }
 
     private static bool TryReadNpcCode(ReadOnlySpan<byte> packet, int tailStart, byte mode0, byte mode2, out int npcCode, out int npcCodeOffset)

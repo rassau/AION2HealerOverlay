@@ -112,6 +112,7 @@ public partial class SettingsFlyoutView : UserControl
             MeterGrowthMenu, MeterSortMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, TrainingDummyMenu,
+            VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
         ];
         foreach (var menu in menus)
@@ -161,6 +162,25 @@ public partial class SettingsFlyoutView : UserControl
         void HiddenCubesVisuals(Menu menu) => Rows(menu).Visuals(() => vm.HiddenCubesScalePercent, percent => vm.HiddenCubesScalePercent = percent,
             () => vm.HiddenCubesOpacityPercent, percent => vm.HiddenCubesOpacityPercent = percent);
 
+        // The pet farming frame: its sound, how loud and a try (also in the Audio tab), and its size and opacity (also in
+        // the Visuals tab). The labels are the boss alert's, the hover texts its own.
+        void PetFarmingSound(SettingsRows rows)
+        {
+            rows.OnOff("Settings_PetFarming_SoundEnabled", () => vm.PetFarmingSoundEnabled, on => vm.PetFarmingSoundEnabled = on);
+            rows.SoundList("Settings_PetFarming_SoundTip", () => vm.PetFarmingSound, sound => vm.PetFarmingSound = sound, vm.PlayPetFarmingSound);
+            rows.Slider("Settings_GroupFrame_AlertVolume", () => vm.PetFarmingVolumePercent, percent => vm.PetFarmingVolumePercent = percent, min: 0, max: 200,
+                tip: "Settings_PetFarming_VolumeTip");
+            rows.Toggle("Settings_GroupFrame_AlertPlay", vm.PlayPetFarmingSound, static () => string.Empty, static () => false, tip: "Settings_PetFarming_PlayTip");
+        }
+
+        void PetFarmingVisuals(Menu menu) => Rows(menu).Visuals(() => vm.PetFarmingScalePercent, percent => vm.PetFarmingScalePercent = percent,
+            () => vm.PetFarmingOpacityPercent, percent => vm.PetFarmingOpacityPercent = percent);
+
+        // The map frame's opacity (also in the Visuals tab), the label and hover text the frames' Opacity has. No Scale: it
+        // would scale the map's metres with the frame and undo its calibration.
+        void MapVisuals(Menu menu) => Rows(menu).Slider("Settings_OverlayOpacity", () => vm.MapOpacityPercent, percent => vm.MapOpacityPercent = percent, min: 20,
+            tip: "Settings_FrameOpacityTip");
+
         void RotationExplorerVisuals(Menu menu) => Rows(menu).Visuals(() => vm.RotationExplorerScalePercent, percent => vm.RotationExplorerScalePercent = percent,
             () => vm.RotationExplorerOpacityPercent, percent => vm.RotationExplorerOpacityPercent = percent);
 
@@ -196,9 +216,14 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsTwinLibraryMenu).Clickable(SettingsFlyoutViewModel.TwinLibraryKey);
         HiddenCubesVisuals(VisualsHiddenCubesMenu);
         Rows(VisualsHiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
+        PetFarmingVisuals(VisualsPetFarmingMenu);
+        Rows(VisualsPetFarmingMenu).Clickable(SettingsFlyoutViewModel.PetFarmingKey);
+        MapVisuals(VisualsMapMenu);
+        Rows(VisualsMapMenu).Clickable(SettingsFlyoutViewModel.MapKey);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
         Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
+        PetFarmingSound(Rows(AudioPetFarmingMenu));
 
         _sections.Add(new GroupFrameSettingsMenu(vm, AudioMenu.Items, GroupFrameRows.Alert));
 
@@ -261,6 +286,25 @@ public partial class SettingsFlyoutView : UserControl
         HiddenCubesSound(HiddenCubesMenu);
         Rows(HiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
         HiddenCubesVisuals(HiddenCubesVisualsMenu);
+
+        // The pet farming frame's tab: on or off; where each line's arrow and distance go (the group frame's labels, its own
+        // hover texts), its sound, where it takes clicks; then its Visuals.
+        Rows(PetFarmingEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PetFarmingEnabled, on => vm.PetFarmingEnabled = on);
+        var pets = Rows(PetFarmingMenu);
+        pets.SideToggle("Settings_GroupFrame_ArrowSide", () => vm.PetFarmingArrowSide, side => vm.PetFarmingArrowSide = side, tip: "Settings_PetFarming_ArrowSideTip");
+        pets.SideToggle("Settings_GroupFrame_DistanceSide", () => vm.PetFarmingDistanceSide, side => vm.PetFarmingDistanceSide = side,
+            tip: "Settings_PetFarming_DistanceSideTip");
+        PetFarmingSound(pets);
+        pets.Clickable(SettingsFlyoutViewModel.PetFarmingKey);
+        PetFarmingVisuals(PetFarmingVisualsMenu);
+
+        // The map frame's tab: on or off, what it shows, where it takes clicks; then its opacity.
+        Rows(MapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.MapEnabled, on => vm.MapEnabled = on);
+        var map = Rows(MapMenu);
+        map.ShowHide("Settings_Map_ShowPets", () => vm.MapShowPets, on => vm.MapShowPets = on);
+        map.ShowHide("Settings_Map_ShowCubes", () => vm.MapShowCubes, on => vm.MapShowCubes = on);
+        map.Clickable(SettingsFlyoutViewModel.MapKey);
+        MapVisuals(MapVisualsMenu);
 
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);

@@ -12,12 +12,13 @@ namespace Cloris.Aion2Flow.ViewModels;
 
 // The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced (HiddenCubes), nearest
 // first, with the distance in gold and the arrow like a group frame member's (see OwnHeading); without your own position
-// just the line, as the cube is within ~170 m. With the sound on, a cube new to this session plays the blip once.
+// just the line. With the sound on, a cube new to this session plays the blip once.
 public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings)
 {
-    // Cubes are dropped past this distance (the server announces them within ~170 m) or, while your own position isn't
-    // known, once not announced again for this long.
-    private const double CubeDropMeters = 250;
+    // Cubes are dropped past this distance (the server announces them within ~113 m) or, while your own position isn't
+    // known, once out of your range this long (it may be taken unseen then, and without a position the capture can't
+    // check it). The map frame drops them past the same distance.
+    internal const double CubeDropMeters = 250;
     private const long CubeStaleMilliseconds = 600_000;
     internal static readonly IBrush CubeBrush = new ImmutableSolidColorBrush(Color.Parse("#E6C65A"));
     private readonly OwnHeading _heading = new();
@@ -58,7 +59,7 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
             foreach (var cube in _cubes)
             {
                 var meters = me is { } mine ? PlayerPositions.Between(mine, cube.Position).Meters : (double?)null;
-                if (meters > CubeDropMeters || meters is null && now - cube.SeenAtMilliseconds > CubeStaleMilliseconds)
+                if (meters > CubeDropMeters || meters is null && now - cube.OutOfRangeSince > CubeStaleMilliseconds)
                     continue;
                 _shown.Add((cube, meters ?? double.MaxValue));
             }

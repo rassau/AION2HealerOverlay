@@ -44,6 +44,8 @@ public partial class MainWindow : Window
     private readonly GroupFrameWindowController _groupFrameWindowController;
     private readonly FightGraphsWindowController _fightGraphsWindowController;
     private readonly HiddenCubesWindowController _hiddenCubesWindowController;
+    private readonly PetFarmingWindowController _petFarmingWindowController;
+    private readonly MapWindowController _mapWindowController;
     private readonly ProcessForegroundWatcher _foregroundWatcher;
     private readonly PlaybackWindowController _playbackWindowController = new();
     private readonly Control? _overlayRoot;
@@ -77,6 +79,8 @@ public partial class MainWindow : Window
         _groupFrameWindowController = Ioc.Default.GetRequiredService<GroupFrameWindowController>();
         _fightGraphsWindowController = Ioc.Default.GetRequiredService<FightGraphsWindowController>();
         _hiddenCubesWindowController = Ioc.Default.GetRequiredService<HiddenCubesWindowController>();
+        _petFarmingWindowController = Ioc.Default.GetRequiredService<PetFarmingWindowController>();
+        _mapWindowController = Ioc.Default.GetRequiredService<MapWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
         DataContext.InitializeAsync().ConfigureAwait(false);
         InitializeComponent();
@@ -159,6 +163,8 @@ public partial class MainWindow : Window
         _groupFrameWindowController.ShowOrActivate(this);
         _fightGraphsWindowController.ShowOrActivate(this);
         _hiddenCubesWindowController.ShowOrActivate(this);
+        _petFarmingWindowController.ShowOrActivate(this);
+        _mapWindowController.ShowOrActivate(this);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -340,6 +346,8 @@ public partial class MainWindow : Window
         _groupFrameWindowController.Close();
         _fightGraphsWindowController.Close();
         _hiddenCubesWindowController.Close();
+        _petFarmingWindowController.Close();
+        _mapWindowController.Close();
         base.OnClosing(e);
     }
 
@@ -614,6 +622,10 @@ public partial class MainWindow : Window
 
     private void NavHiddenCubesClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.HiddenCubesEnabled ^= true;
 
+    private void NavPetFarmingClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PetFarmingEnabled ^= true;
+
+    private void NavMapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MapEnabled ^= true;
+
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 
     private void TwinLibraryClicked(object? sender, RoutedEventArgs e) => OpenTwinLibrary();
@@ -672,7 +684,8 @@ public partial class MainWindow : Window
             _uiScale,
             this,
             activate,
-            () => DataContext.LocalCharacter);
+            () => DataContext.LocalCharacter,
+            () => DataContext.ArrivalStats);
 
     // The wifi icon: the last hour's pings open below the meter, or closed again; the monitor icon the same for the game's
     // frame rate, beside the pings while they're open. Closed by the meter's folding, a graph opens alone again.

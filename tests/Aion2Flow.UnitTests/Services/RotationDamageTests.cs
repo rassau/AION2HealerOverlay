@@ -39,7 +39,7 @@ public sealed class RotationDamageTests
         Assert.Equal((20d, 10d, 20d), (At(PrayerOfAmplification, "attackPct", 1), At(PrayerOfAmplification, "forS", 1), At(PrayerOfAmplification, "forS", 20)));
         Assert.Equal(17.5, At(LightOfProtection, "pveBoostPct", 15));
         Assert.Equal(18, At(EarthsGrace, "critDamagePct", 16));
-        Assert.Equal((516.3, 2_034.5), (At(ThunderAndLightning, "flat", 15), At(Discharge, "flat", 15)));
+        Assert.Equal((541.8, 2_005.2), (At(ThunderAndLightning, "flat", 15), At(Discharge, "flat", 15)));      // the 30 Nov fit
         Assert.All(new[] { 17090000, 17100000, 17120000 }, heal => Assert.False(RotationData.Skill(heal)!.Has("flat")));
 
         // Others' buffs and debuffs at a level: Fury L20 15 %, Earth's Promise L20 13 % (not with a CoT), Defense Break L20
@@ -57,7 +57,8 @@ public sealed class RotationDamageTests
         Assert.Equal(new RotationChain { NeedsTargetAura = "CoT", GraceMs = 300 }, RotationData.Skill(Condemnation)!.Chain);
     }
 
-    // One hit on the training dummy: model.md 1.13's vectors from the frozen fit (the chain skills' exact fit).
+    // One hit on the training dummy: model.md 1.13's vectors from the frozen fit, the example's stats (the chain skills: the
+    // rows of the 30 Nov table fit, research/rotation/dmg30).
     [Fact]
     public void One_Hit_On_The_Dummy_Matches_The_Frozen_Fit()
     {
@@ -67,9 +68,10 @@ public sealed class RotationDamageTests
         Assert.Equal(2_465.8, Mean(er, Plain with { Rates = new() { ["own"] = NoLuck with { Perfect = 1 } } }), 0.1);
         Assert.Equal(2_449.8, Mean(er, Plain, state: HitState.None with { AttackPoints = 10 }), 0.1);
         Assert.Equal(3_892.6, Mean(er, Critical(Plain)), 0.1);
-        Assert.Equal(2_439.6, Mean(kit.Cast(ThunderAndLightning).Hits[0], Plain), 0.1);
-        Assert.Equal(9_611.0, Mean(kit.Cast(Discharge).Hits[0], Plain), 0.1);
-        Assert.Equal(6_075.1, Mean(kit.Cast(DivinePunishment).Hits[0], Plain), 0.1);
+        // The chain skills with the rows of the 30 Nov table fit (the 14 Nov rows gave 2,439.6, 9,611.0 and 6,075.1).
+        Assert.Equal(2_432.2, Mean(kit.Cast(ThunderAndLightning).Hits[0], Plain), 0.1);
+        Assert.Equal(9_585.2, Mean(kit.Cast(Discharge).Hits[0], Plain), 0.1);
+        Assert.Equal(6_110.6, Mean(kit.Cast(DivinePunishment).Hits[0], Plain), 0.1);
         Assert.Equal(11_639.7, Mean(kit.Cast(Condemnation).Hits[0], Plain), 0.1);
 
         // Empyrean Lord's Grace with the 14 Nov session factor 0.945, and at L19 with 1.

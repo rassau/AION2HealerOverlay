@@ -58,6 +58,8 @@ public sealed partial class SettingsFlyoutViewModel
         SkillMonitorKey => "Settings_SkillMonitor",
         FightGraphsKey => "Settings_FightGraphs",
         HiddenCubesKey => "HiddenCubes_Title",
+        PetFarmingKey => "PetFarming_Title",
+        MapKey => "Map_Title",
         TwinLibraryKey => "TwinLibrary_Title",
         RotationExplorerKey => "RotationExplorer_Title",
         _ => throw new ArgumentOutOfRangeException(nameof(frame), frame, "Not a frame.")
@@ -298,6 +300,8 @@ public sealed partial class SettingsFlyoutViewModel
         SkillMonitorKey => SkillMonitorEnabled,
         FightGraphsKey => FightGraphsEnabled,
         HiddenCubesKey => HiddenCubesEnabled,
+        PetFarmingKey => PetFarmingEnabled,
+        MapKey => MapEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
         RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),
         _ => false
@@ -322,6 +326,12 @@ public sealed partial class SettingsFlyoutViewModel
             case HiddenCubesKey:
                 HiddenCubesEnabled = on;
                 break;
+            case PetFarmingKey:
+                PetFarmingEnabled = on;
+                break;
+            case MapKey:
+                MapEnabled = on;
+                break;
             case TwinLibraryKey:
                 TwinLibraryWanted?.Invoke(on);
                 break;
@@ -338,6 +348,8 @@ public sealed partial class SettingsFlyoutViewModel
         SkillMonitorKey => settings.SkillMonitorPosition,
         FightGraphsKey => settings.FightGraphsPosition,
         HiddenCubesKey => settings.HiddenCubesPosition,
+        PetFarmingKey => settings.PetFarmingPosition,
+        MapKey => settings.MapPosition,
         RotationExplorerKey => settings.RotationExplorerPosition,
         _ => null
     };
@@ -361,6 +373,12 @@ public sealed partial class SettingsFlyoutViewModel
                 break;
             case HiddenCubesKey:
                 settings.HiddenCubesPosition = position;
+                break;
+            case PetFarmingKey:
+                settings.PetFarmingPosition = position;
+                break;
+            case MapKey:
+                settings.MapPosition = position;
                 break;
             case RotationExplorerKey:
                 settings.RotationExplorerPosition = position;

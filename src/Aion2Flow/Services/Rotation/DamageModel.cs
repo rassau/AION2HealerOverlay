@@ -1,3 +1,5 @@
+using Cloris.Aion2Flow.Capture.Streams;
+
 namespace Cloris.Aion2Flow.Services.Rotation;
 
 // The player's numbers. Defaults are the example Cleric: the 14 Nov dummy fit with the 19 Nov factors (model.md 1.13),
@@ -12,8 +14,10 @@ public sealed record PlayerStats
     public double Multiplier { get; init; } = 1.16216867;
     public double DamageBoost { get; init; } = 0.10;                 // the sheet's Damage Boost + PvE Damage Boost (editable)
     public double FittedDamageBoost { get; init; } = 0.10;           // what it was when M was fitted (fixed)
+    public double BuffPointWeight { get; init; } = 1;                // own buffs' and debuffs' bracket points against the sheet's
     public double CritMultiplier { get; init; } = 1.68;              // K at the measured Earth's Grace
-    public double CritConstant { get; init; } = 36.8;
+    public double CritConstant { get; init; } = 36.8 / 1.68;         // added before the Critical's K: 36.8 at the example's 1.68
+    public double StrikeCritOffset { get; init; } = 0.30;            // a summon's strike crits at K less this (the example's 1.38)
     public double PerfectRho { get; init; } = 1.0215896;
     public double PerfectC0 { get; init; } = 237.11444;
     public double MultiHitExtra { get; init; } = 0.07429074;
@@ -21,7 +25,9 @@ public sealed record PlayerStats
     public double CooldownFactor { get; init; } = 0.9447;            // measured repeats ÷ tooltip (0.885 from one 20 Nov gap)
     public double TheostoneDamage { get; init; } = 661.47;
     public double TheostoneRate { get; init; } = 4 / 151d;           // per pressed hit; 0 = none [R]
-    public Dictionary<string, double> Factors { get; init; } = [];   // the kit's session factors by hit name ("elg", "noble-aura"); 1 when missing
+    // The kit's factors by hit name ("er", "elg", "elg-poa", "noble-aura", "divine-aura", "shards" for Power Shards); 1 when
+    // missing.
+    public Dictionary<string, double> Factors { get; init; } = [];
     public Dictionary<int, double> OfferChances { get; init; } = []; // a chain skill's measured chance (Discharge 0.57, with ER spec 2)
     public Dictionary<int, int> Levels { get; init; } = [];          // as the palette has them
     public Dictionary<int, int> MeasuredLevels { get; init; } = [];  // when the numbers above were measured (passives count the difference)
@@ -44,6 +50,55 @@ public sealed record PlayerStats
             [17150000] = [3, 4], [17370000] = [3, 5],
         },
     };
+
+    // The player's numbers from the game's own stat table of a map arrival (OwnStats: every source added in, own buffs not
+    // yet), with the constants of the 30 Nov 2026 fit on the training dummy (research/rotation/dmg30): its 377 hits come
+    // back within the game's own ±1.4 % roll (rms 0.8 % against the roll's 0.82 %). The kit's buffs and debuffs come on
+    // top as before (they were the table's changes, point for point). Power Shards aren't in the table: shards says
+    // whether they're used. The dummy is hit from the front, as on 30 Nov: Front Attack (id587) counts with the Attack,
+    // and every hit but the ticks and the Theostone takes the front's id589 (1.46 %).
+    // ponytail: from behind is Back Attack (id98) and no id589 [A: the research can't tell that split apart for sure];
+    // a target that's hit from behind or both ways takes a direction setting then.
+    public static PlayerStats FromTable(IReadOnlyDictionary<int, int> table, bool shards = true)
+    {
+        double Of(int id) => table.GetValueOrDefault(id);
+        double Fraction(int id) => Of(id) / 10_000;
+
+        // The damage's flat Attack: Weapon Damage Boost on the gear's Attack and the weapon's mean damage, PvE Attack and
+        // Front Attack too (the stats tab has none of them: 3,011 against its 2,690 on 30 Nov, each times the Attack
+        // increase).
+        var flat = Of(StatIds.NonGearAttack) + (1 + Fraction(StatIds.WeaponDamageBoost))
+            * (Of(StatIds.GearAttack) + (Of(StatIds.WeaponMaxDamage) + Of(StatIds.WeaponMinDamage)) / 2)
+            + Of(StatIds.PvEAttack) + Of(StatIds.FrontAttack);
+        var sheet = Fraction(StatIds.DamageBoost) + Fraction(StatIds.PvEDamageBoost);
+        var front = 1 + Fraction(StatIds.FrontDamageBoost);
+        return new PlayerStats
+        {
+            Source = "table",
+            Attack = flat * (1 + Fraction(StatIds.AttackIncrease)),
+            AttackPerPoint = flat / 100,
+            Multiplier = TableFit.M * front * (1 + sheet),
+            DamageBoost = sheet,
+            FittedDamageBoost = sheet,
+            BuffPointWeight = TableFit.BuffPointWeight,
+            CritMultiplier = 1.5 + Fraction(StatIds.CriticalDamageBoost),
+            CritConstant = TableFit.CritConstant * front * (1 + sheet),
+            StrikeCritOffset = TableFit.StrikeCritOffset,
+            PerfectRho = TableFit.PerfectRho,
+            PerfectC0 = TableFit.PerfectC0 * flat,
+            MultiHitExtra = TableFit.MultiHitExtra,
+            DotFactor = 1 / front,
+            CooldownFactor = 1 + (Of(StatIds.IllusionCooldown) - Of(StatIds.CooldownReduction)) / 10_000,
+            TheostoneDamage = TableFit.Theostone * (1 + sheet),
+            TheostoneRate = TableFit.TheostoneRate,
+            Factors =
+            {
+                ["shards"] = shards ? TableFit.Shards : 1, ["er"] = TableFit.EarthsRetribution, ["elg"] = TableFit.Grace,
+                ["elg-poa"] = TableFit.GraceUnderPrayer / 1.5, ["noble-aura"] = TableFit.NobleAura, ["divine-aura"] = TableFit.DivineAura,
+            },
+            OfferChances = { [17030000] = 0.57 },
+        };
+    }
 
     public int Level(int skillId) => Levels.GetValueOrDefault(skillId, MeasuredLevels.GetValueOrDefault(skillId, 1));
 
@@ -97,6 +152,20 @@ public sealed record TargetModel
     {
         Rates = { ["own"] = FlagRates.Dummy, ["divine-aura"] = FlagRates.Dummy with { Crit = 0.46 } },
     };
+
+    // The dummy for stats from the table, hit from the front as they are (PlayerStats.FromTable): Smite at its Double
+    // Chance (+10 points under Earth's Blessing) and Perfect at its Perfect Chance, as hit on 14-30 Nov 2026; Critical as
+    // measured from the front, Divine Aura's strikes too, multi-hit as measured (the table has nothing they follow).
+    public static TargetModel DummyFor(IReadOnlyDictionary<int, int> table)
+    {
+        var (smite, perfect) = (table.GetValueOrDefault(StatIds.DoubleChance) / 10_000.0, table.GetValueOrDefault(StatIds.PerfectChance) / 10_000.0);
+        var dummy = Dummy;
+        return dummy with
+        {
+            Rates = dummy.Rates.ToDictionary(static pair => pair.Key,
+                pair => pair.Value with { Crit = TableFit.FrontCrit, Smite = smite, SmiteBoosted = null, Perfect = perfect }),
+        };
+    }
 }
 
 // One group's rates outside staggers. SmiteBoosted: under the player's own Double Chance buff (the Cleric's Earth's
@@ -106,6 +175,21 @@ public sealed record FlagRates(double Crit, double Smite, double Perfect, double
 {
     // Crit 0.50 (dummies 48-61 %), Smite 0.091 / 0.242 under EB, Perfect 0.110, multi-hit 0.28 [A], counts (model.md 1.6)
     public static FlagRates Dummy { get; } = new(0.50, 0.091, 0.110, 0.28, [0.386, 0.261, 0.152, 0.201], 0.242);
+}
+
+// The 30 Nov 2026 fit's constants in the table's units (research/rotation/dmg30/table_params.json, final2.py: 377 hits,
+// χ²/dof 0.96): Attack = the flat Attack × (1 + Attack increase), bracket = 1 + Damage Boost + PvE Damage Boost +
+// BuffPointWeight × own points, a Critical K × (hit + CritConstant × bracket). The family factors: Earth's Retribution
+// 0.993 (14, 19 and 30 Nov alike), Empyrean Lord's Grace 0.990 (× 1.510 under Prayer), Noble Aura 1.002, Divine Aura's
+// strikes 1.003; Power Shards 1.052 on the pressed skills' main hit. The Theostone strikes on 65 of 1,648 pressed hits (14
+// and 30 Nov); from the front 93 of 227 own hits crit (from behind 50 % on 14 Nov: its Back Crit id100 is 143, the
+// front's id591 10).
+internal static class TableFit
+{
+    public const double M = 0.923693, BuffPointWeight = 1.07253, CritConstant = 18.582, StrikeCritOffset = 0.29265,
+        PerfectRho = 1.00606, PerfectC0 = 0.10507, MultiHitExtra = 0.078393, Theostone = 555.47, TheostoneRate = 65 / 1_648d,
+        Shards = 1.05159, EarthsRetribution = 0.993139, Grace = 0.990139, GraceUnderPrayer = 1.51035, NobleAura = 1.00241,
+        DivineAura = 1.00348, FrontCrit = 0.41;
 }
 
 public enum HitForm { Direct, Flat, Strike, Tick }
@@ -140,7 +224,7 @@ public static class DamageModel
     public static (double Mean, double Variance) Expected(in HitPart hit, in HitState s, PlayerStats p, TargetModel t)
     {
         var attack = p.Attack + p.AttackPerPoint * s.AttackPoints;
-        var bracket = (1 + p.DamageBoost + s.Bracket) / (1 + p.FittedDamageBoost);
+        var bracket = (1 + p.DamageBoost + p.BuffPointWeight * s.Bracket) / (1 + p.FittedDamageBoost);
         if (hit.Form == HitForm.Tick)          // the cast's state, no flags, no roll, the share only
             return (p.DotFactor * p.Multiplier * bracket * (hit.Flat + hit.Pct * attack) * t.Share * t.TickFactor, 0);
 
@@ -185,13 +269,14 @@ public static class DamageModel
                 }
                 else
                 {
-                    // Extra hits carry the Attack part only and aren't cut; Smite (× 2) comes last; the cut comes off
-                    // before the Critical and grows with the bracket, the Critical, Smite and the cut factor.
+                    // Extra hits carry the Attack part only and aren't cut; the Critical takes its constant in before its
+                    // K (30 Nov 2026: the constant grows with K); Smite (× 2) comes last; the cut comes off before the
+                    // Critical and grows with the bracket, the Critical, Smite and the cut factor.
                     var plain = hit.Form == HitForm.Flat
                         ? hit.Flat * bracket
                         : (hit.K * p.Multiplier * hit.G * (hit.Flat + hit.Pct * a) + n * p.MultiHitExtra * p.Multiplier * hit.G * hit.Pct * a) * bracket;
                     var kc = critical ? k : 1;
-                    var u = critical ? kc * plain + (hit.CritConstant ? p.CritConstant * bracket : 0) : plain;
+                    var u = critical ? kc * (plain + (hit.CritConstant ? p.CritConstant * bracket : 0)) : plain;
                     value = t.Share * (smites ? 2 : 1) * (u - t.Cut * hit.CutShare * kc * s.CutFactor * bracket);
                 }
 
@@ -218,6 +303,9 @@ public static class RotationStats
         Player("attack", false, static p => p.Attack, static (p, v) => p with { Attack = v }),
         Player("damageBoost", true, static p => p.DamageBoost, static (p, v) => p with { DamageBoost = v }),
         Player("critDamage", true, static p => p.CritMultiplier, static (p, v) => p with { CritMultiplier = v }),
+        // Only with stats from the table (the example's numbers have them in): their boost of the pressed skills' hits.
+        Player("powerShards", true, static p => p.Factors.GetValueOrDefault("shards", 1) - 1,
+            static (p, v) => p with { Factors = new(p.Factors) { ["shards"] = 1 + v } }),
         Player("cooldowns", true, static p => p.CooldownFactor, static (p, v) => p with { CooldownFactor = v }),
         // Discharge's offer after Thunder and Lightning, as measured with Earth's Retribution's specialization 2.
         Player("dischargeOffer", true, static p => p.OfferChances.GetValueOrDefault(17030000, PlayerStats.Example.OfferChances[17030000]),

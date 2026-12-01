@@ -55,10 +55,11 @@ public partial class RotationExplorerWindow : Window
     internal SettingsFlyoutViewModel? Settings { get; private set; }
 
     // activate: false when a scene opens it (a shortcut pressed in game, which keeps the focus). myself: the player's
-    // character (as the game named it, or remembered).
+    // character (as the game named it, or remembered). arrivalStats: the game's stat table of the last map arrival with
+    // its character, asked for each second while the explorer is open.
     public static void Open(GameResourceService resources, LocalizationService localization, DigitalTwinLibrary twinLibrary,
         DigitalTwinService twins, SettingsFlyoutViewModel settings, SettingsService settingsService, UiScaleService uiScale,
-        Window? owner, bool activate = true, Func<(int ServerId, string Name)?>? myself = null)
+        Window? owner, bool activate = true, Func<(int ServerId, string Name)?>? myself = null, Func<StatsArrival?>? arrivalStats = null)
     {
         if (_open is not null)
         {
@@ -67,7 +68,7 @@ public partial class RotationExplorerWindow : Window
         }
 
         var file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsService.FilePath)) ?? ".", "rotation-explorer", "explorer.json");
-        var viewModel = new RotationExplorerViewModel(resources, localization, twinLibrary, twins, settings, file, myself);
+        var viewModel = new RotationExplorerViewModel(resources, localization, twinLibrary, twins, settings, file, myself, arrivalStats);
         var window = _open = new RotationExplorerWindow { DataContext = viewModel, Settings = settings, _settingsService = settingsService };
         // Before Show: a size kept from a bigger screen never flashes.
         window.FitOnScreen(settingsService.Current);
@@ -392,8 +393,8 @@ public partial class RotationExplorerWindow : Window
     }
 
     // A rotation read for the Import (null: refused) into the shown character: one the explorer can't read or for another
-    // class only says so; with stats it asks whether to use them or keep yours, without them it asks before it replaces a
-    // plane with nodes.
+    // class only says so; with stats it can use it asks whether to use them or keep yours, without them (or with the
+    // example's onto stats from the game, which it says afterwards) it asks before it replaces a plane with nodes.
     internal async Task ImportRotation(RotationExport? rotation)
     {
         if (DataContext is not RotationExplorerViewModel explorer)
@@ -412,8 +413,9 @@ public partial class RotationExplorerWindow : Window
             return;
         }
 
+        // A file with the example's stats onto stats from the game comes in with yours, and says so once it's in.
         var useStats = false;
-        if (rotation.Stats is not null)
+        if (rotation.Stats is not null && explorer.CanUseStats(rotation))
         {
             var answer = await CardFlyout.Ask(ImportButton, localization["RotationExplorer_ImportStatsAsk"], localization["RotationExplorer_ImportUseStats"],
                 localization["RotationExplorer_ImportKeepStats"], localization["RotationExplorer_Cancel"]);
@@ -430,6 +432,8 @@ public partial class RotationExplorerWindow : Window
         }
 
         explorer.Import(rotation, useStats);
+        if (rotation.Stats is not null && !useStats && !explorer.CanUseStats(rotation))
+            Note(ImportButton, localization["RotationExplorer_ImportExampleStats"]);
     }
 
     private static FilePickerFileType JsonFiles(LocalizationService localization) =>

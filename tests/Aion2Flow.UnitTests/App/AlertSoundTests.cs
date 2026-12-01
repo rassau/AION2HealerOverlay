@@ -26,11 +26,12 @@ public sealed class AlertSoundTests
         Assert.InRange(peak, short.MaxValue * 0.3, short.MaxValue * 0.75);
     }
 
-    // The knock and the blip: two short hits each, the second (at 0.13 s and 0.15 s) well above what's left of the first,
-    // peaking at 60 % like the chime and fading out instead of ending in a click.
+    // The knock, the blip and the pling: two short hits each, the second (at 0.13 s, 0.15 s and 0.09 s) well above what's
+    // left of the first, peaking at 60 % like the chime and fading out instead of ending in a click.
     [Theory]
     [InlineData(AlertSounds.KnockName, 0.13)]
     [InlineData(AlertSounds.BlipName, 0.15)]
+    [InlineData(AlertSounds.PlingName, 0.09)]
     public void Knock_And_Blip_Are_Two_Short_Hits(string name, double second)
     {
         var clip = new AlertSounds(Path.GetTempPath()).Load(name);
@@ -159,6 +160,7 @@ public sealed class AlertSoundTests
             Assert.Equal(AudioClip.Chime().Samples.Length, library.Load(null).Samples.Length);
             Assert.Equal(AudioClip.Knock().Samples.Length, library.Load(AlertSounds.KnockName).Samples.Length);
             Assert.Equal(AudioClip.Blip().Samples.Length, library.Load(AlertSounds.BlipName).Samples.Length);
+            Assert.Equal(AudioClip.Pling().Samples.Length, library.Load(AlertSounds.PlingName).Samples.Length);
             Assert.Equal(AudioClip.Chime().Samples.Length, library.Load("gone").Samples.Length);
             // A sound of the user's can't take a built-in one's name.
             Assert.Equal("knock", library.Add(clip, AlertSounds.KnockName, sounds));
@@ -189,8 +191,9 @@ public sealed class AlertSoundTests
         Assert.Equal((newStart, newEnd), AlertClipView.MoveEdge(start, end, movingEnd, at, length, min: 50, max: 10_000));
     }
 
-    // The frame's settings have a "Boss alert" submenu; its sound list holds the chime, the user's own sounds (each with
-    // an export button) and "Add from file…"; a click picks a sound, and the pick is kept with the settings.
+    // The frame's settings have a "Boss alert" submenu; its sound list holds the chime, the knock, the blip and the pling,
+    // the user's own sounds (each with an export button) and "Add from file…"; a click picks a sound, and the pick is kept
+    // with the settings.
     [Fact]
     public void The_Sound_List_Picks_And_Keeps_A_Sound()
     {
@@ -218,15 +221,15 @@ public sealed class AlertSoundTests
                 var groupFrameMenu = new GroupFrameSettingsMenu(settings, alert.Items, GroupFrameRows.Alert);
                 var list = (MenuItem)alert.Items[1]!;
                 var items = list.Items.Cast<MenuItem>().ToList();
-                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, "Bell", "Gong", null }, items.Select(item => item.Tag as string));
-                Assert.Equal(new[] { false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
-                Assert.Equal(new[] { false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
+                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, "Bell", "Gong", null }, items.Select(item => item.Tag as string));
+                Assert.Equal(new[] { false, false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
+                Assert.Equal(new[] { false, false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
 
-                items[4].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                items[5].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.Equal("Gong", settings.GroupFrameAlertSound);
                 // As the settings window does on every change.
                 groupFrameMenu.Refresh();
-                Assert.Equal(new[] { false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
+                Assert.Equal(new[] { false, false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
                 // The knock and the blip ship with the overlay, like the chime: the row shows their name, not their key.
                 items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 groupFrameMenu.Refresh();

@@ -1,5 +1,6 @@
 using System.Buffers;
 using Cloris.Aion2Flow.Protocol.Packets;
+using Cloris.Aion2Flow.Protocol.Readers;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 
@@ -61,6 +62,8 @@ internal sealed class PacketStateHandler
         {
             PlayerPositions.UpdateEntity(parsed.CasterId, position, context.TimestampMilliseconds);
             context.JournalPosition(0x2B38, packet.Length, parsed.CasterId, position);
+            if (parsed.CasterId == context.LocalPlayerId)
+                HiddenCubes.Approached(position, context.TimestampMilliseconds);
         }
 
         return context.MarkParsed();
@@ -78,6 +81,8 @@ internal sealed class PacketStateHandler
         {
             PlayerPositions.UpdateEntity(parsed.EchoSourceId, position, context.TimestampMilliseconds);
             context.JournalPosition(0x2A38, packet.Length, parsed.EchoSourceId, position);
+            if (parsed.EchoSourceId == context.LocalPlayerId)
+                HiddenCubes.Approached(position, context.TimestampMilliseconds);
         }
 
         return context.MarkParsed();
@@ -159,7 +164,23 @@ internal sealed class PacketStateHandler
             context.Sink.AppendNpcHp(in source, parsed.EntityId, currentHp, maxHp);
         }
 
+        // In sight from here on for the pet farming frame (NpcSight); an id reused by something without a place isn't.
+        if (parsed is { NpcCode: int code, Position: { } position })
+            NpcSight.Saw(parsed.EntityId, code, position, context.TimestampMilliseconds, dead: parsed.CurrentHp == 0);
+        else
+            NpcSight.Left(parsed.EntityId);
+
         return context.MarkParsed();
+    }
+
+    // 0x4236, an NPC left our sight: entity, 00 and why (1 out of range, also at teleports and after a map arrival; 3 its
+    // corpse removed; 7 a summon ended), exactly. Read for NpcSight only, so it still counts as not parsed.
+    public static bool ParseLeftSight4236Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
+    {
+        var reader = new PacketSpanReader(packet);
+        if (reader.TryReadVarInt(out _) && reader.TryAdvance(2) && reader.TryReadVarInt(out var entityId) && entityId > 0 && reader.Remaining == 2)
+            NpcSight.Left(entityId);
+        return false;
     }
 
     // x11100100 is the game's count of the kills it credits the player with (they or their party hit the NPC before it
@@ -281,6 +302,7 @@ internal sealed class PacketStateHandler
         context.DisarmArrivalBackup();
         PlayerPositions.ClearSight();
         HiddenCubes.Clear();
+        NpcSight.Clear();
         if (context.Sink.ConfirmDestinationMapArrival(context.CreateObservationSource(0x2336, packetLength)))
         {
             context.ResetPlayerGroupStatus();
@@ -389,15 +411,9 @@ internal sealed class PacketStateHandler
         return context.MarkParsed();
     }
 
+    // The own stat table: OwnStats reads it on the way; here it only counts as parsed.
     public static bool ParseState4936Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
-    {
-        if (!Packet4936Parser.TryParse(packet, out _))
-        {
-            return false;
-        }
-
-        return context.MarkParsed();
-    }
+        => OwnStats.TryReadTable(packet, out _) && context.MarkParsed();
 
     public static bool ParseRemainHpPacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
@@ -405,6 +421,10 @@ internal sealed class PacketStateHandler
         {
             return false;
         }
+
+        // An NPC's death, 0-90 ms before its kill message; its HP never comes back.
+        if (parsed.CurrentHp == 0)
+            NpcSight.Died(parsed.NpcId);
 
         if (parsed.CurrentHp is not null || parsed.MaxHp is not null)
         {

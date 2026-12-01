@@ -378,11 +378,14 @@
             <!-- Hidden while folded (OverlayTheme ".minimized .FrameBody"); its Width and Height are the window's size. The
                  stats on the left, the plane in the middle, the palette on the right. -->
             <Grid x:Name="ExplorerBody" Classes="FrameBody" ColumnDefinitions="216,*,272" RowDefinitions="Auto,*,Auto" ColumnSpacing="8" RowSpacing="6">
-                <!-- The stats the numbers are worked out with (4.4): where they come from, yours, the target's, what isn't
-                     modelled. -->
+                <!-- The stats the numbers are worked out with (4.4): where they come from (the game's, saved or the
+                     example's) with Save or Use the game's, yours, the target's, what isn't modelled. -->
                 <ScrollViewer Grid.RowSpan="3" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="4" IsVisible="{Binding IsModelled}">
-                        <TextBlock Classes="OverlayMutedText" Text="{markups:Translate RotationExplorer_Example}" TextWrapping="Wrap" />
+                        <TextBlock Classes="OverlayMutedText" Text="{Binding StatsNote}" TextWrapping="Wrap" />
+                        <Button x:Name="StatsButton" Classes="SettingsUpdateButton" HorizontalAlignment="Left" Content="{Binding StatsButtonText}"
+                                ToolTip.Tip="{Binding StatsButtonTip}" Command="{Binding ToggleSavedStatsCommand}"
+                                IsVisible="{Binding StatsButtonText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <TextBlock Classes="OverlayCaptionText" Margin="0,4,0,0" Text="{markups:Translate RotationExplorer_You}" />
                         <ItemsControl ItemsSource="{Binding PlayerRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
                         <TextBlock Classes="OverlayCaptionText" Margin="0,4,0,0" Text="{Binding SelectedTarget.Name}" />

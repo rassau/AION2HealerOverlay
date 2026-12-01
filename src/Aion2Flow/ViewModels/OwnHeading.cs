@@ -13,13 +13,14 @@ internal sealed class OwnHeading
 {
     private const double HeadingMinMeters = 3;
     private const double JumpMetersPerSecond = 60;
-    private const double SameLevelMeters = 3;
+    // Also the map frame's rule for a cube's arrow up or down (MapViewModel).
+    internal const double SameLevelMeters = 3;
     // Ours comes only from the auras we cast. Up to 2 s old it's where we are; on the move (7-25 m/s) an older one is soon
     // 15 m and more off, so up to 10 s it's a guess (arrow and distance faded), then nothing: no arrow, no range.
     private const long OwnPositionFreshMilliseconds = 2_000;
     private const long OwnPositionGuessMilliseconds = 10_000;
-    private static readonly IBrush AboveBrush = new ImmutableSolidColorBrush(Color.Parse("#2E8B3A"));
-    private static readonly IBrush BelowBrush = new ImmutableSolidColorBrush(Color.Parse("#B3261E"));
+    internal static readonly IBrush AboveBrush = new ImmutableSolidColorBrush(Color.Parse("#2E8B3A"));
+    internal static readonly IBrush BelowBrush = new ImmutableSolidColorBrush(Color.Parse("#B3261E"));
     private static readonly IBrush LevelBrush = new ImmutableSolidColorBrush(Color.Parse("#1F5FBF"));
     // Degrees clockwise from north (null until you've moved), where you were when it was taken, and your last position.
     private double? _heading;

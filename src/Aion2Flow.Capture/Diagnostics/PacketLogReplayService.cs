@@ -157,7 +157,10 @@ public sealed class PacketLogReplayService
         // A replay is a capture of its own: who stood where in an earlier one (or live) doesn't carry over.
         PlayerPositions.Clear();
         HiddenCubes.Clear();
+        NpcSight.Clear();
+        PetProgress.Clear();
         OdyleEnergy.Clear();
+        OwnStats.Clear();
         var sceneStarted = DateTimeOffset.UtcNow;
         var replayTimeProvider = new ReplayTimeProvider(sceneStarted);
         var scene = new SceneLiveReadModel(

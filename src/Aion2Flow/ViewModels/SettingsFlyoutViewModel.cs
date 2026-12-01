@@ -27,6 +27,8 @@ public enum SettingsTab
     SkillMonitor,
     FightGraphs,
     HiddenCubes,
+    PetFarming,
+    Map,
     TwinLibrary,
     RotationExplorer,
     System,
@@ -203,6 +205,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             HiddenCubesSound = persisted.HiddenCubesSound ?? persisted.GroupFrameCubeFinder == GroupFrameCubeFinder.Sound;
             HiddenCubesScalePercent = persisted.HiddenCubesScalePercent;
             HiddenCubesOpacityPercent = persisted.HiddenCubesOpacityPercent;
+            PetFarmingEnabled = persisted.PetFarmingEnabled;
+            PetFarmingScalePercent = persisted.PetFarmingScalePercent;
+            PetFarmingOpacityPercent = persisted.PetFarmingOpacityPercent;
+            PetFarmingArrowSide = persisted.PetFarmingArrowSide;
+            PetFarmingDistanceSide = persisted.PetFarmingDistanceSide;
+            PetFarmingSoundEnabled = persisted.PetFarmingSoundEnabled;
+            PetFarmingSound = persisted.PetFarmingSound;
+            PetFarmingVolumePercent = persisted.PetFarmingVolumePercent;
+            MapEnabled = persisted.MapEnabled;
+            MapShowPets = persisted.MapShowPets;
+            MapShowCubes = persisted.MapShowCubes;
+            MapOpacityPercent = persisted.MapOpacityPercent;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -629,9 +643,11 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string PlaybackKey = "Playback";
     public const string MeterKey = "Meter";
     public const string HiddenCubesKey = "HiddenCubes";
+    public const string PetFarmingKey = "PetFarming";
+    public const string MapKey = "Map";
     public const string RotationExplorerKey = "RotationExplorer";
     public static readonly string[] ClickableFrames =
-        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
+        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey, RotationExplorerKey];
@@ -690,7 +706,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossParticipationPercentChanged(double value) => BossParticipation.Refresh();
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
-    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, TwinLibraryKey, RotationExplorerKey];
+    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, TwinLibraryKey, RotationExplorerKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -762,7 +778,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
-        nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
+        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -790,6 +806,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsShortcutsTab { get => Tab == SettingsTab.Shortcuts; set => ShowTab(SettingsTab.Shortcuts, value); }
 
     public bool IsHiddenCubesTab { get => Tab == SettingsTab.HiddenCubes; set => ShowTab(SettingsTab.HiddenCubes, value); }
+
+    public bool IsPetFarmingTab { get => Tab == SettingsTab.PetFarming; set => ShowTab(SettingsTab.PetFarming, value); }
+
+    public bool IsMapTab { get => Tab == SettingsTab.Map; set => ShowTab(SettingsTab.Map, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
@@ -899,6 +919,48 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int HiddenCubesOpacityPercent { get; set; } = 100;
 
+    // The pet farming frame: a line per pet whose count rose in the last 5 minutes, with the way to the nearest creature
+    // that feeds it, the arrow and the distance on the sides chosen like the group frame's; and a sound (the pling at first,
+    // null the chime) when one comes into sight while none was.
+    [ObservableProperty]
+    public partial bool PetFarmingEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int PetFarmingScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PetFarmingOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial GroupFrameSide PetFarmingArrowSide { get; set; }
+
+    [ObservableProperty]
+    public partial GroupFrameSide PetFarmingDistanceSide { get; set; }
+
+    [ObservableProperty]
+    public partial bool PetFarmingSoundEnabled { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? PetFarmingSound { get; set; } = AlertSounds.PlingName;
+
+    // Saved once its slider is let go, like the other sliders.
+    [ObservableProperty]
+    public partial int PetFarmingVolumePercent { get; set; } = 100;
+
+    // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists and the Hidden Cubes,
+    // each shown at first, and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
+    [ObservableProperty]
+    public partial bool MapEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool MapShowPets { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MapShowCubes { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int MapOpacityPercent { get; set; } = 100;
+
     // Where each member's auras, arrow and distance go: right of the HP bar, mirrored to its left, or off.
     [ObservableProperty]
     public partial GroupFrameSide GroupFrameAuraSide { get; set; }
@@ -991,13 +1053,22 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public void PlayAlertSound() => AlertSounds.Play(GroupFrameAlertSound, GroupFrameAlertVolumePercent);
 
-    // A sound from the alert editor: saved, first in the list, and the one the alert plays from now on.
-    public void AddAlertSound(AudioClip clip, string name)
+    public void PlayPetFarmingSound() => AlertSounds.Play(PetFarmingSound, PetFarmingVolumePercent);
+
+    // A sound from the alert editor: saved, first in the list, and the one the alert it was added for (use; the boss
+    // alert's when none is named) plays from now on. The sixth takes the oldest's place: an alert left with that one plays
+    // the chime again.
+    public string AddAlertSound(AudioClip clip, string name, Action<string>? use = null)
     {
         var sounds = GroupFrameAlertSounds.ToList();
         var added = AlertSounds.Add(clip, name, sounds);
         GroupFrameAlertSounds = sounds;
-        GroupFrameAlertSound = added;
+        if (!AlertSounds.IsBuiltIn(GroupFrameAlertSound) && !sounds.Contains(GroupFrameAlertSound!))
+            GroupFrameAlertSound = null;
+        if (!AlertSounds.IsBuiltIn(PetFarmingSound) && !sounds.Contains(PetFarmingSound!))
+            PetFarmingSound = null;
+        (use ?? (sound => GroupFrameAlertSound = sound))(added);
+        return added;
     }
 
     private static double ContentOpacity(int percent) => Math.Clamp((percent - 10) / 50d, 0.2, 1);
@@ -1393,6 +1464,22 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnHiddenCubesSoundChanged(bool value) => PersistSettings();
 
+    partial void OnPetFarmingEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnPetFarmingArrowSideChanged(GroupFrameSide value) => PersistSettings();
+
+    partial void OnPetFarmingDistanceSideChanged(GroupFrameSide value) => PersistSettings();
+
+    partial void OnPetFarmingSoundEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnPetFarmingSoundChanged(string? value) => PersistSettings();
+
+    partial void OnMapEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowPetsChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowCubesChanged(bool value) => PersistSettings();
+
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
     partial void OnGroupFrameArrowSideChanged(GroupFrameSide value) => PersistSettings();
@@ -1721,6 +1808,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.HiddenCubesScalePercent = HiddenCubesScalePercent;
             s.HiddenCubesOpacityPercent = HiddenCubesOpacityPercent;
             s.GroupFrameCubeFinder = !HiddenCubesEnabled ? GroupFrameCubeFinder.Off : HiddenCubesSound ? GroupFrameCubeFinder.Sound : GroupFrameCubeFinder.Show;
+            s.PetFarmingEnabled = PetFarmingEnabled;
+            s.PetFarmingScalePercent = PetFarmingScalePercent;
+            s.PetFarmingOpacityPercent = PetFarmingOpacityPercent;
+            s.PetFarmingArrowSide = PetFarmingArrowSide;
+            s.PetFarmingDistanceSide = PetFarmingDistanceSide;
+            s.PetFarmingSoundEnabled = PetFarmingSoundEnabled;
+            s.PetFarmingSound = PetFarmingSound;
+            s.PetFarmingVolumePercent = PetFarmingVolumePercent;
+            s.MapEnabled = MapEnabled;
+            s.MapShowPets = MapShowPets;
+            s.MapShowCubes = MapShowCubes;
+            s.MapOpacityPercent = MapOpacityPercent;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;

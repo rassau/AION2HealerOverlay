@@ -1,6 +1,8 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
+using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Services.Settings;
@@ -406,6 +408,51 @@ public sealed class AppSettings
     public int HiddenCubesScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
 
     public int HiddenCubesOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The pet farming frame, off at first: its top left corner, size and opacity, where each line's arrow and distance go,
+    // and its sound: on at first, which (the pling at first; null is the chime, as for the boss alert) and how loud.
+    public bool PetFarmingEnabled { get; set; }
+
+    public Point? PetFarmingPosition { get; set; }
+
+    public int PetFarmingScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int PetFarmingOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public GroupFrameSide PetFarmingArrowSide { get; set; }
+
+    public GroupFrameSide PetFarmingDistanceSide { get; set; }
+
+    public bool PetFarmingSoundEnabled { get; set; } = true;
+
+    // Written as null too (the chime): left out, it would read back as the pling.
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? PetFarmingSound { get; set; } = AlertSounds.PlingName;
+
+    public int PetFarmingVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    // The map frame over the game's minimap, off at first: its top left corner, its body's size (the corner grip; at first
+    // the small minimap's map area), how many metres its width spans (its zoom) and its stretch left-right and up-down on
+    // top of that (all three set while calibrating), what it shows and its opacity.
+    public bool MapEnabled { get; set; }
+
+    public Point? MapPosition { get; set; }
+
+    public int MapWidth { get; set => field = Math.Clamp(value, 80, 2000); } = 350;
+
+    public int MapHeight { get; set => field = Math.Clamp(value, 80, 2000); } = 233;
+
+    public int MapMetersAcross { get; set => field = Math.Clamp(value, 50, 1500); } = 299;
+
+    public int MapStretchXPercent { get; set => field = Math.Clamp(value, 50, 150); } = 100;
+
+    public int MapStretchYPercent { get; set => field = Math.Clamp(value, 50, 150); } = 100;
+
+    public bool MapShowPets { get; set; } = true;
+
+    public bool MapShowCubes { get; set; } = true;
+
+    public int MapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

@@ -5,6 +5,85 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 1 Dec 2026 · builds 97–99
+
+### In short
+
+- New: the **Map** frame, turned on with the map button in the meter's title bar. Laid over the game's minimap, it puts a gold ring round each creature whose loot counts for a pet in the pet farming frame and a gold diamond on each Hidden Cube, with an arrow up or down beside it when the cube lies above or below you.
+- **Calibrate**, the crosshair in the frame, rings every monster in sight in white and shows a zoom and a stretch left-right and up-down: line the rings up with the minimap's white dots once, and the frame keeps its place, size, zoom and stretch.
+- The map needs your own position, which the game only sends with your own auras: a Cleric with Light of Protection has it all the time, other classes only for a few seconds after a buff of their own.
+- Fixed: a Hidden Cube someone took while you were far away stayed in the cube frame, with its arrow, and on the map. Now it goes once you're back near its place and the game doesn't show it again.
+
+### In detail
+
+**Map**
+- New: the **Map** frame, turned on and off with the map button in the meter's title bar (right of the pet farming frame's paw, gold while on) or in its own tab in the settings; off at first. Like the other frames it has the gear (its settings tab), the hand (**Clickable without focus**), the eye and the ×, and scenes keep it like the others. With the new button the meter's title bar is 22 px longer, so a meter with the two columns shown at first is 394 px wide at 100 % UI scale (372 before, 420 while the tour's "?" is still there). [97]
+- It's made to lie over the game's minimap: see-through, north up and you in its middle, as the minimap is (it doesn't turn with the camera). It puts a gold ring round each living creature in sight whose loot counts for a pet the pet farming frame lists (pets at max left out), with the minimap's own white dot inside, and a small gold diamond on each Hidden Cube the server announced, up to 250 m away as in the Hidden Cubes frame. Both come from the overlay's capture, so the pet farming and Hidden Cubes frames needn't be open; **Pet creatures** and **Hidden Cubes** in the frame's tab hide either. [97]
+- The marks are placed from your own position, which the game sends only with your own auras: a Cleric's Light of Protection renews it every second, other classes have it only in the seconds after a buff of their own. Up to 2 s old it's where you are; up to 10 s old everything shows faded, as a guess; older, nothing shows, and a line in the frame says why while the overlay has focus or you calibrate. The marks move about once a second, as your position and the creatures' places come, so at a run they jump. [97]
+- New: **Calibrate**, the crosshair in the frame's title line, gold while on. It adds a white ring round every living monster and boss in sight (by the game data's kind), a cross where you stand, the map's edge and, under the map, **Zoom**: how many metres the map's width spans, 50–1500 m, 299 m at first. To lay the map over the minimap, give the overlay focus and stand still: drag the frame so its map covers the minimap's map area with the cross on your arrow, size it with the grip in its bottom right corner (shown while the overlay has focus), then move **Zoom** until the rings sit on the minimap's white dots. Place, size and zoom are kept as you go. As the zoom counts across the width, a frame sized along with the minimap keeps its scale: at the minimap zoom measured on 1 Dec 2026 the minimap spans 299 m at its small and its largest size alike. Zooming the minimap in the game needs a new **Zoom**. Calibrate ends with another click or when the frame closes. [97]
+- New: **Stretch X** and **Stretch Y** under **Zoom** while calibrating. They stretch the map left-right or up-down only, on top of the zoom, from 50 to 150 % (100 % at first), for a minimap whose width and height don't fit the same zoom (after another screen resolution or UI scale in the game, say). Set **Zoom** first, then stretch the way the rings still miss the dots. Kept once let go, like the zoom; a clicked slider moves 1 m or 1 % at a time with ← and →. The rows sit under the map, so the minimap stays in sight while you calibrate. [98]
+- New: beside each Hidden Cube's diamond, a small green arrow up when the cube lies more than 3 m above you and a red arrow down when it lies more than 3 m below, as the 3D arrows colour it; none while it's about level. [98]
+- The frame's map is 350 × 233 at first (the small minimap's map area as measured), from 80 up to 2000 each way. Its **Opacity**, **Clickable without focus** and **Title line always clickable** are in its tab and in **Settings → Visuals**; it has no **Scale**, as that would scale the map with the frame and undo the calibration. Folded with its eye, it does no work. [97]
+
+**Hidden Cubes**
+- Fixed: a cube someone took while you were more than about 120 m away stayed listed, with its arrow, in the Hidden Cubes frame and on the map, as the game says nothing about cubes out of your range. It does tell the overlay when a cube goes out of your range, and it shows each cube that's still there again as you come back within about 110 m. So a cube that went out of your range and hasn't come back by the time your own position has kept it within 100 m for 3 s is dropped. This needs your own position, like the arrows: a Cleric's Light of Protection gives it every second, other classes only in the seconds after a buff of their own. Tried on the recorded play, it dropped only cubes that were really gone. [99]
+- Without your own position, a cube now leaves the list 10 minutes after it went out of your range. Before, one still in your range left after 10 minutes too, as if the game would announce it again now and then, which it never does. [99]
+
+**Languages**
+- The new texts are in German, Korean and Traditional Chinese too; the Chinese ones name Light of Protection in English, as the game data does there. [97, 98, 99]
+
+## 1 Dec 2026 · build 96
+
+### In short
+
+- New: the **Pet farming** frame, turned on with the paw button in the meter's title bar. It lists each pet whose count went up in the last 5 minutes, with the creature that gave its last point and its count towards the next level, such as 14/25.
+- Beside each pet, an arrow and the distance to the nearest creature in sight whose loot counts for that pet, like the group frame's arrows; **Settings → Pet farming** puts them right or left of the name, or turns them off.
+- A sound when such a creature comes into sight while none was: the new **Pling** at first, or any other alert sound, with a volume of its own. **Pling** is in the boss alert's list too.
+- Fixed: some creatures came into sight without their HP.
+
+### In detail
+
+**Pet farming**
+- New: the **Pet farming** frame, turned on and off with the paw button in the meter's title bar (right of the Hidden Cubes' box, gold while on) or in its own tab in the settings; off at first. Like the other frames it has the gear (its settings tab), the hand (**Clickable without focus**), the eye and the ×. With the new button the meter's title bar is 22 px longer, so a meter with the two columns shown at first is 372 px wide at 100 % UI scale (350 before, 398 while the tour's "?" is still there). [96]
+- A line per pet whose count went up in the last 5 minutes, in the order they came in: a pet keeps its place while its points keep coming; one without points for 5 minutes leaves and comes back at the bottom with its next point. Each line names the creature that gave the pet its last point, in the interface's language, and its count towards the next level: to 5 for a pet you don't own yet, then to 25, then to 75, and **max** at the last level. Until a creature is known the line says **Pet** with the pet's number. Without pets, a line says what will show. [96]
+- The counts come from the list the game sends at every log-in and server change, the points as you pick up the pets' items; at 5, 25 and 75 the pet goes up a level and keeps the points beyond. An overlay started after that list shows this session's points instead, such as +3, until your next log-in or server change. [96]
+- Which creatures count for which pet is learned as you play: a point that comes within 150 ms of picking up the corpses of one kind of creature (also group loot a party member picks up) adds that creature to the pet; a pickup of several kinds teaches nothing, the next point will. The overlay keeps this until it closes. [96]
+- Beside each line, the distance in gold and the 3D arrow to the nearest living creature in sight of any of that pet's kinds, as the group frame shows its members: from your own position, faded while that's a few seconds old, none without it, and none for a pet at max. Creatures come into sight at up to about 68 m and leave it at about 70 m. In the frame's tab, **Direction arrow** and **Distance** each go right of the name (at first), left of it or nowhere; the name has a fixed width (a long one is cut short), so the frame keeps its width. [96]
+- New: **Sound when a creature comes into sight** (on at first). The frame plays its sound when a creature of a listed pet comes into sight while none was; pets at max don't count, and opening the frame or a pet joining the list (with its creatures already standing there) plays nothing. It plays while the frame is folded too, not while it's off. Its sound is the new **Pling** at first, or the chime, knock, blip or one of your own, with its own **Volume** (0–200 %) and **Play sound**, in the frame's tab and in **Settings → Audio**. Its **Scale** and **Opacity**, **Clickable without focus** and **Title line always clickable** are in its tab and in **Settings → Visuals**, and scenes keep the frame like the others. [96]
+
+**Alert sounds**
+- New built-in sound **Pling**: two short soft tones going up, in the boss alert's list too. **Add from file…** in either list makes the new sound that list's own; when a sixth sound of your own takes the oldest's place, an alert that had that one plays the chime again. [96]
+
+**NPCs**
+- Fixed: creatures that come into sight in the game's longer layout (91 of about 2,000 in two recordings, most of them one flying kind) came without their HP, which then showed only from their first HP change. Their HP is read again. [96]
+
+**Languages**
+- The new texts are in German, Korean and Traditional Chinese too. [96]
+
+## 30 Nov 2026 · build 95
+
+### In short
+
+- The rotation explorer now works with your own stats: the game sends them at every map change or teleport, and the explorer uses them instead of the example stats.
+- **Save these stats** keeps your stats and skill levels as they are, so your rotations keep their numbers when your gear changes; **Use the game's stats** follows the game again.
+- The explorer's damage now matches the game's: the hits of a recorded fight at a training dummy come back within the game's own random spread.
+- New row **Power Shards**: the game doesn't send them with your stats, so set it to 0 if you play without them.
+
+### In detail
+
+**Rotation explorer**
+- New: your stats from the game. At every map change or teleport the game sends your character's stats (what the stats tab shows, with gear, Daevanion, titles, wings, pets and the rest added in, but without running buffs), and the explorer now uses them for the character the game names. The line above the stats says since when they're in. Until the first map change or teleport with the overlay running, the example stats stay, and the explorer keeps the last stats it got for the next start. A battlefield's stats (the event's, not yours) and a log-in that already has your Light of Protection in are left out. [95]
+- New: **Save these stats** under that line keeps the stats as they are now, together with the skill levels the palette shows. From then on new gear and new levels don't move your rotations' numbers; the line says when you saved them, the levels name it on hover, and **Use the game's stats** goes back to the newest ones. Your own changes to stats and levels stay either way. [95]
+- How the stats turn into damage was worked out on a recorded fight at a training dummy: your Attack as the damage counts it (the stats tab's, with Weapon Damage Boost on the gear's Attack too, PvE Attack and Front Attack added), Damage Boost and PvE Damage Boost, Critical Damage Boost, the cooldown reduction, Perfect Chance and Double Chance (Smite). Its 377 hits come back within the game's own ±1.4 % spread (0.8 % typical error per hit), and earlier fights in quite different gear within half a percent on average. [95]
+- New row **Power Shards** with your stats from the game: they add about 5 % to your pressed skills' hits, not to extra hits, procs, damage over time or summons. The game doesn't send them with your stats, so the row starts at 5.2 %: type 0 if you play without them. [95]
+- With your stats from the game the training dummy counts as hit from the front, as in the recorded fight: there 41 % of the hits crit, against 50 % from behind. Smite and Perfect follow your Double Chance and Perfect Chance. [95]
+- A rotation exported with your stats from the game takes them along; imported with **Use the file's stats**, they become your saved stats, so the rotation counts as it did for whoever exported it. One exported with the example stats comes in with your own stats from the game and says so: the two don't mix. [95]
+- Fixed: Chain of Torment's direct hit counted the damage bonus of the Chain of Torment it lays, about 10 % too much. [95]
+- The extra damage of a Critical now grows with your Critical Damage, and Divine Aura's strikes crit with your Critical Damage too (they had a fixed 138 %), Prayer of Amplification's part included. With your stats from the game, Earth's Retribution and Empyrean Lord's Grace come out 0.7 and 1 % below their tooltips, as measured, and Thunder and Lightning, Discharge and Divine Punishment use the new fit's numbers. With the example stats a few numbers move by less than 1 %. [95]
+
+**Languages**
+- The new texts are in German, Korean and Traditional Chinese too; **Power Shards** keeps its English name there. [95]
+
 ## 29 Nov 2026 · build 94
 
 ### In short

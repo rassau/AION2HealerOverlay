@@ -34,9 +34,9 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 10. Fold the meter to its title and bottom bar
 11. Close the overlay
 
-Newer than the picture: the rotation explorer's button (a small tree) follows 7, and the hand, which the picture shows
-at the bottom bar's right end, now sits between 9 and 10; its old place holds the grip that sets how tall the meter may
-grow (see "Meter" below).
+Newer than the picture: the pet farming frame's button (a paw) and the map frame's (a folded map) follow 6 and the
+rotation explorer's button (a small tree) follows 7, and the hand, which the picture shows at the bottom bar's right
+end, now sits between 9 and 10; its old place holds the grip that sets how tall the meter may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -161,8 +161,9 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 
 ### Frames and navigation
 
-- The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs and the Hidden
-  Cubes on or off, and opens the digital twin library and the rotation explorer.
+- The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
+  Cubes, the pet farming frame and the map frame on or off, and opens the digital twin library and the rotation
+  explorer.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off and, left of the eye, a hand
   that switches whether it takes clicks while the game has focus (**Clickable without focus**); the meter has its hand
   there too. With **Title line always clickable** (on for the meter at first) a frame's title line takes clicks then
@@ -177,6 +178,18 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   General → **Start the tutorial**.
 - An experimental **Hidden Cube** finder in a frame of its own: the cubes the server announces, with the distance and
   a direction arrow, and a sound for a new one if you like.
+- A **Pet farming** frame (the paw in the meter's title bar): each pet whose count went up in the last 5 minutes, with
+  the creature that gave its last point and its count towards the next level (to 5, 25 and 75, then max), and the
+  distance and a direction arrow to the nearest creature in sight whose loot counts for it, right or left of the name
+  as you like. A sound (the Pling at first, or any other alert sound) when such a creature comes into sight while none
+  was.
+- A **Map** frame (the folded map in the meter's title bar) to lay over the game's minimap: a gold ring round each
+  creature in sight whose loot counts for a pet the pet farming frame lists, and a gold diamond on each Hidden Cube,
+  with an arrow up or down beside it when the cube lies above or below you. **Calibrate** rings every monster in sight,
+  to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and up-down for the
+  minimap's scale; place, size, zoom and stretch are kept. It needs your own position, which the game sends only with
+  your own auras: all the time for a Cleric with Light of Protection, for other classes only in the seconds after a buff
+  of their own.
 
 ### Game data and languages
 
@@ -245,10 +258,10 @@ from 1.0.75 on with a short version first.
 - Use the reset button or your configured global shortcut to end the current encounter and start a fresh one.
 - Select a combatant to open detailed outgoing/incoming statistics and skill breakdowns.
 - Open **Settings** (the meter's gear) for a window with a tab each for general settings, the hotkeys, scenes,
-  workflows, every frame's scale and opacity (and where it takes clicks while the game has focus), sounds, the meter,
-  the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the digital twin library, the rotation
-  explorer and the system (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting
-  explains itself on hover.
+  workflows, every frame's scale (the map frame has none) and opacity (and where it takes clicks while the game has
+  focus), sounds, the meter, the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
+  frame, the map frame, the digital twin library, the rotation explorer and the system (packet recording, updates,
+  patch notes). A frame's own gear opens its tab, and every setting explains itself on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;

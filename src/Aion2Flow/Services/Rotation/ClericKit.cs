@@ -131,7 +131,7 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
                 hit = hit with { ForcedCrit = true };
                 break;
             case GraceGroup when auras.On("PoA", t, seq) is { Tier: >= 2 }:
-                hit = hit with { G = hit.G * 1.5 };
+                hit = hit with { G = hit.G * 1.5 * _stats.Factors.GetValueOrDefault("elg-poa", 1) };
                 break;
             case NobleAuraGroup:                             // the tier of the summon that struck, even if it left before the strike lands
                 var tier = _stats.Tier(NobleAura);
@@ -139,9 +139,15 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
                 break;
         }
 
-        return hit.Form is HitForm.Direct or HitForm.Flat
-            ? hit with { Crit = _crit + (auras.On("PoA", t, seq) is { Tier: >= 3 } ? 0.5 * _earthsGrace : 0) }
-            : hit;
+        // A summon's strike keeps its own Critical multiplier and takes Prayer's part as summoned (the simulator resolves it
+        // once, at the summon).
+        var prayer = auras.On("PoA", t, seq) is { Tier: >= 3 } ? 0.5 * _earthsGrace : 0;
+        return hit.Form switch
+        {
+            HitForm.Direct or HitForm.Flat => hit with { Crit = _crit + prayer },
+            HitForm.Strike => hit with { Crit = hit.Crit + prayer },
+            _ => hit,
+        };
     }
 
     private CastSpec Build(int id)
@@ -166,7 +172,10 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
         var baseTicks = skill.Has("dotForS") ? (int)Math.Round(N("dotForS") / N("dotEveryS")) : 0;
         switch (id)
         {
-            case EarthsRetribution or ThunderAndLightning:
+            case EarthsRetribution:                              // its factor on the whole hit (0.993 on 14, 19 and 30 Nov)
+                cast = cast with { Hits = [Direct(_stats.Factors.GetValueOrDefault("er", 1))] };
+                break;
+            case ThunderAndLightning:
                 cast = cast with { Hits = [Direct()] };
                 break;
             case Discharge:                                      // Earth's Retribution's spec 4: 7 s off Bolt's cooldown
@@ -225,9 +234,12 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
             case DivineAura:
             {
                 // A summon striking a fifth of the tooltip at +60 ms, then every 610 ms with spec 3 (13 strikes with specs
-                // 3 and 4, measured), 915 ms without [A]; spec 4 +3 s, spec 5 10 s off the cooldown [T].
+                // 3 and 4, 8 with 3 alone, measured), 915 ms without [A]; spec 4 +3 s, spec 5 10 s off the cooldown [T]. Its
+                // Critical is the player's less StrikeCritOffset, no constant (the example's 1.38; 30 Nov 2026 K - 0.29).
                 var step = Has(3) ? 610 : 915;
-                var strike = new HitPart(HitForm.Strike, N("flat") / 5, N("pct") / 5, Group: "divine-aura", Crit: 1.38, CritConstant: false);
+                var share = _stats.Factors.GetValueOrDefault("divine-aura", 1);
+                var strike = new HitPart(HitForm.Strike, N("flat") / 5 * share, N("pct") / 5 * share, Group: "divine-aura",
+                    Crit: _crit - _stats.StrikeCritOffset, CritConstant: false);
                 cast = cast with
                 {
                     Summon = new SummonSpec((int)Math.Round((N("forS") + (Has(4) ? 3 : 0)) * 1_000 / step), 60, step, strike),
@@ -296,7 +308,8 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
 
         double N(string key) => skill.At(key, level);
         bool Has(int spec) => _stats.Has(id, spec);
-        HitPart Direct(double g = 1) => new(HitForm.Direct, N("flat"), N("pct"), g);
+        // A pressed skill's hit: Power Shards ("shards") take their part of its main hit, not of its extra hits (30 Nov 2026).
+        HitPart Direct(double g = 1) => new(HitForm.Direct, N("flat"), N("pct"), g, K: _stats.Factors.GetValueOrDefault("shards", 1));
         DotSpec DotOf(int ticks) => new(N("dotFlat") / baseTicks, N("dotPct") / baseTicks, ticks);    // a tick: total ÷ base ticks
     }
 
@@ -318,9 +331,10 @@ public sealed class ClericKit(PlayerStats stats, TargetModel target)
         int graceLevel = _stats.Level(EmpyreanLordsGrace), auraLevel = _stats.Level(NobleAura);
         List<ProcSpec> procs =
         [
-            // Empyrean Lord's Grace: the first pressed hit 1 s after its last, landing 100 ms later [F, H].
+            // Empyrean Lord's Grace: the first pressed hit 1 s after its last, landing 100 ms later [F, H]; its factor on the
+            // whole hit, extra hits too.
             new("elg", 1_000, 100, 1, null, new HitPart(HitForm.Direct, grace.At("flat", graceLevel), grace.At("pct", graceLevel),
-                K: _stats.Factors.GetValueOrDefault("elg", 1), Group: GraceGroup)),
+                G: _stats.Factors.GetValueOrDefault("elg", 1), Group: GraceGroup)),
             // Noble Aura's strike while it's out: 1.95 s apart (950 ms at tier 4: the tooltip's -1 s [A]), 250 ms later, no
             // extra hits [F, H].
             new("noble-aura", _stats.Tier(NobleAura) >= 4 ? 950 : 1_950, 250, 1, "NA", new HitPart(HitForm.Direct, aura.At("flat", auraLevel),

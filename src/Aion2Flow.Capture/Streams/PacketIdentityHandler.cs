@@ -277,6 +277,8 @@ internal static class PacketIdentityHandler
             return false;
 
         PlayerPositions.UpdateMember(entityId, position, context.TimestampMilliseconds);
+        // NPCs move on 0x1A37, 0x1B37, 0x1C37 and 0x2937, read right by the skips above (24,664 of 24,664, 1 Dec 2026).
+        NpcSight.Moved(entityId, position, context.TimestampMilliseconds);
         context.JournalPosition((ushort)(kind << 8 | 0x37), packet.Length, entityId, position);
         return context.MarkParsed();
     }
@@ -322,7 +324,11 @@ internal static class PacketIdentityHandler
         context.Sink.AppendNickname(in source, parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), originServerId: parsed.OriginServerId, legionName: parsed.LegionName);
         // The game's kill message: read from whole frames only, not from the embedded scan, where a stray match would be a kill.
         if (parsed.KilledEntityId > 0)
+        {
             context.Sink.AppendKill(in source, parsed.KilledEntityId, parsed.PlayerId);
+            NpcSight.Died(parsed.KilledEntityId);
+        }
+
         return context.MarkParsed();
     }
 

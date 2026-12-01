@@ -54,7 +54,30 @@ public sealed class AudioClip(short[] samples, int sampleRate)
         return Finish(mix);
     }
 
+    // Two short soft tones going up a fourth (E6, then A6 90 ms later), "pling": lighter than the chime, the pet farming
+    // frame's sound at first.
+    public static AudioClip Pling()
+    {
+        var mix = new double[(int)(SynthRate * 0.35)];
+        Add(mix, 0, PlingHit(1_318.5));
+        Add(mix, 0.09, PlingHit(1_760));
+        return Finish(mix);
+    }
+
     private const int SynthRate = 44_100;
+
+    // A pling: a plain sine swelling in over 3 ms and dying away fast.
+    private static double[] PlingHit(double frequency)
+    {
+        var sound = new double[(int)(SynthRate * 0.25)];
+        for (var i = 0; i < sound.Length; i++)
+        {
+            var t = i / (double)SynthRate;
+            sound[i] = Math.Min(1, t / 0.003) * Math.Exp(-t / 0.05) * Math.Sin(2 * Math.PI * frequency * t);
+        }
+
+        return sound;
+    }
 
     // A knock: a 2 ms click, a woody tone with an overtone and a little body underneath, all dying away fast.
     private static double[] KnockHit(double level)

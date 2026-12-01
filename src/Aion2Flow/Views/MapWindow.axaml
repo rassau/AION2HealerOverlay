@@ -1,0 +1,184 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.MapWindow"
+        x:DataType="vm:MapViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- See-through all over, so the minimap below shows; once the overlay has focus, an edge shows the frame to drag. -->
+        <Style Selector="Border.MapFrameRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Border.MapFrameRoot.interactive">
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.MapFrameTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Border.MapFrameRoot.interactive TextBlock.MapFrameTitle">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <!-- The title line's buttons and the corner grip only while the overlay has focus, as the frame lets clicks through
+             otherwise. -->
+        <Style Selector="Border.MapFrameRoot:not(.interactive) Button.MapFrameChrome, Border.MapFrameRoot:not(.interactive) Border.MapFrameGrip">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- Calibrate while it's on, in gold like a frame that's on in the meter's navigation. -->
+        <Style Selector="Button.MapFrameChrome.active Path.Glyph">
+            <Setter Property="Stroke" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <!-- The line without your position (over the map) and the calibration's rows (under it), readable on any ground. -->
+        <Style Selector="Border.MapFramePanel">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,2" />
+        </Style>
+
+        <Style Selector="Border.MapFramePanel TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="MapFrameRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Margin="0,0,0,3" Background="Transparent">
+                <TextBlock Classes="MapFrameTitle" Text="{markups:Translate Map_Title}" />
+                <Button x:Name="CalibrateButton"
+                        Grid.Column="1"
+                        Classes="WindowBtn MapFrameChrome FrameBody"
+                        Classes.active="{Binding IsCalibrating}"
+                        Click="CalibrateClicked"
+                        ToolTip.Tip="{markups:Translate Map_CalibrateTip}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource crosshair}" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="WindowBtn MapFrameChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate Map_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="3" Classes="WindowBtn MapFrameChrome" />
+                <Button Grid.Column="4"
+                        Classes="WindowBtn MapFrameChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="5"
+                        Classes="WindowBtn CloseBtn MapFrameChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <!-- The map, laid over the minimap's map area: its size the corner grip's (MapWindow), you in its middle (MapView).
+                 Without your position a line says why. -->
+            <Panel x:Name="MapBody" Classes="FrameBody" HorizontalAlignment="Left">
+                <controls:MapView x:Name="View" ClipToBounds="True" />
+                <Border x:Name="NoPositionHint" Classes="MapFramePanel" VerticalAlignment="Top" IsVisible="False">
+                    <TextBlock Text="{markups:Translate Map_NoPosition}" TextWrapping="Wrap" />
+                </Border>
+                <!-- The corner grip: drags the body's size; its press is handled, so it never moves the window. -->
+                <Border x:Name="Grip"
+                        Classes="MapFrameGrip"
+                        Width="14"
+                        Height="14"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="Transparent"
+                        Cursor="BottomRightCorner"
+                        ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}"
+                        PointerPressed="GripPressed"
+                        PointerMoved="GripMoved"
+                        PointerReleased="GripReleased">
+                    <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                </Border>
+            </Panel>
+            <!-- While calibrating, under the map so the minimap stays in sight: the zoom, then the stretch left-right (X) and
+                 up-down (Y) on top of it. Folded with the frame (the wrapper: the binding would beat the fold's style).
+                 ponytail: a map narrower than these rows (~240) widens the frame while calibrating, and the title line's
+                 buttons move right with it; pin the title line to the map's width if small minimaps ever need it. -->
+            <Panel Classes="FrameBody">
+                <Border x:Name="CalibrationRows"
+                        Classes="MapFramePanel"
+                        Margin="0,3,0,0"
+                        MinWidth="240"
+                        IsVisible="{Binding IsCalibrating}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{markups:Translate Playback_Label_Zoom}" ToolTip.Tip="{markups:Translate Map_ZoomTip}" />
+                        <Slider x:Name="ZoomSlider"
+                                Grid.Column="1"
+                                Classes="SettingsScaleSlider"
+                                Minimum="50"
+                                Maximum="1500"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                ToolTip.Tip="{markups:Translate Map_ZoomTip}" />
+                        <TextBlock x:Name="ZoomValue" Grid.Column="2" Classes="SettingsScaleValue" />
+                        <TextBlock Grid.Row="1" Text="{markups:Translate Map_StretchX}" ToolTip.Tip="{markups:Translate Map_StretchTip}" />
+                        <Slider x:Name="StretchXSlider"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Classes="SettingsScaleSlider"
+                                Minimum="50"
+                                Maximum="150"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                ToolTip.Tip="{markups:Translate Map_StretchTip}" />
+                        <TextBlock x:Name="StretchXValue" Grid.Row="1" Grid.Column="2" Classes="SettingsScaleValue" />
+                        <TextBlock Grid.Row="2" Text="{markups:Translate Map_StretchY}" ToolTip.Tip="{markups:Translate Map_StretchTip}" />
+                        <Slider x:Name="StretchYSlider"
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Classes="SettingsScaleSlider"
+                                Minimum="50"
+                                Maximum="150"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                ToolTip.Tip="{markups:Translate Map_StretchTip}" />
+                        <TextBlock x:Name="StretchYValue" Grid.Row="2" Grid.Column="2" Classes="SettingsScaleValue" />
+                    </Grid>
+                </Border>
+            </Panel>
+        </StackPanel>
+    </Border>
+</Window>

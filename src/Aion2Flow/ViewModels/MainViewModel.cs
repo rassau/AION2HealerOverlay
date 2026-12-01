@@ -1494,6 +1494,18 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // The character playing (as the game said, or remembered from an earlier session): whose runs the fight graphs list.
     internal (int ServerId, string Name)? LocalCharacter => _latestLiveFrame.MetadataRegistry?.LocalPlayerIdentity ?? SettingsFlyout.RememberedLocalPlayer;
 
+    // The own stat table of the last map arrival with the character it came for, once this map's own-character packet named
+    // the id it came for (the rotation explorer's stats, asked for each second while it's open): none before the first, from
+    // a log-in or another map until its own, while the name is only carried over, claimed or remembered, on a battlefield (a
+    // template) or with Light of Protection already in (one log-in of 113 arrivals in the recordings).
+    // ponytail: another buff in an arrival's table would count as the character's; none was in 112 of them.
+    internal StatsArrival? ArrivalStats =>
+        OwnStats.Arrival is { IsTemplate: false, OwnId: > 0 } table && table[StatIds.LightOfProtection] == 0
+        && _latestLiveFrame.MetadataRegistry is { LocalPlayerNamedByOwnPacket: true, LocalPlayerIdentity: { } me } registry
+        && registry.LocalPlayerEntityId == table.OwnId
+            ? new StatsArrival(me.OriginServerId, me.Nickname, table.Values, table.At)
+            : null;
+
     private readonly List<GroupFrameMember> _partyMembers = [];
     private readonly List<GroupFrameAura> _partyAuras = [];
 

@@ -73,6 +73,14 @@ public sealed class HiddenCubeFinderTests
                 Assert.Equal(3, viewModel.Cubes.Count);
                 Assert.All(viewModel.Cubes, static row => Assert.False(row.HasArrow));
 
+                // Without your position a cube in range stays, however long ago it was announced (the server doesn't
+                // announce it again while it stays); one out of your range goes 10 minutes after it left.
+                HiddenCubes.LeftRange(900_003, 3_000);
+                viewModel.UpdateCubes(null, false, 603_000);
+                Assert.Equal(3, viewModel.Cubes.Count);
+                viewModel.UpdateCubes(null, false, 603_001);
+                Assert.Equal([900_001, 900_002], viewModel.Cubes.Select(static row => row.EntityId).Order());
+
                 settings.HiddenCubesEnabled = false;
                 viewModel.UpdateCubes(me, false, 2_000);
                 Assert.Empty(viewModel.Cubes);

@@ -467,6 +467,95 @@ public sealed class RotationExplorerWindowTests
         });
     }
 
+    // The stats come from the game once its arrival table is the shown character's: the panel says since when, offers Save,
+    // shows Power Shards, and the numbers follow the table. Saved, they stay as they were (skill levels too) while the game
+    // sends newer ones, which count again once the saved ones go. Another character's table changes nothing; the last read
+    // one is in the file for the next open, with no table from the game then.
+    [Fact]
+    public void Stats_From_The_Game_Count_Until_Saved_And_Saved_Ones_Stay()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new ExplorerServices();
+            var tree = new RotationTree();
+            var root = tree.Add(new RotationNode { Kind = RotationNodeKind.Skill, SkillId = EarthsRetribution, X = 100, Y = 100 });
+            services.Write(new RotationExplorerFile { Characters = [new RotationCharacter { ServerId = Server, Character = "abcd", Class = CharacterClass.Cleric, Tree = tree }] });
+            StatsArrival? arrival = null;
+            var window = services.Open(Me("Abcd"), () => arrival);
+            var explorer = Loaded(window);
+            Pump(() => explorer.ResultOf(root.Id) is not null);
+            string Text(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, services.Localization[key], args);
+            string Attack() => explorer.PlayerRows.Single(static row => row.Key == "attack").Value;
+            var example = (Attack(), explorer.ResultOf(root.Id)!.LoopDps);
+            Assert.Equal((services.Localization["RotationExplorer_Example"], (string?)null), (explorer.StatsNote, explorer.StatsButtonText));
+            Assert.DoesNotContain(explorer.PlayerRows, static row => row.Key == "powerShards");
+            Assert.StartsWith(services.Localization["RotationExplorer_ExampleShort"], explorer.PathSummary);
+
+            var at = new DateTimeOffset(2026, 11, 30, 21, 14, 3, TimeSpan.Zero);
+            arrival = new StatsArrival(Server, "Abcd", Capture.OwnStatsTests.Values(Capture.OwnStatsTests.WithGear), at);
+            explorer.StatsArrived();
+            var read = PlayerStats.FromTable(arrival.Table);
+            Assert.Equal((Text("RotationExplorer_StatsRead", at.ToLocalTime()), services.Localization["RotationExplorer_SaveStats"]), (explorer.StatsNote, explorer.StatsButtonText));
+            Assert.Equal(read.Attack.ToString("N0", CultureInfo.CurrentCulture), Attack());
+            var shards = explorer.PlayerRows.Single(static row => row.Key == "powerShards");
+            Assert.Equal(Text("RotationExplorer_StatRead", shards.Value), shards.ValueTip);
+            Assert.StartsWith(services.Localization["RotationExplorer_StatsReadShort"], explorer.PathSummary);
+            Pump(() => explorer.ResultOf(root.Id) is { } result && result.LoopDps != example.LoopDps);
+            var readDps = explorer.ResultOf(root.Id)!.LoopDps;
+
+            // Saved (dated now): the levels with them; a newer table from the game is kept as read but doesn't count.
+            var saving = DateTimeOffset.Now;
+            explorer.ToggleSavedStatsCommand.Execute(null);
+            var me = explorer.Character!;
+            Assert.True(me.SavedStats!.At >= saving);
+            Assert.Equal(138, me.SavedStats.Table.Count);
+            Assert.Contains(EarthsRetribution, me.SavedStats.Levels.Keys);
+            Assert.Equal((Text("RotationExplorer_StatsSaved", me.SavedStats.At.ToLocalTime()), services.Localization["RotationExplorer_UseGameStats"]),
+                (explorer.StatsNote, explorer.StatsButtonText));
+            var ringOff = new Dictionary<int, int>(arrival.Table) { [317] = 1_609 };
+            arrival = arrival with { Table = ringOff, At = at.AddHours(1) };
+            explorer.StatsArrived();
+            Assert.Equal(1_609, me.ReadStats!.Table[317]);
+            Assert.Equal(read.Attack.ToString("N0", CultureInfo.CurrentCulture), Attack());
+
+            // Let go: the game's newer stats count.
+            explorer.ToggleSavedStatsCommand.Execute(null);
+            Assert.Null(me.SavedStats);
+            Assert.Equal(PlayerStats.FromTable(ringOff).Attack.ToString("N0", CultureInfo.CurrentCulture), Attack());
+            Pump(() => explorer.ResultOf(root.Id) is { } result && result.LoopDps < readDps);
+
+            // Another character's table: nothing.
+            arrival = new StatsArrival(Server, "Efgh", Capture.OwnStatsTests.Values(Capture.OwnStatsTests.WithoutGear), at.AddHours(2));
+            explorer.StatsArrived();
+            Assert.Equal(1_609, me.ReadStats!.Table[317]);
+
+            RotationExplorerWindow.CloseOpen();
+            Dispatcher.UIThread.RunJobs();
+            arrival = null;
+            var again = Loaded(services.Open(Me("Abcd"), () => arrival));
+            Assert.Equal(Text("RotationExplorer_StatsRead", at.AddHours(1).ToLocalTime()), again.StatsNote);
+
+            // Exported with its stats, the table and its levels go along: into a character with the example's they become
+            // the saved stats, so every row reads as it did here. The example's stats can't go onto stats from the game.
+            var exported = Written(again.Export(withStats: true));
+            Assert.Equal(1_609, exported.Stats!.Table![317]);
+            Assert.Contains(EarthsRetribution, exported.Stats.TableLevels!.Keys);
+            var attack = AttackOf(again);
+            RotationExplorerWindow.CloseOpen();
+            Dispatcher.UIThread.RunJobs();
+            var efgh = Loaded(services.Open(Me("Efgh")));
+            var withExample = Written(efgh.Export(withStats: true));
+            Assert.Null(withExample.Stats!.Table);
+            Assert.True(efgh.CanUseStats(exported));
+            efgh.Import(exported, useStats: true);
+            Assert.Equal((1_609, attack), (efgh.Character!.SavedStats!.Table[317], AttackOf(efgh)));
+            Assert.Equal(services.Localization["RotationExplorer_UseGameStats"], efgh.StatsButtonText);
+            Assert.False(efgh.CanUseStats(withExample));
+        });
+
+        static string AttackOf(RotationExplorerViewModel explorer) => explorer.PlayerRows.Single(static row => row.Key == "attack").Value;
+    }
+
     // A node a draw decides says on hover what is drawn and how likely: Discharge offered at the example's 57 %.
     [Fact]
     public void A_Node_That_Relies_On_Luck_Names_Its_Draw()
@@ -895,11 +984,11 @@ public sealed class RotationExplorerWindowTests
 
         public void Write(RotationExplorerFile file) => Assert.True(RotationExplorerFile.Save(ExplorerFile, file));
 
-        // myself: the character the game named (none: not known yet).
-        public RotationExplorerWindow Open(Func<(int ServerId, string Name)?>? myself = null)
+        // myself: the character the game named (none: not known yet); arrivalStats: the game's last arrival table with them.
+        public RotationExplorerWindow Open(Func<(int ServerId, string Name)?>? myself = null, Func<StatsArrival?>? arrivalStats = null)
         {
             RotationExplorerWindow.Open(_resources, Localization, new DigitalTwinLibrary(Path.Combine(Folder, "twins")), _twins, Settings, SettingsService, UiScale,
-                owner: null, myself: myself);
+                owner: null, myself: myself, arrivalStats: arrivalStats);
             Dispatcher.UIThread.RunJobs();
             return RotationExplorerWindow.Current!;
         }

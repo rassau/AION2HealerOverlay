@@ -18,8 +18,9 @@ internal static class PacketOpcodeDispatcher
 
         var opcode0 = packet[reader.Offset];
         var opcode1 = packet[reader.Offset + 1];
-        // The odyle energy, read on the way (see OdyleEnergy); the frame goes on as before.
+        // The odyle energy and the own stat table, read on the way (see OdyleEnergy, OwnStats); the frame goes on as before.
         OdyleEnergy.Observe(opcode0, opcode1, packet);
+        OwnStats.Observe(opcode0, opcode1, packet);
         return (opcode0, opcode1) switch
         {
             (0x03, 0x36) => PacketTelemetryHandler.ParseRoundTripEcho0336Packet(packet, ref context),
@@ -76,6 +77,13 @@ internal static class PacketOpcodeDispatcher
             (0x34, 0x36) => PacketObjectHandler.ParseSpawn3436Packet(packet, ref context),
             (0x35, 0x36) => PacketObjectHandler.ParseState3536Packet(packet, ref context),
             (0x05, 0x8d) => PacketObjectHandler.ParseRemoved058DPacket(packet, ref context),
+            // The pets' levels and points and the loot they come from (PetProgress), read once each: parsed, a mirrored copy
+            // is dropped. NPCs leaving sight (NpcSight) still count as not parsed.
+            (0x00, 0x90) => PetProgress.ReadList(packet) && context.MarkParsed(),
+            (0x0d, 0x90) => PetProgress.ReadProgress(packet, context.TimestampMilliseconds) && context.MarkParsed(),
+            (0x14, 0x90) => PetProgress.ReadStageUp(packet) && context.MarkParsed(),
+            (0x1f, 0x56) => PetProgress.ReadPickup(packet, context.TimestampMilliseconds) && context.MarkParsed(),
+            (0x42, 0x36) => PacketStateHandler.ParseLeftSight4236Packet(packet, ref context),
             (0x04, 0x8d) => PacketIdentityHandler.ParseNicknamePacket(packet, ref context),
             (0x00, 0x8d) => PacketStateHandler.ParseRemainHpPacket(packet, ref context),
             (0x21, 0x8d) => PacketStateHandler.ParseBattleTogglePacket(packet, ref context),

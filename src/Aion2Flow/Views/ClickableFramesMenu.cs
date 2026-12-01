@@ -39,6 +39,8 @@ internal sealed class ClickableFramesMenu
         SettingsFlyoutViewModel.FightGraphsKey => "Settings_FightGraphs",
         SettingsFlyoutViewModel.SkillMonitorKey => "Settings_SkillMonitor",
         SettingsFlyoutViewModel.HiddenCubesKey => "HiddenCubes_Title",
+        SettingsFlyoutViewModel.PetFarmingKey => "PetFarming_Title",
+        SettingsFlyoutViewModel.MapKey => "Map_Title",
         SettingsFlyoutViewModel.TwinLibraryKey => "TwinLibrary_Title",
         SettingsFlyoutViewModel.RotationExplorerKey => "RotationExplorer_Title",
         _ => "Settings_ClickablePlayback",

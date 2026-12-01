@@ -13,8 +13,9 @@ using CommunityToolkit.Mvvm.Input;
 namespace Cloris.Aion2Flow.ViewModels;
 
 // The rotation explorer's window (RotationExplorerWindow): per character a plane of skill rotations, each node with its
-// loop DPS and path damage from the engine (Services/Rotation), the stats they're worked out with on the left (the example
-// Cleric's until phase 2, each one editable) and the own skills to place on the right with their levels. Its file,
+// loop DPS and path damage from the engine (Services/Rotation), the stats they're worked out with on the left (the game's
+// for the character, the ones they saved, else the example Cleric's; each one editable) and the own skills to place on the
+// right with their levels. Its file,
 // explorer.json next to the settings, and the levels fights sent are read at open off the UI thread; the file is saved a
 // second after a change and at once on closing, the root's tree goes to the engine 150 ms after the last change.
 public sealed partial class RotationExplorerViewModel : ObservableObject, IDisposable
@@ -31,8 +32,11 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     private readonly SettingsFlyoutViewModel _settings;
     private readonly string _path;
     private readonly Func<(int ServerId, string Name)?>? _myself;
+    private readonly Func<StatsArrival?>? _arrivalStats;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _submitTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    // Asks for the game's last arrival table each second: the game may name whom it's for a little after it came.
+    private readonly DispatcherTimer _arrivalTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly RotationWorker _worker;
     // Each node's last numbers with the loop length they're for: kept while newer ones are worked out.
     private readonly Dictionary<int, (PathResult Result, double LoopMinutes)> _values = [];
@@ -52,6 +56,8 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     // The character's newest twin (cached, never looked up here) and the levels the last fight sent for them.
     private DigitalTwin? _twin;
     private SeenSkillLevels? _fight;
+    // The stats before your edits and where they come from (Refresh sets them).
+    private StatsBase _base = StatsBase.Example;
     // The inputs as the palette and the hovers use them, on the UI thread only (each submission gets its own).
     private PlayerStats _stats = PlayerStats.Example;
     private TargetModel _target = TargetModel.Dummy;
@@ -60,11 +66,14 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     private int _serial, _inputs;
     private bool _complete, _failed, _disposed;
 
-    // file: explorer.json's path. myself: the player's character (as the game named it, or remembered).
+    // file: explorer.json's path. myself: the player's character (as the game named it, or remembered). arrivalStats: the
+    // game's stat table of the last map arrival with the character it came for (null: none for a character the game names).
     public RotationExplorerViewModel(GameResourceService resources, LocalizationService localization, DigitalTwinLibrary twinLibrary,
-        DigitalTwinService twins, SettingsFlyoutViewModel settings, string file, Func<(int ServerId, string Name)?>? myself = null)
+        DigitalTwinService twins, SettingsFlyoutViewModel settings, string file, Func<(int ServerId, string Name)?>? myself = null,
+        Func<StatsArrival?>? arrivalStats = null)
     {
-        (_resources, _localization, _twinLibrary, _twins, _settings, _path, _myself) = (resources, localization, twinLibrary, twins, settings, file, myself);
+        (_resources, _localization, _twinLibrary, _twins, _settings, _path, _myself, _arrivalStats) =
+            (resources, localization, twinLibrary, twins, settings, file, myself, arrivalStats);
         // ponytail: built once, so a language switch leaves the drop-downs' texts, the target's name and the hint as they
         // were; English only until step 1c, which brings the other languages and rebuilds them (target by key, loop by
         // minutes).
@@ -78,6 +87,9 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         HintText = localization["RotationExplorer_Hint"];
         _saveTimer.Tick += (_, _) => Save();
         _submitTimer.Tick += (_, _) => Submit();
+        _arrivalTimer.Tick += (_, _) => StatsArrived();
+        if (arrivalStats is not null)
+            _arrivalTimer.Start();
         _worker = new RotationWorker(results => Dispatcher.UIThread.Post(() => Show(results)));
         settings.PropertyChanged += OnSettingsChanged;
         localization.LanguageChanged += OnLanguageChanged;
@@ -123,7 +135,17 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial string? Note { get; set; }
 
-    // The left panel (4.4): the player's stats, then the target's under its name.
+    // The left panel (4.4): where the stats come from, its button (Save while they're the game's, Use the game's while
+    // they're saved, none for the example's), the player's stats, then the target's under its name.
+    [ObservableProperty]
+    public partial string StatsNote { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string? StatsButtonText { get; set; }
+
+    [ObservableProperty]
+    public partial string? StatsButtonTip { get; set; }
+
     [ObservableProperty]
     public partial IReadOnlyList<StatRow> PlayerRows { get; set; } = [];
 
@@ -154,8 +176,10 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     // The plane should draw anew: the tree, the selection, the numbers, the marks or the texts changed.
     public event Action? PlaneChanged;
 
-    // explorer.json is in (for the tests).
+    // explorer.json is in, and the shown character's record (for the tests).
     internal bool IsLoaded => _file is not null;
+
+    internal RotationCharacter? Character => _character;
 
     // A node's last numbers (the plane's skip counts, the tests).
     internal PathResult? ResultOf(int id) => _values.TryGetValue(id, out var value) ? value.Result : null;
@@ -170,7 +194,10 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         var key = _myself?.Invoke() is { } me ? DigitalTwinLibrary.PlayerKey(me.ServerId, me.Name) : ((int ServerId, string Name)?)null;
         var shown = _character is { } current ? DigitalTwinLibrary.PlayerKey(current.ServerId, current.Character) : ((int ServerId, string Name)?)null;
         if (_found && key == shown)
+        {
+            StatsArrived();                                  // one that came before the game named them
             return;
+        }
 
         _found = true;
         _character = key is { } found
@@ -178,6 +205,8 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             : null;
         if (key is { } added && _character is null)
             _file.Characters.Add(_character = new RotationCharacter { ServerId = added.ServerId, Character = added.Name });
+        if (TakeArrival())
+            Changed();
         SelectedId = null;
         _values.Clear();
         (_possiblyOpen, _complete, _failed) = (NoneOpen, false, false);
@@ -531,7 +560,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         Refresh(rebuild: false);
     }
 
-    // The arrow: back to the example's value.
+    // The arrow: back to the value the stats came with (the game's, the saved or the example's).
     internal void ResetStat(StatRow row)
     {
         if (EditsOf(row.Field)?.Remove(row.Field.Key) != true)
@@ -590,7 +619,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 
     // The shown character's rotation for the top bar's Export: the tree with its back loops, the level the palette shows for
     // every skill of the class and every giver's the tree's Add nodes use (BuffOf's), every active skill's picks, the loop
-    // length; withStats also every stat as the panel shows it.
+    // length; withStats also every stat as the panel shows it and, with stats from the game, their table and its levels.
     internal RotationExport Export(bool withStats)
     {
         var me = _character!;
@@ -602,7 +631,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         }
 
         Dictionary<string, double> Values(bool ofTarget) =>
-            RotationStats.Fields.Where(field => field.OfTarget == ofTarget).ToDictionary(static field => field.Key, field => field.Get(_stats, _target));
+            RotationStats.Fields.Where(field => field.OfTarget == ofTarget && Shows(field)).ToDictionary(static field => field.Key, field => field.Get(_stats, _target));
         return new RotationExport
         {
             Format = RotationExport.Name,
@@ -613,9 +642,20 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             Tree = me.Tree,
             Levels = levels,
             Picks = _levels.Keys.Where(RotationCharacter.CanPick).ToDictionary(static id => id, id => PicksOf(id).Picked),
-            Stats = withStats ? new RotationExportStats { Player = Values(false), Target = TargetKey, TargetStats = Values(true) } : null,
+            Stats = withStats
+                ? new RotationExportStats
+                {
+                    Player = Values(false), Target = TargetKey, TargetStats = Values(true),
+                    Table = _base.Table is { } table ? new(table) : null, TableLevels = _base.Table is null ? null : ObservedLevels(),
+                }
+                : null,
         };
     }
+
+    // Whether a rotation's stats can come in: the example's only onto the example's (the two count Attack and the bracket
+    // differently, so the same rows would give other numbers); stats from the game onto any.
+    internal bool CanUseStats(RotationExport rotation) =>
+        rotation.Stats is { } stats && (stats.Table is { Count: > 0 } || _base.Source == StatsSource.Example);
 
     // "This rotation is for a Templar; the explorer shows a Cleric.": why a rotation read for the Import can't come in (null:
     // it can).
@@ -625,12 +665,21 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 
     // A rotation read for the Import (RotationExport.Read) in place of the shown character's tree, levels, picks and the
     // loop length; a level or picks the palette shows anyway aren't stored as yours (a skill's observed level, a giver's 20,
-    // the example's picks). With useStats every stat of the file that differs from the example's becomes your edit and the
-    // others go. Saved a second later, nothing selected; the plane fits the new tree.
+    // the example's picks). With useStats and stats it can use (CanUseStats): the file's table, if it has one, becomes your
+    // saved stats with its levels, then every stat of the file that differs from the base's becomes your edit and the
+    // others go, so the rotation counts as it did for the file. Saved a second later, nothing selected; the plane fits the
+    // new tree.
     internal void Import(RotationExport rotation, bool useStats)
     {
         if (_character is not { } me || _disposed)
             return;
+
+        var stats = useStats && CanUseStats(rotation) ? rotation.Stats : null;
+        if (stats?.Table is { Count: > 0 } table)
+        {
+            me.SavedStats = new RotationStatsSnapshot { At = DateTimeOffset.Now, Table = new(table), Levels = new(stats.TableLevels ?? []) };
+            _base = BaseOf(me);                              // the levels below and Differing compare with it
+        }
 
         me.Tree = rotation.Tree;
         me.Levels = [];
@@ -650,7 +699,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 
         me.Picks = rotation.Picks.Where(static pair => !pair.Value.SequenceEqual(Example.Picks.GetValueOrDefault(pair.Key, [])))
             .ToDictionary(static pair => pair.Key, static pair => pair.Value);
-        if (useStats && rotation.Stats is { } stats)
+        if (stats is not null)
         {
             me.Edits = Differing(stats.Player, ofTarget: false);
             me.TargetEdits[stats.Target] = Differing(stats.TargetStats, ofTarget: true);
@@ -662,6 +711,50 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         SelectedLoop = LoopChoices.First(choice => choice.Minutes == rotation.LoopMinutes);
         Changed();
         Refresh(rebuild: false);
+    }
+
+    // The game's last arrival table, asked for each second and on activation: the shown character's new stats while the
+    // game names them.
+    public void StatsArrived()
+    {
+        if (!TakeArrival())
+            return;
+
+        Changed();
+        Refresh(rebuild: false);
+    }
+
+    // The panel's button: the game's stats as they are now kept with the palette's levels (neither follows the gear any more),
+    // dated now, or the kept ones let go (the game's count again). Saved a second later.
+    [RelayCommand]
+    private void ToggleSavedStats()
+    {
+        if (_character is not { } me || _disposed)
+            return;
+
+        if (me.SavedStats is not null)
+            me.SavedStats = null;
+        else if (me.ReadStats is { } read)
+            me.SavedStats = new RotationStatsSnapshot { At = DateTimeOffset.Now, Table = new(read.Table), Levels = ObservedLevels() };
+        else
+            return;
+
+        Changed();
+        Refresh(rebuild: false);
+    }
+
+    // The last arrival's table as the shown character's read stats, if it's theirs and not the one they have (the next map
+    // without a gear change sends the same): true when taken. Their time is the arrival that first sent them.
+    private bool TakeArrival()
+    {
+        if (_disposed || _character is not { } me || _arrivalStats?.Invoke() is not { } arrival
+            || DigitalTwinLibrary.PlayerKey(arrival.ServerId, arrival.Name) != DigitalTwinLibrary.PlayerKey(me.ServerId, me.Character)
+            || me.ReadStats is { } read && read.Table.Count == arrival.Table.Count
+                && arrival.Table.All(pair => read.Table.TryGetValue(pair.Key, out var value) && value == pair.Value))
+            return false;
+
+        me.ReadStats = new RotationStatsSnapshot { At = arrival.At, Table = new(arrival.Table) };
+        return true;
     }
 
     // Closing: a change not saved yet is saved now; nothing is taken in after this.
@@ -676,6 +769,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         _resources.ResourcesChanged -= OnResourcesChanged;
         _twins.Changed -= OnTwinChanged;
         _submitTimer.Stop();
+        _arrivalTimer.Stop();
         _worker.Dispose();
         if (_saveTimer.IsEnabled)
             Save();
@@ -758,6 +852,9 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         var me = _character;
         _twin = me is null ? null : _twins.Get(me.ServerId, me.Character).Twin;
         _fight = me is null || !_settings.UseSeenSkillLevels ? null : _seen.GetValueOrDefault(DigitalTwinLibrary.PlayerKey(me.ServerId, me.Character));
+        var stats = BaseOf(me);
+        rebuild |= (stats.Source == StatsSource.Example) != (_base.Source == StatsSource.Example);     // the shards' row comes or goes
+        _base = stats;
         if (rebuild)
         {
             CharacterClass? characterClass = null;
@@ -784,7 +881,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             Groups = IsModelled ? BuildPalette() : [];
             if (!IsModelled)
                 _rows = [];
-            PlayerRows = IsModelled ? [.. RotationStats.Fields.Where(static field => !field.OfTarget).Select(StatRowOf)] : [];
+            PlayerRows = IsModelled ? [.. RotationStats.Fields.Where(field => !field.OfTarget && Shows(field)).Select(StatRowOf)] : [];
             TargetRows = IsModelled ? [.. RotationStats.Fields.Where(static field => field.OfTarget).Select(StatRowOf)] : [];
         }
 
@@ -804,6 +901,13 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             Update(row);
         foreach (var row in PlayerRows.Concat(TargetRows))
             Update(row);
+        (StatsNote, StatsButtonText, StatsButtonTip) = _base.Source switch
+        {
+            StatsSource.Saved => (Format("RotationExplorer_StatsSaved", _base.At), _localization["RotationExplorer_UseGameStats"], _localization["RotationExplorer_UseGameStatsTip"]),
+            StatsSource.Read => (Format("RotationExplorer_StatsRead", _base.At), _localization["RotationExplorer_SaveStats"], _localization["RotationExplorer_SaveStatsTip"]),
+            // No button for the example's; the hidden one keeps a hover all the same (every button explains itself).
+            _ => (_localization["RotationExplorer_Example"], (string?)null, _localization["RotationExplorer_SaveStatsTip"]),
+        };
         _inRoot = RootTree();
         // The marks at once too: a tree that comes in (another character, an import) is laid out and fitted with its own.
         UpdateMarks(Specs());
@@ -816,17 +920,20 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
     // A skill's level (4.5): your setting (gold), else the observed one.
     private (int Level, string Source, bool Seen, bool Edited) LevelOf(RotationCharacter me, int skillId, int max)
     {
-        var (level, source, seen) = Observed(skillId);
+        var (level, source, seen, _) = Observed(skillId);
         level = Math.Clamp(level, 1, max);
         return me.Levels.TryGetValue(skillId, out var set)
             ? (Math.Clamp(set, 1, max), Format("RotationExplorer_LevelEdited", level), false, true)
             : (level, source, seen, false);
     }
 
-    // The newest of the level a fight sent (a stigma's range takes the twin's level where it's inside, else its lowest)
-    // and the cached twin's, else the example's, else 1.
-    private (int Level, string Source, bool Seen) Observed(int skillId)
+    // With saved stats the level saved with them; else the newest of the level a fight sent (a stigma's range takes the
+    // twin's level where it's inside, else its lowest) and the cached twin's, else the example's, else 1 (neither Known).
+    private (int Level, string Source, bool Seen, bool Known) Observed(int skillId)
     {
+        if (_character?.SavedStats is { } saved && saved.Levels.TryGetValue(skillId, out var kept))
+            return (kept, Format("RotationExplorer_LevelSaved", saved.At.ToLocalTime()), false, true);
+
         (int Level, DateTimeOffset At, bool Seen)? newest = null;
         if (_fight is { } fight && DigitalTwinSheet.SeenLevel(fight, skillId) is { } sent)
             newest = (sent, fight.At, true);
@@ -835,23 +942,28 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         if (_twin is { } twin && twin.SkillLevel(skillId) is { } website && (newest is null || twin.FetchedAt > newest.Value.At))
             newest = (website, twin.FetchedAt, false);
         if (newest is { } found)
-            return (found.Level, Format(found.Seen ? "RotationExplorer_LevelSeen" : "RotationExplorer_LevelWebsite", found.At.ToLocalTime()), found.Seen);
+            return (found.Level, Format(found.Seen ? "RotationExplorer_LevelSeen" : "RotationExplorer_LevelWebsite", found.At.ToLocalTime()), found.Seen, true);
 
         return Example.MeasuredLevels.TryGetValue(skillId, out var example)
-            ? (example, _localization["RotationExplorer_LevelExample"], false)
-            : (1, _localization["RotationExplorer_LevelUnknown"], false);
+            ? (example, _localization["RotationExplorer_LevelExample"], false, false)
+            : (1, _localization["RotationExplorer_LevelUnknown"], false, false);
     }
 
-    // Fresh records for the engine (D9): the example with the palette's levels, your picks over its own and your edits, the
-    // dummy with yours for it.
+    // Fresh records for the engine (D9): the base stats with the palette's levels, your picks over the example's and your
+    // edits, the base's dummy with yours for it. Stats from the table hold the passives at the levels observed (or saved).
     private PlayerStats StatsOf(RotationCharacter? me)
     {
-        var stats = PlayerStats.Example with { Levels = _levels.ToDictionary(static pair => pair.Key, static pair => pair.Value.Level) };
+        var stats = _base.Stats with
+        {
+            Levels = _levels.ToDictionary(static pair => pair.Key, static pair => pair.Value.Level),
+            MeasuredLevels = _base.Source == StatsSource.Example ? new(_base.Stats.MeasuredLevels) : ObservedLevels(),
+            Picks = new(Example.Picks),
+        };
         foreach (var (skillId, picks) in me?.Picks ?? [])
-            stats.Picks[skillId] = [.. picks];                 // Example's dictionary is a new one each time
+            stats.Picks[skillId] = [.. picks];
         foreach (var field in RotationStats.Fields)
         {
-            if (me is not null && !field.OfTarget && field.With is { } change && me.Edits.TryGetValue(field.Key, out var value))
+            if (me is not null && !field.OfTarget && Shows(field) && field.With is { } change && me.Edits.TryGetValue(field.Key, out var value))
                 stats = change(stats, Dummy, value).Stats;
         }
 
@@ -860,7 +972,7 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 
     private TargetModel TargetOf(RotationCharacter? me)
     {
-        var target = TargetModel.Dummy;
+        var target = _base.Target;
         if (me is null || !me.TargetEdits.TryGetValue(TargetKey, out var edits))
             return target;
 
@@ -875,12 +987,27 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 
     private string TargetKey => (SelectedTarget ?? Targets[0]).Key;
 
-    // A file's stats that differ from the example's (the editable ones): your edits after an import with them.
-    // ponytail: a target's are compared with the dummy's, phase 1's only target (the file's top-level target isn't chosen
-    // either); phase 3's targets compare with their own model and pick the file's target.
-    private static Dictionary<string, double> Differing(Dictionary<string, double> values, bool ofTarget) =>
-        RotationStats.Fields.Where(field => field.OfTarget == ofTarget && field.Editable && values.TryGetValue(field.Key, out var value)
-                && double.IsFinite(value) && value != field.Get(Example, Dummy))
+    // The stats before your edits: the ones you saved, else the game's last for you, else the example's.
+    private static StatsBase BaseOf(RotationCharacter? me) =>
+        me?.SavedStats is { } saved ? new(PlayerStats.FromTable(saved.Table), TargetModel.DummyFor(saved.Table), StatsSource.Saved, saved.At.ToLocalTime(), saved.Table)
+        : me?.ReadStats is { } read ? new(PlayerStats.FromTable(read.Table), TargetModel.DummyFor(read.Table), StatsSource.Read, read.At.ToLocalTime(), read.Table)
+        : StatsBase.Example;
+
+    // Power Shards' row only with stats from the table: the example's numbers have them in already.
+    private bool Shows(StatField field) => field.Key != "powerShards" || _base.Source != StatsSource.Example;
+
+    // Every own skill's level as observed or saved, not as you set it. One never observed takes the palette's: the table
+    // holds the passives at their real level, so a guess (the example's) mustn't count a difference against it.
+    private Dictionary<int, int> ObservedLevels() =>
+        _levels.ToDictionary(static pair => pair.Key,
+            pair => Observed(pair.Key) is { Known: true } seen ? Math.Clamp(seen.Level, 1, RotationData.Skills[pair.Key].Max) : pair.Value.Level);
+
+    // A file's stats that differ from the base's (the editable ones shown): your edits after an import with them.
+    // ponytail: a target's are compared with the base's dummy, phase 1's only target (the file's top-level target isn't
+    // chosen either); phase 3's targets compare with their own model and pick the file's target.
+    private Dictionary<string, double> Differing(Dictionary<string, double> values, bool ofTarget) =>
+        RotationStats.Fields.Where(field => field.OfTarget == ofTarget && field.Editable && Shows(field) && values.TryGetValue(field.Key, out var value)
+                && double.IsFinite(value) && value != field.Get(_base.Stats, _base.Target))
             .ToDictionary(static field => field.Key, field => values[field.Key]);
 
     private Dictionary<string, double>? EditsOf(StatField field) =>
@@ -893,8 +1020,8 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         return new StatRow(field, this) { Label = label, Tip = field.Key == "defense" ? label : _localization[key + "Tip"] };
     }
 
-    // A stat's value as edited (the defense row: share and cut), gold once edited; its hover names the example's value,
-    // a read-only row's what it is.
+    // A stat's value as edited (the defense row: share and cut), gold once edited; its hover names the base's value (the
+    // game's, the saved or the example's), a read-only row's what it is.
     private void Update(StatRow row)
     {
         var field = row.Field;
@@ -902,8 +1029,16 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} / {1:N0}", _target.Share, _target.Cut)
             : Shown(field, field.Get(_stats, _target));
         row.IsEdited = EditsOf(field)?.ContainsKey(field.Key) == true;
-        row.ValueTip = !field.Editable ? row.Tip
-            : Format(row.IsEdited ? "RotationExplorer_StatEdited" : "RotationExplorer_StatExample", Shown(field, field.Get(Example, Dummy)));
+        var tip = (_base.Source, row.IsEdited) switch
+        {
+            (StatsSource.Saved, true) => "RotationExplorer_StatSavedEdited",
+            (StatsSource.Saved, false) => "RotationExplorer_StatSaved",
+            (StatsSource.Read, true) => "RotationExplorer_StatReadEdited",
+            (StatsSource.Read, false) => "RotationExplorer_StatRead",
+            (_, true) => "RotationExplorer_StatEdited",
+            _ => "RotationExplorer_StatExample",
+        };
+        row.ValueTip = !field.Editable ? row.Tip : Format(tip, Shown(field, field.Get(_base.Stats, _base.Target)));
     }
 
     // "3,099", "94.5%".
@@ -960,7 +1095,9 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
         var code = row.SkillId + 10 * (counted.Length > 0 ? int.Parse(string.Concat(counted), CultureInfo.InvariantCulture) : row.Tiers.Count(static tier => tier.IsOn));
         var tip = SkillTip.For(code, row.Name, row.Name, _localization, level, null, levelNote);
         var expected = row.Kind == RotationSkillKind.Passive
-            ? Example.MeasuredLevels.TryGetValue(row.SkillId, out var measured) ? Format("RotationExplorer_PassiveNote", measured) : null
+            ? Example.MeasuredLevels.ContainsKey(row.SkillId) && (_base.Source == StatsSource.Example || Observed(row.SkillId).Known)
+                && _stats.MeasuredLevels.TryGetValue(row.SkillId, out var measured)
+                ? Format("RotationExplorer_PassiveNote", measured) : null
             : _simulator.ExpectedCast(row.SkillId) is { Mean: > 0 } cast
                 ? Format("RotationExplorer_TipExpectedBase", (SelectedTarget ?? Targets[0]).Name, N0(cast.Mean)) + Breakdown(cast)
                 : null;
@@ -1068,11 +1205,17 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
             : cast.Strikes > 0 ? " " + Format("RotationExplorer_TipCastStrikes", cast.Strikes, N0(cast.Strike)) : "")
         + (cast.Procs >= 0.5 ? " " + Format("RotationExplorer_TipCastProcs", N0(cast.Procs)) : "");
 
-    // The top bar: "example stats", then the selected path's casts and time a pass, its loop DPS and its damage once.
+    // The top bar: where the stats come from ("example stats"), then the selected path's casts and time a pass, its loop
+    // DPS and its damage once.
     private void UpdateSummary()
     {
-        PathSummaryTip = _localization["RotationExplorer_Example"];
-        var example = _localization["RotationExplorer_ExampleShort"];
+        PathSummaryTip = StatsNote;
+        var example = _localization[_base.Source switch
+        {
+            StatsSource.Saved => "RotationExplorer_StatsSavedShort",
+            StatsSource.Read => "RotationExplorer_StatsReadShort",
+            _ => "RotationExplorer_ExampleShort",
+        }];
         if (_failed)
         {
             PathSummary = _localization["RotationExplorer_ComputeFailed"];
@@ -1224,6 +1367,19 @@ public sealed partial class RotationExplorerViewModel : ObservableObject, IDispo
 // A target in the top bar's drop-down: its key (RotationCharacter.Target) and name.
 public sealed record TargetOption(string Key, string Name);
 
+// The game's stat table of a map arrival (OwnStats.Arrival), the character it came for and when it came.
+public sealed record StatsArrival(int ServerId, string Name, IReadOnlyDictionary<int, int> Table, DateTimeOffset At);
+
+// Where the explorer's stats come from.
+internal enum StatsSource { Example, Read, Saved }
+
+// The stats before the user's edits, their dummy, where they come from, since when (local time) and the game's table they
+// were made from (the example: none of these two).
+internal sealed record StatsBase(PlayerStats Stats, TargetModel Target, StatsSource Source, DateTimeOffset At, IReadOnlyDictionary<int, int>? Table)
+{
+    public static StatsBase Example { get; } = new(PlayerStats.Example, TargetModel.Dummy, StatsSource.Example, default, null);
+}
+
 // A loop length in the top bar's drop-down: "2 min".
 public sealed record LoopChoice(int Minutes, string Text);
 
@@ -1304,7 +1460,7 @@ public sealed partial class PaletteRow(int skillId, RotationExplorerViewModel ex
 }
 
 // A stat in the left panel (4.4): its label and hover, its value as a button to type yours (gold once edited, with the arrow
-// back to the example's); a read-only row keeps its hover on its disabled button.
+// back to the value the stats came with); a read-only row keeps its hover on its disabled button.
 public sealed partial class StatRow(StatField stat, RotationExplorerViewModel explorer) : ObservableObject
 {
     public StatField Field { get; } = stat;

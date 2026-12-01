@@ -766,6 +766,8 @@ public sealed class SettingsWindowTests
                     ("VisualsSkillMonitorMenu", SettingsFlyoutViewModel.SkillMonitorKey),
                     ("VisualsFightGraphsMenu", SettingsFlyoutViewModel.FightGraphsKey),
                     ("VisualsHiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
+                    ("VisualsPetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
+                    ("VisualsMapMenu", SettingsFlyoutViewModel.MapKey),
                     ("VisualsTwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("VisualsRotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                     ("MeterClickableMenu", SettingsFlyoutViewModel.MeterKey),
@@ -773,6 +775,8 @@ public sealed class SettingsWindowTests
                     ("SkillMonitorMenu", SettingsFlyoutViewModel.SkillMonitorKey),
                     ("FightGraphsMenu", SettingsFlyoutViewModel.FightGraphsKey),
                     ("HiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
+                    ("PetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
+                    ("MapMenu", SettingsFlyoutViewModel.MapKey),
                     ("TwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("RotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                 })

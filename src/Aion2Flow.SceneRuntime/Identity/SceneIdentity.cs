@@ -108,6 +108,10 @@ public sealed class RuntimeMetadataRegistry
     public IReadOnlyDictionary<uint, uint> MapCodesByInstanceId => _mapCodesByInstanceId;
     public int LocalPlayerEntityId => _localPlayerEntityId;
 
+    // This map's own-character packet (0x3336) named the player's id: their server and name are the game's for it, not
+    // carried from the map before, claimed by the id alone or remembered from an earlier session.
+    public bool LocalPlayerNamedByOwnPacket => _localPlayerEntityId > 0 && _ownPacketPlayerEntityId == _localPlayerEntityId;
+
     // Who the player is (server and name): set by the game's own-character packet (0x3336), by a packet naming the player's id
     // before or after a claim by that id alone (0x4a36, 0x0138), or remembered.
     public (int OriginServerId, string Nickname)? LocalPlayerIdentity =>

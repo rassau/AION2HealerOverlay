@@ -9,7 +9,7 @@ using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Views;
 
-// Makes a boss alert sound from any sound or video file: it asks for the file first, then shows its waveform to cut the
+// Makes an alert sound (the boss alert's, the pet farming frame's) from any sound or video file: it asks for the file first, then shows its waveform to cut the
 // alert from (at most 10 s), plays the edges as they're let go, and saves it as the newest of the user's sounds.
 public partial class AlertSoundEditorWindow : Window
 {
@@ -19,6 +19,8 @@ public partial class AlertSoundEditorWindow : Window
         ["*.mp3", "*.m4a", "*.aac", "*.wav", "*.wma", "*.flac", "*.ogg", "*.opus", "*.mp4", "*.m4v", "*.mov", "*.mkv", "*.webm", "*.wmv", "*.avi"];
     private static AlertSoundEditorWindow? _open;
     private SettingsFlyoutViewModel _settings = null!;
+    // What becomes of the saved sound: the alert whose "Add from file…" opened the editor plays it.
+    private Action<string> _use = null!;
     private AudioClip? _source;
 
     public AlertSoundEditorWindow()
@@ -28,16 +30,17 @@ public partial class AlertSoundEditorWindow : Window
         ClipView.EdgeReleased += (_, end) => PlayEdge(end);
     }
 
-    // One at a time: another "Add from file…" brings the open one forward.
-    public static void Open(SettingsFlyoutViewModel settings, Window? owner)
+    // One at a time: another "Add from file…" brings the open one forward, and its sound goes to that alert then.
+    public static void Open(SettingsFlyoutViewModel settings, Window? owner, Action<string> use)
     {
         if (_open is not null)
         {
+            _open._use = use;
             _open.Activate();
             return;
         }
 
-        _open = new AlertSoundEditorWindow { _settings = settings };
+        _open = new AlertSoundEditorWindow { _settings = settings, _use = use };
         _open.Closed += (_, _) => _open = null;
         _open.ZoomButton.Content = settings.Localization["AlertEditor_ZoomIn"];
         if (owner is null)
@@ -107,6 +110,8 @@ public partial class AlertSoundEditorWindow : Window
         static string Time(double seconds) => $"{(int)(seconds / 60)}:{seconds % 60:00.00}";
     }
 
+    // ponytail: previews at the boss alert's volume, also for the pet farming frame's sound; pass the target's volume with
+    // its use if the two differ much in practice.
     private void PlayEdge(bool end)
     {
         if (_source is null)
@@ -140,7 +145,7 @@ public partial class AlertSoundEditorWindow : Window
 
         try
         {
-            _settings.AddAlertSound(_source.Cut(ClipView.Start, ClipView.End), NameBox.Text ?? string.Empty);
+            _settings.AddAlertSound(_source.Cut(ClipView.Start, ClipView.End), NameBox.Text ?? string.Empty, _use);
             Close();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

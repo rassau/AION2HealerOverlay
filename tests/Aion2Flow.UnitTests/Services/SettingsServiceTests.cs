@@ -162,6 +162,43 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The map frame: off, its body the small minimap's map area (350 × 233), 299 m across its width and unstretched (100 %
+    // each way), the pets' creatures and the Hidden Cubes shown and at full opacity at first, also in a settings file from
+    // before it; as set, through the other saves (each copies the settings first) and the next start; its size, zoom and
+    // stretch within their bounds.
+    [Fact]
+    public void Map_Frame_Settings_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, System.Drawing.Point?, int, int, int, int, int, bool, bool, int) Map(AppSettings s) =>
+                (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent, s.MapShowPets, s.MapShowCubes, s.MapOpacityPercent);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((false, (System.Drawing.Point?)null, 350, 233, 299, 100, 100, true, true, 100), Map(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight) = (true, new System.Drawing.Point(120, 80), 582, 388);
+                (s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (450, 104, 97);
+                (s.MapShowPets, s.MapShowCubes, s.MapOpacityPercent) = (false, false, 60);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 582, 388, 450, 104, 97, false, false, 60), Map(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (10, 5_000, 20, 10, 900));
+            Assert.Equal((80, 2_000, 50, 50, 150),
+                (settings.Current.MapWidth, settings.Current.MapHeight, settings.Current.MapMetersAcross, settings.Current.MapStretchXPercent, settings.Current.MapStretchYPercent));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // What the rotation explorer's plane shows (the skip badges as a share, the buff and debuff marks where they start and
     // end) is off at first; as switched, it goes through the other saves and the next start.
     [Fact]
