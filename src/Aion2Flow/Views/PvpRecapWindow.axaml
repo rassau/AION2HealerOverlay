@@ -1,0 +1,207 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.PvpRecapWindow"
+        x:DataType="vm:PvpRecapViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- Like the pet farming frame: see-through while the game has focus, a panel to drag once the overlay has. -->
+        <Style Selector="Border.PvpRecapRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Border.PvpRecapRoot.interactive">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Border.PvpRecapRoot.interactive TextBlock.PvpRecapTitle">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <!-- The gear, the hand, the eye and the cross only while the overlay has focus, as the frame lets clicks through
+             otherwise. -->
+        <Style Selector="Border.PvpRecapRoot:not(.interactive) Button.PvpRecapChrome">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The recap on a dark panel, readable on any ground. Its texts by class: a style for every TextBlock in it would
+             reach the skills' hover texts too. -->
+        <Style Selector="Border.PvpRecapPanel">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,4,6,6" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapTime">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapName">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapShare">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.MainHudGold}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <!-- A line's icon framed as the group frame frames an aura: gold for a skill, red for a debuff, whose name is red
+             too. -->
+        <Style Selector="Border.PvpRecapIconBack">
+            <Setter Property="Background" Value="#D0161B20" />
+        </Style>
+
+        <Style Selector="Grid.debuff Border.PvpRecapIconBack">
+            <Setter Property="Background" Value="#D05A1A1E" />
+        </Style>
+
+        <Style Selector="Border.PvpRecapIconFrame">
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudGold}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Grid.debuff Border.PvpRecapIconFrame">
+            <Setter Property="BorderBrush" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="Grid.debuff TextBlock.PvpRecapText">
+            <Setter Property="Foreground" Value="#F07C82" />
+        </Style>
+
+        <Style Selector="TextBlock.PvpRecapIconFallback">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="PvpRecapRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- At least the body's width (the 260 of its wrapper below), so folded the frame keeps its width, as the map's. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="260" Margin="0,0,0,3" Background="Transparent">
+                <TextBlock Classes="PvpRecapTitle" Text="{markups:Translate PvpRecap_Title}" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn PvpRecapChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate PvpRecap_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="2" Classes="WindowBtn PvpRecapChrome" />
+                <Button Grid.Column="3"
+                        Classes="WindowBtn PvpRecapChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="4"
+                        Classes="WindowBtn CloseBtn PvpRecapChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <!-- The latest death (see PvpRecapViewModel): how long you lasted, then each player with their share of the damage,
+                 their skills that did the most and their debuffs on you, each saying what it does on hover. The wrapper has
+                 the body's width without a recap too (the title line alone), so the frame never changes its width (folded,
+                 the title line's MinWidth keeps it), and folds with the frame (the binding would beat the fold's style). -->
+            <Panel Classes="FrameBody" Width="260" HorizontalAlignment="Left">
+                <Border x:Name="Recap"
+                        Classes="PvpRecapPanel"
+                        IsVisible="{Binding TimeToDeath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel>
+                        <TextBlock Classes="PvpRecapText PvpRecapTime" Text="{Binding TimeToDeath}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Players}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PvpRecapPlayerRow">
+                                    <StackPanel Margin="0,6,0,0">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
+                                            <Border Width="20" Height="20" ClipToBounds="True">
+                                                <Image Width="20" Height="40" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Classes="PvpRecapText PvpRecapName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Classes="PvpRecapText PvpRecapShare" Text="{Binding Share}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PvpRecapLine">
+                                                    <!-- The tip: the name, what the skill does and the levels its numbers are for
+                                                         (SkillTipTemplate builds it on hover). -->
+                                                    <Grid Classes.debuff="{Binding IsDebuff}"
+                                                          ColumnDefinitions="Auto,*,Auto"
+                                                          ColumnSpacing="6"
+                                                          Margin="14,2,0,0"
+                                                          Background="Transparent"
+                                                          ToolTip.Tip="{Binding Tip}"
+                                                          ToolTip.Placement="Top">
+                                                        <Panel Width="20" Height="20">
+                                                            <Border Classes="PvpRecapIconBack">
+                                                                <TextBlock Classes="PvpRecapIconFallback" Text="{Binding FallbackText}" />
+                                                            </Border>
+                                                            <controls:SkillIcon Margin="1"
+                                                                                Stretch="UniformToFill"
+                                                                                AssetName="{Binding IconAssetName}" />
+                                                            <Border Classes="PvpRecapIconFrame" />
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="1" Classes="PvpRecapText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="2" Classes="PvpRecapText" Text="{Binding Amount}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </StackPanel>
+    </Border>
+</Window>

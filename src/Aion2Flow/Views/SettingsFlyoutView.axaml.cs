@@ -113,7 +113,7 @@ public partial class SettingsFlyoutView : UserControl
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
-            GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
+            VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -181,6 +181,9 @@ public partial class SettingsFlyoutView : UserControl
         void MapVisuals(Menu menu) => Rows(menu).Slider("Settings_OverlayOpacity", () => vm.MapOpacityPercent, percent => vm.MapOpacityPercent = percent, min: 20,
             tip: "Settings_FrameOpacityTip");
 
+        void PvpRecapVisuals(Menu menu) => Rows(menu).Visuals(() => vm.PvpRecapScalePercent, percent => vm.PvpRecapScalePercent = percent,
+            () => vm.PvpRecapOpacityPercent, percent => vm.PvpRecapOpacityPercent = percent);
+
         void RotationExplorerVisuals(Menu menu) => Rows(menu).Visuals(() => vm.RotationExplorerScalePercent, percent => vm.RotationExplorerScalePercent = percent,
             () => vm.RotationExplorerOpacityPercent, percent => vm.RotationExplorerOpacityPercent = percent);
 
@@ -220,6 +223,8 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsPetFarmingMenu).Clickable(SettingsFlyoutViewModel.PetFarmingKey);
         MapVisuals(VisualsMapMenu);
         Rows(VisualsMapMenu).Clickable(SettingsFlyoutViewModel.MapKey);
+        PvpRecapVisuals(VisualsPvpRecapMenu);
+        Rows(VisualsPvpRecapMenu).Clickable(SettingsFlyoutViewModel.PvpRecapKey);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
         Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
@@ -287,10 +292,11 @@ public partial class SettingsFlyoutView : UserControl
         Rows(HiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
         HiddenCubesVisuals(HiddenCubesVisualsMenu);
 
-        // The pet farming frame's tab: on or off; where each line's arrow and distance go (the group frame's labels, its own
-        // hover texts), its sound, where it takes clicks; then its Visuals.
+        // The pet farming frame's tab: on or off; how many pets it lists at most; where each line's arrow and distance go (the
+        // group frame's labels, its own hover texts), its sound, where it takes clicks; then its Visuals.
         Rows(PetFarmingEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PetFarmingEnabled, on => vm.PetFarmingEnabled = on);
         var pets = Rows(PetFarmingMenu);
+        pets.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
         pets.SideToggle("Settings_GroupFrame_ArrowSide", () => vm.PetFarmingArrowSide, side => vm.PetFarmingArrowSide = side, tip: "Settings_PetFarming_ArrowSideTip");
         pets.SideToggle("Settings_GroupFrame_DistanceSide", () => vm.PetFarmingDistanceSide, side => vm.PetFarmingDistanceSide = side,
             tip: "Settings_PetFarming_DistanceSideTip");
@@ -302,9 +308,35 @@ public partial class SettingsFlyoutView : UserControl
         Rows(MapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.MapEnabled, on => vm.MapEnabled = on);
         var map = Rows(MapMenu);
         map.ShowHide("Settings_Map_ShowPets", () => vm.MapShowPets, on => vm.MapShowPets = on);
+        // The pet farming tab's Pets tracked again, at hand with that frame off: the map rings only those pets' creatures.
+        map.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
         map.ShowHide("Settings_Map_ShowCubes", () => vm.MapShowCubes, on => vm.MapShowCubes = on);
         map.Clickable(SettingsFlyoutViewModel.MapKey);
         MapVisuals(MapVisualsMenu);
+
+        // The PvP death recap's tab: on or off; which damage it counts (the choices in a submenu of their own, as the training
+        // dummy's pulls), how many players it lists, how many skills each, how long it stays after you respawn; where it takes
+        // clicks; then its Visuals.
+        Rows(PvpRecapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PvpRecapEnabled, on => vm.PvpRecapEnabled = on);
+        var recap = Rows(PvpRecapMenu);
+        var counted = SettingsRows.Row();
+        recap.Tip(counted, "Settings_PvpRecap_WindowTip");
+        RebuildTaggedMenuItems(counted, SettingsFlyoutViewModel.PvpRecapWindowOptions, vm.FormatPvpRecapWindow, static seconds => seconds, static _ => false, (sender, _) =>
+        {
+            if (sender is MenuItem { Tag: int seconds })
+                vm.PvpRecapWindowSeconds = seconds;
+        });
+        recap.Add(counted, () =>
+        {
+            SetRowHeader(counted, vm.Localization["Settings_PvpRecap_Window"], vm.FormatPvpRecapWindow(vm.PvpRecapWindowSeconds));
+            RefreshTaggedMenuCheckmarks<int>(counted, seconds => seconds == vm.PvpRecapWindowSeconds);
+        });
+        recap.Slider("Settings_PvpRecap_Players", () => vm.PvpRecapPlayers, count => vm.PvpRecapPlayers = count, min: 1, max: 5, step: 1, unit: "");
+        recap.Slider("Settings_PvpRecap_Skills", () => vm.PvpRecapSkills, count => vm.PvpRecapSkills = count, min: 1, max: 10, step: 1, unit: "");
+        recap.Slider("Settings_PvpRecap_AfterRespawn", () => vm.PvpRecapAfterRespawnSeconds, seconds => vm.PvpRecapAfterRespawnSeconds = seconds,
+            min: 10, max: 60, step: 5, unit: " s");
+        recap.Clickable(SettingsFlyoutViewModel.PvpRecapKey);
+        PvpRecapVisuals(PvpRecapVisualsMenu);
 
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);

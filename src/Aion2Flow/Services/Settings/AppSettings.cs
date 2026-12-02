@@ -423,13 +423,17 @@ public sealed class AppSettings
 
     public GroupFrameSide PetFarmingDistanceSide { get; set; }
 
-    public bool PetFarmingSoundEnabled { get; set; } = true;
+    // Off at first (build 104); a settings file keeps what it was saved with.
+    public bool PetFarmingSoundEnabled { get; set; }
 
     // Written as null too (the chime): left out, it would read back as the pling.
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? PetFarmingSound { get; set; } = AlertSounds.PlingName;
 
     public int PetFarmingVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    // How many pets it lists at most, those whose points came last (the map frame's rings only theirs).
+    public int PetFarmingTrackedPets { get; set => field = Math.Clamp(value, 1, 16); } = 16;
 
     // The map frame over the game's minimap, off at first: its top left corner, its body's size (the corner grip; at first
     // the small minimap's map area), how many metres its width spans (its zoom) and its stretch left-right and up-down on
@@ -453,6 +457,25 @@ public sealed class AppSettings
     public bool MapShowCubes { get; set; } = true;
 
     public int MapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The PvP death recap, off at first: its top left corner, size and opacity, which damage it counts, how many players it
+    // lists and how many skills each, and how long it stays after you respawn.
+    public bool PvpRecapEnabled { get; set; }
+
+    public Point? PvpRecapPosition { get; set; }
+
+    public int PvpRecapScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int PvpRecapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The damage of the last 10, 20, 30 or 60 s before the death; 0 (anything else too): since the HP was last full.
+    public int PvpRecapWindowSeconds { get; set => field = value is 10 or 20 or 30 or 60 ? value : 0; }
+
+    public int PvpRecapPlayers { get; set => field = Math.Clamp(value, 1, 5); } = 3;
+
+    public int PvpRecapSkills { get; set => field = Math.Clamp(value, 1, 10); } = 5;
+
+    public int PvpRecapAfterRespawnSeconds { get; set => field = Math.Clamp(value, 10, 60); } = 30;
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

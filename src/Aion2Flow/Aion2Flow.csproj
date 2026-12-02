@@ -42,6 +42,9 @@
     <EmbeddedResource Include="Assets\skill-effects.json" LogicalName="skill-effects.json" />
     <!-- The rotation explorer's skill numbers (see RotationData). -->
     <EmbeddedResource Include="Assets\rotation-skills.json" LogicalName="rotation-skills.json" />
+    <!-- The two built-in sonar sounds, WAV files as they were made (see AlertSounds). -->
+    <EmbeddedResource Include="Assets\Sounds\sonar-clean.wav" LogicalName="sonar-clean.wav" />
+    <EmbeddedResource Include="Assets\Sounds\sonar-dirty.wav" LogicalName="sonar-dirty.wav" />
     <!-- The patch notes of every version, for Settings → System (see PatchNotes). -->
     <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" Visible="false" />
   </ItemGroup>

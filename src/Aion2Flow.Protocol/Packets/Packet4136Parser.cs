@@ -5,8 +5,9 @@ using Cloris.Aion2Flow.Protocol.Readers;
 namespace Cloris.Aion2Flow.Protocol.Packets;
 
 // Position: where an NPC read by its code stands as it comes into sight (cm), null for summons and where it isn't read.
+// Level: its level where the frame has the layout that carries it (ReadLevel), else 0 (unknown).
 internal readonly record struct Packet4136State(int EntityId, byte Mode0, byte Mode1, byte Mode2, int? NpcCode, int? CurrentHp, int? MaxHp, int? OwnerId, int TailLength,
-    Vector3? Position = null);
+    Vector3? Position = null, int Level = 0);
 
 internal static class Packet4136Parser
 {
@@ -51,6 +52,7 @@ internal static class Packet4136Parser
         int? maxHp = null;
         int? ownerId = null;
         Vector3? position = null;
+        var level = 0;
         if (TryReadOwnedNpc(packet, tailStart, entityId, mode0, mode1, mode2, out var summonNpcCode, out var parsedOwnerId) ||
             TryReadSkillSpawnedOwnedNpc(packet, tailStart, entityId, mode0, mode2, out summonNpcCode, out parsedOwnerId))
         {
@@ -68,12 +70,37 @@ internal static class Packet4136Parser
                 {
                     currentHp = hp.CurrentHp;
                     maxHp = hp.MaxHp;
+                    level = ReadLevel(packet, hpOffset);
                 }
             }
         }
 
-        result = new Packet4136State(entityId, mode0, mode1, mode2, npcCode, currentHp, maxHp, ownerId, reader.Remaining, position);
+        result = new Packet4136State(entityId, mode0, mode1, mode2, npcCode, currentHp, maxHp, ownerId, reader.Remaining, position, level);
         return true;
+    }
+
+    // The level, read only where the frame has the layout of 1-2 Dec 2026 after the HP pair's 64 00 00 00 64 00 00 00 gauge
+    // (G, just after it): G+0 16 zero bytes, G+16 a second pair, G+24 01 00 00 00, G+28 16 zero bytes, G+44 a byte (06
+    // monsters, 04 friendly NPCs), G+45 00, G+46 a list of 1-3 non-zero bytes ending in 00 ([1], [2,1], [7,2,1], [9,1]),
+    // then the level (u32). Anything else is 0 (unknown): bosses, eggs and objects carry other layouts. In 63 recordings the
+    // Shadow Spiders (2400031), critters the minimap shows no dot for, say 1 and every other monster 13 or more.
+    // ponytail: 4 of 4,402 monster frames read so are of another layout and give an NPC code as the level, never 1; only
+    // level 1 is used (MapViewModel). Bound the value if a level is ever shown.
+    private static int ReadLevel(ReadOnlySpan<byte> packet, int hpOffset)
+    {
+        if (!PacketSpanReader.TryReadVarInt(packet, hpOffset, out _, out var currentLength) ||
+            !PacketSpanReader.TryReadVarInt(packet, hpOffset + currentLength, out _, out var maxLength))
+            return 0;
+
+        // The HP pair's reader has seen the gauge's 8 bytes, so G is within the frame.
+        var tail = packet[(hpOffset + currentLength + maxLength + 8)..];
+        if (tail.Length < 46 || tail[..16].ContainsAnyExcept((byte)0) || BinaryPrimitives.ReadInt32LittleEndian(tail[24..]) != 1 ||
+            tail[28..44].ContainsAnyExcept((byte)0) || tail[45] != 0)
+            return 0;
+
+        var listLength = tail[46..].IndexOf((byte)0);
+        var levelAt = 46 + listLength + 1;
+        return listLength is >= 1 and <= 3 && levelAt + sizeof(int) <= tail.Length ? BinaryPrimitives.ReadInt32LittleEndian(tail[levelAt..]) : 0;
     }
 
     // The flags byte says where the HP pair is, not the frame's length: the extended frames of Nov 2026 are 112 and 122

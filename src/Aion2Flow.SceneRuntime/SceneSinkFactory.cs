@@ -365,6 +365,15 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         }
     }
 
+    // The PvP death recap frame: the player's latest death in this scene owner (null: none), counting the damage of the last
+    // windowSeconds before it (0: since the HP was last full), and their HP (null: unknown), so the frame can tell a respawn
+    // the recap's tracker didn't see (a new scene owner after a map change). Times in Unix ms.
+    public DeathRecap? ReadLatestDeathRecap(int windowSeconds, out long? localPlayerHp)
+    {
+        lock (_gate)
+            return _owner.ReadLatestDeathRecap(windowSeconds, out localPlayerHp);
+    }
+
     private void FeedGroupFrame(JournalEntryBatch entries)
     {
         for (var i = 0; i < entries.Count; i++)

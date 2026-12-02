@@ -11,7 +11,8 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // PlayerPositions.
 internal static class NpcSight
 {
-    public readonly record struct Npc(int EntityId, int Code, Vector3 Position, long AtMilliseconds, bool Dead);
+    // Level: as its 0x4136 says it, 0 unknown (Packet4136Parser.ReadLevel).
+    public readonly record struct Npc(int EntityId, int Code, Vector3 Position, long AtMilliseconds, bool Dead, int Level);
 
     // ponytail: a cap against removals the overlay missed; full, it starts over and the NPCs standing in sight come back
     // only as they come into sight anew. Prune by age if a real session ever reaches it (~200 are in sight at most).
@@ -20,13 +21,13 @@ internal static class NpcSight
     private static readonly Dictionary<int, Npc> ByEntity = [];
 
     // 0x4136: in sight here, alive unless it came as a corpse.
-    public static void Saw(int entityId, int code, Vector3 position, long atMilliseconds, bool dead)
+    public static void Saw(int entityId, int code, Vector3 position, long atMilliseconds, bool dead, int level = 0)
     {
         lock (Gate)
         {
             if (ByEntity.Count >= MaxEntries && !ByEntity.ContainsKey(entityId))
                 ByEntity.Clear();
-            ByEntity[entityId] = new Npc(entityId, code, position, atMilliseconds, dead);
+            ByEntity[entityId] = new Npc(entityId, code, position, atMilliseconds, dead, level);
         }
     }
 

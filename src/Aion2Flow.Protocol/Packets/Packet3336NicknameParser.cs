@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Cloris.Aion2Flow.Protocol.Readers;
 
 namespace Cloris.Aion2Flow.Protocol.Packets;
@@ -43,6 +44,41 @@ internal static class Packet3336NicknameParser
         var identityTailOffset = postServerOffset + sizeof(int) + 1;
         result = new Packet3336Nickname(playerId, sanitizedName, nicknameLength, identityTailOffset, originServerId, factionCode, string.Empty);
         return true;
+    }
+
+    // The character's number (6 bytes, the server's 2 on top, as party lists and loot owners name characters), which the
+    // packet holds at no fixed place: in the record [current map, 4 bytes, current map again, 4 bytes, a saved place's map,
+    // x, y, z][the number][current z][a 1]. Found by that shape from where the header ends: exactly one place fit in each
+    // of the 128 own-character packets of 38 recordings (1 Dec 2026), with the number party lists, log-in packets and the
+    // player's own loot named; none of the 42.5 million places in the other packets of all 58 recordings fit. 0 when
+    // not exactly one place fits. packet and tailOffset as TryParse took and gave them.
+    public static long ReadCharacterNumber(ReadOnlySpan<byte> packet, int tailOffset)
+    {
+        var reader = new PacketSpanReader(packet);
+        if (!reader.TryReadVarInt(out _)) return 0;
+
+        var payload = packet[reader.Offset..];
+        long found = 0;
+        for (var k = tailOffset + 32; k + 20 <= payload.Length; k++)
+        {
+            var number = BinaryPrimitives.ReadInt64LittleEndian(payload[k..]);
+            var map = BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 32)..]);
+            if ((ulong)number >> 48 is < 1000 or > 2999 || (number & 0xFFFF_FFFF_FFFF) == 0 || payload[k + 12] != 0x01
+                || map == 0 || BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 24)..]) != map
+                || !IsPlace(payload, k - 12) || !IsPlace(payload, k - 8) || !IsPlace(payload, k - 4) || !IsPlace(payload, k + 8))
+                continue;
+
+            if (found != 0)
+                return 0;
+
+            found = number;
+        }
+
+        return found;
+
+        // A coordinate in cm: a number, within 10 km.
+        static bool IsPlace(ReadOnlySpan<byte> bytes, int at) =>
+            BinaryPrimitives.ReadSingleLittleEndian(bytes[at..]) is var value && float.IsFinite(value) && Math.Abs(value) <= 1e6f;
     }
 
     private static bool TryReadNamePreamble(ref PacketSpanReader reader)

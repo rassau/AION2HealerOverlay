@@ -32,6 +32,9 @@ public sealed class DomainEventApplier
     private readonly StaggerAttributor _stagger = new();
     private readonly KillTracker _kills = new();
     private readonly Func<int, int> _killerOf;
+    private readonly DeathRecapTracker _deathRecaps = new();
+    private readonly Func<int, int> _recapPlayerOf;
+    private readonly Func<int, (string, CharacterClass?, int)> _describeRecapPlayer;
     // The player's credited kills waiting for the overlay to know who the player is.
     private int _unassignedKillCredits;
     private readonly Func<int, bool> _bossFocusActivitySourcePredicate;
@@ -51,6 +54,8 @@ public sealed class DomainEventApplier
         _bossFights = new BossFightTracker(entities, _entityVitals, boundary, metadataRegistry);
         _bossFocusActivitySourcePredicate = IsBossFocusActivitySource;
         _killerOf = KillerOf;
+        _recapPlayerOf = RecapPlayerOf;
+        _describeRecapPlayer = DescribeRecapPlayer;
     }
 
     public DomainEventApplier(EntityStore entities, SceneBoundaryStore boundary, CombatStore combat)
@@ -120,6 +125,7 @@ public sealed class DomainEventApplier
         FlushPendingOutcomeSidecars();
         _effectiveHealing.Resolve(_combat, _bossFights);
         ResolveKills();
+        _deathRecaps.Resolve();
     }
 
     public DomainEventMaterialization ApplyEntry(ObservedEventEntry entry)
@@ -146,6 +152,8 @@ public sealed class DomainEventApplier
                     _effectiveHealing.ObserveVital(vital.EntityId, vital.CurrentHp, entry.Stamp.ObservationOrdinal, observedAtMilliseconds);
                     if (IsNpc(vital.EntityId))
                         _kills.ObserveHp(vital.EntityId, vital.CurrentHp, entry.Stamp.ObservationOrdinal, observedAtMilliseconds);
+                    if (vital.EntityId == _metadataRegistry.LocalPlayerEntityId)
+                        _deathRecaps.ObserveHp(vital.CurrentHp, vital.MaxHp, entry.Stamp.ObservationOrdinal, observedAtMilliseconds);
                 }
                 if (vital.CurrentHp == 0)
                     _entities.ApplyBattleToggle(vital.EntityId, false);
@@ -158,6 +166,7 @@ public sealed class DomainEventApplier
             case ObservedEventDomain.Aura:
                 auraLifecycle = _auras.Apply(entry);
                 ObserveAuraLifecycle(entry, in auraLifecycle);
+                ObserveRecapDebuff(entry, in auraLifecycle);
                 ApplyAura(in entry.Aura);
                 break;
             case ObservedEventDomain.Action:
@@ -174,6 +183,7 @@ public sealed class DomainEventApplier
         FlushPendingOutcomeSidecars();
         _effectiveHealing.Resolve(_combat, _bossFights);
         ResolveKills();
+        _deathRecaps.Resolve();
     }
 
     public void FlushPendingOutcomeSidecars()
@@ -331,6 +341,8 @@ public sealed class DomainEventApplier
                 _stagger.ObserveHit(targetId, sourceId, observation.SkillCode, eventIndex, observedAtMilliseconds);
                 if (IsNpc(targetId))
                     _kills.ObserveHit(targetId, sourceId, contribution.Amount, sourceObservationOrdinal, observedAtMilliseconds);
+                if (targetId > 0 && targetId == _metadataRegistry.LocalPlayerEntityId && sourceId != targetId)
+                    _deathRecaps.ObserveHit(sourceId, RecapSkillOf(in observation), contribution.Amount, sourceObservationOrdinal, observedAtMilliseconds);
             }
         }
 
@@ -519,6 +531,63 @@ public sealed class DomainEventApplier
             if (IsNpc(kill.NpcId))
                 CountKills(kill.KillerId, new KillCounts(Kills: 1), kill.ObservedAtMilliseconds);
         }
+    }
+
+    // The player's latest death (DeathRecapTracker), its times counted from sceneStartedMilliseconds (Unix ms); windowSeconds:
+    // the damage it counts, of the last that many seconds before the death (0: since the HP was last full); localPlayerHp: the
+    // player's last own HP update (null: none yet).
+    internal DeathRecap? ReadDeathRecap(long sceneStartedMilliseconds, int windowSeconds, out long? localPlayerHp)
+    {
+        localPlayerHp = _deathRecaps.LatestHp;
+        return _deathRecaps.Read(sceneStartedMilliseconds, windowSeconds, _recapPlayerOf, _describeRecapPlayer);
+    }
+
+    // The skill a hit on the player counts under in the death recap: its code, else the skill the game data gives its effect,
+    // as the meter's rows (SkillBaseKey); 0 for neither (a DoT tick a shield took whole: a row of its own, as in the meter).
+    private static int RecapSkillOf(in CombatWireObservation observation) =>
+        observation.SkillCode > 0 ? observation.SkillCode : SkillBaseKey.FromEventKey(CombatEventKey.FromObservation(in observation)).SkillCode;
+
+    // The death recap's caster: a summon's owner (OwnerOf), but never the player or their party and force (LinkUnnamedSummon can
+    // take an unnamed enemy for a summon of theirs), then the summon itself; 0 for no player (an NPC), whose hits count in the
+    // total only. A player as IsBossFocusActivitySource has it: by name, else by the class their skills show (an enemy whose
+    // spawn the overlay missed; listed by class, "Ranger 1").
+    private int RecapPlayerOf(int sourceId)
+    {
+        var playerId = OwnerOf(sourceId);
+        if (playerId != sourceId && (playerId == _metadataRegistry.LocalPlayerEntityId ||
+                                     _metadataRegistry.TryGetPcMetadata(playerId, out var owner) && owner.HasGroupRelation))
+            playerId = sourceId;
+        return _metadataRegistry.TryGetPcMetadata(playerId, out _) ||
+               _entities.TryGet(playerId, out var entity) && (entity.IsPlayer || entity.CharacterClass is not null and not CharacterClass.None) ? playerId : 0;
+    }
+
+    // Name and server from the player's spawn (0x4536), the class from it or else from their skills (as the meter).
+    private (string, CharacterClass?, int) DescribeRecapPlayer(int playerId)
+    {
+        _metadataRegistry.TryGetPcMetadata(playerId, out var player);
+        var characterClass = player.CharacterClass ?? (_entities.TryGet(playerId, out var entity) ? entity.CharacterClass : null);
+        return (player.Nickname ?? string.Empty, characterClass is CharacterClass.None ? null : characterClass, player.OriginServerId ?? 0);
+    }
+
+    // An aura someone else opened on the player, for the death recap: by the open, as a renewal (0x2B38) names no caster; and
+    // the end (result) of any aura on the player, so the recap knows whether a debuff was still on them.
+    private void ObserveRecapDebuff(ObservedEventEntry entry, in AuraLifecycleTransition transition)
+    {
+        var aura = transition.State;
+        if (aura.TargetEntityId <= 0 || aura.TargetEntityId != _metadataRegistry.LocalPlayerEntityId)
+            return;
+
+        if (transition.Kind == AuraLifecycleEventKind.Open && aura.OpenerEntityId > 0 && aura.OpenerEntityId != aura.TargetEntityId)
+        {
+            _deathRecaps.ObserveDebuff(aura.OpenerEntityId, CodeOf(aura.OpenerEffectRef.RawId), CodeOf(entry.Aura.HeadCode), aura.StackCount,
+                aura.DurationMilliseconds, entry.Stamp.ObservationOrdinal, aura.OpenedAtMilliseconds, aura.InstanceSequenceId);
+        }
+        else if (transition.Kind == AuraLifecycleEventKind.Result)
+        {
+            _deathRecaps.ObserveDebuffEnd(aura.InstanceSequenceId, entry.Stamp.ObservationOrdinal, Math.Max(0, entry.ObservedAtMilliseconds));
+        }
+
+        static int CodeOf(uint rawId) => rawId <= int.MaxValue ? (int)rawId : 0;
     }
 
     // The player's credited kills, once the overlay knows who the player is: one started mid-session learns it within

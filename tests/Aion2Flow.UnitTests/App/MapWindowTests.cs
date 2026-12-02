@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
@@ -19,8 +20,9 @@ namespace Cloris.Aion2Flow.Tests.App;
 
 // The map frame's window: without your position (no capture here) a line says why while the overlay has focus; the corner
 // grip sizes its body (kept once let go, there again when it opens anew) and the eye folds it to its title line and back
-// to that size; Calibrate turns its button gold, puts a white ring on each monster in sight and shows the zoom and the
-// stretch under the map, which move the marks as they move and are kept once let go. The NPC codes are the game data's.
+// to that size; Calibrate turns its button gold, puts a white ring on each monster in sight that the minimap shows a dot
+// for (not level-1 creatures; see MapViewModelTests) and shows the zoom and the stretch under the map, which move the marks
+// as they move and are kept once let go. The NPC codes are the game data's.
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MapWindowTests
 {
@@ -40,9 +42,16 @@ public sealed class MapWindowTests
             {
                 Assert.Equal((350d, 233d), (window.MapBody.Width, window.MapBody.Height));
                 Assert.Equal((false, false), (window.Grip.IsHitTestVisible, window.NoPositionHint.IsVisible));
+                // The title line and the grip see-through while the game has focus, on the other frames' backdrop with the
+                // overlay's; the map between them stays see-through either way.
+                static Color? ColorOf(IBrush? brush) => (brush as ISolidColorBrush)?.Color;
+                var backdrop = Color.Parse("#A80A0D0F");
+                Assert.Equal((Colors.Transparent, Colors.Transparent), (ColorOf(window.TitleBar.Background), ColorOf(window.Grip.Background)));
                 window.SetAppFocusPresentation(true);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(window.Grip.IsHitTestVisible);
+                Assert.Equal((backdrop, backdrop, Colors.Transparent),
+                    (ColorOf(window.TitleBar.Background), ColorOf(window.Grip.Background), ColorOf(window.FrameRoot.Background)));
 
                 Assert.True(RotationExplorerWindowTests.Drag(window, window.Grip, new Avalonia.Vector(100, 50)).Handled);
                 Assert.Equal((450d, 283d), (window.MapBody.Width, window.MapBody.Height));
@@ -56,6 +65,8 @@ public sealed class MapWindowTests
                 window.UpdateLayout();
                 Assert.False(window.MapBody.IsEffectivelyVisible);
                 Assert.True(window.Bounds.Height < 100, $"{window.Bounds.Height} folded");
+                // Folded, the title line keeps the width the grip gave the map.
+                Assert.Equal(open.Width, window.Bounds.Width);
                 // Unfolded, the map is brought up to date at once: no position here, so with the overlay's focus the line
                 // says why.
                 services.Settings.ToggleMinimized(SettingsFlyoutViewModel.MapKey);

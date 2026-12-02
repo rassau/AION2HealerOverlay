@@ -20,7 +20,8 @@
     <Window.Styles>
         <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
 
-        <!-- See-through all over, so the minimap below shows; once the overlay has focus, an edge shows the frame to drag. -->
+        <!-- See-through all over, so the minimap below shows; once the overlay has focus, an edge shows the frame to drag: a
+             light line with a dark one inside, seen on any ground (the thickness stays, so the map never moves). -->
         <Style Selector="Border.MapFrameRoot">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
@@ -30,7 +31,29 @@
         </Style>
 
         <Style Selector="Border.MapFrameRoot.interactive">
-            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.BorderStrong}" />
+            <!-- 1.5: the spread counts from the middle of the 1-DIP edge, so 1 drew only half a pixel of the dark line. -->
+            <Setter Property="BoxShadow" Value="inset 0 0 0 1.5 #A80A0D0F" />
+        </Style>
+
+        <!-- The title line and the corner grip on the other frames' backdrop while the overlay has focus; the map between
+             them stays see-through. -->
+        <Style Selector="Border.MapFrameTitleBar, Border.MapFrameGrip">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="Border.MapFrameRoot.interactive Border.MapFrameTitleBar, Border.MapFrameRoot.interactive Border.MapFrameGrip">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+        </Style>
+
+        <!-- Folded with focus, the backdrop all the way down to the edge, as the other frames fold; the title bar then
+             see-through on it, or it would show twice as dark (after the style above, so this one wins). -->
+        <Style Selector="Border.MapFrameRoot.interactive.minimized">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+        </Style>
+
+        <Style Selector="Border.MapFrameRoot.minimized Border.MapFrameTitleBar">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
 
         <Style Selector="TextBlock.MapFrameTitle">
@@ -77,39 +100,44 @@
             Classes="MapFrameRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Margin="0,0,0,3" Background="Transparent">
-                <TextBlock Classes="MapFrameTitle" Text="{markups:Translate Map_Title}" />
-                <Button x:Name="CalibrateButton"
-                        Grid.Column="1"
-                        Classes="WindowBtn MapFrameChrome FrameBody"
-                        Classes.active="{Binding IsCalibrating}"
-                        Click="CalibrateClicked"
-                        ToolTip.Tip="{markups:Translate Map_CalibrateTip}">
-                    <Path Classes="Glyph GlyphMd" Data="{StaticResource crosshair}" />
-                </Button>
-                <Button Grid.Column="2"
-                        Classes="WindowBtn MapFrameChrome FrameBody"
-                        Click="SettingsClicked"
-                        ToolTip.Tip="{markups:Translate Map_Title}">
-                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
-                </Button>
-                <Button x:Name="HandButton" Grid.Column="3" Classes="WindowBtn MapFrameChrome" />
-                <Button Grid.Column="4"
-                        Classes="WindowBtn MapFrameChrome"
-                        Click="EyeClicked"
-                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
-                    <Panel>
-                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
-                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
-                    </Panel>
-                </Button>
-                <Button Grid.Column="5"
-                        Classes="WindowBtn CloseBtn MapFrameChrome"
-                        Click="CloseClicked"
-                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
-                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
-                </Button>
-            </Grid>
+            <!-- Out to the frame's edge over its padding, the map where it was (the margins take back what the padding adds;
+                 the 3 DIP above the map in one value: two round to pixels apart, which moved it 1 px at 125-175 %).
+                 The title line at least as wide as the map (MapWindow), so the folded frame keeps the width it was dragged to. -->
+            <Border x:Name="TitleBar" Classes="MapFrameTitleBar" Margin="-4,-4,-4,0" Padding="4,4,4,3" CornerRadius="3,3,0,0">
+                <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Background="Transparent">
+                    <TextBlock Classes="MapFrameTitle" Text="{markups:Translate Map_Title}" />
+                    <Button x:Name="CalibrateButton"
+                            Grid.Column="1"
+                            Classes="WindowBtn MapFrameChrome FrameBody"
+                            Classes.active="{Binding IsCalibrating}"
+                            Click="CalibrateClicked"
+                            ToolTip.Tip="{markups:Translate Map_CalibrateTip}">
+                        <Path Classes="Glyph GlyphMd" Data="{StaticResource crosshair}" />
+                    </Button>
+                    <Button Grid.Column="2"
+                            Classes="WindowBtn MapFrameChrome FrameBody"
+                            Click="SettingsClicked"
+                            ToolTip.Tip="{markups:Translate Map_Title}">
+                        <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                    </Button>
+                    <Button x:Name="HandButton" Grid.Column="3" Classes="WindowBtn MapFrameChrome" />
+                    <Button Grid.Column="4"
+                            Classes="WindowBtn MapFrameChrome"
+                            Click="EyeClicked"
+                            ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                        <Panel>
+                            <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                            <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                        </Panel>
+                    </Button>
+                    <Button Grid.Column="5"
+                            Classes="WindowBtn CloseBtn MapFrameChrome"
+                            Click="CloseClicked"
+                            ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                        <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                    </Button>
+                </Grid>
+            </Border>
             <!-- The map, laid over the minimap's map area: its size the corner grip's (MapWindow), you in its middle (MapView).
                  Without your position a line says why. -->
             <Panel x:Name="MapBody" Classes="FrameBody" HorizontalAlignment="Left">
@@ -124,7 +152,7 @@
                         Height="14"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Background="Transparent"
+                        CornerRadius="3,0,0,0"
                         Cursor="BottomRightCorner"
                         ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}"
                         PointerPressed="GripPressed"
@@ -136,7 +164,8 @@
             <!-- While calibrating, under the map so the minimap stays in sight: the zoom, then the stretch left-right (X) and
                  up-down (Y) on top of it. Folded with the frame (the wrapper: the binding would beat the fold's style).
                  ponytail: a map narrower than these rows (~240) widens the frame while calibrating, and the title line's
-                 buttons move right with it; pin the title line to the map's width if small minimaps ever need it. -->
+                 buttons move right with it; folded so, the frame narrows to the map's width. Size the rows with the map if
+                 small minimaps ever need it. -->
             <Panel Classes="FrameBody">
                 <Border x:Name="CalibrationRows"
                         Classes="MapFramePanel"

@@ -134,6 +134,7 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
     [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
     [InlineData(SettingsFlyoutViewModel.MapKey)]
+    [InlineData(SettingsFlyoutViewModel.PvpRecapKey)]
     [InlineData(SettingsFlyoutViewModel.TwinLibraryKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void Each_Frame_Takes_Clicks_On_Its_Title_Line_While_Its_Setting_Is_On(string frame)
@@ -200,6 +201,14 @@ public sealed class FrameClickThroughTests
                         map.Show(owner);
                         (window, gameFocused) = (map, () => map.SetAppFocusPresentation(false));
                         break;
+                    case SettingsFlyoutViewModel.PvpRecapKey:
+                        var recap = new PvpRecapWindow
+                        {
+                            DataContext = new PvpRecapViewModel(capture, services.Localization, settings, resources, new PlayerNameDisplayService(services.SettingsService, services.Localization))
+                        };
+                        recap.Show(owner);
+                        (window, gameFocused) = (recap, () => recap.SetAppFocusPresentation(false));
+                        break;
                     case SettingsFlyoutViewModel.RotationExplorerKey:
                         RotationExplorerWindow.Open(resources, services.Localization, new DigitalTwinLibrary(twinFolder), twins, settings, services.SettingsService,
                             services.UiScale, owner, activate: false);
@@ -265,6 +274,7 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.HiddenCubesKey)]
     [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
     [InlineData(SettingsFlyoutViewModel.MapKey)]
+    [InlineData(SettingsFlyoutViewModel.PvpRecapKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
@@ -332,6 +342,14 @@ public sealed class FrameClickThroughTests
                         window = new MapWindow(frameClock, services.UiScale, services.SettingsService) { DataContext = new MapViewModel(capture, settings) };
                         window.Show(owner);
                         saved = () => services.SettingsService.Current.MapPosition;
+                        break;
+                    case SettingsFlyoutViewModel.PvpRecapKey:
+                        window = new PvpRecapWindow(frameClock, services.UiScale, services.SettingsService)
+                        {
+                            DataContext = new PvpRecapViewModel(capture, services.Localization, settings, resources, new PlayerNameDisplayService(services.SettingsService, services.Localization))
+                        };
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.PvpRecapPosition;
                         break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)

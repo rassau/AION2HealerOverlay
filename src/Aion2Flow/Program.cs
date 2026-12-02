@@ -147,6 +147,7 @@ internal static class Program
         services.AddSingleton<HiddenCubesWindowController>();
         services.AddSingleton<PetFarmingWindowController>();
         services.AddSingleton<MapWindowController>();
+        services.AddSingleton<PvpRecapWindowController>();
         services.AddSingleton<SettingsFlyoutViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainAppWindow>();

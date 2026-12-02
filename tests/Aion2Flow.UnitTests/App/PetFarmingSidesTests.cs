@@ -17,7 +17,8 @@ public sealed class PetFarmingSidesTests
 {
     // A pet's line left to right: outwards from its name the distance and the arrow, each on its own side or off, mirrored
     // on the left like the group frame's. Whatever the sides, the names line up, and the frame keeps its width and its top
-    // left corner as names change (the name's width is fixed; a long one is cut short).
+    // left corner as names change (the name's width is fixed; a long one is cut short) and as the first pets come in (empty,
+    // it's its title line alone, no text under it).
     [Theory]
     [InlineData(GroupFrameSide.Right, GroupFrameSide.Right, "name distance arrow")]
     [InlineData(GroupFrameSide.Left, GroupFrameSide.Left, "arrow distance name")]
@@ -57,11 +58,16 @@ public sealed class PetFarmingSidesTests
                 Dispatcher.UIThread.RunJobs();
                 // Without capture every frame empties the lines: none from here on.
                 frameClock.Dispose();
-                var (brief, wordy) = (Row(1022, "Abcd"), Row(1110, "Efgh Ijkl Mnop Efgh Ijkl Mnop Efgh Ijkl Mnop"));
                 viewModel.Pets.Clear();
+                Dispatcher.UIThread.RunJobs();
+                var empty = window.Bounds.Width;
+                Assert.Equal(["FrameTitle"], window.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Name));
+
+                var (brief, wordy) = (Row(1022, "Abcd"), Row(1110, "Efgh Ijkl Mnop Efgh Ijkl Mnop Efgh Ijkl Mnop"));
                 viewModel.Pets.Add(brief);
                 viewModel.Pets.Add(wordy);
                 Dispatcher.UIThread.RunJobs();
+                Assert.Equal(empty, window.Bounds.Width);
 
                 var parts = Parts(window, brief);
                 Assert.Equal(order, string.Join(' ', parts.OrderBy(part => X(window, part.Value)).Select(part => part.Key)));

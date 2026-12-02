@@ -49,6 +49,7 @@ public partial class MapWindow : Window
         InitializeComponent();
         var kept = settingsService.Current;
         (MapBody.Width, MapBody.Height) = (kept.MapWidth, kept.MapHeight);
+        TitleLine.MinWidth = MapBody.Width;
         _scale = new MapScale(kept.MapMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent);
         Calibration(ZoomSlider, ZoomValue, "m", _scale.MetersAcross, v => _scale = _scale with { MetersAcross = v }, static (s, v) => s.MapMetersAcross = v);
         Calibration(StretchXSlider, StretchXValue, "%", _scale.StretchXPercent, v => _scale = _scale with { StretchXPercent = v }, static (s, v) => s.MapStretchXPercent = v);
@@ -175,6 +176,7 @@ public partial class MapWindow : Window
         var at = e.GetPosition(MapBody);
         MapBody.Width = Math.Clamp(Math.Round(at.X + _gripOffset.X), MinBodySize, MaxBodySize);
         MapBody.Height = Math.Clamp(Math.Round(at.Y + _gripOffset.Y), MinBodySize, MaxBodySize);
+        TitleLine.MinWidth = MapBody.Width;
     }
 
     private void GripReleased(object? sender, PointerReleasedEventArgs e)

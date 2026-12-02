@@ -491,7 +491,7 @@ public sealed partial class GroupFrameMemberRow(int entityId) : ObservableObject
     [ObservableProperty]
     public partial IBrush? ArrowBrush { get; set; }
 
-    // Past the range in the settings (40 m unless changed).
+    // Past the range in the settings (40 m unless changed); a Hidden Cube's line: out of the server's range for it.
     [ObservableProperty]
     public partial bool IsOutOfRange { get; set; }
 

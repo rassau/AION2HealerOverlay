@@ -139,16 +139,18 @@
   <data name="PetFarming_Title" xml:space="preserve"><value>寵物刷怪</value></data>
   <data name="PetFarming_Pet" xml:space="preserve"><value>寵物 {0}</value></data>
   <data name="PetFarming_Max" xml:space="preserve"><value>滿級</value></data>
-  <data name="PetFarming_Empty" xml:space="preserve"><value>最近 5 分鐘內計數增加的寵物會顯示在這裡。</value></data>
+  <data name="Settings_PetFarming_Hint" xml:space="preserve"><value>最近 5 分鐘內因你或你隊伍的掉落物而計數增加的寵物會顯示在視窗中。寶箱等其他來源增加的計數仍會計入，但不會讓寵物出現在視窗中。</value></data>
   <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>每一行指向該寵物最近怪物的方向箭頭位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
   <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>每一行到該寵物最近怪物的距離（公尺）位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
   <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>怪物進入視野時的音效</value></data>
-  <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>開啟（預設）：原本沒有任何能為視窗中寵物增加計數的怪物在視野內，而有一隻進入視野時播放音效。已滿級的寵物不算。關閉：不播放。</value></data>
-  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>播放的音效：叮（預設）、鈴聲、敲門聲、提示音，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>開啟：原本沒有任何能為視窗中寵物增加計數的怪物在視野內，而有一隻進入視野時播放音效。已滿級的寵物不算。關閉（預設）：不播放。</value></data>
+  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>播放的音效：叮（預設）、鈴聲、敲門聲、提示音、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
   <data name="Settings_PetFarming_VolumeTip" xml:space="preserve"><value>此視窗音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
   <data name="Settings_PetFarming_PlayTip" xml:space="preserve"><value>以此音量播放此視窗的音效試聽。</value></data>
+  <data name="Settings_PetFarming_TrackedPets" xml:space="preserve"><value>追蹤的寵物數</value></data>
+  <data name="Settings_PetFarming_TrackedPetsTip" xml:space="preserve"><value>視窗中最多保留的寵物數量，保留計數最近增加的寵物；被移除的寵物在計數再次增加時會回來。只有這些寵物的怪物有箭頭、音效和地圖上的圓圈。預設 16。</value></data>
   <data name="Map_Title" xml:space="preserve"><value>地圖</value></data>
-  <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻怪物周圍顯示白色圓圈，在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。再點一次即可結束。</value></data>
+  <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻在小地圖上有點的怪物周圍顯示白色圓圈（Shadow Spider 等 1 級生物除外），在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。再點一次即可結束。</value></data>
   <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置，而位置只會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次）：最近 10 秒內沒有。</value></data>
   <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺：預設 299 m，測量時在各種大小下都與遊戲的小地圖相符。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時儲存。</value></data>
   <data name="Map_StretchX" xml:space="preserve"><value>X 拉伸</value></data>
@@ -157,16 +159,31 @@
   <data name="Settings_Map_ShowPets" xml:space="preserve"><value>寵物怪物</value></data>
   <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>在視野內每隻活著、且掉落物能為寵物刷怪視窗所列寵物（已滿級的除外）增加計數的怪物周圍顯示金色圓圈；小地圖本身的點會在圓圈內。預設顯示。</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
-  <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。預設顯示。</value></data>
+  <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。方塊超出你的範圍（約 120 m）後會變淡，因為從那時起遊戲不再告知是否有人拿走了它。預設顯示。</value></data>
+  <data name="PvpRecap_Title" xml:space="preserve"><value>PvP 死亡回顧</value></data>
+  <data name="PvpRecap_TimeToDeath" xml:space="preserve"><value>在這些攻擊的第一擊後 {0} 秒死亡</value></data>
+  <data name="Settings_PvpRecap_Hint" xml:space="preserve"><value>你死亡後，視窗會顯示在你所受傷害中佔比最大的玩家（自你上次生命全滿以來，或依下方設定為你死亡前的最近幾秒；不計入你上次復活之前），並列出每位玩家對你造成最多傷害的技能，以及他們施加在你身上的 Debuff。覆蓋層有焦點或視窗的手開啟時，將滑鼠移到技能或 Debuff 上即可看到其效果。回顧會保留到你復活後下方設定的時間為止。「僅 Boss 戰」開啟時，只在首領戰中運作。</value></data>
+  <data name="Settings_PvpRecap_Window" xml:space="preserve"><value>計入的傷害</value></data>
+  <data name="Settings_PvpRecap_WindowTip" xml:space="preserve"><value>回顧計入你所受的哪些傷害：自你上次生命全滿以來（最多最近 60 秒），或你死亡前最近 10、20、30 或 60 秒內的傷害；不計入你上次復活之前的傷害。變更後會重新計算正在顯示的回顧。預設為「自生命全滿以來」。</value></data>
+  <data name="Settings_PvpRecap_WindowSinceFull" xml:space="preserve"><value>自生命全滿以來</value></data>
+  <data name="Settings_PvpRecap_WindowLast" xml:space="preserve"><value>最近 {0} 秒</value></data>
+  <data name="Settings_PvpRecap_Players" xml:space="preserve"><value>顯示的玩家數</value></data>
+  <data name="Settings_PvpRecap_PlayersTip" xml:space="preserve"><value>視窗列出幾位對你造成最多傷害的玩家：1 至 5。預設 3。</value></data>
+  <data name="Settings_PvpRecap_Skills" xml:space="preserve"><value>每位玩家的技能數</value></data>
+  <data name="Settings_PvpRecap_SkillsTip" xml:space="preserve"><value>每位玩家列出幾個對你造成最多傷害的技能：1 至 10；他們施加在你身上的 Debuff 全部列出。預設 5。</value></data>
+  <data name="Settings_PvpRecap_AfterRespawn" xml:space="preserve"><value>復活後顯示時間</value></data>
+  <data name="Settings_PvpRecap_AfterRespawnTip" xml:space="preserve"><value>你復活後回顧保留多久：10 至 60 秒；除非你再次死亡，從你死亡到那時都會顯示。預設 30 秒。</value></data>
   <data name="Settings_GroupFrame_Alert" xml:space="preserve"><value>首領警報</value></data>
   <data name="Settings_GroupFrame_AlertEnabled" xml:space="preserve"><value>首領鎖定你時發出聲音</value></data>
   <data name="Settings_GroupFrame_AlertEnabledTip" xml:space="preserve"><value>開啟：首領轉向你時（隊伍框架顯示「⚠ 首領正在鎖定你」）播放音效；靜默時間內不再重複。需要開啟隊伍框架。預設關閉。</value></data>
   <data name="Settings_GroupFrame_AlertSound" xml:space="preserve"><value>音效</value></data>
-  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音、叮，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
+  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
   <data name="Settings_GroupFrame_AlertChime" xml:space="preserve"><value>鈴聲</value></data>
   <data name="Settings_GroupFrame_AlertKnock" xml:space="preserve"><value>敲門聲</value></data>
   <data name="Settings_GroupFrame_AlertBlip" xml:space="preserve"><value>提示音</value></data>
   <data name="Settings_GroupFrame_AlertPling" xml:space="preserve"><value>叮</value></data>
+  <data name="Settings_GroupFrame_AlertSonar" xml:space="preserve"><value>聲納（清晰）</value></data>
+  <data name="Settings_GroupFrame_AlertSonarDirty" xml:space="preserve"><value>聲納（略帶雜音）</value></data>
   <data name="Settings_GroupFrame_AlertAdd" xml:space="preserve"><value>從檔案新增…</value></data>
   <data name="Settings_GroupFrame_AlertAddTip" xml:space="preserve"><value>在編輯器中從音效或影片檔（mp3、mp4…）剪出最長 10 秒的音效，並以你取的名稱新增。</value></data>
   <data name="Settings_GroupFrame_AlertExport" xml:space="preserve"><value>匯出（分享用）</value></data>
@@ -896,7 +913,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖與數位分身庫。金色表示開啟。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧與數位分身庫。金色表示開啟。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>

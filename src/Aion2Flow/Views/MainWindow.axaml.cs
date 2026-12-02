@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private readonly HiddenCubesWindowController _hiddenCubesWindowController;
     private readonly PetFarmingWindowController _petFarmingWindowController;
     private readonly MapWindowController _mapWindowController;
+    private readonly PvpRecapWindowController _pvpRecapWindowController;
     private readonly ProcessForegroundWatcher _foregroundWatcher;
     private readonly PlaybackWindowController _playbackWindowController = new();
     private readonly Control? _overlayRoot;
@@ -81,6 +82,7 @@ public partial class MainWindow : Window
         _hiddenCubesWindowController = Ioc.Default.GetRequiredService<HiddenCubesWindowController>();
         _petFarmingWindowController = Ioc.Default.GetRequiredService<PetFarmingWindowController>();
         _mapWindowController = Ioc.Default.GetRequiredService<MapWindowController>();
+        _pvpRecapWindowController = Ioc.Default.GetRequiredService<PvpRecapWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
         DataContext.InitializeAsync().ConfigureAwait(false);
         InitializeComponent();
@@ -165,6 +167,7 @@ public partial class MainWindow : Window
         _hiddenCubesWindowController.ShowOrActivate(this);
         _petFarmingWindowController.ShowOrActivate(this);
         _mapWindowController.ShowOrActivate(this);
+        _pvpRecapWindowController.ShowOrActivate(this);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -348,6 +351,7 @@ public partial class MainWindow : Window
         _hiddenCubesWindowController.Close();
         _petFarmingWindowController.Close();
         _mapWindowController.Close();
+        _pvpRecapWindowController.Close();
         base.OnClosing(e);
     }
 
@@ -625,6 +629,8 @@ public partial class MainWindow : Window
     private void NavPetFarmingClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PetFarmingEnabled ^= true;
 
     private void NavMapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MapEnabled ^= true;
+
+    private void NavPvpRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PvpRecapEnabled ^= true;
 
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 

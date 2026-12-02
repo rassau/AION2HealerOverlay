@@ -29,6 +29,7 @@ public enum SettingsTab
     HiddenCubes,
     PetFarming,
     Map,
+    PvpRecap,
     TwinLibrary,
     RotationExplorer,
     System,
@@ -213,10 +214,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PetFarmingSoundEnabled = persisted.PetFarmingSoundEnabled;
             PetFarmingSound = persisted.PetFarmingSound;
             PetFarmingVolumePercent = persisted.PetFarmingVolumePercent;
+            PetFarmingTrackedPets = persisted.PetFarmingTrackedPets;
             MapEnabled = persisted.MapEnabled;
             MapShowPets = persisted.MapShowPets;
             MapShowCubes = persisted.MapShowCubes;
             MapOpacityPercent = persisted.MapOpacityPercent;
+            PvpRecapEnabled = persisted.PvpRecapEnabled;
+            PvpRecapScalePercent = persisted.PvpRecapScalePercent;
+            PvpRecapOpacityPercent = persisted.PvpRecapOpacityPercent;
+            PvpRecapWindowSeconds = persisted.PvpRecapWindowSeconds;
+            PvpRecapPlayers = persisted.PvpRecapPlayers;
+            PvpRecapSkills = persisted.PvpRecapSkills;
+            PvpRecapAfterRespawnSeconds = persisted.PvpRecapAfterRespawnSeconds;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -645,9 +654,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string HiddenCubesKey = "HiddenCubes";
     public const string PetFarmingKey = "PetFarming";
     public const string MapKey = "Map";
+    public const string PvpRecapKey = "PvpRecap";
     public const string RotationExplorerKey = "RotationExplorer";
     public static readonly string[] ClickableFrames =
-        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
+        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey, RotationExplorerKey];
@@ -706,7 +716,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossParticipationPercentChanged(double value) => BossParticipation.Refresh();
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
-    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, TwinLibraryKey, RotationExplorerKey];
+    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, TwinLibraryKey, RotationExplorerKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -778,7 +788,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
-        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
+        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -810,6 +820,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsPetFarmingTab { get => Tab == SettingsTab.PetFarming; set => ShowTab(SettingsTab.PetFarming, value); }
 
     public bool IsMapTab { get => Tab == SettingsTab.Map; set => ShowTab(SettingsTab.Map, value); }
+
+    public bool IsPvpRecapTab { get => Tab == SettingsTab.PvpRecap; set => ShowTab(SettingsTab.PvpRecap, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
@@ -938,7 +950,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public partial GroupFrameSide PetFarmingDistanceSide { get; set; }
 
     [ObservableProperty]
-    public partial bool PetFarmingSoundEnabled { get; set; } = true;
+    public partial bool PetFarmingSoundEnabled { get; set; }
 
     [ObservableProperty]
     public partial string? PetFarmingSound { get; set; } = AlertSounds.PlingName;
@@ -946,6 +958,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // Saved once its slider is let go, like the other sliders.
     [ObservableProperty]
     public partial int PetFarmingVolumePercent { get; set; } = 100;
+
+    // How many pets the frame lists at most (1-16), those whose points came last; the map frame rings only theirs.
+    [ObservableProperty]
+    public partial int PetFarmingTrackedPets { get; set; } = 16;
 
     // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists and the Hidden Cubes,
     // each shown at first, and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
@@ -960,6 +976,30 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int MapOpacityPercent { get; set; } = 100;
+
+    // The PvP death recap: who took your HP before your last death, which damage it counts (since your HP was last full,
+    // 0, or that of the last 10-60 s), how many players (1-5) and skills each (1-10) it lists, how long it stays after you
+    // respawn (10-60 s), its size and opacity. Its window keeps its place itself.
+    [ObservableProperty]
+    public partial bool PvpRecapEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int PvpRecapScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PvpRecapOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PvpRecapWindowSeconds { get; set; }
+
+    [ObservableProperty]
+    public partial int PvpRecapPlayers { get; set; } = 3;
+
+    [ObservableProperty]
+    public partial int PvpRecapSkills { get; set; } = 5;
+
+    [ObservableProperty]
+    public partial int PvpRecapAfterRespawnSeconds { get; set; } = 30;
 
     // Where each member's auras, arrow and distance go: right of the HP bar, mirrored to its left, or off.
     [ObservableProperty]
@@ -1215,6 +1255,13 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public Cloris.Aion2Flow.SceneRuntime.Stores.TrainingDummyRules TrainingDummyRules => new(DummyPullSeconds * 1_000L, DummyCutoffSeconds * 1_000L);
 
     public string FormatDummyPull(int seconds) => seconds > 0 ? $"{seconds / 60}:{seconds % 60:00}" : Localization["Settings_DummyPull_Off"];
+
+    // The PvP death recap's damage counted: since your HP was last full (0), or that of the last seconds before your death.
+    public static IReadOnlyList<int> PvpRecapWindowOptions { get; } = [0, 10, 20, 30, 60];
+
+    public string FormatPvpRecapWindow(int seconds) => seconds > 0
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localization["Settings_PvpRecap_WindowLast"], seconds)
+        : Localization["Settings_PvpRecap_WindowSinceFull"];
 
     public static string FormatMeters(int meters) => $"{meters} m";
 
@@ -1479,6 +1526,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnMapShowPetsChanged(bool value) => PersistSettings();
 
     partial void OnMapShowCubesChanged(bool value) => PersistSettings();
+
+    partial void OnPvpRecapEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnPvpRecapWindowSecondsChanged(int value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -1816,10 +1867,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PetFarmingSoundEnabled = PetFarmingSoundEnabled;
             s.PetFarmingSound = PetFarmingSound;
             s.PetFarmingVolumePercent = PetFarmingVolumePercent;
+            s.PetFarmingTrackedPets = PetFarmingTrackedPets;
             s.MapEnabled = MapEnabled;
             s.MapShowPets = MapShowPets;
             s.MapShowCubes = MapShowCubes;
             s.MapOpacityPercent = MapOpacityPercent;
+            s.PvpRecapEnabled = PvpRecapEnabled;
+            s.PvpRecapScalePercent = PvpRecapScalePercent;
+            s.PvpRecapOpacityPercent = PvpRecapOpacityPercent;
+            s.PvpRecapWindowSeconds = PvpRecapWindowSeconds;
+            s.PvpRecapPlayers = PvpRecapPlayers;
+            s.PvpRecapSkills = PvpRecapSkills;
+            s.PvpRecapAfterRespawnSeconds = PvpRecapAfterRespawnSeconds;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;

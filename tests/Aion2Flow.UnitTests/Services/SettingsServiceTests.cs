@@ -199,6 +199,50 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The PvP death recap: off, at full size and opacity, the damage since full HP (0), 3 players with 5 skills each, shown
+    // 30 s after the respawn at first, also in a settings file from before it; as set, through the other saves (each copies
+    // the settings first) and the next start; its counts and seconds within their bounds, and the damage counted one of the
+    // choices (a file's 25 or -5 reads as since full HP).
+    [Fact]
+    public void Pvp_Recap_Settings_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, System.Drawing.Point?, int, int, int, int, int, int) Recap(AppSettings s) =>
+                (s.PvpRecapEnabled, s.PvpRecapPosition, s.PvpRecapScalePercent, s.PvpRecapOpacityPercent, s.PvpRecapWindowSeconds, s.PvpRecapPlayers, s.PvpRecapSkills,
+                    s.PvpRecapAfterRespawnSeconds);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((false, (System.Drawing.Point?)null, 100, 100, 0, 3, 5, 30), Recap(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.PvpRecapEnabled, s.PvpRecapPosition, s.PvpRecapScalePercent, s.PvpRecapOpacityPercent) = (true, new System.Drawing.Point(120, 80), 125, 60);
+                (s.PvpRecapWindowSeconds, s.PvpRecapPlayers, s.PvpRecapSkills, s.PvpRecapAfterRespawnSeconds) = (20, 5, 8, 45);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 125, 60, 20, 5, 8, 45), Recap(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.PvpRecapPlayers, s.PvpRecapSkills, s.PvpRecapAfterRespawnSeconds) = (0, 11, 5));
+            Assert.Equal((1, 10, 10), (settings.Current.PvpRecapPlayers, settings.Current.PvpRecapSkills, settings.Current.PvpRecapAfterRespawnSeconds));
+            settings.Update(static s => (s.PvpRecapPlayers, s.PvpRecapAfterRespawnSeconds) = (6, 61));
+            Assert.Equal((5, 60), (settings.Current.PvpRecapPlayers, settings.Current.PvpRecapAfterRespawnSeconds));
+
+            foreach (var seconds in new[] { 25, -5 })
+            {
+                File.WriteAllText(path, $$"""{"PvpRecapWindowSeconds":{{seconds}}}""");
+                Assert.Equal(0, new SettingsService(path).Current.PvpRecapWindowSeconds);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // What the rotation explorer's plane shows (the skip badges as a share, the buff and debuff marks where they start and
     // end) is off at first; as switched, it goes through the other saves and the next start.
     [Fact]

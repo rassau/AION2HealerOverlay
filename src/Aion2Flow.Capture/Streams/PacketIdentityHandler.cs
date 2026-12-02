@@ -18,6 +18,8 @@ internal static class PacketIdentityHandler
 
         context.Sink.AppendNickname(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), isLocalPlayer: true, originServerId: parsed.OriginServerId, legionName: parsed.LegionName);
         context.SetLocalPlayer(parsed.PlayerId);
+        // The character's number: whose loot is the player's (PetProgress), 0 until the next map change when not found.
+        PetProgress.SetOwnCharacter(Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset));
         return context.MarkParsed();
     }
 
@@ -194,6 +196,8 @@ internal static class PacketIdentityHandler
             return false;
         }
 
+        // The group's number, whose loot is the player's too (PetProgress).
+        PetProgress.ReadGroup(packet);
         var source = context.CreateObservationSource(0x0092, packet.Length);
         for (var i = 0; i < count; i++)
         {

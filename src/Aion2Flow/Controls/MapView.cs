@@ -12,9 +12,10 @@ internal readonly record struct MapScale(int MetersAcross, int StretchXPercent, 
 
 // The map frame's marks (MapViewModel) top-down over the game's minimap: you in the middle, as many metres across its
 // width as the zoom says, so a frame sized with the minimap keeps the minimap's scale. A pet's creature is a gold ring
-// round the minimap's own dot, a Hidden Cube a gold diamond (an arrow beside it when it lies above or below you); while
-// calibrating a white ring round each monster, a cross where you stand and the map's edge. All of it faded while your
-// position is a guess. Drawn anew only when something changed (Show).
+// round the minimap's own dot, a Hidden Cube a gold diamond (an arrow beside it when it lies above or below you, both
+// faded while the cube is out of your range); while calibrating a white ring round each monster with a minimap dot, a cross
+// where you stand and the map's edge. All of it faded while your position is a guess. Drawn anew only when something
+// changed (Show).
 public sealed class MapView : Control
 {
     private const double RingRadius = 7, MonsterRadius = 9, CubeHalf = 4, CrossArm = 6, FadedOpacity = 0.45, LevelArrowRight = 12;
@@ -84,14 +85,17 @@ public sealed class MapView : Control
                     Ring(context, at, RingRadius, GoldEdge, GoldLine);
                     break;
                 default:
-                    using (context.PushTransform(Matrix.CreateRotation(Math.PI / 4) * Matrix.CreateTranslation(at.X, at.Y)))
-                        context.DrawRectangle(Gold, CubeRim, new Rect(-CubeHalf, -CubeHalf, 2 * CubeHalf, 2 * CubeHalf));
-                    if (mark.Level != 0)
+                    using (context.PushOpacity(mark.Faded ? FadedOpacity : 1))
                     {
-                        // Right of the diamond, or left of it where the map's edge would cut the arrow off.
-                        var beside = at.X + LevelArrowRight + 6 <= size.Width ? LevelArrowRight : -LevelArrowRight;
-                        using (context.PushTransform(Matrix.CreateTranslation(at.X + beside, at.Y)))
-                            context.DrawGeometry(mark.Level > 0 ? OwnHeading.AboveBrush : OwnHeading.BelowBrush, CubeRim, mark.Level > 0 ? ArrowUp : ArrowDown);
+                        using (context.PushTransform(Matrix.CreateRotation(Math.PI / 4) * Matrix.CreateTranslation(at.X, at.Y)))
+                            context.DrawRectangle(Gold, CubeRim, new Rect(-CubeHalf, -CubeHalf, 2 * CubeHalf, 2 * CubeHalf));
+                        if (mark.Level != 0)
+                        {
+                            // Right of the diamond, or left of it where the map's edge would cut the arrow off.
+                            var beside = at.X + LevelArrowRight + 6 <= size.Width ? LevelArrowRight : -LevelArrowRight;
+                            using (context.PushTransform(Matrix.CreateTranslation(at.X + beside, at.Y)))
+                                context.DrawGeometry(mark.Level > 0 ? OwnHeading.AboveBrush : OwnHeading.BelowBrush, CubeRim, mark.Level > 0 ? ArrowUp : ArrowDown);
+                        }
                     }
 
                     break;

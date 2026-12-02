@@ -1,0 +1,68 @@
+using System.Buffers.Binary;
+using System.Text;
+using Cloris.Aion2Flow.Protocol.Packets;
+
+using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
+
+namespace Cloris.Aion2Flow.Tests.Capture;
+
+// The player's character number from the own-character packet (Packet3336NicknameParser.ReadCharacterNumber). It has no
+// fixed place, so it's found by the record around it: [current map, 4 bytes, current map again, 4 bytes, a saved place's
+// map, x, y, z][the number][current z][a 1], laid out as in the 128 own-character packets of 38 recordings (1 Dec 2026);
+// name, numbers and places made up.
+public sealed class OwnCharacterNumberTests
+{
+    private const long Number = 0x0900_0000_0003_1234;
+
+    // Found wherever the record sits: in the recordings its place moved by some 550 bytes.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(37)]
+    [InlineData(551)]
+    public void The_Number_Is_Read_By_The_Record_Around_It(int before) => Assert.Equal(Number, Read(Frame(Number, before)));
+
+    // No number when not exactly one place fits: none, two, or the record off in one of its checks.
+    [Theory]
+    [InlineData("none")]
+    [InlineData("two")]
+    [InlineData("server")]
+    [InlineData("map")]
+    [InlineData("one")]
+    [InlineData("place")]
+    public void Not_Exactly_One_Fitting_Place_Gives_No_Number(string broken) =>
+        Assert.Equal(0, Read(Frame(Number, records: broken switch { "none" => 0, "two" => 2, _ => 1 }, broken: broken)));
+
+    private static long Read(byte[] frame)
+    {
+        Assert.True(Packet3336NicknameParser.TryParse(frame, out var parsed));
+        return Packet3336NicknameParser.ReadCharacterNumber(frame, parsed.TailOffset);
+    }
+
+    // The header as the game sends it ([entity][0x5f][0][0x37][name][u16 server][u32][faction]), filler, the records, then
+    // the rest of the packet (some 520 bytes in the recordings).
+    internal static byte[] Frame(long number, int before = 100, int records = 1, string broken = "")
+    {
+        List<byte> body = [0x2a, 0x5f, 0x00, 0x37, 4, .. Encoding.ASCII.GetBytes("Abcd"), .. BitConverter.GetBytes((ushort)2304), 0, 0, 0, 0, 0x01];
+        body.AddRange(new byte[before]);
+        for (var i = 0; i < records; i++)
+            body.AddRange(Record(number, broken));
+        body.AddRange(new byte[520]);
+        return BuildFrame(0x33, 0x36, [.. body]);
+    }
+
+    // [current map][4 bytes][current map][4 bytes][saved map][x][y][z][number][current z][1]; broken: which check fails.
+    private static byte[] Record(long number, string broken)
+    {
+        var record = new byte[45];
+        BinaryPrimitives.WriteUInt32LittleEndian(record, 1_110);
+        BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(8), broken == "map" ? 1_111u : 1_110u);
+        BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(16), 1_001);
+        BinaryPrimitives.WriteSingleLittleEndian(record.AsSpan(20), broken == "place" ? float.NaN : 61_250f);
+        BinaryPrimitives.WriteSingleLittleEndian(record.AsSpan(24), -107_008f);
+        BinaryPrimitives.WriteSingleLittleEndian(record.AsSpan(28), 4_120f);
+        BinaryPrimitives.WriteInt64LittleEndian(record.AsSpan(32), broken == "server" ? number & 0xFFFF_FFFF_FFFF | 999L << 48 : number);
+        BinaryPrimitives.WriteSingleLittleEndian(record.AsSpan(40), 4_200f);
+        record[44] = broken == "one" ? (byte)0x02 : (byte)0x01;
+        return record;
+    }
+}

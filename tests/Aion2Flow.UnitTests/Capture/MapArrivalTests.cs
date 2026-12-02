@@ -11,16 +11,18 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 public sealed class MapArrivalTests
 {
     // Arriving where 0x2136 sent the player: 0x2336 until the game update of 11 Nov 2026, 0x5196 since (back in the open
-    // world after Draupnir, 11 Nov 2026; out of Draupnir, 9 Nov 2026), 0xf84e since the one of 18 Nov 2026 (made up: a
-    // place, 2 bytes and a count where the game puts them; then one byte short). Without it no map change counted after
-    // the first.
+    // world after Draupnir, 11 Nov 2026; out of Draupnir, 9 Nov 2026), 0xf84e since the one of 18 Nov 2026, 0x9ed7 since
+    // the evening of 25 Nov 2026 (both made up: a place, 2 bytes and a count where the game puts them; then each one
+    // byte short). Without it no map change counted after the first.
     [Theory]
     [InlineData("1E5196B4143E670348D05D29C73FA9B74500000100000000000000", true)]
     [InlineData("1E2336000000000000473441C8DA535D4800301C4604000000D627", true)]
     [InlineData("1EF84E00000000D20400E640468040B7C600E0AC43030000000000", true)]
+    [InlineData("1E9ED70A1D58C7EB8EB4C700CED746E74700000000000005000000", true)]
     [InlineData("150140560400000000000000000000000100", false)]
     [InlineData("0B5196B4143E670348D05D29", false)]
     [InlineData("19F84E00000000D20400E640468040B7C600E0AC4303", false)]
+    [InlineData("199ED70A1D58C7EB8EB4C700CED746E7470000000000", false)]
     public void Arrival_Is_Known_By_Each_Opcode(string hex, bool arrival) =>
         Assert.Equal(arrival, Packet2336ArrivalParser.TryParse(Convert.FromHexString(hex)));
 
@@ -134,7 +136,7 @@ public sealed class MapArrivalTests
 
         Assert.False(group.MatchArrivalBackup(Spot, Announced));
         Assert.Equal(
-            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e).",
+            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7).",
             Assert.Single(logged));
     }
 

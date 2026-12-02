@@ -23,8 +23,8 @@ namespace Cloris.Aion2Flow.Tests.Services;
 public sealed class MapViewModelTests
 {
     private const int Kalgolem = 2_400_471, Crasaur = 2_400_809, Slink = 2_400_819, Cube = 1_301_199;
-    // In the game data: a monster (a Mumu Watcher), a boss and a friendly NPC.
-    private const int Monster = 2_400_350, Boss = 2_400_353, Friendly = 2_950_194;
+    // In the game data: a monster (a Mumu Watcher), a boss, a friendly NPC and a Shadow Spider (a monster too).
+    private const int Monster = 2_400_350, Boss = 2_400_353, Friendly = 2_950_194, Spider = 2_400_031;
     private static readonly Vector3 Me = new(50_000, 50_000, 1_000);
 
     // Without your own position nothing is placed; up to 2 s old it's where you are, then a guess (faded). A cube 10 m east
@@ -69,6 +69,22 @@ public sealed class MapViewModelTests
         Assert.Equal([new(MapMarkKind.Cube, -10, 0, -1), new(MapMarkKind.Cube, 0, 10, 0), new(MapMarkKind.Cube, 10, 0, 1)], Sorted(frame.ViewModel));
     }
 
+    // A cube that went out of your range is faded (it may be taken unseen then) until the server announces it again.
+    [Fact]
+    public void A_Cube_Out_Of_Your_Range_Is_Faded()
+    {
+        using var frame = new MapFrame();
+        HiddenCubes.Saw(60_001, Cube, Me + new Vector3(13_000, 0, 0), 1_000);
+        HiddenCubes.Saw(60_002, Cube, Me + new Vector3(-1_000, 0, 0), 1_000);
+        HiddenCubes.LeftRange(60_001, 1_500);
+        frame.ViewModel.UpdateMarks(Me, false, 2_000);
+        Assert.Equal([new(MapMarkKind.Cube, -10, 0), new(MapMarkKind.Cube, 130, 0, Faded: true)], Sorted(frame.ViewModel));
+
+        HiddenCubes.Saw(60_001, Cube, Me + new Vector3(13_000, 0, 0), 2_500);
+        frame.ViewModel.UpdateMarks(Me, false, 3_000);
+        Assert.Equal([new(MapMarkKind.Cube, -10, 0), new(MapMarkKind.Cube, 130, 0)], Sorted(frame.ViewModel));
+    }
+
     // A gold ring for each living creature in sight whose loot feeds a pet the pet farming frame lists: not its dead, not
     // those of a pet at max, nor of one without a point for 5 minutes; none with "Pet creatures" hidden.
     [Fact]
@@ -87,6 +103,18 @@ public sealed class MapViewModelTests
 
         map.UpdateMarks(Me, false, 301_050);
         Assert.Equal([new(MapMarkKind.PetCreature, -7, 0), new(MapMarkKind.PetCreature, 20, -5)], Sorted(map));
+
+        // The frame keeping only 2 pets, those whose points came last: Crasaur's pet's is the oldest (the one at max keeps
+        // its place, without creatures).
+        frame.Settings.PetFarmingTrackedPets = 2;
+        map.UpdateMarks(Me, false, 301_050);
+        Assert.Equal([new MapMark(MapMarkKind.PetCreature, -7, 0)], map.Marks);
+        // Saved once its slider is let go, kept through the frames' own saves, and 1-16 only.
+        frame.Settings.SaveOverlayOpacity();
+        frame.SettingsService.Update(static s => s.MapPosition = new System.Drawing.Point(1, 2));
+        Assert.Equal(2, new SettingsService(frame.SettingsService.FilePath).Current.PetFarmingTrackedPets);
+        Assert.Equal((1, 16), (new AppSettings { PetFarmingTrackedPets = 0 }.PetFarmingTrackedPets, new AppSettings { PetFarmingTrackedPets = 17 }.PetFarmingTrackedPets));
+        frame.Settings.PetFarmingTrackedPets = 16;
 
         // Crasaur's pet had its point 5 minutes and a millisecond ago.
         map.UpdateMarks(Me, false, 301_051);
@@ -124,6 +152,24 @@ public sealed class MapViewModelTests
 
         static NpcKind Kind(int code) =>
             CombatResourceRegistry.TryResolveNpcCatalogEntry(code, out var entry) ? CombatResourceRegistry.ResolveNpcKind(entry.Kind) : NpcKind.Unknown;
+    }
+
+    // No white ring for a creature its 0x4136 says is level 1: the minimap has no dot for the Shadow Spiders. A level the frame
+    // didn't carry (0) and level 32 keep theirs; NpcSight keeps the spider (the loot pickup names its corpse by it).
+    [Fact]
+    public void Calibrating_Leaves_Out_Level_1_Creatures()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        CombatResourceRegistry.SetGameResources(ResourceCatalog.Load(ResourceLanguage.English));
+        NpcSight.Saw(40_001, Spider, Me + new Vector3(1_000, 0, 0), 1_000, dead: false, level: 1);
+        NpcSight.Saw(40_002, Spider, Me + new Vector3(-1_000, 0, 0), 1_000, dead: false);
+        NpcSight.Saw(40_003, Monster, Me + new Vector3(0, 2_000, 0), 1_000, dead: false, level: 32);
+
+        map.IsCalibrating = true;
+        map.UpdateMarks(Me, false, 2_000);
+        Assert.Equal([new(MapMarkKind.Monster, -10, 0), new(MapMarkKind.Monster, 0, 20)], Sorted(map));
+        Assert.True(NpcSight.TryGetCode(40_001, out _));
     }
 
     // Where MapView draws a mark: from the middle, east to the right and south down, at the body's width over the metres

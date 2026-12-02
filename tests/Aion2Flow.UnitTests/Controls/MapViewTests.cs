@@ -33,6 +33,21 @@ public sealed class MapViewTests
         });
     }
 
+    // Out of your range a cube's diamond and arrow are faded to 45 % (about 115 of 255), the diamond's middle (50, 50) and
+    // the arrow's (62, 50) alike.
+    [Fact]
+    public void A_Cube_Out_Of_Your_Range_Is_Faded()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var shown = Render(new MapMark(MapMarkKind.Cube, 0, 0, 1));
+            using var faded = Render(new MapMark(MapMarkKind.Cube, 0, 0, 1, Faded: true));
+            Assert.Equal(((byte)255, (byte)255), (shown.GetPixel(50, 50).Alpha, shown.GetPixel(62, 50).Alpha));
+            Assert.InRange(faded.GetPixel(50, 50).Alpha, 105, 125);
+            Assert.InRange(faded.GetPixel(62, 50).Alpha, 105, 125);
+        });
+    }
+
     private static SKBitmap Render(MapMark mark)
     {
         var view = new MapView { Width = 100, Height = 100 };

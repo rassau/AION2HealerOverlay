@@ -68,16 +68,26 @@ public sealed class HiddenCubeFinderTests
                 Assert.Equal([900_002, 900_001], viewModel.Cubes.Select(static row => row.EntityId));
                 Assert.Equal(["50 m", "172 m"], viewModel.Cubes.Select(static row => row.DistanceText));
                 Assert.All(viewModel.Cubes, row => Assert.Equal(localization["GroupFrame_HiddenCube"], row.Name));
+                Assert.All(viewModel.Cubes, static row => Assert.False(row.IsOutOfRange));
+
+                // Out of your range a line is faded (it may be taken unseen then) until the server announces the cube again.
+                HiddenCubes.LeftRange(900_001, 1_500);
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.Equal([false, true], viewModel.Cubes.Select(static row => row.IsOutOfRange));
+                HiddenCubes.Saw(900_001, 1_301_199, me + new Vector3(0, 17_200, 0), 1_800);
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.All(viewModel.Cubes, static row => Assert.False(row.IsOutOfRange));
 
                 viewModel.UpdateCubes(null, false, 2_000);
                 Assert.Equal(3, viewModel.Cubes.Count);
                 Assert.All(viewModel.Cubes, static row => Assert.False(row.HasArrow));
 
                 // Without your position a cube in range stays, however long ago it was announced (the server doesn't
-                // announce it again while it stays); one out of your range goes 10 minutes after it left.
+                // announce it again while it stays); one out of your range shows faded and goes 10 minutes after it left.
                 HiddenCubes.LeftRange(900_003, 3_000);
                 viewModel.UpdateCubes(null, false, 603_000);
                 Assert.Equal(3, viewModel.Cubes.Count);
+                Assert.True(viewModel.Cubes.Single(static row => row.EntityId == 900_003).IsOutOfRange);
                 viewModel.UpdateCubes(null, false, 603_001);
                 Assert.Equal([900_001, 900_002], viewModel.Cubes.Select(static row => row.EntityId).Order());
 

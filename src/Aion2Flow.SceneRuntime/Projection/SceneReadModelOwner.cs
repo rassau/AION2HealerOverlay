@@ -313,6 +313,17 @@ public sealed class SceneReadModelOwner(
         }
     }
 
+    // The PvP death recap: the player's latest death in this scene (null: none), counting the damage of the last windowSeconds
+    // before it (0: since the HP was last full), and their last own HP update (null: none yet), in Unix ms.
+    public DeathRecap? ReadLatestDeathRecap(int windowSeconds, out long? localPlayerHp)
+    {
+        lock (_gate)
+        {
+            RefreshCore();
+            return _projection.Applier.ReadDeathRecap(SceneStarted.ToUnixTimeMilliseconds(), windowSeconds, out localPlayerHp);
+        }
+    }
+
     // enemies: whoever opened an aura on the target from the other side (IsOnYourSide), a summon by its owner.
     internal SceneLocalPlayerFrame CopyLocalPlayerAurasTo(List<AuraInstanceState> destination, int targetEntityId = 0, List<AuraInstanceState>? targetDestination = null,
         HashSet<int>? enemies = null)

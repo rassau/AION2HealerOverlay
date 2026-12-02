@@ -60,6 +60,7 @@ public sealed partial class SettingsFlyoutViewModel
         HiddenCubesKey => "HiddenCubes_Title",
         PetFarmingKey => "PetFarming_Title",
         MapKey => "Map_Title",
+        PvpRecapKey => "PvpRecap_Title",
         TwinLibraryKey => "TwinLibrary_Title",
         RotationExplorerKey => "RotationExplorer_Title",
         _ => throw new ArgumentOutOfRangeException(nameof(frame), frame, "Not a frame.")
@@ -302,6 +303,7 @@ public sealed partial class SettingsFlyoutViewModel
         HiddenCubesKey => HiddenCubesEnabled,
         PetFarmingKey => PetFarmingEnabled,
         MapKey => MapEnabled,
+        PvpRecapKey => PvpRecapEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
         RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),
         _ => false
@@ -332,6 +334,9 @@ public sealed partial class SettingsFlyoutViewModel
             case MapKey:
                 MapEnabled = on;
                 break;
+            case PvpRecapKey:
+                PvpRecapEnabled = on;
+                break;
             case TwinLibraryKey:
                 TwinLibraryWanted?.Invoke(on);
                 break;
@@ -350,6 +355,7 @@ public sealed partial class SettingsFlyoutViewModel
         HiddenCubesKey => settings.HiddenCubesPosition,
         PetFarmingKey => settings.PetFarmingPosition,
         MapKey => settings.MapPosition,
+        PvpRecapKey => settings.PvpRecapPosition,
         RotationExplorerKey => settings.RotationExplorerPosition,
         _ => null
     };
@@ -379,6 +385,9 @@ public sealed partial class SettingsFlyoutViewModel
                 break;
             case MapKey:
                 settings.MapPosition = position;
+                break;
+            case PvpRecapKey:
+                settings.PvpRecapPosition = position;
                 break;
             case RotationExplorerKey:
                 settings.RotationExplorerPosition = position;

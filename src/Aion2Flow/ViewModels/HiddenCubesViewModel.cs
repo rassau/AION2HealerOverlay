@@ -12,7 +12,8 @@ namespace Cloris.Aion2Flow.ViewModels;
 
 // The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced (HiddenCubes), nearest
 // first, with the distance in gold and the arrow like a group frame member's (see OwnHeading); without your own position
-// just the line. With the sound on, a cube new to this session plays the blip once.
+// just the line. Out of your range a line is faded: the server says no more about the cube then, so it may be taken
+// unseen. With the sound on, a cube new to this session plays the blip once.
 public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings)
 {
     // Cubes are dropped past this distance (the server announces them within ~113 m) or, while your own position isn't
@@ -86,6 +87,7 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
         {
             var row = Cubes[i];
             sound |= _announced.Add(row.EntityId) && settings.HiddenCubesSound;
+            row.IsOutOfRange = _shown[i].Cube.OutOfRangeSince is not null;
             if (me is not { } mine)
             {
                 row.HasArrow = false;

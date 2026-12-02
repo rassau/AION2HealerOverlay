@@ -17,13 +17,15 @@ internal enum MapMarkKind
 }
 
 // A mark on the map, in metres east and south of you; a cube's Level is +1 more than 3 m above you, -1 more than 3 m
-// below, else 0 (the arrows' rule, OwnHeading.SameLevelMeters).
-internal readonly record struct MapMark(MapMarkKind Kind, float East, float South, int Level = 0);
+// below, else 0 (the arrows' rule, OwnHeading.SameLevelMeters), and it's Faded while out of your range (it may be taken
+// unseen then, see HiddenCubes).
+internal readonly record struct MapMark(MapMarkKind Kind, float East, float South, int Level = 0, bool Faded = false);
 
 // The map frame laid over the game's minimap (MapWindow, drawn by MapView): from where you are (OwnHeading: as it is up to
 // 2 s old, a guess up to 10 s, then none), the living creatures in sight whose loot feeds a pet the pet farming frame lists
-// (not at max), the Hidden Cubes and, while calibrating, every living monster in sight, to line the frame up with the
-// minimap's own dots. The capture keeps all of them (PetProgress, NpcSight, HiddenCubes), whatever frames are open.
+// (not at max), the Hidden Cubes and, while calibrating, every living monster in sight that the minimap shows a dot for
+// (not level 1), to line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight,
+// HiddenCubes), whatever frames are open.
 public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings) : ObservableObject
 {
     private readonly OwnHeading _heading = new();
@@ -40,8 +42,8 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     // None at all: no marks (with the overlay's focus or while calibrating a line says why).
     internal bool HasPosition { get; private set; }
 
-    // Calibrate (the crosshair in the title line): every monster as well, where you stand and the map's edge, and the
-    // zoom and the stretch; not kept.
+    // Calibrate (the crosshair in the title line): every monster with a minimap dot as well, where you stand and the map's
+    // edge, and the zoom and the stretch; not kept.
     [ObservableProperty]
     public partial bool IsCalibrating { get; set; }
 
@@ -73,14 +75,16 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             NpcSight.CopyAlive(null, _npcs);
             foreach (var npc in _npcs)
             {
-                if (IsMonster(npc.Code))
+                // Not level 1: the minimap has no dot for the Shadow Spiders (2400031), which their 0x4136 says are level 1
+                // (every other monster of 63 recordings 13 or more; 0 is unknown and keeps its ring).
+                if (IsMonster(npc.Code) && npc.Level != 1)
                     Add(MapMarkKind.Monster, npc.Position);
             }
         }
 
         if (settings.MapShowPets)
         {
-            PetProgress.CopyListed(now, null, _codes);
+            PetProgress.CopyListed(now, null, _codes, settings.PetFarmingTrackedPets);
             NpcSight.CopyAlive(_codes, _npcs);
             foreach (var npc in _npcs)
                 Add(MapMarkKind.PetCreature, npc.Position);
@@ -94,12 +98,13 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
                 // None past 250 m, as in the Hidden Cubes frame: zoomed far out the map would reach cubes it drops.
                 var (meters, _, rise) = PlayerPositions.Between(mine, cube.Position);
                 if (meters <= HiddenCubesViewModel.CubeDropMeters)
-                    Add(MapMarkKind.Cube, cube.Position, rise > OwnHeading.SameLevelMeters ? 1 : rise < -OwnHeading.SameLevelMeters ? -1 : 0);
+                    Add(MapMarkKind.Cube, cube.Position, rise > OwnHeading.SameLevelMeters ? 1 : rise < -OwnHeading.SameLevelMeters ? -1 : 0, cube.OutOfRangeSince is not null);
             }
         }
 
         // From cm: x points east, y south (PlayerPositions).
-        void Add(MapMarkKind kind, Vector3 at, int level = 0) => Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level));
+        void Add(MapMarkKind kind, Vector3 at, int level = 0, bool faded = false) =>
+            Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded));
     }
 
     // Monsters and bosses by the game data's kind; friendly NPCs, summons and objects get no ring.

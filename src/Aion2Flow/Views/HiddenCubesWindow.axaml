@@ -83,6 +83,11 @@
         <Style Selector="Panel.guessed">
             <Setter Property="Opacity" Value="0.45" />
         </Style>
+
+        <!-- The whole line: the cube is out of your range, so it may be taken unseen (see HiddenCubes). -->
+        <Style Selector="Grid.far">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
     </Window.Styles>
 
     <Border x:Name="FrameRoot"
@@ -118,7 +123,10 @@
             <ItemsControl Classes="FrameBody" ItemsSource="{Binding Cubes}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:GroupFrameMemberRow">
-                        <Grid ColumnDefinitions="Auto,Auto,Auto" Margin="0,0,0,3" HorizontalAlignment="Left">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto"
+                              Margin="0,0,0,3"
+                              HorizontalAlignment="Left"
+                              Classes.far="{Binding IsOutOfRange}">
                             <Panel Width="180" Height="24">
                                 <Border Classes="CubeFrameTrack" />
                                 <TextBlock Classes="CubeFrameName" Text="{Binding Name}" />

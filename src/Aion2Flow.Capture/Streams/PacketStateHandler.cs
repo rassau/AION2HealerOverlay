@@ -166,7 +166,7 @@ internal sealed class PacketStateHandler
 
         // In sight from here on for the pet farming frame (NpcSight); an id reused by something without a place isn't.
         if (parsed is { NpcCode: int code, Position: { } position })
-            NpcSight.Saw(parsed.EntityId, code, position, context.TimestampMilliseconds, dead: parsed.CurrentHp == 0);
+            NpcSight.Saw(parsed.EntityId, code, position, context.TimestampMilliseconds, dead: parsed.CurrentHp == 0, level: parsed.Level);
         else
             NpcSight.Left(parsed.EntityId);
 
@@ -267,11 +267,13 @@ internal sealed class PacketStateHandler
     }
 
     // The arrival after a game update renamed it once more (0x2336 until 11 Nov 2026, 0x5196 until 18 Nov, 0xf84e
-    // since): a frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136 just announced, byte for
-    // byte. Replaying 24 recordings with the three arrival cases taken out, this found all 47 of their arrivals on the
-    // very frame the cases read, under all three names, and nothing else. Frames read here hold the spot too (0x2a38 on
-    // respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s before, 0x3336 right after), so
-    // they don't count.
+    // until 25 Nov, 0x9ed7 since): a frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136
+    // just announced, byte for byte. Replaying 24 recordings with the arrival cases of 19 Nov (0x2336, 0x5196, 0xf84e)
+    // taken out, this found all 47 of their arrivals on the very frame the cases read, under all three names, and
+    // nothing else; of the 58 arrivals since 25 Nov, before 0x9ed7 had its case, it found 56 on the 0x9ed7 itself and 2
+    // on a force's status (0x2c96), 50 and 400 ms early, which the dispatcher keeps away from it since. Frames read here
+    // hold the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s
+    // before, 0x3336 right after), so they don't count.
     // ponytail: an unread packet repeating the spot before the arrival would switch early, by up to the time between
     // announcement and arrival (0.55-5.5 s, once 33 s), and old-map hits still coming in that gap would count for the new
     // map. Not covered: an arrival more than 60 s late, a renamed arrival without the coordinates, a renamed 0x2136.
@@ -284,7 +286,7 @@ internal sealed class PacketStateHandler
 
         CaptureLog.Write(
             CaptureLogLevel.Warning,
-            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e).");
+            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7).");
         ConfirmMapArrival(packet.Length, ref context);
         return context.MarkParsed();
     }

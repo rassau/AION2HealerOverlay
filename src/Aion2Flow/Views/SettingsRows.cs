@@ -96,10 +96,10 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             _ => GroupFrameSide.Left,
         }), () => SideText(get()), static () => false, tip);
 
-    // An alert's sound (the boss alert's, the pet farming frame's): the built-in chime, knock, blip and pling, the user's
-    // own sounds, each with a button to export it, and a row to add one from a file, which then becomes this alert's. A
-    // click picks a sound and plays it. The list is built anew only when the user's sounds change, as picking one leaves it
-    // open. tip: the row's hover text's key.
+    // An alert's sound (the boss alert's, the pet farming frame's): the built-in chime, knock, blip, pling and two sonars,
+    // the user's own sounds, each with a button to export it, and a row to add one from a file, which then becomes this
+    // alert's. A click picks a sound and plays it. The list is built anew only when the user's sounds change, as picking one
+    // leaves it open. tip: the row's hover text's key.
     public MenuItem SoundList(string tip, Func<string?> get, Action<string?> set, Action play)
     {
         var list = Row();
@@ -112,7 +112,8 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             {
                 shown = [.. Vm.GroupFrameAlertSounds];
                 list.Items.Clear();
-                foreach (var name in (string[])[string.Empty, AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, .. shown])
+                foreach (var name in (string[])[string.Empty, AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, AlertSounds.SonarName,
+                             AlertSounds.SonarDirtyName, .. shown])
                     list.Items.Add(Sound(name));
                 var add = new MenuItem { Header = Vm.Localization["Settings_GroupFrame_AlertAdd"] };
                 add.Classes.AddRange(["FlyoutMenuItem", "SettingsOptionItem"]);
@@ -175,6 +176,8 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         AlertSounds.KnockName => Vm.Localization["Settings_GroupFrame_AlertKnock"],
         AlertSounds.BlipName => Vm.Localization["Settings_GroupFrame_AlertBlip"],
         AlertSounds.PlingName => Vm.Localization["Settings_GroupFrame_AlertPling"],
+        AlertSounds.SonarName => Vm.Localization["Settings_GroupFrame_AlertSonar"],
+        AlertSounds.SonarDirtyName => Vm.Localization["Settings_GroupFrame_AlertSonarDirty"],
         _ => name,
     };
 

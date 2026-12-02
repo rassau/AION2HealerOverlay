@@ -5,6 +5,85 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 2 Dec 2026 · build 104
+
+### In short
+
+- New frame: the **PvP death recap** (the tombstone in the meter's title bar). After you die it shows which players took your HP, with the skills that hurt you most and the debuffs they put on you, and how many seconds you lasted. It counts the damage since your HP was last full, or that of the last 10 to 60 seconds, as you choose, and stays until 30 s after you respawn (10 to 60 s in its settings).
+- While the overlay has focus, the map frame's title line and corner grip now sit on the same dark backdrop as the other frames, and its edge is easier to see. The map itself stays see-through. Folded, the frame keeps the width you dragged it to.
+- Calibrate on the map frame no longer rings the small Shadow Spiders, which have no dot on the minimap.
+- Two new built-in alert sounds, **Sonar (clean)** and **Sonar (a bit dirty)**. Neither is the default for anything.
+- The pet farming frame's sound now starts off. If yours was on, it stays on until you switch it off under **Settings → Pet farming**.
+
+### In detail
+
+**PvP death recap**
+- A new frame, off at first: the tombstone in the meter's title bar (after the map's) turns it on and off, and it has a settings tab of its own. After your death it lists the players who did you the most damage (3 at first, 1 to 5), each with their class icon, their name as the meter shows names and their share of all the damage you took; under each, their skills that did you the most damage (5 at first, 1 to 10) with the damage of each, and the debuffs they put on you. On top: how long you lasted from the first hit of the skills shown. [104]
+- What counts, as **Damage counted** in its settings says: the hits on you since your HP was last full (at first; at most the last 60 seconds), or those of the last 10, 20, 30 or 60 seconds before your death; never from before your last respawn. Changing it counts a recap that's showing anew. A hit counts only up to the HP you had left, so the killing blow's overkill doesn't count, nor do hits after your death. Hits count before your shields, as the meter counts damage; damage over time counts for whoever cast it; a summon's hits count for its owner, never for you or your group; monsters' hits count in the total, but monsters aren't listed. A player the overlay knows only by their class (it started with them already in sight) is listed by class and number. A debuff counts when it was on you at some time in that window, so one put on just before a heal to full HP still shows if it lasted into it. [104]
+- Hovering a skill or a debuff shows what it does, a debuff's at the level the game sent with it. Like the other frames it isn't clickable without focus at first, so hovering needs the overlay's focus or the frame's hand on. [104]
+- It shows from your death until the set time after you respawn (30 s at first, 10 to 60 s), then the frame is its title line alone. Your death and your respawn come from your own HP, 0 and then back above 0, so a teleport doesn't count as a respawn. A map change or a meter reset in between keeps what it shows; your next death takes its place. With **Boss battles only** on, the overlay records nothing between boss fights, so the recap works only during them; when the boss fight ends before you respawn, the set time runs from its end. [104]
+- Checked against two PvP recordings with three deaths: every number matched a separate count from the raw packets. [104]
+- Like the other frames, it has its place, size and opacity (also in **Settings → Visuals**), its eye, hand and cross, and its row in the scenes; folded with the eye it keeps its width, like the map frame. Scenes saved before this build count it as closed, so applying one turns the recap off until that scene is saved again. [104]
+
+**Sounds**
+- Two built-in sounds join the chime, knock, blip and pling in the boss alert's and the pet farming frame's sound lists: **Sonar (clean)** and **Sonar (a bit dirty)**, a soft ping on D6 (1,173 Hz) that shimmers, holds for a third of a second and fades away over about 2.5 s. They were made after the sonar in a song, which turned out to be no tone but a narrow band of noise: the clean one from many close sines, the other as a noisy bell. They ship inside the program as WAV files and aren't the default for anything. [104]
+
+**Pet farming**
+- The sound when a creature comes into sight is off at first. A settings file keeps what it was saved with, so an install that had it on keeps it on until you switch it off under **Settings → Pet farming**. [104]
+
+**Map**
+- While the overlay has focus, the title line and the corner grip sit on the dark backdrop the other frames have then, and the edge is a light line with a dark one inside, so it shows on bright and dark ground alike. The map between them stays see-through, and nothing moves: the marks are where they were. While the game has focus, the frame looks as before. [104]
+- Folded with the eye, the frame keeps the width the corner grip gave the map instead of shrinking to its title. [104]
+- **Calibrate** leaves out creatures the game sends as level 1: the Shadow Spiders, for which the minimap shows no dot. In 63 recordings they always came as level 1, and every other monster as level 13 or more. The level comes from the packet a creature comes into sight with; where that packet has another layout (bosses, eggs, objects), the level stays unknown and the ring stays. The spiders still count for everything else, such as naming the corpse you loot. [104]
+
+## 1 Dec 2026 · build 103
+
+### In short
+
+- The pet farming frame now lists only pets fed by your own loot or your group's. Opening a chest no longer fills it with nameless pets, and other players looting near you no longer get in the way, unless they're in a group and the overlay hasn't seen you in one.
+- The game update of 25 Nov once more renamed the packet with which the game says you've arrived. The overlay kept noticing map changes by the position the game announces, and now knows the new name.
+
+### In detail
+
+**Pet farming**
+- A pet comes into the frame, with its arrow, its sound and its ring on the map, only when its count rose right after a pickup of your loot: a drop the game names as your character's, or your group's (any group you've been in this session), whoever picked it up. Points that come without such a pickup still count towards the levels but bring no pet in, even when someone else happens to pick up loot at that moment: a chest (all its pets at once, 5 points an item) or boss loot that goes straight into the bag. So a chest no longer pushes the pets you farm out of the list. Your character's number comes from the packet the game sends at log-in and on every map change, your group's from the party list, which comes when a party or force forms. Other players looting at the same moment no longer keep the frame from learning which creature fed your pet. Until the overlay knows your number, for example when it starts in the middle of a session, any player's loot counts as yours, as before, and until it has seen a party list of yours, any group's loot does. The description at the top of **Settings → Pet farming** now says so, in all four languages. [103]
+
+**Map changes**
+- The game update of 25 Nov renamed the packet with which the game says you've arrived, as the updates of 11 and 18 Nov did. The overlay kept noticing map changes since then by the announced position (with a note in app.log each time) and now reads the new name directly. Checked against all 58 recordings: each of the 58 arrivals since the update came with exactly one such packet, and it never came at any other time. In a force, a member status packet could also repeat the announced position just before the arrival and be taken for it, with a needless note in app.log; the overlay no longer looks at it for that. [103]
+
+## 1 Dec 2026 · build 102
+
+### In short
+
+- The pet farming frame no longer shows a message while it has no pets, only its title line. Which pets it lists is now explained at the top of **Settings → Pet farming**.
+
+### In detail
+
+**Pet farming**
+- Without pets the frame is its title line alone: the text "Pets whose count rose in the last 5 minutes show here." is gone, and the frame stays as wide as it is with pets. The description is now at the top of **Settings → Pet farming**, saying "show in the frame" instead of "show here", in all four languages. [102]
+
+## 1 Dec 2026 · build 101
+
+### In short
+
+- New setting **Pets tracked** (1–16) in **Settings → Pet farming** and **Settings → Map**: the frame keeps only that many pets, those whose count rose last, and the map rings only their creatures.
+
+### In detail
+
+**Pet farming**
+- **Settings → Pet farming → Pets tracked** sets how many pets the frame lists at most, from 1 to 16 (16 at first): those whose count rose last, in their order as before; the others leave the frame. Only the creatures of the pets it keeps get its arrows, its sound and the map's gold rings. A pet left out comes back as soon as its count rises again. The same setting is under **Settings → Map** too, so you can change it while the pet farming frame is off. The setting's hover text says so in all four languages. [101]
+
+## 1 Dec 2026 · build 100
+
+### In short
+
+- Hidden Cubes that went out of your range now show faded, in the Hidden Cubes frame and on the map: from then on the game doesn't say whether someone took them.
+
+### In detail
+
+**Hidden Cubes**
+- A cube that went out of your range (at about 120 m) now shows faded: its whole line in the Hidden Cubes frame, and its diamond and arrow on the map. From then on the game says nothing more about it, so someone may take it unseen. It shows in full again as soon as the game announces it anew, as you come back within about 110 m; one that's gone is still dropped once your own position has kept it within 100 m for 3 s. The hover text of **Settings → Map → Hidden Cubes** says when and why the diamond fades, in all four languages. [100]
+
 ## 1 Dec 2026 · builds 97–99
 
 ### In short

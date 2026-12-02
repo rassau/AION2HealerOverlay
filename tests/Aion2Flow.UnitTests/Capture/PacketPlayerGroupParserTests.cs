@@ -105,7 +105,7 @@ public sealed class PacketPlayerGroupParserTests
         return body;
     }
 
-    private static byte[] BuildProfileListRow(byte rowHeader, int entityId, byte memberSlotIndex, ushort originServerId, string nickname)
+    internal static byte[] BuildProfileListRow(byte rowHeader, int entityId, byte memberSlotIndex, ushort originServerId, string nickname)
     {
         var nameBytes = Encoding.UTF8.GetBytes(nickname);
         var uuid = Encoding.ASCII.GetBytes("01234567-89ab-cdef-0123-456789abcdef");

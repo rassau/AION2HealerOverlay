@@ -661,6 +661,12 @@
                                 ToolTip.Tip="{markups:Translate Map_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource map}" />
                         </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.PvpRecapEnabled}"
+                                Click="NavPvpRecapClicked"
+                                ToolTip.Tip="{markups:Translate PvpRecap_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource tombstone}" />
+                        </Button>
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsTwinLibraryOpen}"

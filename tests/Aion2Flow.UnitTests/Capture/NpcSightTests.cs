@@ -61,6 +61,49 @@ public sealed class NpcSightTests
         Assert.Null(misplaced.CurrentHp);
     }
 
+    // The level after the HP pair's gauge (Packet4136Parser.ReadLevel), laid out as creatures came on 1-2 Dec 2026 (a made-up
+    // id at Tiere's place): a Shadow Spider (2400031: 50 HP, a second pair of 0/0, the list [2, 1]) says 1, a Moss Crab
+    // (2400363: 119,700 HP, 100/100, [1]) 32. Unknown (0) where the layout differs: a list of 4 as bosses carry, no
+    // 01 00 00 00, a frame cut short in the level, Tiere's (nothing after the zeros) and Vakron's (03 where 00 belongs). The
+    // capture keeps it in NpcSight, for the map frame's Calibrate.
+    [Fact]
+    public void A_Spawn_Says_The_Creatures_Level()
+    {
+        static byte[] Spawn(int code, byte[] hpPair, byte[] secondPair, byte[] list, int level, int one = 1) =>
+            BuildFrame(0x41, 0x36, [0xC1, 0xB8, 0x02, 0x05, 0x20, 0x00, .. BitConverter.GetBytes(code), 0x00, 0x02, .. TiereBody[12..28], 0x00, 0x16, 0x01, .. hpPair,
+                0x64, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00, .. new byte[16], .. secondPair, .. BitConverter.GetBytes(one), .. new byte[16], 0x06, 0x00, .. list, 0x00,
+                .. BitConverter.GetBytes(level), 0x8E, 0x9E, 0x13, 0xDF, 0x00]);
+        static (int? MaxHp, int Level) Read(byte[] frame)
+        {
+            Assert.True(Packet4136Parser.TryParse(frame, out var parsed));
+            return (parsed.MaxHp, parsed.Level);
+        }
+
+        byte[] crabHp = [0x94, 0xA7, 0x07, 0x94, 0xA7, 0x07], full = [0x64, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00];
+        var spider = Spawn(2_400_031, [0x32, 0x32], new byte[8], [0x02, 0x01], 1);
+        Assert.Equal(((int?)50, 1), Read(spider));
+        Assert.Equal(((int?)119_700, 32), Read(Spawn(2_400_363, crabHp, full, [0x01], 32)));
+        Assert.Equal(0, Read(Spawn(2_400_363, crabHp, full, [0x06, 0x01, 0xCE, 0x5A], 32)).Level);
+        Assert.Equal(0, Read(Spawn(2_400_363, crabHp, full, [0x01], 32, one: 0)).Level);
+        Assert.Equal(0, Read(spider[..^6]).Level);
+        Assert.Equal(0, Read(TiereSpawn).Level);
+        Assert.Equal(0, Read(Convert.FromHexString(VakronSpawn)).Level);
+
+        NpcSight.Clear();
+        try
+        {
+            using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, new PacketPlayerGroupState());
+            Assert.True(Parse(parser, spider, 1_796_036_000_000));
+            var alive = new List<NpcSight.Npc>();
+            NpcSight.CopyAlive(null, alive);
+            Assert.Equal((2_400_031, 1), (Assert.Single(alive).Code, alive[0].Level));
+        }
+        finally
+        {
+            NpcSight.Clear();
+        }
+    }
+
     // As the capture runs it: in sight from the spawn, moved by its moves (0x1A37: flags, a byte, x, y, z), dead with HP 0
     // (0x008D) or the kill message (0x048D), its corpse still in sight; gone with 0x4236, which still counts as not
     // parsed; a spawn with HP 0 is a corpse; all gone at a map arrival. A move of someone not in sight as an NPC (a player) adds nothing.

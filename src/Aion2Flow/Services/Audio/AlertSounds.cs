@@ -2,9 +2,9 @@ using Cloris.Aion2Flow.Services.Logging;
 
 namespace Cloris.Aion2Flow.Services.Audio;
 
-// The alerts' sounds (the boss alert's, the pet farming frame's): the built-in chime (named null), knock, blip and pling,
-// and the user's own, made from or imported with a file, kept as WAV files in a folder beside the settings. At most five
-// of those, the newest first: a sixth one takes the oldest's place, and its file goes with it.
+// The alerts' sounds (the boss alert's, the pet farming frame's): the built-in chime (named null), knock, blip, pling and
+// the two sonars, and the user's own, made from or imported with a file, kept as WAV files in a folder beside the
+// settings. At most five of those, the newest first: a sixth one takes the oldest's place, and its file goes with it.
 public sealed class AlertSounds(string folder)
 {
     public const int MaxSounds = 5;
@@ -12,6 +12,8 @@ public sealed class AlertSounds(string folder)
     public const string KnockName = "*knock";
     public const string BlipName = "*blip";
     public const string PlingName = "*pling";
+    public const string SonarName = "*sonar";
+    public const string SonarDirtyName = "*sonar-dirty";
     // An alert is at most this long; of a file, the editor reads at most MaxSource to cut it from.
     public static readonly TimeSpan MaxLength = TimeSpan.FromSeconds(10);
     public static readonly TimeSpan MaxSource = TimeSpan.FromMinutes(10);
@@ -19,11 +21,15 @@ public sealed class AlertSounds(string folder)
     private static readonly AudioClip KnockClip = AudioClip.Knock();
     private static readonly AudioClip BlipClip = AudioClip.Blip();
     private static readonly AudioClip PlingClip = AudioClip.Pling();
+    // The sonars ship as the WAV files they were made as (2 Dec 2026, after the sonar of a song: a narrow band of noise round
+    // D6, 1,173 Hz; the clean one as many close sines, the dirty one as a noisy bell), read when first played.
+    private static readonly Lazy<AudioClip> SonarClip = new(() => Shipped("sonar-clean.wav"));
+    private static readonly Lazy<AudioClip> SonarDirtyClip = new(() => Shipped("sonar-dirty.wav"));
     private long? _lastAlertAt;
     private (string Name, AudioClip Clip)? _loaded;
 
     // The ones that ship with the overlay (the chime is "" in the menu): nothing to export.
-    public static bool IsBuiltIn(string? name) => name is null or "" or KnockName or BlipName or PlingName;
+    public static bool IsBuiltIn(string? name) => name is null or "" or KnockName or BlipName or PlingName or SonarName or SonarDirtyName;
 
     public string PathOf(string name) => Path.Combine(folder, name + ".wav");
 
@@ -38,6 +44,10 @@ public sealed class AlertSounds(string folder)
             return BlipClip;
         if (name == PlingName)
             return PlingClip;
+        if (name == SonarName)
+            return SonarClip.Value;
+        if (name == SonarDirtyName)
+            return SonarDirtyClip.Value;
         if (_loaded is { } loaded && loaded.Name == name)
             return loaded.Clip;
 
@@ -55,6 +65,16 @@ public sealed class AlertSounds(string folder)
     }
 
     public void Play(string? name, int volumePercent) => AlertSoundPlayer.Play(Load(name), volumePercent);
+
+    // A sound shipped in the program (Aion2Flow.csproj's EmbeddedResource, by its file name).
+    private static AudioClip Shipped(string file)
+    {
+        using var stream = typeof(AlertSounds).Assembly.GetManifestResourceStream(file)
+            ?? throw new InvalidOperationException($"{file} is missing from the program.");
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return AudioClip.ReadWav(bytes.ToArray());
+    }
 
     // The boss just turned to you: whether to sound the alert, which waits out the quiet time after the last one (the
     // setting, 0-10 s: the boss's target can flip back and forth).

@@ -8,11 +8,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-// The pet farming frame: a line per pet whose count rose in the last 5 minutes (PetProgress), in the order they came in,
-// with the creature that gave it its last point and its count towards the next level ("14/25"), "max" at the last, or
-// this session's points ("+3") while the log-in list's counts aren't known. Beside it the distance in gold and the arrow,
-// like a group frame member's (see OwnHeading), to the nearest living creature in sight whose loot fed that pet
-// (NpcSight). With the sound on, it plays when such a creature comes into sight while none was.
+// The pet farming frame: a line per pet whose count rose in the last 5 minutes (PetProgress; at most as many as set,
+// those whose points came last), in the order they came in, with the creature that gave it its last point and its count
+// towards the next level ("14/25"), "max" at the last, or this session's points from the player's loot ("+3") while the
+// log-in list's counts aren't known. Beside it the distance in gold and the arrow, like a group frame member's (see OwnHeading), to the
+// nearest living creature in sight whose loot fed that pet (NpcSight). With the sound on, it plays when such a creature
+// comes into sight while none was.
 public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings,
     GameResourceService resources) : ObservableObject
 {
@@ -27,10 +28,6 @@ public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureS
 
     public ObservableCollection<GroupFrameMemberRow> Pets { get; } = [];
 
-    // No pet in the frame: a line says what will show.
-    [ObservableProperty]
-    public partial bool IsEmpty { get; private set; } = true;
-
     // The frame's own gear opens its part of these.
     public SettingsFlyoutViewModel Settings => settings;
 
@@ -39,7 +36,6 @@ public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureS
         if (!captureService.IsDriverActive)
         {
             Pets.Clear();
-            IsEmpty = true;
             _inSight = null;
             return;
         }
@@ -55,7 +51,7 @@ public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureS
     // Whether it played the sound.
     internal bool UpdatePets(Vector3? me, bool guessed, long now)
     {
-        PetProgress.CopyListed(now, _listed, _codes);
+        PetProgress.CopyListed(now, _listed, _codes, settings.PetFarmingTrackedPets);
         // A pet keeps its place while it's listed; a new one goes to the bottom.
         _listed.Sort(static (left, right) => left.ListedAt != right.ListedAt ? left.ListedAt.CompareTo(right.ListedAt) : left.Id.CompareTo(right.Id));
         if (!SamePets())
@@ -79,7 +75,6 @@ public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureS
             Point(row, pet, me, guessed);
         }
 
-        IsEmpty = Pets.Count == 0;
         var inSight = _feeding.Count > 0;
         // A creature watched since this frame (its pet joined the frame or learned it) was in sight already: like the first frame,
         // that sets the state without a sound. ponytail: one of an older code coming into sight in that same frame goes unheard.

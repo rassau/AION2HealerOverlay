@@ -768,6 +768,7 @@ public sealed class SettingsWindowTests
                     ("VisualsHiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
                     ("VisualsPetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
                     ("VisualsMapMenu", SettingsFlyoutViewModel.MapKey),
+                    ("VisualsPvpRecapMenu", SettingsFlyoutViewModel.PvpRecapKey),
                     ("VisualsTwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("VisualsRotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                     ("MeterClickableMenu", SettingsFlyoutViewModel.MeterKey),
@@ -777,6 +778,7 @@ public sealed class SettingsWindowTests
                     ("HiddenCubesMenu", SettingsFlyoutViewModel.HiddenCubesKey),
                     ("PetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
                     ("MapMenu", SettingsFlyoutViewModel.MapKey),
+                    ("PvpRecapMenu", SettingsFlyoutViewModel.PvpRecapKey),
                     ("TwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("RotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                 })

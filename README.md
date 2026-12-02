@@ -34,9 +34,10 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 10. Fold the meter to its title and bottom bar
 11. Close the overlay
 
-Newer than the picture: the pet farming frame's button (a paw) and the map frame's (a folded map) follow 6 and the
-rotation explorer's button (a small tree) follows 7, and the hand, which the picture shows at the bottom bar's right
-end, now sits between 9 and 10; its old place holds the grip that sets how tall the meter may grow (see "Meter" below).
+Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map) and the PvP death
+recap's (a tombstone) follow 6 and the rotation explorer's button (a small tree) follows 7, and the hand, which the
+picture shows at the bottom bar's right end, now sits between 9 and 10; its old place holds the grip that sets how tall
+the meter may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -57,7 +58,7 @@ Turned on under Settings → **Group frame**:
 - A direction arrow (tipped up or down for members above or below you) and the distance to each member, coloured by
   adjustable range marks; whoever is out of range fades.
 - A red frame around whoever the boss is targeting, a warning when it's you, and an optional alert sound: a built-in
-  chime or your own clip, cut from any sound or video file.
+  one (the chime, a knock, a blip, a pling or one of two sonars) or your own clip, cut from any sound or video file.
 - Deaths per boss fight, and a side (left, right or off) and an opacity for each part of a row.
 - A loot bag on the title line: green once your share of the boss is enough for its loot, yellow while your share so
   far would get you there at the kill, red while it wouldn't (3.5 % needed at first).
@@ -162,8 +163,8 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 ### Frames and navigation
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
-  Cubes, the pet farming frame and the map frame on or off, and opens the digital twin library and the rotation
-  explorer.
+  Cubes, the pet farming frame, the map frame and the PvP death recap on or off, and opens the digital twin library and
+  the rotation explorer.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off and, left of the eye, a hand
   that switches whether it takes clicks while the game has focus (**Clickable without focus**); the meter has its hand
   there too. With **Title line always clickable** (on for the meter at first) a frame's title line takes clicks then
@@ -177,19 +178,30 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →
   General → **Start the tutorial**.
 - An experimental **Hidden Cube** finder in a frame of its own: the cubes the server announces, with the distance and
-  a direction arrow, and a sound for a new one if you like.
-- A **Pet farming** frame (the paw in the meter's title bar): each pet whose count went up in the last 5 minutes, with
-  the creature that gave its last point and its count towards the next level (to 5, 25 and 75, then max), and the
-  distance and a direction arrow to the nearest creature in sight whose loot counts for it, right or left of the name
-  as you like. A sound (the Pling at first, or any other alert sound) when such a creature comes into sight while none
-  was.
+  a direction arrow, and a sound for a new one if you like. A cube's whole line shows faded once it's out of your
+  range, as it may be taken unseen then.
+- A **Pet farming** frame (the paw in the meter's title bar): each pet whose count went up from your own or your
+  group's loot in the last 5 minutes (up to 16, or as few as you set: those whose count rose last), with the creature
+  that gave its last point and its count towards the next level (to 5, 25 and 75, then max), and the distance and a
+  direction arrow to the nearest creature in sight whose loot counts for it, right or left of the name as you like.
+  What chests and the like give still counts towards the levels but brings no pet in. A sound if you turn it on (the
+  Pling at first, or any other alert sound) when such a creature comes into sight while none was.
 - A **Map** frame (the folded map in the meter's title bar) to lay over the game's minimap: a gold ring round each
   creature in sight whose loot counts for a pet the pet farming frame lists, and a gold diamond on each Hidden Cube,
-  with an arrow up or down beside it when the cube lies above or below you. **Calibrate** rings every monster in sight,
-  to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and up-down for the
-  minimap's scale; place, size, zoom and stretch are kept. It needs your own position, which the game sends only with
-  your own auras: all the time for a Cleric with Light of Protection, for other classes only in the seconds after a buff
-  of their own.
+  with an arrow up or down beside it when the cube lies above or below you (both faded while the cube is out of your
+  range). **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as
+  the Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
+  up-down for the minimap's scale; place, size, zoom and stretch are kept. While the overlay has focus its title line
+  and corner grip sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs your own
+  position, which the game sends only with your own auras: all the time for a Cleric with Light of Protection, for
+  other classes only in the seconds after a buff of their own.
+- A **PvP death recap** (the tombstone in the meter's title bar): after you die, the players who took the most of your
+  HP (3 at first, 1 to 5), each with their class, name, share of the damage you took, their skills that did you the
+  most damage (5 at first, 1 to 10) and the debuffs they put on you, which explain themselves on hover; on top, how long
+  you lasted from their first hit. It counts the hits on you since your HP was last full (at most 60 seconds) or, as you
+  set under **Damage counted**, those of the last 10, 20, 30 or 60 seconds, never from before your last respawn; each
+  hit only up to the HP you had left, so overkill and hits after your death are left out. It shows until 30 seconds after you respawn (10 to 60 as you set). With **Boss battles only** on, it works only
+  during boss fights.
 
 ### Game data and languages
 
@@ -260,8 +272,8 @@ from 1.0.75 on with a short version first.
 - Open **Settings** (the meter's gear) for a window with a tab each for general settings, the hotkeys, scenes,
   workflows, every frame's scale (the map frame has none) and opacity (and where it takes clicks while the game has
   focus), sounds, the meter, the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
-  frame, the map frame, the digital twin library, the rotation explorer and the system (packet recording, updates,
-  patch notes). A frame's own gear opens its tab, and every setting explains itself on hover.
+  frame, the map frame, the PvP death recap, the digital twin library, the rotation explorer and the system (packet
+  recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;

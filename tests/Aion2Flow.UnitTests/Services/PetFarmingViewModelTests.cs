@@ -24,25 +24,24 @@ public sealed class PetFarmingViewModelTests
 
     // A line per pet with points in the last 5 minutes: the creature that gave its last point (its number until one is
     // known) and its count towards the next level, "max" at the last; this session's points while the counts aren't
-    // known. Without pets, a line says what will show.
+    // known. Without pets, no line at all.
     [Fact]
     public void Each_Pet_Shows_Its_Creature_And_Its_Count()
     {
         using var frame = new PetFrame();
         frame.ViewModel.UpdatePets(Me, false, 0);
-        Assert.True(frame.ViewModel.IsEmpty);
+        Assert.Empty(frame.ViewModel.Pets);
 
         PetProgress.ReadList(ListFrame([(1022, 1), (1110, 2)], [(1022, 13), (1040, 2), (1110, 74)]));
         frame.Point(1040, Crasaur, 1_000);
-        PetProgress.ReadProgress(Progress(1022, 1), 2_000);
+        Looted(1022, 1, 2_000);
         frame.Point(1110, Slink, 3_000);
         frame.ViewModel.UpdatePets(Me, false, 4_000);
 
-        Assert.False(frame.ViewModel.IsEmpty);
         Assert.Equal([$"{frame.Name(Crasaur)} 3/5", "Pet 1022 14/25", $"{frame.Name(Slink)} max"], frame.Lines());
 
         PetProgress.Clear();
-        PetProgress.ReadProgress(Progress(1049, 2), 5_000);
+        Looted(1049, 2, 5_000);
         frame.ViewModel.UpdatePets(Me, false, 5_000);
         Assert.Equal(["Pet 1049 +2"], frame.Lines());
     }
@@ -53,22 +52,41 @@ public sealed class PetFarmingViewModelTests
     public void Pets_Keep_Their_Order_Until_Five_Minutes_After_Their_Last_Point()
     {
         using var frame = new PetFrame();
-        PetProgress.ReadProgress(Progress(1022, 1), 1_000);
-        PetProgress.ReadProgress(Progress(1110, 1), 2_000);
-        PetProgress.ReadProgress(Progress(1040, 1), 100_000);
-        PetProgress.ReadProgress(Progress(1022, 1), 250_000);
+        Looted(1022, 1, 1_000);
+        Looted(1110, 1, 2_000);
+        Looted(1040, 1, 100_000);
+        Looted(1022, 1, 250_000);
 
         frame.ViewModel.UpdatePets(null, false, 302_000);
         Assert.Equal([1022, 1110, 1040], frame.Ids());
         frame.ViewModel.UpdatePets(null, false, 302_001);
         Assert.Equal([1022, 1040], frame.Ids());
 
-        PetProgress.ReadProgress(Progress(1110, 1), 303_000);
+        Looted(1110, 1, 303_000);
         frame.ViewModel.UpdatePets(null, false, 303_001);
         Assert.Equal([1022, 1040, 1110], frame.Ids());
 
         frame.ViewModel.UpdatePets(null, false, 553_001);
         Assert.Equal([1110], frame.Ids());
+    }
+
+    // At most as many pets as set stay, those whose points came last, in their order; one left out comes back with its next
+    // point, in its place.
+    [Fact]
+    public void Only_The_Pets_Whose_Points_Came_Last_Stay()
+    {
+        using var frame = new PetFrame();
+        Looted(1022, 1, 1_000);
+        Looted(1110, 1, 2_000);
+        Looted(1040, 1, 3_000);
+        frame.Settings.PetFarmingTrackedPets = 2;
+
+        frame.ViewModel.UpdatePets(null, false, 4_000);
+        Assert.Equal([1110, 1040], frame.Ids());
+
+        Looted(1022, 1, 5_000);
+        frame.ViewModel.UpdatePets(null, false, 5_001);
+        Assert.Equal([1022, 1040], frame.Ids());
     }
 
     // The distance (in gold) and the arrow go to the nearest living creature in sight of any of the pet's: not its dead,
@@ -82,7 +100,7 @@ public sealed class PetFarmingViewModelTests
         frame.Point(1022, Crasaur, 1_000);
         frame.Point(1022, Slink, 2_000);
         frame.Point(1110, Kalgolem, 3_000);
-        PetProgress.ReadProgress(Progress(1049, 1), 4_000);
+        Looted(1049, 1, 4_000);
         NpcSight.Saw(40_001, Crasaur, Me + new Vector3(3_000, 0, 0), 4_000, dead: false);
         NpcSight.Saw(40_002, Slink, Me + new Vector3(0, 2_000, 0), 4_000, dead: false);
         NpcSight.Saw(40_003, Slink, Me + new Vector3(500, 0, 0), 4_000, dead: true);
@@ -107,14 +125,16 @@ public sealed class PetFarmingViewModelTests
         Assert.False(crasaurs.HasArrow);
     }
 
-    // The sound plays when a creature of a listed pet (not at max) comes into sight while none was: not at the frame's first
-    // update, not while another stays in sight, nor for one already in sight when its pet joins the frame or learns it, not
-    // with the sound off.
+    // The sound (off at first) plays when a creature of a listed pet (not at max) comes into sight while none was: not at the
+    // frame's first update, not while another stays in sight, nor for one already in sight when its pet joins the frame or
+    // learns it, not with the sound off.
     [Fact]
     public void The_Sound_Plays_When_A_Creature_Comes_Into_Sight_While_None_Was()
     {
         using var frame = new PetFrame();
         var viewModel = frame.ViewModel;
+        Assert.False(frame.Settings.PetFarmingSoundEnabled);
+        frame.Settings.PetFarmingSoundEnabled = true;
         PetProgress.ReadList(ListFrame([(1110, 2)], [(1110, 74)]));
         frame.Point(1022, Crasaur, 1_000);
         frame.Point(1110, Kalgolem, 2_000);

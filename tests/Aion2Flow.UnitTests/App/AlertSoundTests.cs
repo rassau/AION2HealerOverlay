@@ -44,6 +44,22 @@ public sealed class AlertSoundTests
         double Level(double from, double to) => clip.Samples[(int)(from * rate)..(int)(to * rate)].Average(sample => Math.Abs((double)sample));
     }
 
+    // The two sonars ship in the program as the WAV files they were made as (44.1 kHz, peaking at 60 % like the others, the
+    // clean one 2.90 s, the dirty one 2.85 s), built in like the chime: nothing to export, and no default is one of them.
+    [Fact]
+    public void The_Sonars_Ship_With_The_Overlay()
+    {
+        var library = new AlertSounds(Path.GetTempPath());
+        var clean = library.Load(AlertSounds.SonarName);
+        var dirty = library.Load(AlertSounds.SonarDirtyName);
+
+        Assert.Equal((44_100, 127_890, 44_100, 125_685), (clean.SampleRate, clean.Samples.Length, dirty.SampleRate, dirty.Samples.Length));
+        Assert.All(new[] { clean, dirty }, clip => Assert.InRange(clip.Samples.Max(sample => Math.Abs((int)sample)), short.MaxValue * 0.59, short.MaxValue * 0.61));
+        Assert.True(AlertSounds.IsBuiltIn(AlertSounds.SonarName) && AlertSounds.IsBuiltIn(AlertSounds.SonarDirtyName));
+        var defaults = new AppSettings();
+        Assert.Equal((null, AlertSounds.PlingName), (defaults.GroupFrameAlertSound, defaults.PetFarmingSound));
+    }
+
     // A cut fades in and out over 5 ms, comes back the same from its WAV, and plays at the volume.
     [Fact]
     public void A_Cut_Fades_Its_Ends_And_Survives_Its_Wav()
@@ -221,15 +237,16 @@ public sealed class AlertSoundTests
                 var groupFrameMenu = new GroupFrameSettingsMenu(settings, alert.Items, GroupFrameRows.Alert);
                 var list = (MenuItem)alert.Items[1]!;
                 var items = list.Items.Cast<MenuItem>().ToList();
-                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, "Bell", "Gong", null }, items.Select(item => item.Tag as string));
-                Assert.Equal(new[] { false, false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
-                Assert.Equal(new[] { false, false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
+                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, AlertSounds.SonarName, AlertSounds.SonarDirtyName, "Bell", "Gong", null },
+                    items.Select(item => item.Tag as string));
+                Assert.Equal(new[] { false, false, false, false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
+                Assert.Equal(new[] { false, false, false, false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
 
-                items[5].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                items[7].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.Equal("Gong", settings.GroupFrameAlertSound);
                 // As the settings window does on every change.
                 groupFrameMenu.Refresh();
-                Assert.Equal(new[] { false, false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
+                Assert.Equal(new[] { false, false, false, false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
                 // The knock and the blip ship with the overlay, like the chime: the row shows their name, not their key.
                 items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 groupFrameMenu.Refresh();
