@@ -173,7 +173,8 @@
             Padding="4,4,10,4"
             PointerPressed="DragWindow">
         <Grid RowDefinitions="Auto,Auto">
-            <Grid x:Name="TitleLine" Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Background="Transparent">
+            <!-- Clear of the width grip (7 px at the right edge, over both rows), so that it doesn't lie on the cross. -->
+            <Grid x:Name="TitleLine" Grid.Row="0" Margin="0,0,7,0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Background="Transparent">
                 <TextBlock x:Name="MonitorInteractionTitle"
                            Classes="MonitorInteractionTitle"
                            VerticalAlignment="Center" />
@@ -275,8 +276,10 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Classes="MonitorWidthResizeGrip"
+            <!-- The width grip (how many skills fit in a row), gone while the frame is folded: nothing to size then. -->
+            <Border Classes="MonitorWidthResizeGrip FrameBody"
                     Grid.RowSpan="2"
+                    ToolTip.Tip="{markups:Translate SkillMonitor_ResizeTip}"
                     PointerPressed="ResizeWindow" />
         </Grid>
     </Border>

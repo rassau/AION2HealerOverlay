@@ -94,10 +94,14 @@
             Classes="CubeFrameRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="0,0,0,3" Background="Transparent">
+            <!-- At least a cube's line wide (180 + 3 + 48 + 3 + 28 below), so the frame keeps its width without cubes and
+                 folded. The gear stays while it's folded, as the group frame's does: else, with the title line setting the
+                 width, the hand, the eye and the cross would slide one button to the left as the frame folds, the cross to
+                 where the eye was. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="262" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock x:Name="FrameTitle" Classes="CubeFrameTitle" />
                 <Button Grid.Column="1"
-                        Classes="WindowBtn CubeFrameChrome FrameBody"
+                        Classes="WindowBtn CubeFrameChrome"
                         Click="SettingsClicked"
                         ToolTip.Tip="{markups:Translate HiddenCubes_Title}">
                     <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />

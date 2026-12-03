@@ -593,6 +593,7 @@
                              bar's mirrored, a little apart from Battle reset (a click that misses the grip shouldn't reset). -->
                         <Border x:Name="TitleGrip"
                                 Classes="MeterGrip"
+                                Cursor="TopLeftCorner"
                                 Margin="0,0,4,0"
                                 VerticalAlignment="Top"
                                 IsVisible="{Binding SettingsFlyout.MeterGrowsUp}"
@@ -667,6 +668,12 @@
                                 ToolTip.Tip="{markups:Translate PvpRecap_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource tombstone}" />
                         </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.PlayerListEnabled}"
+                                Click="NavPlayerListClicked"
+                                ToolTip.Tip="{markups:Translate PlayerList_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource radio}" />
+                        </Button>
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsTwinLibraryOpen}"
@@ -714,6 +721,14 @@
                         <Button Classes="WindowBtn MinBtn"
                                 Click="Minimize">
                             <Path Classes="Glyph GlyphSm" Data="{StaticResource minus}" />
+                        </Button>
+
+                        <!-- The gear: the settings window. Left of the hand as on every frame, and always shown, also while
+                             the meter is folded: it's the way into all of the settings. -->
+                        <Button Classes="WindowBtn"
+                                Click="SettingsClicked"
+                                ToolTip.Tip="{markups:Translate Settings_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
                         </Button>
 
                         <!-- The hand (FrameChrome.AttachHand), left of the eye as on every frame: whether the meter takes clicks
@@ -1127,21 +1142,14 @@
         <Border x:Name="BottomBar"
                 Grid.Row="5"
                 Classes="MainHudFooter">
-            <Grid ColumnDefinitions="Auto,*,Auto"
+            <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="6"
                   Margin="2,0">
-                <Button Grid.Column="0"
-                        Classes="BottomBarButton"
-                        VerticalAlignment="Center"
-                        Click="SettingsClicked"
-                        ToolTip.Tip="{markups:Translate Settings_Title}">
-                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
-                </Button>
-
                 <!-- Clipped: on the narrowest meter (334 px) with a boss time limit's DPS check, the FPS's end is cut off
-                     rather than drawn over the figures on the right. -->
+                     rather than drawn over the figures on the right. Its left end in line with the title bar's first icon. -->
                 <StackPanel Orientation="Horizontal"
-                            Grid.Column="1"
+                            Grid.Column="0"
+                            Margin="6,0,0,0"
                             Spacing="6"
                             VerticalAlignment="Center"
                             ClipToBounds="True"
@@ -1237,7 +1245,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2"
+                <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="3"
                             VerticalAlignment="Center"
@@ -1300,11 +1308,13 @@
                                             VerticalAlignment="Center"
                                             ToolTip.Tip="{markups:Translate Footer_DurationTip}" />
 
-                    <!-- The grip (MainWindow.GripPressed): drags how tall the meter may grow, the rows that fit showing as
-                         it moves; a double-click makes it automatic again. Here in the bottom right corner while the meter
-                         grows downward, top left in the title line while it grows upward. Shown while the overlay has focus
-                         and the meter is open (OverlayTheme). -->
+                    <!-- The grip (MainWindow.GripPressed): drags how wide the meter is and how tall it may
+                         grow, the rows that fit showing as it moves; a double-click makes both automatic again.
+                         Here in the bottom right corner while the meter grows downward, top left in the title line
+                         while it grows upward. Shown while the overlay has focus and the meter is open
+                         (OverlayTheme). -->
                     <Border Classes="MeterGrip"
+                            Cursor="BottomRightCorner"
                             VerticalAlignment="Bottom"
                             IsVisible="{Binding !SettingsFlyout.MeterGrowsUp}"
                             ToolTip.Tip="{markups:Translate Meter_ResizeTip}"

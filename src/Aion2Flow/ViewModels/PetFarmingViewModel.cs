@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-// The pet farming frame: a line per pet whose count rose in the last 5 minutes (PetProgress; at most as many as set,
+// The pet farming frame: a line per pet whose count rose in the set time (PetProgress; at most as many as set,
 // those whose points came last), in the order they came in, with the creature that gave it its last point and its count
 // towards the next level ("14/25"), "max" at the last, or this session's points from the player's loot ("+3") while the
 // log-in list's counts aren't known. Beside it the distance in gold and the arrow, like a group frame member's (see OwnHeading), to the

@@ -962,7 +962,7 @@ public sealed class DigitalTwinLibraryWindowTests
                 Assert.Equal(["15", "10–14"], Texts(comparison, "Benevolence"));
                 Assert.All(Cells(comparison, "Absolution").Concat(Cells(comparison, "Benevolence")), static cell => Assert.Equal(0, cell.Change));
                 Assert.Equal([false, true], Cells(comparison, "Absolution").Select(static cell => cell.IsSeen));
-                var sheetRow = DigitalTwinSheet.SkillRow(comparison.Twins[1].Twin.Skills.Single(static skill => skill.Id == 17290000), "Other",
+                var sheetRow = DigitalTwinSheet.SkillRow(comparison.Twins[1].Twin.Skills.Single(static skill => skill.Id == 17290000), comparison.Twins[1].Twin,
                     comparison.SeenOf!(comparison.Twins[1].Twin), localization);
                 Assert.Equal(sheetRow.Tip, Cells(comparison, "Absolution")[1].Tip);
                 Assert.Equal(["20", "±0"], Texts(comparison, "Healing Light"));
@@ -1006,6 +1006,114 @@ public sealed class DigitalTwinLibraryWindowTests
 
             Assert.Equal(["18", "+3", "+3"], Texts(comparison, "Healing Light"));
             Assert.Equal([false, false, true], Cells(comparison, "Healing Light").Select(static cell => cell.IsSeen));
+        });
+    }
+
+    // The website lists one of a player's three skill setups. A fight that shows stigmas the website's setup doesn't use
+    // (Prayer of Amplification and Earth Punishment, equipped at 0 there) was fought with another: each stigma the
+    // website's setup uses that the fight didn't show (Absolution, Benevolence, Yustiel's Power) is at 0, in italics, with
+    // the website's level under the name and on hover the numbers from level 1 to max, why, and the website's level. Light
+    // of Protection, shown by the fight too, keeps its level, Salvation (not equipped, not shown) stays as it is, and
+    // Healing Light goes by the fight as before. The comparison takes them as 0, 20 below the website's 20 beside them,
+    // with the same hover text.
+    [Fact]
+    public void A_Fight_With_Another_Setup_Puts_The_Website_s_Other_Stigmas_At_0()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var culture = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            try
+            {
+                using var localization = new LocalizationService(new LanguageService());
+                var at = new DateTimeOffset(2026, 11, 18, 20, 40, 0, TimeSpan.Zero);
+                var seen = new SeenSkillLevels(at, new Dictionary<int, int> { [17430000] = 20, [17400000] = 20, [17410000] = 15, [17100000] = 21 });
+                string Website(string level) => string.Format(localization["Twin_WebsiteLevel"], level);
+
+                var sheet = DigitalTwinSheet.From(WithWebsiteSetup("Abcd"), localization, seen);
+
+                Assert.Equal(
+                [
+                    ("Absolution", "0", Website("20"), true), ("Benevolence", "0", Website("20"), true), ("Light of Protection", "15", null, true),
+                    ("Yustiel's Power", "0", Website("10"), true), ("Prayer of Amplification", "20", Website("0"), true), ("Earth Punishment", "20", Website("0"), true),
+                    ("Salvation", "15", localization["Twin_NotEquipped"], false),
+                ], Stigmas(sheet, localization));
+                var rows = sheet.Skills.SelectMany(static group => group.Rows).ToArray();
+                Assert.Equal(("21", true), (rows[0].Value, rows[0].IsSeen));
+                var tip = rows.Single(static row => row.Label == "Absolution").Tip!;
+                Assert.Equal(string.Format(localization["GroupFrame_EffectLevels"], SkillEffects.Get(17290000)!.MaxLevel) + Environment.NewLine +
+                    string.Format(localization["Twin_OtherSetupTip"], at.ToLocalTime()) + Environment.NewLine + Website("20"), tip.EffectNote);
+                Assert.Equal(SkillEffects.Get(17290000)!.Text, tip.Effect);
+
+                var comparison = new TwinComparisonViewModel([WithWebsiteSetup("Efgh"), WithWebsiteSetup("Abcd")], localization)
+                {
+                    ShowDifference = true,
+                    SeenOf = twin => twin.Name == "Abcd" ? seen : null,
+                };
+                Assert.Equal(["20", "-20"], Texts(comparison, "Absolution"));
+                Assert.Equal(["10", "-10"], Texts(comparison, "Yustiel's Power"));
+                Assert.Equal(["0", "+20"], Texts(comparison, "Prayer of Amplification"));
+                Assert.Equal(["15", "±0"], Texts(comparison, "Light of Protection"));
+                Assert.Equal([false, true], Cells(comparison, "Absolution").Select(static cell => cell.IsSeen));
+                Assert.Equal(tip, Cells(comparison, "Absolution")[1].Tip);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
+        });
+    }
+
+    // A fight that shows only stigmas of the website's setup (Light of Protection at 15, or Absolution by a range its 20
+    // is inside), or no stigma, may have been fought with that setup: none is at 0. Without the fight's levels (the
+    // setting off) all are the website's, and so are a player's own snapshots compared, whatever the fight showed.
+    [Fact]
+    public void A_Fight_Showing_Only_The_Website_s_Stigmas_Puts_None_At_0()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var localization = new LocalizationService(new LanguageService());
+            var at = new DateTimeOffset(2026, 11, 18, 20, 40, 0, TimeSpan.Zero);
+            var twin = WithWebsiteSetup("Abcd");
+            string[] Values(SeenSkillLevels? seen) => [.. Stigmas(DigitalTwinSheet.From(twin, localization, seen), localization).Select(static row => row.Value)];
+            string[] website = ["20", "20", "15", "10", "0", "0", "15"];
+
+            Assert.Equal(website, Values(null));
+            Assert.Equal(website, Values(new SeenSkillLevels(at, new Dictionary<int, int> { [17410000] = 15, [17100000] = 21 })));
+            Assert.Equal(website, Values(new SeenSkillLevels(at, new Dictionary<int, int>()) { Ranges = new Dictionary<int, SeenLevelRange> { [17290000] = new(20, null) } }));
+            Assert.Equal(website, Values(new SeenSkillLevels(at, new Dictionary<int, int> { [17100000] = 21 })));
+
+            var otherSetup = new SeenSkillLevels(at, new Dictionary<int, int> { [17430000] = 20 });
+            var own = new TwinComparisonViewModel([twin, twin with { FetchedAt = twin.FetchedAt.AddDays(30) }], localization) { SeenOf = _ => otherSetup };
+            Assert.Equal(["20", "20"], Texts(own, "Absolution"));
+            var setOff = new TwinComparisonViewModel([WithWebsiteSetup("Efgh"), twin], localization);
+            Assert.Equal(["20", "20"], Texts(setOff, "Absolution"));
+        });
+    }
+
+    // A range shows a stigma as a level does: Prayer of Amplification at 15–19 (0 on the website) puts the four stigmas of
+    // the website's setup at 0. So does Salvation seen at 15, which the website doesn't equip; it reads "Website: not
+    // equipped" as before.
+    [Fact]
+    public void A_Range_Or_A_Stigma_The_Website_Doesn_t_Equip_Shows_Another_Setup_Too()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var localization = new LocalizationService(new LanguageService());
+            var at = new DateTimeOffset(2026, 11, 18, 20, 40, 0, TimeSpan.Zero);
+            var twin = WithWebsiteSetup("Abcd");
+            (string, bool)[] Values(SeenSkillLevels seen) => [.. Stigmas(DigitalTwinSheet.From(twin, localization, seen), localization).Select(static row => (row.Value, row.IsSeen))];
+
+            Assert.Equal([("0", true), ("0", true), ("0", true), ("0", true), ("15–19", true), ("0", false), ("15", false)],
+                Values(new SeenSkillLevels(at, new Dictionary<int, int>()) { Ranges = new Dictionary<int, SeenLevelRange> { [17430000] = new(15, 19) } }));
+
+            var sheet = DigitalTwinSheet.From(twin, localization, new SeenSkillLevels(at, new Dictionary<int, int> { [17270000] = 15 }));
+            Assert.Equal(
+            [
+                ("Absolution", "0", true), ("Benevolence", "0", true), ("Light of Protection", "0", true), ("Yustiel's Power", "0", true),
+                ("Prayer of Amplification", "0", false), ("Earth Punishment", "0", false), ("Salvation", "15", true),
+            ], Stigmas(sheet, localization).Select(static row => (row.Label, row.Value, row.IsSeen)));
+            Assert.Equal(string.Format(localization["Twin_WebsiteLevel"], localization["Twin_NotEquipped"]), Stigmas(sheet, localization).Last().Detail);
         });
     }
 
@@ -1116,6 +1224,25 @@ public sealed class DigitalTwinLibraryWindowTests
     // A cleric with just these skills, all equipped.
     private static DigitalTwin WithSkills(string name, params (int Id, string Name, string Category, int Level)[] skills) =>
         DigitalTwinBuilderTests.Build() with { Name = name, Skills = [.. skills.Select(static skill => new TwinSkill(skill.Id, skill.Name, skill.Level, skill.Category, true))] };
+
+    // A cleric whose setup on the website uses Absolution, Benevolence, Light of Protection and Yustiel's Power; it marks
+    // Prayer of Amplification and Earth Punishment equipped at 0, and Salvation not equipped. Healing Light: an active.
+    private static DigitalTwin WithWebsiteSetup(string name) =>
+        DigitalTwinBuilderTests.Build() with
+        {
+            Name = name,
+            Skills =
+            [
+                new TwinSkill(17100000, "Healing Light", 20, "Active", true), new TwinSkill(17290000, "Absolution", 20, "Dp", true),
+                new TwinSkill(17160000, "Benevolence", 20, "Dp", true), new TwinSkill(17410000, "Light of Protection", 15, "Dp", true),
+                new TwinSkill(17420000, "Yustiel's Power", 10, "Dp", true), new TwinSkill(17430000, "Prayer of Amplification", 0, "Dp", true),
+                new TwinSkill(17400000, "Earth Punishment", 0, "Dp", true), new TwinSkill(17270000, "Salvation", 15, "Dp", false),
+            ],
+        };
+
+    // A snapshot's stigmas as their lines read: name, value, the line under the name, in italics or not.
+    private static (string Label, string Value, string? Detail, bool IsSeen)[] Stigmas(DigitalTwinSheet sheet, LocalizationService localization) =>
+        [.. sheet.Skills.Single(group => group.Title == localization["Twin_Stigmas"]).Rows.Select(static row => (row.Label, row.Value, row.Detail, row.IsSeen))];
 
     // A snapshot with just these sums ("Attack%": Attack as a percentage).
     private static DigitalTwin WithTotals(string name, params (string Stat, double Value)[] totals) =>

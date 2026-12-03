@@ -117,8 +117,9 @@
         <StackPanel>
             <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock x:Name="FrameTitle" Classes="PetFrameTitle" />
+                <!-- The gear stays while the frame is folded, as the group frame's does (see the slots below). -->
                 <Button Grid.Column="1"
-                        Classes="WindowBtn PetFrameChrome FrameBody"
+                        Classes="WindowBtn PetFrameChrome"
                         Click="SettingsClicked"
                         ToolTip.Tip="{markups:Translate PetFarming_Title}">
                     <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
@@ -140,8 +141,10 @@
                     <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
                 </Button>
             </Grid>
-            <!-- A line's slots without height, so the frame is as wide without pets (its title line alone) as with them. -->
-            <Grid Classes="FrameBody" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
+            <!-- A line's slots without height, so the frame is as wide without pets (its title line alone) as with them, and
+                 folded: with the gear they keep the eye where it was as the frame folds (else the cross could slide to where
+                 the eye was). -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
                 <Panel Grid.Column="2" Width="200" />
                 <Panel Classes="PetFrameDistanceSlot" MinWidth="48" />
                 <Panel Classes="PetFrameArrowSlot" Width="28" />

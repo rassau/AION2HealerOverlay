@@ -17,6 +17,11 @@ public sealed class AppSettings
     // MaxVisibleCombatantRows then counting (at first).
     public int MeterMaxHeight { get; set => field = Math.Clamp(value, 0, 10_000); }
 
+    // How wide the meter is (its grip too), in the same units; 0: as wide as its columns and its title line make it (at
+    // first). Never narrower than its title line or its shown columns beside the least room for the names
+    // (CombatantColumnLayoutViewModel.LeastWidth).
+    public int MeterWidth { get; set => field = Math.Clamp(value, 0, 10_000); }
+
     // The meter grows upward from its bottom right corner (MainWindowPosition is that corner then); off: downward (at first).
     public bool MeterGrowsUp { get; set; }
 
@@ -333,7 +338,8 @@ public sealed class AppSettings
     public bool UpdateMyselfOnStart { get; set; }
 
     // "Use last battle's skill levels": a twin's skills at the levels the game sent in the player's last boss fight (the
-    // details' tab: in the fight shown there), the website's for the rest (see SeenSkillLevels). On at first.
+    // details' tab: in the fight shown there), the website's for the rest (see SeenSkillLevels and DigitalTwinSheet for the
+    // stigmas). On at first.
     public bool UseSeenSkillLevels { get; set; } = true;
 
     // The pause before each call to the official character website (Settings → Digital twin library), in 0.1 s steps; a
@@ -403,6 +409,24 @@ public sealed class AppSettings
 
     public bool? HiddenCubesSound { get; set; }
 
+    // The sound a new cube plays: which (the blip at first; null is the chime, as for the boss alert, written as null too:
+    // left out, it would read back as the blip) and how loud (null in settings from before it had its own volume: it played
+    // at the boss alert's then).
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? HiddenCubesSoundName { get; set; } = AlertSounds.BlipName;
+
+    public int? HiddenCubesVolumePercent { get; set => field = value is { } percent ? Math.Clamp(percent, 0, 200) : null; }
+
+    // A new Large Hidden Cube's own sound: on or off, which (the triple blip at first; null the chime, written as null too)
+    // and how loud. On or off is null until switched itself, how loud in settings from before it had one: the cube's decide
+    // then.
+    public bool? HiddenCubesLargeSound { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? HiddenCubesLargeSoundName { get; set; } = AlertSounds.BlipTripleName;
+
+    public int? HiddenCubesLargeVolumePercent { get; set => field = value is { } percent ? Math.Clamp(percent, 0, 200) : null; }
+
     public Point? HiddenCubesPosition { get; set; }
 
     public int HiddenCubesScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
@@ -435,6 +459,9 @@ public sealed class AppSettings
     // How many pets it lists at most, those whose points came last (the map frame's rings only theirs).
     public int PetFarmingTrackedPets { get; set => field = Math.Clamp(value, 1, 16); } = 16;
 
+    // How long a pet stays listed after its last point, in minutes (the map frame's rings with it).
+    public int PetFarmingListedMinutes { get; set => field = Math.Clamp(value, 1, 60); } = 5;
+
     // The map frame over the game's minimap, off at first: its top left corner, its body's size (the corner grip; at first
     // the small minimap's map area), how many metres its width spans (its zoom) and its stretch left-right and up-down on
     // top of that (all three set while calibrating), what it shows and its opacity.
@@ -456,6 +483,24 @@ public sealed class AppSettings
 
     public bool MapShowCubes { get; set; } = true;
 
+    // The players in sight as their class icons (Players in sight's): enemies shown and allies hidden at first, 22 px.
+    public bool MapShowEnemies { get; set; } = true;
+
+    public bool MapShowAllies { get; set; }
+
+    public int MapPlayerIconSize { get; set => field = Math.Clamp(value, 12, 40); } = 22;
+
+    // The Hidden Cubes' diamonds corner to corner (a Large one's 1.4 times that) and the arrows up and down beside cubes and
+    // players, each so many px wide, 12 at first.
+    public int MapCubeIconSize { get; set => field = Math.Clamp(value, 8, 40); } = 12;
+
+    public int MapArrowSize { get; set => field = Math.Clamp(value, 8, 32); } = 12;
+
+    // Each player's rank in short on their icon, hidden at first, and where: below it at first (any other value too).
+    public bool MapShowRanks { get; set; }
+
+    public MapRankPlacement MapRankPlacement { get; set => field = value is >= MapRankPlacement.Below and <= MapRankPlacement.OnTop ? value : MapRankPlacement.Below; }
+
     public int MapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
 
     // The PvP death recap, off at first: its top left corner, size and opacity, which damage it counts, how many players it
@@ -476,6 +521,51 @@ public sealed class AppSettings
     public int PvpRecapSkills { get; set => field = Math.Clamp(value, 1, 10); } = 5;
 
     public int PvpRecapAfterRespawnSeconds { get; set => field = Math.Clamp(value, 10, 60); } = 30;
+
+    // Players in sight, off at first: its top left corner, size and opacity, how many enemies (1-30) and allies (0-30: their
+    // section hides) it lists, your party and force left out, the direction arrows, and the column it goes by and whether
+    // that's turned round (rank, the highest first, at first). Its damage counted is the PvP death recap's.
+    public bool PlayerListEnabled { get; set; }
+
+    public Point? PlayerListPosition { get; set; }
+
+    public int PlayerListScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int PlayerListOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public int PlayerListMaxEnemies { get; set => field = Math.Clamp(value, 1, 30); } = 10;
+
+    public int PlayerListMaxAllies { get; set => field = Math.Clamp(value, 0, 30); } = 5;
+
+    public bool PlayerListHideGroup { get; set; } = true;
+
+    public bool PlayerListShowArrows { get; set; }
+
+    // ponytail: stored under its own name since build 109, so the Distance that build 108's test install saved as its
+    // default then doesn't hide the new default; 108 never left that PC, so no one else has the old name.
+    [JsonPropertyName("PlayerListSortColumn")]
+    public PlayerListSort PlayerListSort { get; set; } = PlayerListSort.Rank;
+
+    public bool PlayerListSortReversed { get; set; }
+
+    // Its high-rank alert: on at first, from which Abyss rank grade (4 General, 5 5★ Officer, 7 3★ Officer at first, 9
+    // 1★ Officer, 19 every enemy; anything else reads as 7), which sound (the sonar at first; null is the chime, written as
+    // null too: left out, it would read back as the sonar) and how loud. Its stealth note alike, the knock at first.
+    public bool PlayerListAlert { get; set; } = true;
+
+    public int PlayerListAlertRank { get; set => field = value is 4 or 5 or 7 or 9 or 19 ? value : 7; } = 7;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? PlayerListAlertSoundName { get; set; } = AlertSounds.SonarName;
+
+    public int PlayerListAlertVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    public bool PlayerListStealthNote { get; set; } = true;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? PlayerListStealthSoundName { get; set; } = AlertSounds.KnockName;
+
+    public int PlayerListStealthVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

@@ -14,6 +14,8 @@ public static class StateCodes
     public static Vector3 UnpackPosition(long value0, long value1) =>
         new(BitConverter.Int32BitsToSingle((int)(value0 >> 32)), BitConverter.Int32BitsToSingle((int)value0), BitConverter.Int32BitsToSingle((int)value1));
 
+    // A player's name, faction, class, server and legion; from their spawn (0x4536) also Value0 the side in PvP areas (1|2,
+    // 0 elsewhere), Value1 the Abyss rank grade (1-19, 0 unknown) and DetailRaw the combat power (0 unknown).
     public const int PlayerIdentity = 0;
     public const int LocalizedNpcName = -99;
     public const int NpcKind = -100;

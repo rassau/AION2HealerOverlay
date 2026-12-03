@@ -10,7 +10,10 @@ public enum Faction : byte
     Dark = 2
 }
 
-public readonly record struct PcMetadata(int EntityId, string Nickname, Faction Faction = Faction.Unknown, CharacterClass? CharacterClass = null, bool IsLocalPlayer = false, int? OriginServerId = null, string LegionName = "", PlayerGroupRelation GroupRelation = PlayerGroupRelation.Unknown)
+// Side, Rank and CombatPower as the player's latest spawn (0x4536) with them sent them (see StateCodes.PlayerIdentity), 0
+// until one did.
+public readonly record struct PcMetadata(int EntityId, string Nickname, Faction Faction = Faction.Unknown, CharacterClass? CharacterClass = null, bool IsLocalPlayer = false, int? OriginServerId = null, string LegionName = "", PlayerGroupRelation GroupRelation = PlayerGroupRelation.Unknown,
+    int Side = 0, int Rank = 0, int CombatPower = 0)
 {
     public bool HasNickname => !string.IsNullOrWhiteSpace(Nickname);
     public bool HasFaction => Faction != Faction.Unknown;
@@ -118,7 +121,8 @@ public sealed class RuntimeMetadataRegistry
         _localPlayerIdentity is { } identity ? (identity.OriginServerId, identity.Nickname) : null;
     public long Revision => _revision;
 
-    public bool UpsertPcMetadata(int entityId, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "")
+    public bool UpsertPcMetadata(int entityId, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
+        int side = 0, int rank = 0, int combatPower = 0)
     {
         if (entityId <= 0)
             return false;
@@ -237,7 +241,9 @@ public sealed class RuntimeMetadataRegistry
             : exists
                 ? existing.GroupRelation
                 : PlayerGroupRelation.Unknown;
-        var next = new PcMetadata(entityId, resolvedNickname, resolvedFaction, resolvedClass, resolvedIsLocalPlayer, resolvedOriginServerId, resolvedLegionName, resolvedGroupRelation);
+        // Only a spawn sends them; the other identity packets (0 for each) leave the spawn's.
+        var next = new PcMetadata(entityId, resolvedNickname, resolvedFaction, resolvedClass, resolvedIsLocalPlayer, resolvedOriginServerId, resolvedLegionName, resolvedGroupRelation,
+            side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower);
         if (!exists || !current.Equals(next))
         {
             current = next;
@@ -375,6 +381,41 @@ public sealed class RuntimeMetadataRegistry
         }
 
         return false;
+    }
+
+    // Your side in a PvP area (the spawns' side byte, PcMetadata.Side), 0 while unknown and elsewhere. From the first of: a
+    // party or force member's side; the side most players of your server are on (your 0x3336's server, also remembered from
+    // an earlier session; a spawn's server is its identity block's, which goes with the side), at least two agreeing, as
+    // the server-only identity scan misread 4 ids elsewhere; the other side from one who fought you or your group
+    // (IsHostile). So learned (e106), 0 of 4,673 time-ordered spawns in 5 PvP-area recordings went to the wrong side: the
+    // 74 players who fought the user were all of the other side, the 20 group members all of the user's, and a player of
+    // the user's server spawned 0.0-0.4 s after each of the 10 map arrivals.
+    // ponytail: a pass over the map's players per read; cache it by Revision (and the fights) if a zerg ever shows it.
+    public int LocalPlayerSide()
+    {
+        var server = _localPlayerIdentity?.OriginServerId ?? 0;
+        Span<int> votes = stackalloc int[3];
+        foreach (var (entityId, player) in _pcMetadataByEntityId)
+        {
+            if (player.Side is not (1 or 2) || entityId == _localPlayerEntityId)
+                continue;
+
+            if (player.HasGroupRelation)
+                return player.Side;
+            if (server > 0 && player.OriginServerId == server)
+                votes[player.Side]++;
+        }
+
+        if (votes[1] != votes[2] && Math.Max(votes[1], votes[2]) >= 2)
+            return votes[1] > votes[2] ? 1 : 2;
+
+        foreach (var (entityId, player) in _pcMetadataByEntityId)
+        {
+            if (player.Side is 1 or 2 && IsHostile(entityId))
+                return 3 - player.Side;
+        }
+
+        return 0;
     }
 
     internal RuntimeMetadataContinuity CreateContinuity()

@@ -162,7 +162,8 @@
                 </Border>
             </Panel>
             <!-- While calibrating, under the map so the minimap stays in sight: the zoom, then the stretch left-right (X) and
-                 up-down (Y) on top of it. Folded with the frame (the wrapper: the binding would beat the fold's style).
+                 up-down (Y) on top of it, then Fit to minimap, which sets all of it. Folded with the frame (the wrapper: the
+                 binding would beat the fold's style).
                  ponytail: a map narrower than these rows (~240) widens the frame while calibrating, and the title line's
                  buttons move right with it; folded so, the frame narrows to the map's width. Size the rows with the map if
                  small minimaps ever need it. -->
@@ -172,7 +173,7 @@
                         Margin="0,3,0,0"
                         MinWidth="240"
                         IsVisible="{Binding IsCalibrating}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                         <TextBlock Text="{markups:Translate Playback_Label_Zoom}" ToolTip.Tip="{markups:Translate Map_ZoomTip}" />
                         <Slider x:Name="ZoomSlider"
                                 Grid.Column="1"
@@ -205,6 +206,23 @@
                                 IsSnapToTickEnabled="True"
                                 ToolTip.Tip="{markups:Translate Map_StretchTip}" />
                         <TextBlock x:Name="StretchYValue" Grid.Row="2" Grid.Column="2" Classes="SettingsScaleValue" />
+                        <!-- Fit to minimap: the frame laid over the minimap by the overlay itself (MapWindow.FitClicked),
+                             what came of it under the button (wraps at the rows' width, set as it shows). -->
+                        <Button x:Name="FitButton"
+                                Grid.Row="3"
+                                Grid.ColumnSpan="3"
+                                Margin="0,4,0,0"
+                                HorizontalAlignment="Left"
+                                Classes="SettingsUpdateButton"
+                                Content="{markups:Translate Map_Fit}"
+                                ToolTip.Tip="{markups:Translate Map_FitTip}"
+                                Click="FitClicked" />
+                        <TextBlock x:Name="FitResult"
+                                   Grid.Row="4"
+                                   Grid.ColumnSpan="3"
+                                   Margin="0,3,0,2"
+                                   TextWrapping="Wrap"
+                                   IsVisible="False" />
                     </Grid>
                 </Border>
             </Panel>

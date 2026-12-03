@@ -59,12 +59,11 @@ internal sealed class GroupFrameSettingsMenu : SettingsRows
                 Slider("Settings_GroupFrame_AuraOpacity", () => vm.GroupFrameAuraOpacityPercent, percent => vm.GroupFrameAuraOpacityPercent = percent);
         }
 
-        // The boss alert: on or off, which sound (the chime, the user's own, a new one from a file), how loud (the cube
-        // finder's sound too), and a try.
+        // The boss alert: on or off, which sound (the chime, the user's own, a new one from a file), how loud, and a try.
         if (rows.HasFlag(GroupFrameRows.Alert))
         {
             OnOff("Settings_GroupFrame_AlertEnabled", () => vm.GroupFrameAlertEnabled, on => vm.GroupFrameAlertEnabled = on);
-            SoundList("Settings_GroupFrame_AlertSoundTip", () => vm.GroupFrameAlertSound, sound => vm.GroupFrameAlertSound = sound, vm.PlayAlertSound);
+            SoundList("Settings_GroupFrame_AlertSound", () => vm.GroupFrameAlertSound, sound => vm.GroupFrameAlertSound = sound, vm.PlayAlertSound);
             Slider("Settings_GroupFrame_AlertVolume", () => vm.GroupFrameAlertVolumePercent, percent => vm.GroupFrameAlertVolumePercent = percent, min: 0, max: 200);
             Slider("Settings_GroupFrame_AlertQuiet", () => vm.GroupFrameAlertQuietSeconds, seconds => vm.GroupFrameAlertQuietSeconds = seconds, min: 0, max: 10, step: 1, unit: " s");
             Toggle("Settings_GroupFrame_AlertPlay", vm.PlayAlertSound, static () => string.Empty, static () => false);

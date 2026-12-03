@@ -197,6 +197,24 @@ public sealed class PvpRecapViewModelTests
         Assert.Equal((0, (string?)null), (viewModel.Players.Count, viewModel.TimeToDeath));
     }
 
+    // Under the players, all the damage counted, players' and NPCs': the sum their shares are of (10,000 in the recap here,
+    // 2,800 with the last 10 s counted); gone with the players.
+    [Fact]
+    public void The_Damage_Taken_Shows_Under_The_Players()
+    {
+        using var frame = new RecapFrame();
+        var viewModel = frame.ViewModel;
+        viewModel.Update(Recap(), 0, Died + 100);
+        Assert.Equal($"Damage taken: {Number(10_000)}", viewModel.TotalDamage);
+
+        frame.Settings.PvpRecapWindowSeconds = 10;
+        viewModel.Update(Recap() with { TotalDamage = 2_800, Players = [Recap().Players[1]] }, 0, Died + 200);
+        Assert.Equal($"Damage taken: {Number(2_800)}", viewModel.TotalDamage);
+
+        viewModel.Update(Recap() with { RespawnedAtMilliseconds = Died + 4_000 }, 25_000, Died + 34_000);
+        Assert.Null(viewModel.TotalDamage);
+    }
+
     // A scene keeps the recap frame like the others: on or off and its place, put back when applied.
     [Fact]
     public void A_Scene_Keeps_The_Recap_Frame_And_Its_Place()

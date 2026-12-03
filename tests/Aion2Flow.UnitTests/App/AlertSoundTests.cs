@@ -44,6 +44,26 @@ public sealed class AlertSoundTests
         double Level(double from, double to) => clip.Samples[(int)(from * rate)..(int)(to * rate)].Average(sample => Math.Abs((double)sample));
     }
 
+    // The triple blip, a Large Hidden Cube's sound at first: built in, its first 0.3 s the blip's sample for sample (the same
+    // two bloops at the same times, as loud: the second bloop is the loudest in both), then a third bloop at 0.3 s well above
+    // what's left of the second; 0.65 s, longer than the blip, peaking at 60 % and fading out like it.
+    [Fact]
+    public void The_Triple_Blip_Is_The_Blip_With_A_Third_Bloop()
+    {
+        var library = new AlertSounds(Path.GetTempPath());
+        var (blip, triple) = (library.Load(AlertSounds.BlipName), library.Load(AlertSounds.BlipTripleName));
+        var rate = triple.SampleRate;
+        Assert.True(AlertSounds.IsBuiltIn(AlertSounds.BlipTripleName));
+        Assert.Equal(blip.SampleRate, rate);
+        Assert.Equal(blip.Samples[..(int)(0.3 * rate)], triple.Samples[..(int)(0.3 * rate)]);
+        Assert.True(Level(0.3, 0.33) > 2 * Level(0.27, 0.3));
+        Assert.Equal((22_050, 28_665), (blip.Samples.Length, triple.Samples.Length));
+        Assert.InRange(triple.Samples.Max(sample => Math.Abs((int)sample)), short.MaxValue * 0.55, short.MaxValue * 0.6);
+        Assert.Equal(0, triple.Samples[^1]);
+
+        double Level(double from, double to) => triple.Samples[(int)(from * rate)..(int)(to * rate)].Average(sample => Math.Abs((double)sample));
+    }
+
     // The two sonars ship in the program as the WAV files they were made as (44.1 kHz, peaking at 60 % like the others, the
     // clean one 2.90 s, the dirty one 2.85 s), built in like the chime: nothing to export, and no default is one of them.
     [Fact]
@@ -207,9 +227,9 @@ public sealed class AlertSoundTests
         Assert.Equal((newStart, newEnd), AlertClipView.MoveEdge(start, end, movingEnd, at, length, min: 50, max: 10_000));
     }
 
-    // The frame's settings have a "Boss alert" submenu; its sound list holds the chime, the knock, the blip and the pling,
-    // the user's own sounds (each with an export button) and "Add from file…"; a click picks a sound, and the pick is kept
-    // with the settings.
+    // The frame's settings have a "Boss alert" submenu; its sound list holds the chime, the knock, the blip, the triple blip,
+    // the pling and the two sonars, the user's own sounds (each with an export button) and "Add from file…"; a click picks a
+    // sound, and the pick is kept with the settings.
     [Fact]
     public void The_Sound_List_Picks_And_Keeps_A_Sound()
     {
@@ -237,21 +257,27 @@ public sealed class AlertSoundTests
                 var groupFrameMenu = new GroupFrameSettingsMenu(settings, alert.Items, GroupFrameRows.Alert);
                 var list = (MenuItem)alert.Items[1]!;
                 var items = list.Items.Cast<MenuItem>().ToList();
-                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, AlertSounds.SonarName, AlertSounds.SonarDirtyName, "Bell", "Gong", null },
+                Assert.Equal(new[] { "", AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.BlipTripleName, AlertSounds.PlingName, AlertSounds.SonarName,
+                        AlertSounds.SonarDirtyName, "Bell", "Gong", null },
                     items.Select(item => item.Tag as string));
-                Assert.Equal(new[] { false, false, false, false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
-                Assert.Equal(new[] { false, false, false, false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
+                Assert.Equal(new[] { false, false, false, false, false, false, false, true, true, false }, items.Select(item => item.Header is Grid grid && grid.Children.OfType<Button>().Any()));
+                Assert.Equal(new[] { false, false, false, false, false, false, false, true, false, false }, items.Select(item => item.Icon is not null));
 
-                items[7].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                items[8].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.Equal("Gong", settings.GroupFrameAlertSound);
                 // As the settings window does on every change.
                 groupFrameMenu.Refresh();
-                Assert.Equal(new[] { false, false, false, false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
-                // The knock and the blip ship with the overlay, like the chime: the row shows their name, not their key.
+                Assert.Equal(new[] { false, false, false, false, false, false, false, false, true, false }, list.Items.Cast<MenuItem>().Select(item => item.Icon is not null));
+                // The knock, the blip and the triple blip ship with the overlay, like the chime: the row shows their name, not
+                // their key.
                 items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 groupFrameMenu.Refresh();
                 Assert.Equal(AlertSounds.BlipName, settings.GroupFrameAlertSound);
                 Assert.Equal(localization["Settings_GroupFrame_AlertBlip"], ((Grid)list.Header!).Children.OfType<TextBlock>().Last().Text);
+                items[3].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                groupFrameMenu.Refresh();
+                Assert.Equal(AlertSounds.BlipTripleName, settings.GroupFrameAlertSound);
+                Assert.Equal(localization["Settings_GroupFrame_AlertBlipTriple"], ((Grid)list.Header!).Children.OfType<TextBlock>().Last().Text);
                 items[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.Null(settings.GroupFrameAlertSound);
 
@@ -281,6 +307,79 @@ public sealed class AlertSoundTests
                     Directory.Delete(folder, recursive: true);
             }
         });
+    }
+
+    // A sound added from a cube's list is that cube's (a large cube's its own). The sixth takes the oldest's place, and a cube
+    // left with that one plays the chime again, kept as the chime (written as null: left out, it would read back as the blip
+    // or the triple blip).
+    [Fact]
+    public void A_Cube_Left_With_A_Sound_That_Went_Plays_The_Chime()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-alert-{Guid.NewGuid():N}");
+        var language = new LanguageService();
+        using var localization = new LocalizationService(language);
+        try
+        {
+            var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+            using var uiScale = new UiScaleService(settingsService);
+            using var watcher = new ProcessForegroundWatcher();
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), watcher, new GlobalHotkeyService());
+            var clip = new AudioClip([1, 2, 3], 8_000);
+            settings.AddAlertSound(clip, "Gong", sound => settings.HiddenCubesSoundName = sound);
+            settings.AddAlertSound(clip, "Bell", sound => settings.HiddenCubesLargeSoundName = sound);
+            Assert.Equal(("Gong", "Bell", (string?)null), (settings.HiddenCubesSoundName, settings.HiddenCubesLargeSoundName, settings.GroupFrameAlertSound));
+
+            for (var i = 0; i < 4; i++)
+                settings.AddAlertSound(clip, "Horn", static _ => { });
+            Assert.Equal(((string?)null, "Bell"), (settings.HiddenCubesSoundName, settings.HiddenCubesLargeSoundName));
+            settings.AddAlertSound(clip, "Horn", static _ => { });
+            Assert.Null(settings.HiddenCubesLargeSoundName);
+            var saved = new SettingsService(settingsService.FilePath).Current;
+            Assert.Equal(((string?)null, (string?)null), (saved.HiddenCubesSoundName, saved.HiddenCubesLargeSoundName));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // Players in sight's high-rank alert and stealth note alike: a sound added from either's list is that one's, and the sixth
+    // takes the oldest's place, leaving the one with it to the chime, kept as the chime (null: left out, it would read back as
+    // the sonar or the knock).
+    [Fact]
+    public void A_Player_List_Sound_That_Went_Plays_The_Chime()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-alert-{Guid.NewGuid():N}");
+        var language = new LanguageService();
+        using var localization = new LocalizationService(language);
+        try
+        {
+            var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+            using var uiScale = new UiScaleService(settingsService);
+            using var watcher = new ProcessForegroundWatcher();
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), watcher, new GlobalHotkeyService());
+            Assert.Equal((AlertSounds.SonarName, AlertSounds.KnockName), (settings.PlayerListAlertSoundName, settings.PlayerListStealthSoundName));
+            var clip = new AudioClip([1, 2, 3], 8_000);
+            settings.AddAlertSound(clip, "Gong", sound => settings.PlayerListAlertSoundName = sound);
+            settings.AddAlertSound(clip, "Bell", sound => settings.PlayerListStealthSoundName = sound);
+            Assert.Equal(("Gong", "Bell", (string?)null), (settings.PlayerListAlertSoundName, settings.PlayerListStealthSoundName, settings.GroupFrameAlertSound));
+
+            for (var i = 0; i < 4; i++)
+                settings.AddAlertSound(clip, "Horn", static _ => { });
+            Assert.Equal(((string?)null, "Bell"), (settings.PlayerListAlertSoundName, settings.PlayerListStealthSoundName));
+            settings.AddAlertSound(clip, "Horn", static _ => { });
+            Assert.Null(settings.PlayerListStealthSoundName);
+            var saved = new SettingsService(settingsService.FilePath).Current;
+            Assert.Equal(((string?)null, (string?)null), (saved.PlayerListAlertSoundName, saved.PlayerListStealthSoundName));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static byte[] StereoWav(int rate, int frames, short left, short right)

@@ -3,9 +3,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Logging;
+using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
@@ -14,8 +17,9 @@ namespace Cloris.Aion2Flow.Views;
 
 // The map frame, laid over the game's minimap (see MapViewModel, MapView): its body sized with the corner grip, its zoom
 // (how many metres the body's width spans) and its stretch left-right and up-down set in the rows Calibrate shows under
-// it, all kept once let go, like its place. It has its own opacity but no scale of its own: that would scale the map's
-// metres with the frame and undo the calibration. Like the other frames see-through for the mouse while the game has focus.
+// it, all kept once let go, like its place; or all of it at once by Fit to minimap in those rows (FitClicked). It has its
+// own opacity but no scale of its own: that would scale the map's metres with the frame and undo the calibration. Like
+// the other frames see-through for the mouse while the game has focus.
 public partial class MapWindow : Window
 {
     private const double MinBodySize = 80, MaxBodySize = 2_000;
@@ -47,6 +51,7 @@ public partial class MapWindow : Window
             PersistPosition();
         };
         InitializeComponent();
+        GrabScreen = GrabAsync;
         var kept = settingsService.Current;
         (MapBody.Width, MapBody.Height) = (kept.MapWidth, kept.MapHeight);
         TitleLine.MinWidth = MapBody.Width;
@@ -75,6 +80,9 @@ public partial class MapWindow : Window
         get => (MapViewModel)base.DataContext!;
         set => base.DataContext = value;
     }
+
+    // The screen read Fit to minimap makes (GrabAsync); for the tests a made-up one.
+    internal Func<PixelRect, Task<byte[]?>> GrabScreen { get; set; }
 
     // Click-through while the game has focus as its settings say (FrameClickThrough, from its chrome).
     public void SetAppFocusPresentation(bool appFocused)
@@ -139,15 +147,127 @@ public partial class MapWindow : Window
         Draw();
     }
 
-    // The view model's marks to the view, at the zoom and stretch as the sliders have them, so they move as those do.
+    // The view model's marks to the view, at the zoom and stretch as the sliders have them, so they move as those do (the
+    // marks' look likewise: Settings → Map's sliders and where the ranks go).
     internal void Draw()
     {
         var map = DataContext;
-        View.Show(map.Marks, _scale, map.IsFaded, map.IsCalibrating);
+        var settings = map.Settings;
+        View.Show(map.Marks, _scale, map.IsFaded, map.IsCalibrating,
+            new MapLook(settings.MapPlayerIconSize, settings.MapCubeIconSize, settings.MapArrowSize, settings.MapRankPlacement));
         NoPositionHint.IsVisible = !map.HasPosition && (map.IsCalibrating || FrameRoot.Classes.Contains("interactive"));
     }
 
-    private void CalibrateClicked(object? sender, RoutedEventArgs e) => DataContext.IsCalibrating ^= true;
+    // An old Fit to minimap's line doesn't greet the next calibration.
+    private void CalibrateClicked(object? sender, RoutedEventArgs e)
+    {
+        DataContext.IsCalibrating ^= true;
+        FitResult.IsVisible = false;
+    }
+
+    // Fit to minimap: the screen under the body and half its size round it read once, the frame left out (GrabAsync); the
+    // minimap's map area found in it (MinimapFit), the body laid over it, its zoom from the minimap's dots while your
+    // position is fresh, else the minimap's default zoom, the stretch back to 100 %; all kept at once, and a line under the
+    // button says what came of it. No minimap found: nothing changes.
+    private async void FitClicked(object? sender, RoutedEventArgs e)
+    {
+        FitButton.IsEnabled = false;
+        try
+        {
+            var scaling = RenderScaling;
+            var body = BodyOnScreen();
+            var area = new PixelRect(body.X - body.Width / 2, body.Y - body.Height / 2, body.Width * 2, body.Height * 2);
+            if (Screens.ScreenFromPoint(body.Center) is { } screen)
+                area = area.Intersect(screen.Bounds);
+            // As of now: the marks are renewed each frame, and the read may take a frame or two.
+            var map = DataContext;
+            List<MapMark> monsters = map.HasPosition && !map.IsFaded ? [.. map.Marks.Where(static m => m.Kind == MapMarkKind.Monster)] : [];
+            // The analysis off the UI thread (up to ~0.4 s on a 4K grab where the frame lines have to find the minimap without
+            // your disc): Fit is pure and its inputs are copies; what follows runs back on the UI thread.
+            var fit = await GrabScreen(area) is { } pixels ? await Task.Run(() => MinimapFit.Fit(pixels, area, scaling, monsters)) : null;
+            // Closed meanwhile: nothing to lay or keep. Dragged meanwhile: the body moves from where it is now.
+            if (PlatformImpl is null)
+                return;
+
+            body = BodyOnScreen();
+            if (fit is { } found)
+            {
+                (MapBody.Width, MapBody.Height) = (found.Width, found.Height);
+                TitleLine.MinWidth = found.Width;
+                // The sliders move the marks and show the values (their ValueChanged); kept here, as no hand lets them go.
+                (ZoomSlider.Value, StretchXSlider.Value, StretchYSlider.Value) = (found.Scale.MetersAcross, found.Scale.StretchXPercent, found.Scale.StretchYPercent);
+                _settingsService.Update(s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) =
+                    (found.Width, found.Height, found.Scale.MetersAcross, found.Scale.StretchXPercent, found.Scale.StretchYPercent));
+                // The body's corner where the map area's is; kept by PositionChanged's timer, as after a drag.
+                Position += found.Corner - body.Position;
+            }
+
+            var localization = map.Settings.Localization;
+            FitResult.Text = fit switch
+            {
+                null => localization["Map_FitNotFound"],
+                { Dots: 0 } fitted => string.Format(CultureInfo.CurrentCulture, localization["Map_FitDefault"], fitted.Scale.MetersAcross),
+                { } fitted => string.Format(CultureInfo.CurrentCulture, localization["Map_FitDots"], fitted.Scale.MetersAcross, fitted.Dots),
+            };
+            // ponytail: wraps at the rows' width as it shows (less their padding and edge) instead of widening the frame; a
+            // grip drag meanwhile keeps that width until the next Fit. Bind it to the rows' width if that ever matters.
+            FitResult.MaxWidth = Math.Max(MapBody.Width, CalibrationRows.MinWidth) - 14;
+            FitResult.IsVisible = true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write(AppLogLevel.Error, $"Fit to minimap failed: {ex}");
+            // No older "Fitted" line for this click.
+            FitResult.IsVisible = false;
+        }
+        finally
+        {
+            FitButton.IsEnabled = true;
+        }
+    }
+
+    // The body on the screen (px), its place in the window rounded here: PointToScreen truncates, which can put it a pixel
+    // short at 125-175 %; the window's own corner (0, 0) needs no rounding.
+    internal PixelRect BodyOnScreen()
+    {
+        var scaling = RenderScaling;
+        var inWindow = MapBody.TranslatePoint(default, this) ?? default;
+        return new PixelRect(this.PointToScreen(default) + new PixelPoint((int)Math.Round(inWindow.X * scaling), (int)Math.Round(inWindow.Y * scaling)),
+            PixelSize.FromSize(MapBody.Bounds.Size, scaling));
+    }
+
+    // The screen under the frame and round it, the frame left out of the read (ScreenPixels) or, where Windows won't, hidden
+    // for it (it blinks once).
+    private async Task<byte[]?> GrabAsync(PixelRect area)
+    {
+        if (ScreenPixels.LeaveOut(this, true))
+        {
+            try
+            {
+                return ScreenPixels.Read(area);
+            }
+            finally
+            {
+                ScreenPixels.LeaveOut(this, false);
+            }
+        }
+
+        // FrameLook's opacity, back after the read.
+        // ponytail: a settings change in those 2-3 frames makes FrameLook show the frame again; hide the window's own
+        // Opacity instead if that ever bites (only where Windows won't leave the frame out, older than Windows 10 2004).
+        var opacity = FrameRoot.Opacity;
+        FrameRoot.Opacity = 0;
+        try
+        {
+            if (ElementComposition.GetElementVisual(FrameRoot)?.Compositor is { } compositor)
+                await compositor.RequestCompositionBatchCommitAsync().Rendered;
+            return ScreenPixels.Read(area);
+        }
+        finally
+        {
+            FrameRoot.Opacity = opacity;
+        }
+    }
 
     private void SettingsClicked(object? sender, RoutedEventArgs e) => SettingsWindow.Open(DataContext.Settings, SettingsTab.Map, _uiScale);
 

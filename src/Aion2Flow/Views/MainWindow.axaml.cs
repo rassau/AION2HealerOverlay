@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
     private readonly PetFarmingWindowController _petFarmingWindowController;
     private readonly MapWindowController _mapWindowController;
     private readonly PvpRecapWindowController _pvpRecapWindowController;
+    private readonly PlayerListWindowController _playerListWindowController;
     private readonly ProcessForegroundWatcher _foregroundWatcher;
     private readonly PlaybackWindowController _playbackWindowController = new();
     private readonly Control? _overlayRoot;
@@ -56,10 +58,13 @@ public partial class MainWindow : Window
     private bool _frameClockAttached;
     // In place (OnOpened): from then on a meter that grows upward keeps its bottom right corner.
     private bool _opened;
-    // The grip pressed: the window's top and bottom edge and the pointer's distance from the edge it drags, on the screen;
-    // and once it moves, the height dragged (in the meter's own units).
-    private (int Top, int Bottom, int Offset, int PressY)? _grip;
+    // The grip pressed: where, the window's edges and the pointer's distance from the edges it drags, on the screen;
+    // and once it moves along an axis (MeterGeometry.Dragged), the width or height dragged, in the meter's own units.
+    private (PixelPoint Press, PixelRect Window, PixelPoint Offset)? _grip;
+    private double? _gripWidth;
     private double? _gripHeight;
+    // The farthest the pointer went from the press along each axis, on the screen (MeterGeometry.Meant).
+    private PixelPoint _gripTravel;
     // Growing upward, how tall the meter may be at most, in its own units (UpdateRoom); infinite growing downward.
     private double _room = double.PositiveInfinity;
     private bool _isNativeSizeMoveActive;
@@ -83,6 +88,7 @@ public partial class MainWindow : Window
         _petFarmingWindowController = Ioc.Default.GetRequiredService<PetFarmingWindowController>();
         _mapWindowController = Ioc.Default.GetRequiredService<MapWindowController>();
         _pvpRecapWindowController = Ioc.Default.GetRequiredService<PvpRecapWindowController>();
+        _playerListWindowController = Ioc.Default.GetRequiredService<PlayerListWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
         DataContext.InitializeAsync().ConfigureAwait(false);
         InitializeComponent();
@@ -104,12 +110,18 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.IsOnScreen = corner => Screens.All.Any(screen =>
             corner.X >= screen.Bounds.X - 8 && corner.X <= screen.Bounds.Right + 8 && corner.Y >= screen.Bounds.Y - 8 && corner.Y <= screen.Bounds.Bottom + 8);
         DataContext.CombatantColumns.PropertyChanged += OnCombatantColumnsPropertyChanged;
+        ApplyMeterWidth();
         Width = DataContext.CombatantColumns.OverlayWidth;
         TitleBarLeft.SizeChanged += OnTitleBarSizeChanged;
         TitleBarRight.SizeChanged += OnTitleBarSizeChanged;
         DataContext.IsMeterFolded = DataContext.SettingsFlyout.IsMinimized(SettingsFlyoutViewModel.MeterKey);
         ApplyMeterHeight();
-        LayoutUpdated += (_, _) => FitRows();
+        LayoutUpdated += (_, _) =>
+        {
+            FitRows();
+            if (DataContext.CombatantColumns.GripWidth > 0)
+                MeasureColumns();
+        };
         FrameChrome.AttachHand(this, HandButton, DataContext.SettingsFlyout, SettingsFlyoutViewModel.MeterKey);
         RebuildEncounterHistoryMenuItems();
         _globalHotkeyService.Triggered += OnGlobalHotkeyTriggered;
@@ -168,6 +180,7 @@ public partial class MainWindow : Window
         _petFarmingWindowController.ShowOrActivate(this);
         _mapWindowController.ShowOrActivate(this);
         _pvpRecapWindowController.ShowOrActivate(this);
+        _playerListWindowController.ShowOrActivate(this);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -352,6 +365,7 @@ public partial class MainWindow : Window
         _petFarmingWindowController.Close();
         _mapWindowController.Close();
         _pvpRecapWindowController.Close();
+        _playerListWindowController.Close();
         base.OnClosing(e);
     }
 
@@ -526,9 +540,11 @@ public partial class MainWindow : Window
             ApplyOpacity();
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.FooterGraphsScalePercent))
             ApplyGraphsScale();
-        // The grip let go, or a double-click on it: the height it may grow to, or automatic again.
+        // The grip let go, or a double-click on it: the height it may grow to and its width, or automatic again.
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterMaxHeight))
             ApplyMeterHeight();
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterWidth))
+            ApplyMeterWidth();
         // Growing the other way from now on: the meter stays where it is, the corner it keeps is the other one, and only
         // growing upward the room above it counts.
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterGrowsUp))
@@ -557,7 +573,7 @@ public partial class MainWindow : Window
     }
 
     // The ping and FPS graphs' own size: at 100 % both side by side are as wide as the meter, the card's padding and border
-    // included (read once it's styled, as it opens), so they grow and shrink with its columns; one alone is half that.
+    // included (read once it's styled, as it opens), so they grow and shrink with its width; one alone is half that.
     private void ApplyGraphsScale()
     {
         var (row, chrome) = (GraphsRow, GraphsPresenter.Padding + GraphsPresenter.BorderThickness);
@@ -631,6 +647,8 @@ public partial class MainWindow : Window
     private void NavMapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MapEnabled ^= true;
 
     private void NavPvpRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PvpRecapEnabled ^= true;
+
+    private void NavPlayerListClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerListEnabled ^= true;
 
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 
@@ -867,10 +885,14 @@ public partial class MainWindow : Window
         }
     }
 
-    // The grip: drags how tall the meter may grow (SettingsFlyoutViewModel.MeterMaxHeight), the meter exactly as tall as
-    // dragged meanwhile, with the rows that fit; kept once let go, or once the capture is lost. A double-click makes it
-    // automatic again. Pointer capture, not BeginResizeDrag, which would end its sizing to its content (see WindowDrag). Each
-    // press is handled, so it never moves or folds the meter, and one that only gave the overlay focus starts nothing.
+    // The grip: drags how wide the meter is (SettingsFlyoutViewModel.MeterWidth) and how tall it may grow
+    // (MeterMaxHeight), the meter exactly as wide and as tall as dragged meanwhile, with the rows that fit; each kept
+    // once let go, or once the capture is lost. An axis only once the pointer went 4 pixels along it
+    // (MeterGeometry.Dragged), and kept only if it went at least a third as far along it as across it
+    // (MeterGeometry.Meant): a drag sideways leaves an automatic height automatic, one up or down the width as it
+    // was, though the hand drifts. A double-click makes both automatic again. Pointer capture, not BeginResizeDrag,
+    // which would end its sizing to its content (see WindowDrag). Each press is handled, so it never moves or folds
+    // the meter, and one that only gave the overlay focus starts nothing.
     private void GripPressed(object? sender, PointerPressedEventArgs e)
     {
         e.Handled = true;
@@ -879,32 +901,53 @@ public partial class MainWindow : Window
 
         if (e.ClickCount == 2)
         {
+            DataContext.SettingsFlyout.MeterWidth = 0;
             DataContext.SettingsFlyout.MeterMaxHeight = 0;
             return;
         }
 
-        var (y, top, bottom) = (this.PointToScreen(e.GetPosition(this)).Y, Position.Y, Position.Y + SizeInPixels().Height);
-        _grip = (top, bottom, DataContext.SettingsFlyout.MeterGrowsUp ? y - top : bottom - y, y);
+        var (at, size) = (this.PointToScreen(e.GetPosition(this)), SizeInPixels());
+        var window = new PixelRect(Position.X, Position.Y, size.Width, size.Height);
+        // From the edges the grip drags: the left and top one growing upward (the grip top left), else the right and
+        // bottom one.
+        _grip = (at, window, DataContext.SettingsFlyout.MeterGrowsUp
+            ? new PixelPoint(at.X - window.X, at.Y - window.Y)
+            : new PixelPoint(window.Right - at.X, window.Bottom - at.Y));
+        _gripTravel = default;
+        // The columns as they're laid out now, for the least width (also while no width is set yet).
+        MeasureColumns();
         e.Pointer.Capture(grip);
     }
 
-    // On the screen, as the window moves under the pointer while it grows upward: the edge across from the grip stays.
+    // On the screen, as the window moves under the pointer while it grows upward: the edges across from the grip stay,
+    // the right one as it grows wider to the left.
     private void GripMoved(object? sender, PointerEventArgs e)
     {
         if (_grip is not { } grip || !ReferenceEquals(e.Pointer.Captured, sender))
             return;
 
-        var y = this.PointToScreen(e.GetPosition(this)).Y;
-        // A few pixels are still a click (the first of a double-click).
-        if (_gripHeight is null && Math.Abs(y - grip.PressY) <= 4)
-            return;
+        var at = this.PointToScreen(e.GetPosition(this));
+        _gripTravel = new PixelPoint(Math.Max(_gripTravel.X, Math.Abs(at.X - grip.Press.X)), Math.Max(_gripTravel.Y, Math.Abs(at.Y - grip.Press.Y)));
+        var up = DataContext.SettingsFlyout.MeterGrowsUp;
+        if (MeterGeometry.Dragged(_gripWidth, grip.Press.X, at.X))
+        {
+            var pixels = up ? grip.Window.Right - at.X + grip.Offset.X : at.X + grip.Offset.X - grip.Window.X;
+            // At least its title line, or its columns beside the least room for the names
+            // (CombatantColumns.LeastWidth); at most what the settings keep (AppSettings.MeterWidth).
+            _gripWidth = Math.Max(DataContext.CombatantColumns.LeastWidth, Math.Min(10_000, pixels / Unit));
+            ApplyMeterWidth();
+        }
 
-        var pixels = DataContext.SettingsFlyout.MeterGrowsUp ? grip.Bottom - y + grip.Offset : y + grip.Offset - grip.Top;
-        // At most the room above it growing upward (its top edge stays on the screen), the screen's working area growing
-        // downward; at least Least (kept so where the room is less, though shown no taller than the room: ApplyMeterHeight).
-        var most = DataContext.SettingsFlyout.MeterGrowsUp ? _room : Screens.ScreenFromWindow(this)?.WorkingArea.Height / Unit ?? double.PositiveInfinity;
-        _gripHeight = Math.Max(Least, Math.Min(most, pixels / Unit));
-        ApplyMeterHeight();
+        if (MeterGeometry.Dragged(_gripHeight, grip.Press.Y, at.Y))
+        {
+            var pixels = up ? grip.Window.Bottom - at.Y + grip.Offset.Y : at.Y + grip.Offset.Y - grip.Window.Y;
+            // At most the room above it growing upward (its top edge stays on the screen), the screen's working area
+            // growing downward; at least Least (kept so where the room is less, though shown no taller than the room:
+            // ApplyMeterHeight).
+            var most = up ? _room : Screens.ScreenFromWindow(this)?.WorkingArea.Height / Unit ?? double.PositiveInfinity;
+            _gripHeight = Math.Max(Least, Math.Min(most, pixels / Unit));
+            ApplyMeterHeight();
+        }
     }
 
     private void GripReleased(object? sender, PointerReleasedEventArgs e)
@@ -916,12 +959,48 @@ public partial class MainWindow : Window
     private void GripCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
         _grip = null;
-        if (_gripHeight is not { } height)
-            return;
+        // A hand's drift across a drag the other way leaves that axis as it was (MeterGeometry.Meant).
+        if (!MeterGeometry.Meant(_gripTravel.X, _gripTravel.Y))
+            _gripWidth = null;
+        if (!MeterGeometry.Meant(_gripTravel.Y, _gripTravel.X))
+            _gripHeight = null;
 
-        _gripHeight = null;
-        DataContext.SettingsFlyout.MeterMaxHeight = (int)Math.Round(height);
+        if (_gripWidth is { } width)
+        {
+            _gripWidth = null;
+            DataContext.SettingsFlyout.MeterWidth = (int)Math.Round(width);
+        }
+
+        if (_gripHeight is { } height)
+        {
+            _gripHeight = null;
+            DataContext.SettingsFlyout.MeterMaxHeight = (int)Math.Round(height);
+        }
+
+        // As set, also where the setting didn't change or the axis was dropped.
+        ApplyMeterWidth();
         ApplyMeterHeight();
+    }
+
+    // The meter's width, in its own units: as dragged while the grip moves, otherwise as set with it (0: as its columns
+    // and its title line make it), never narrower than CombatantColumns.LeastWidth; the window follows OverlayWidth
+    // (OnCombatantColumnsPropertyChanged).
+    private void ApplyMeterWidth() =>
+        DataContext.CombatantColumns.GripWidth = _gripWidth ?? DataContext.SettingsFlyout.MeterWidth;
+
+    // While a width is set or the grip is pressed: the shown metric columns as wide as laid out, from the first of the
+    // meter's tables that shows (heads or rows; the shared size groups make them alike in all), so the width never cuts
+    // one off (CombatantColumns.LeastWidth). With none showing (folded, no rows and no heads) the last measure stays.
+    // ponytail: walks the meter's visuals after each layout pass while a width is set, up to the first table; keep that
+    // grid at hand if it ever shows up in a profile.
+    private void MeasureColumns()
+    {
+        var table = MeterBody.GetVisualDescendants().OfType<Grid>().FirstOrDefault(static grid => grid.IsEffectivelyVisible
+            && grid.ColumnDefinitions is [_, { SharedSizeGroup: "CombatantMetricPrimary" }, ..]);
+        // Half a unit to spare for the layout's rounding, so a meter at its least width never follows it to and fro.
+        if (table?.ColumnDefinitions.Skip(1).Sum(static column => column.ActualWidth) is { } width
+            && Math.Abs(width - DataContext.CombatantColumns.MetricColumnsWidth) > 0.5)
+            DataContext.CombatantColumns.MetricColumnsWidth = width;
     }
 
     // The meter's height, in its own units: as dragged while the grip moves, otherwise as its content wants up to its

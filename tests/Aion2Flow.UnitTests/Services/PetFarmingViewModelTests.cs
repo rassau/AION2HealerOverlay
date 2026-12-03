@@ -70,6 +70,40 @@ public sealed class PetFarmingViewModelTests
         Assert.Equal([1110], frame.Ids());
     }
 
+    // As long as set (here 2 minutes, from the settings file; 5 at first): a pet keeps its place while its points come
+    // within 2 minutes of each other, leaves the frame 2 minutes after its last one, and comes back at the bottom with its
+    // next. The setting is saved once its slider is let go, kept through the frames' own saves, 1-60 only, and 5 in a
+    // settings file from before it.
+    [Fact]
+    public void Pets_Stay_Listed_As_Long_As_Set()
+    {
+        using var frame = new PetFrame(static saved => saved.PetFarmingListedMinutes = 2);
+        Assert.Equal(2, frame.Settings.PetFarmingListedMinutes);
+        Looted(1022, 1, 1_000);
+        Looted(1110, 1, 2_000);
+        Looted(1022, 1, 121_000);
+
+        frame.ViewModel.UpdatePets(null, false, 122_000);
+        Assert.Equal([1022, 1110], frame.Ids());
+        frame.ViewModel.UpdatePets(null, false, 122_001);
+        Assert.Equal([1022], frame.Ids());
+
+        Looted(1110, 1, 123_000);
+        Looted(1022, 1, 241_001);
+        frame.ViewModel.UpdatePets(null, false, 241_001);
+        Assert.Equal([1110, 1022], frame.Ids());
+
+        frame.Settings.PetFarmingListedMinutes = 3;
+        frame.Settings.SaveOverlayOpacity();
+        new SettingsService(frame.SettingsPath).Update(static s => s.PetFarmingPosition = new System.Drawing.Point(1, 2));
+        Assert.Equal(3, new SettingsService(frame.SettingsPath).Current.PetFarmingListedMinutes);
+        Assert.Equal((1, 60), (new AppSettings { PetFarmingListedMinutes = 0 }.PetFarmingListedMinutes, new AppSettings { PetFarmingListedMinutes = 61 }.PetFarmingListedMinutes));
+        var before = Path.Combine(Path.GetDirectoryName(frame.SettingsPath)!, "before.json");
+        File.WriteAllText(before, """{ "PetFarmingTrackedPets": 4 }""");
+        var old = new SettingsService(before).Current;
+        Assert.Equal((4, 5), (old.PetFarmingTrackedPets, old.PetFarmingListedMinutes));
+    }
+
     // At most as many pets as set stay, those whose points came last, in their order; one left out comes back with its next
     // point, in its place.
     [Fact]
@@ -185,8 +219,8 @@ public sealed class PetFarmingViewModelTests
         Assert.Null(new SettingsService(frame.SettingsPath).Current.PetFarmingSound);
     }
 
-    // The frame's view model with settings of its own, English texts and the game data; the capture's stores and the
-    // speakers kept quiet while it runs.
+    // The frame's view model with settings of its own (saved: what the settings file has before it starts), English texts
+    // and the game data; the capture's stores and the speakers kept quiet while it runs.
     private sealed class PetFrame : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), $"aion2flow-pets-{Guid.NewGuid():N}");
@@ -196,7 +230,7 @@ public sealed class PetFarmingViewModelTests
         private readonly ProcessForegroundWatcher _watcher = new();
         private int _corpse = 30_000;
 
-        public PetFrame()
+        public PetFrame(Action<AppSettings>? saved = null)
         {
             PetProgress.Clear();
             NpcSight.Clear();
@@ -204,6 +238,8 @@ public sealed class PetFarmingViewModelTests
             _language.SetLanguage(LanguageService.English);
             _localization = new LocalizationService(_language);
             var settingsService = new SettingsService(SettingsPath);
+            if (saved is not null)
+                settingsService.Update(saved);
             _uiScale = new UiScaleService(settingsService);
             Settings = new SettingsFlyoutViewModel(_localization, _language, settingsService, new PlayerNameDisplayService(settingsService, _localization), _uiScale,
                 new AppUpdateService(), _watcher, new GlobalHotkeyService()) { PetFarmingEnabled = true };
@@ -233,6 +269,8 @@ public sealed class PetFarmingViewModelTests
         public void Dispose()
         {
             PetProgress.Clear();
+            // The listing time is the process's, like the capture's stores: back to its first 5 minutes.
+            PetProgress.ListedMinutes = 5;
             NpcSight.Clear();
             AlertSoundPlayer.Muted = false;
             Resources.Dispose();

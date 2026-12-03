@@ -5,6 +5,7 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.Tests.Capture;
@@ -136,6 +137,99 @@ public sealed class HiddenCubeFinderTests
         });
     }
 
+    // A Large Hidden Cube's line (2 Dec 2026, 5 keys to open) says so, nearest first among the others, in the language
+    // shown.
+    [Fact]
+    public void A_Large_Cubes_Line_Says_So()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var language = new LanguageService();
+            language.SetLanguage(LanguageService.English);
+            using var localization = new LocalizationService(language);
+            var (viewModel, _, uiScale) = CreateViewModel(localization);
+            using var _ = uiScale;
+            var me = new Vector3(50_000, 50_000, 1_000);
+            HiddenCubes.Clear();
+            try
+            {
+                HiddenCubes.Saw(900_001, 1_301_199, me + new Vector3(0, 17_200, 0), 1_000);
+                HiddenCubes.Saw(900_002, 1_301_466, me + new Vector3(5_000, 0, 0), 1_000);
+                HiddenCubes.Saw(900_003, 1_301_199, me + new Vector3(0, -3_000, 0), 1_000);
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.Equal([(900_003, "Hidden Cube"), (900_002, "Large Hidden Cube"), (900_001, "Hidden Cube")],
+                    viewModel.Cubes.Select(static row => (row.EntityId, row.Name)));
+
+                language.SetLanguage(LanguageService.German);
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.Equal(localization["GroupFrame_LargeHiddenCube"], viewModel.Cubes[1].Name);
+                Assert.NotEqual("Large Hidden Cube", viewModel.Cubes[1].Name);
+                Assert.Equal(localization["GroupFrame_HiddenCube"], viewModel.Cubes[0].Name);
+            }
+            finally
+            {
+                HiddenCubes.Clear();
+                language.SetLanguage(LanguageService.English);
+            }
+        });
+    }
+
+    // A cube new to the session plays its sound once with that on, a new Large Hidden Cube its own: one sound a frame, the
+    // large cube's when a new one is large and its sound is on, else the cube's, though not while the large cube's still
+    // plays (it would stop it). Settings from before the cubes had sounds of their own play as before: the blip at the boss
+    // alert's volume; a large cube the triple blip, on with the cube's, as loud.
+    [Fact]
+    public void A_New_Cube_Plays_Its_Sound_A_Large_One_Its_Own()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var (viewModel, settings, uiScale) = CreateViewModel(localization, """{"HiddenCubesSound":true,"GroupFrameAlertVolumePercent":140}""");
+            using var _ = uiScale;
+            var me = new Vector3(50_000, 50_000, 1_000);
+            var (id, now) = (900_000, 2_000L);
+            HiddenCubes.Clear();
+            AlertSoundPlayer.Muted = true;
+            try
+            {
+                Assert.Equal((AlertSounds.BlipName, 140), New(1_301_199));
+                Assert.Null(viewModel.UpdateCubes(me, false, now += 100));
+                Assert.Equal((AlertSounds.BlipTripleName, 140), New(1_301_199, 1_301_466));
+                // The triple blip plays 0.65 s: a cube new 0.1 s after it gets none, one 0.7 s after it the blip.
+                Assert.Null(New(1_301_199));
+                now += 500;
+                Assert.Equal((AlertSounds.BlipName, 140), New(1_301_199));
+
+                (settings.HiddenCubesSoundName, settings.HiddenCubesVolumePercent) = (AlertSounds.KnockName, 60);
+                (settings.HiddenCubesLargeSoundName, settings.HiddenCubesLargeVolumePercent) = (null, 180);
+                Assert.Equal(((string?)null, 180), New(1_301_466));
+                // After the chime (0.75 s).
+                now += 1_000;
+                Assert.Equal((AlertSounds.KnockName, 60), New(1_301_199));
+
+                // The large cube's sound off: none for it, the cube's for a cube new with it.
+                settings.HiddenCubesLargeSound = false;
+                Assert.Null(New(1_301_466));
+                Assert.Equal((AlertSounds.KnockName, 60), New(1_301_466, 1_301_199));
+                settings.HiddenCubesSound = false;
+                Assert.Null(New(1_301_199));
+            }
+            finally
+            {
+                AlertSoundPlayer.Muted = false;
+                HiddenCubes.Clear();
+            }
+
+            // New cubes of these kinds 10 m apart, then what the next frame plays.
+            (string?, int)? New(params int[] codes)
+            {
+                foreach (var code in codes)
+                    HiddenCubes.Saw(++id, code, me + new Vector3((id - 900_000) * 1_000, 0, 0), now);
+                return viewModel.UpdateCubes(me, false, now += 100);
+            }
+        });
+    }
+
     // The arrow is turned to the way you head: none until you've gone 3 m, then where the cube is from there, tipped up as
     // steeply as the cube lies above you; a jump no one can run (a teleport) forgets the way again.
     [Fact]
@@ -222,9 +316,14 @@ public sealed class HiddenCubeFinderTests
         }
     }
 
-    private static (HiddenCubesViewModel ViewModel, SettingsFlyoutViewModel Settings, UiScaleService UiScale) CreateViewModel(LocalizationService localization)
+    // json: the settings file as the overlay finds it at its start (one an older version saved).
+    private static (HiddenCubesViewModel ViewModel, SettingsFlyoutViewModel Settings, UiScaleService UiScale) CreateViewModel(LocalizationService localization,
+        string? json = null)
     {
-        var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-cubes-{Guid.NewGuid():N}.json"));
+        var path = Path.Combine(Path.GetTempPath(), $"aion2flow-cubes-{Guid.NewGuid():N}.json");
+        if (json is not null)
+            File.WriteAllText(path, json);
+        var settingsService = new SettingsService(path);
         var language = new LanguageService();
         var uiScale = new UiScaleService(settingsService);
         var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,

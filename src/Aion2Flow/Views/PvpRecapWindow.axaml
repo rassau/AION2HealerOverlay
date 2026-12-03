@@ -199,6 +199,8 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- All the damage counted, players' and NPCs': the sum the shares are of. -->
+                        <TextBlock Classes="PvpRecapText PvpRecapTime" Margin="0,6,0,0" Text="{Binding TotalDamage}" />
                     </StackPanel>
                 </Border>
             </Panel>

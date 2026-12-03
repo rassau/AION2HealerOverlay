@@ -114,6 +114,45 @@ public sealed class SceneIdentityTests
         Assert.Equal("Aether", metadata.LegionName);
     }
 
+    // A spawn's side, rank and combat power (the PlayerIdentity state's Value0, Value1 and DetailRaw; made-up values) stay
+    // through the identity packets that send none, until another spawn brings its own.
+    [Fact]
+    public void A_Spawns_Side_Rank_And_Combat_Power_Stay_Until_A_Spawn_Brings_New_Ones()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        var applier = new DomainEventApplier(new EntityStore(), new SceneBoundaryStore(), registry, new CombatStore());
+
+        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 1, 5, 192_378, "Efgh"));
+        Assert.Equal((1, 5, 192_378), Spawned());
+        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 0, 0, 0, "Efgh"));
+        Assert.Equal((1, 5, 192_378), Spawned());
+        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 2, 4, 200_000, "Efgh"));
+        Assert.Equal((2, 4, 200_000), Spawned());
+
+        (int, int, int) Spawned() => registry.TryGetPcMetadata(100, out var player) ? (player.Side, player.Rank, player.CombatPower) : default;
+    }
+
+    // Your side in a PvP area (made-up players, Abcd you on server 2304): nothing from a player of another server, nor
+    // from one of yours alone or a tie (the server-only scan can misread a server); the side most of your server's
+    // players are on once two agree; a party member's side before all (made up to show the order).
+    [Fact]
+    public void Your_Side_Comes_From_Your_Group_Then_From_Most_Players_Of_Your_Server()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(100, "Abcd", isLocalPlayer: true, originServerId: 2304);
+
+        registry.UpsertPcMetadata(200, "Efgh", originServerId: 2303, side: 1);
+        Assert.Equal(0, registry.LocalPlayerSide());
+        registry.UpsertPcMetadata(300, "Ijkl", originServerId: 2304, side: 2);
+        Assert.Equal(0, registry.LocalPlayerSide());
+        registry.UpsertPcMetadata(400, "Qrst", originServerId: 2304, side: 1);
+        Assert.Equal(0, registry.LocalPlayerSide());
+        registry.UpsertPcMetadata(500, "Mnop", originServerId: 2304, side: 2);
+        Assert.Equal(2, registry.LocalPlayerSide());
+        registry.UpsertPlayerGroupMembership(400, PlayerGroupMembership.Party(1));
+        Assert.Equal(1, registry.LocalPlayerSide());
+    }
+
     [Fact]
     public void RuntimeMetadataRegistry_PlayerGroupMembership_ComputesLocalRelations()
     {

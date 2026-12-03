@@ -623,7 +623,8 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
         }
     }
 
-    public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "")
+    public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
+        int side = 0, int rank = 0, int combatPower = 0)
     {
         uid = ResolveLifecycleId(uid);
         AddKnownEntity(uid);
@@ -634,9 +635,9 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
             {
                 EntityId = uid,
                 StateCode = StateCodes.PlayerIdentity,
-                Value0 = 0,
-                Value1 = 0,
-                DetailRaw = 0,
+                Value0 = side,
+                Value1 = rank,
+                DetailRaw = combatPower,
                 Text = nickname,
                 Faction = faction,
                 CharacterClass = characterClass,

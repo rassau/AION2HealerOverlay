@@ -96,24 +96,24 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             _ => GroupFrameSide.Left,
         }), () => SideText(get()), static () => false, tip);
 
-    // An alert's sound (the boss alert's, the pet farming frame's): the built-in chime, knock, blip, pling and two sonars,
-    // the user's own sounds, each with a button to export it, and a row to add one from a file, which then becomes this
-    // alert's. A click picks a sound and plays it. The list is built anew only when the user's sounds change, as picking one
-    // leaves it open. tip: the row's hover text's key.
-    public MenuItem SoundList(string tip, Func<string?> get, Action<string?> set, Action play)
+    // An alert's sound (the boss alert's, the pet farming frame's, the Hidden Cubes'): the built-in chime, knock, blip, triple
+    // blip, pling and two sonars, the user's own sounds, each with a button to export it, and a row to add one from a file,
+    // which then becomes this alert's. A click picks a sound and plays it. The list is built anew only when the user's sounds
+    // change, as picking one leaves it open. tip: the hover text's key, when not the label key + "Tip".
+    public MenuItem SoundList(string labelKey, Func<string?> get, Action<string?> set, Action play, string? tip = null)
     {
         var list = Row();
-        Tip(list, tip);
+        Tip(list, tip ?? labelKey + "Tip");
         string[]? shown = null;
         Add(list, () =>
         {
-            SettingsFlyoutView.SetRowHeader(list, Vm.Localization["Settings_GroupFrame_AlertSound"], SoundName(get()));
+            SettingsFlyoutView.SetRowHeader(list, Vm.Localization[labelKey], SoundName(get()));
             if (shown is null || !shown.SequenceEqual(Vm.GroupFrameAlertSounds))
             {
                 shown = [.. Vm.GroupFrameAlertSounds];
                 list.Items.Clear();
-                foreach (var name in (string[])[string.Empty, AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.PlingName, AlertSounds.SonarName,
-                             AlertSounds.SonarDirtyName, .. shown])
+                foreach (var name in (string[])[string.Empty, AlertSounds.KnockName, AlertSounds.BlipName, AlertSounds.BlipTripleName, AlertSounds.PlingName,
+                             AlertSounds.SonarName, AlertSounds.SonarDirtyName, .. shown])
                     list.Items.Add(Sound(name));
                 var add = new MenuItem { Header = Vm.Localization["Settings_GroupFrame_AlertAdd"] };
                 add.Classes.AddRange(["FlyoutMenuItem", "SettingsOptionItem"]);
@@ -175,6 +175,7 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         null or "" => Vm.Localization["Settings_GroupFrame_AlertChime"],
         AlertSounds.KnockName => Vm.Localization["Settings_GroupFrame_AlertKnock"],
         AlertSounds.BlipName => Vm.Localization["Settings_GroupFrame_AlertBlip"],
+        AlertSounds.BlipTripleName => Vm.Localization["Settings_GroupFrame_AlertBlipTriple"],
         AlertSounds.PlingName => Vm.Localization["Settings_GroupFrame_AlertPling"],
         AlertSounds.SonarName => Vm.Localization["Settings_GroupFrame_AlertSonar"],
         AlertSounds.SonarDirtyName => Vm.Localization["Settings_GroupFrame_AlertSonarDirty"],

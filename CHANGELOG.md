@@ -5,6 +5,159 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 2 Dec 2026 · build 110
+
+### In short
+
+- The DPS meter's corner grip now sets its width too: drag it sideways for the width, up or down for the height. A double-click makes both automatic again.
+- **Players in sight** now always lists an enemy who targets you (the red frame), even when more enemies are in sight than **Enemies shown**.
+- On the map the arrows beside Hidden Cubes and players are larger, and a player's is now green up or red down like a cube's. Two new sliders under **Settings → Map** set how large the cubes' diamonds and the arrows are.
+- The map can show each player's Abyss rank in short on their icon, such as 3★ or 6, below the icon or where you choose (**Ranks on player icons**, off at first).
+
+### In detail
+
+**DPS meter**
+- The grip in the meter's corner now sets how wide the meter is as well as how tall it may grow, and the cursor over it is a corner's instead of up and down. A drag sideways sets the width, a drag up or down the height. Each counts once the drag went 4 px that way, and while you drag the meter shows the new size. When you let go, the width is kept if the drag went at least a third as far sideways as up or down, and the height if it went at least a third as far up or down as sideways: so a drag sideways leaves an automatic height automatic and one up or down leaves the width as it was, even when your hand drifts a little, and a diagonal drag sets both. A double-click on the grip makes both automatic again, as the note under **Visible rows** now says too. The meter can be as wide as you like, but never narrower than its title bar's buttons need (464 px at 100 % UI scale, 490 px while the tour's "?" is still there), nor than its shown columns as wide as they are laid out, with 90 px beside them for the names (a row's margins, the class icon and a few letters, which scroll). A width you set stays as columns come and go and scales with the UI scale, like the height. Growing upward, with the grip at the top left, a drag to the left widens the meter to the left and its right edge stays. The grip's hover text says so, in all four languages. [110]
+
+**Players in sight**
+- An enemy whose last aimed skill went at you, the one with the red frame, is now always listed. With more enemies in sight than **Enemies shown**, each such enemy past that number takes the place of the last listed enemy who doesn't target you, and the lines keep the order of the column you sort by; with more of them than **Enemies shown**, the first of them in that order. Until now, sorted by rank, an enemy attacking you in a crowd of higher ranks could be cut off, red frame and all. The head still counts every enemy, and allies are listed as before. The hover text of **Enemies shown** says so, in all four languages. [110]
+
+**Map**
+- The arrows up and down beside the Hidden Cubes and the players are half as large again, 12 px wide instead of 8, and a player's is now a cube's green arrow up or red arrow down instead of white. Each sits 2 px off the cube's diamond or the player's disc, on its right, and on its left at the map's right edge as before. Two new sliders under **Settings → Map**, after **Player icon size**: **Cube icon size** sets how wide the cubes' gold diamonds are corner to corner, from 8 to 40 px (12 at first, a touch larger than the 11.3 px before; a Large Hidden Cube's stays 1.4 times as large), and **Arrow size** how wide the arrows are, the cubes' and the players' alike, from 8 to 32 px (12 at first). The map follows them as you move them, and they're kept once let go. The hover text of **Enemy players** and those of the new rows say so, in all four languages. [110]
+- New: **Ranks on player icons** under **Settings → Map** (hidden at first) adds each player's Abyss rank in short to their icon: an officer's stars such as 3★, a soldier's number such as 6, and for the four highest ranks a short form of the name in your language (SC, C, M and G in English, for Supreme Commander, Commander, Marshal and General); nothing for a trainee or a rank that isn't known. It's white with a dark edge, so it reads on any ground, and gold for an enemy of a rank Players in sight alerts you of (**Alert from**), as that frame shows them; its text is half the icon size, at least 9 px. **Rank placement** puts it below the icon (at first), above it, or left or right of it, 2 px off the icon's disc, or on top of it; beside the icon it moves to the other side where the map's edge would cut it off, and an arrow on the same side goes outside it. As in Players in sight, the rank names are our reading of the game's data and not confirmed yet. [110]
+
+## 2 Dec 2026 · build 109
+
+### In short
+
+- **Players in sight** now puts the highest Abyss ranks first at first. A click on **Dist.** still sorts by distance, and the frame keeps your choice.
+- An enemy who attacks you out of stealth now gets the red frame as soon as they show, from the skill that breaks the stealth, not only from their next one.
+
+### In detail
+
+**Players in sight**
+- At first the frame now sorts by Abyss rank instead of distance: the highest rank first, players whose rank isn't known last, and of the same rank the nearest first. A click on **Dist.** sorts by distance as before, a second click the other way round, and the frame keeps your choice. The hover texts of **Rank** and **Dist.** and the description under **Settings → Players in sight** say so, in all four languages. [109]
+- An attack out of stealth is now framed from the skill that ends the stealth. The game sends that skill a few milliseconds before it ends the stealth (0–36 ms before, in all 28 attacks out of stealth in the recordings), so the overlay holds it, for 0.1 s at most, and frames the attacker as they show again; until now the red frame came only with their next aimed skill. An aimed skill while hidden that the stealth's end doesn't follow within 0.1 s still never shows, and nothing of a player shows while they're hidden. [109]
+
+## 2 Dec 2026 · build 108
+
+### In short
+
+- New frame **Players in sight**, on and off with the new radio-wave button in the meter's title bar (off at first): the players the game shows around you, enemies on top and allies below, with class, name, Abyss rank, combat power and distance. Click a column's head to sort by it; nearest first at first.
+- A bar behind each player shows how much of the damage you took they did, a line at the bottom adds it all up, and a red frame goes round an enemy whose last aimed skill went at you.
+- A sound and a line in the frame when a high-ranked enemy comes into sight (3★ Officer and up at first), and when an enemy you could see goes into stealth in sight, with their class only, never where. Players in stealth are never listed, drawn or followed.
+- The map frame draws enemy players as small red class icons, and allies as green ones if you turn them on, with an arrow when they stand above or below you. You can set the icon size.
+- The PvP death recap now adds up all the damage you took under its players.
+- In the Abyss the overlay now knows each player's side as they come into sight. Before, enemies there counted as your side until they fought you or your group, which could mix up the skill monitor's buffs and debuffs from anyone.
+
+### In detail
+
+**Players in sight**
+- New frame **Players in sight**, turned on and off with the new radio-wave button in the meter's title bar (a dot between two pairs of arcs, right after the PvP death recap's tombstone) or under **Settings → Players in sight**; off at first. It lists the players in sight that the game shows you, **Enemies** first, then **Allies**; each section's head counts all of them, such as "Enemies · 12", and the frame lists as many as you set: **Enemies shown** 1–30 (10 at first) and **Allies shown** 0–30 (5 at first; 0 hides the section). Your party and force are left out at first (**Leave out party and force**), as the group frame shows them. Like the other frames it has its place, size and opacity (also in **Settings → Visuals**), its gear, hand, eye and ×, and its row in the scenes; folded with the eye it keeps its width and its gear. Scenes saved before this build count it as closed, so applying one turns the frame off until that scene is saved again. The tour's step on the frame buttons names it too. [108]
+- Each line shows the class icon, the name (as the meter shows names; with **Name visibility** on Hide, by class and a number that stays with the player on that map), the Abyss rank, the combat power as the game sends it with the player (such as 192k or 1.2M, rounded down), their share of the damage you took and the distance in whole metres, coloured by the group frame's distance marks. The distance needs your own position, as the map does (a Cleric with Light of Protection has it all the time, other classes only for a few seconds after a buff of their own): it fades while that's a guess, and without it it's empty and lines sorted by distance stand in no particular order. **Direction arrows** (off at first) adds the group frame's 3D arrow to each line. Players already in sight when the overlay started show once they come into sight again; in battlefields, some of those around you as you arrive show only once the game sends them anew (up to about two minutes later in the recordings). [108]
+- Sorting goes by distance, nearest first, at first. A click on a column's head (**Name**, **Rank**, **CP**, **Dmg**, **Dist.**) sorts by it, a second click the other way round, as in the meter: names A to Z, rank and combat power highest first, damage most first; the head the lines go by shows the arrow, and ties go nearest first. The frame keeps your choice. Clicking a head and hovering need the overlay's focus or the frame's hand, as on every frame. [108]
+- The rank comes with each player as they come into sight, as a number from 1 (the highest) to 19, which the frame names Supreme Commander, Commander, Marshal, General, 5★ to 1★ Officer, Soldier 1 to 9 and Trainee ("–" without one). All 14,783 player spawns in 24 recordings carried it, but which number is which rank isn't confirmed yet: these names are our reading of the game's data. Hovering a rank shows its number, and sorting goes by the number, so it holds either way. Rank and combat power change only when the player comes into sight anew; in battlefields the game seems to even out the combat power, as many players there share one. [108]
+- The bar behind a line compares the players' damage on you: full for whoever of the players in sight did you the most, in the colour of their class, as the meter's bars go by its top row. **Dmg** is the player's share of all the damage you took, NPCs' included, and a line at the bottom of the frame adds that up: **Damage taken**. All of it counts as the PvP death recap counts, up to now: by its **Damage counted**, since your HP was last full at first (empty again once it's full) or the last 10, 20, 30 or 60 seconds, never from before your last respawn and at most the last minute; a summoned creature's damage counts for its owner. The **Damage counted** row is in **Settings → Players in sight** too, so it can be set with the recap off: one setting, in both frames' tabs. While you're dead no damage shows (the recap shows your death). With **Boss battles only** on, the damage counts only during boss fights, and a death between them goes unseen. [108]
+- A red frame round a line, as the group frame puts round a member a boss targets: that enemy's last aimed skill went at you, and they haven't switched target since. It comes as the skill starts, in the recordings a median 0.3 s (at most 2.7 s) before it hit, and goes when they target someone else or no one, leave sight or die, or you change maps. It's no early warning, and area attacks or skills aimed at a player beside you don't light it, though the bars show those players: in the recordings it framed the attacker before the first hit in 16 of 25 attacks, 14 of 17 in the smaller fights and 2 of 8 in a crowd at a PvP boss. An attack out of stealth is framed from the attacker's next aimed skill on, as the one that ends the stealth comes while they're still hidden. Only enemies get it: an ally's aimed skill at you is a heal or a buff. [108]
+- A player in stealth (Shadow Walk, Shadowstep's stealth, a Ranger's Stealth, or the Stealth of a hide-and-seek event, not seen yet) has no line and no red frame and isn't counted in the heads, from the moment the game says so until it says the stealth ended, or at the latest 2 s after its duration (3, 10 or 20 s) if that never comes; one without a duration until the game ends it or they leave sight. Players who come into sight already stealthed are left out too, until the game ends the stealth or its whole duration and 2 s have passed from that moment, which errs on hiding. Damage they did meanwhile counts in their bar once they show again (the game showed you those hits). This goes for your party and force too, if you list them; the group frame shows them as before. [108]
+- Who's an enemy: in PvP areas such as the Abyss the game sends each player's side as they come into sight, and the frame goes by it once the overlay knows yours, which it takes from a party or force member, from at least two players of your server who agree, or else as the other side of a player who fought you or your group. Checked on five Abyss recordings: none of 4,673 player spawns went to the wrong side, and a player of your server came into sight within 0.4 s of each of the 10 map arrivals. Elsewhere, and until then, a player counts as an enemy if they're of the other faction or once they fought you or your group; battlefields send no side either, and their teams can mix factions, so there an enemy of your faction counts as an ally until they fight you or your group (no red frame, alert or stealth note before that), and a teammate of the other faction outside your party or force counts as an enemy. [108]
+
+**Alerts**
+- **High-rank alert** (on at first): when an enemy of the rank set under **Alert from** or higher comes into sight, or out of stealth into sight, the alert sound plays and a line at the top of the frame names them for 6 s with their rank and distance, such as "Ranger 2 (General) came into sight · 48 m"; of several at once, the strongest, then the nearest. **Alert from**: General and up (about 2 % of the 1,777 enemy characters in the recordings), 5★ Officer and up (about 7 %), 3★ Officer and up (about 18 %, at first), 1★ Officer and up (about 36 %) or every enemy. One sound every 5 s at most, so a group coming into sight sounds once; each enemy once per map; none while you're dead, so an enemy still there when you respawn sounds then. Enemies of that rank or higher show their rank in gold. **Alert sound** picks the sound (the clean sonar at first), **Alert volume** sets how loud (0–200 %) and **Play alert sound** tries it. [108]
+- **Stealth in sight** (on at first): when an enemy you could see (listed, or one past **Enemies shown**) goes into stealth anywhere in sight, a line at the top of the frame says so for 6 s with their class only, such as "An enemy Ranger went into stealth in sight", and the stealth sound plays: **Stealth sound** (knock at first), **Stealth volume** and **Play stealth sound**. It says nothing about where they are or which way they face: only that moment, which the game showed you too. The overlay never follows a stealthed player. None while you're dead; in the recordings an enemy went into stealth in sight up to 0.67 times a minute in the Abyss and up to about twice a minute in battlefields, where the frame notes only those it counts as enemies. When the alert sounds at the same moment, only the alert plays, and the stealth sound never cuts the alert's off. [108]
+- Both work while the frame is on, folded too. Their nine rows are in **Settings → Players in sight** and in its part of **Settings → Audio**, and each explains itself on hover, in all four languages. [108]
+
+**Map**
+- New under **Settings → Map**: **Enemy players** (shown at first) draws each enemy player in sight as their class's icon in red, **Allied players** (hidden at first) each other player of your side in green, both on a small dark disc (a dot while the class isn't known). Your party and force are left out, as the minimap marks them, and players in stealth never show. A white arrow up or down beside an icon: they stand more than 3 m above or below you. **Player icon size** sets the icons' size, from 12 to 40 px (22 at first). Enemies and allies go as in Players in sight, which needn't be on; in battlefields, whose teams can mix factions, an enemy of your faction counts as an ally until they fight you or your group (green, or not drawn while **Allied players** is hidden), and a teammate of the other faction as an enemy. [108]
+
+**PvP death recap**
+- A line under the players adds up all the damage counted, players' and NPCs': **Damage taken**, the sum the players' shares are of. The hover text of **Damage counted** now says that Players in sight counts the same way, and the row is in that frame's tab too. [108]
+
+**Skill monitor**
+- In PvP areas such as the Abyss the skill monitor goes by the side the game sends too (see **Players in sight**): with **Buffs from anyone** or **Debuffs from anyone** on, an enemy counts as the other side from the start. Before, it went by faction there as well, but both sides in the recordings were of one faction, so an enemy counted as your side until they fought you or your group, and for the skills the game data labels both a buff and a debuff, or neither, buffs and debuffs from and on such an enemy could be taken the wrong way round. [108]
+
+**DPS meter**
+- For the new button the meter is 22 px wider at 100 % UI scale wherever its title bar sets the width: with the two columns shown at first it's 464 px wide instead of 442, and 490 px instead of 468 while the tour's "?" is still in the title bar. A meter whose columns make it wider keeps its width. [108]
+
+## 2 Dec 2026 · build 107
+
+### In short
+
+- The game update of 2 Dec once more renamed the packet with which the game says you've arrived. The overlay kept noticing map changes by the position the game announces, and now knows the new name.
+- The new **Large Hidden Cubes** show in the Hidden Cubes frame under their own name and on the map with a larger diamond. They have a sound of their own, the new **Triple blip** at first, on or off with your sound for a new cube until you switch it yourself.
+- The sound for a new Hidden Cube can now be any alert sound, with a volume of its own, under **Settings → Hidden Cubes** and **Settings → Audio**. Until you change it, it's the blip as loud as before.
+- **Fit to minimap** now also finds the minimap when monsters crowd round you on it, as in Black Claw Village, and it does its analysis in the background, so the overlay keeps running meanwhile.
+- Folding the Hidden Cubes or the pet farming frame with its eye no longer brings the × under your mouse: the frame keeps its width and its gear, so a second click on the eye unfolds it.
+
+### In detail
+
+**Map changes**
+- The game update of 2 Dec 2026 renamed the packet with which the game says you've arrived, as the updates of 11, 18 and 25 Nov did. The overlay kept noticing map changes since then by the announced position (with a note in app.log each time) and now reads the new name directly. Checked on the two arrivals recorded since the update, a log-in and a teleport. [107]
+
+**Hidden Cubes**
+- New with the game update of 2 Dec 2026: **Large Hidden Cubes**, which take 5 keys to open. The game announces them as it does the others, within the same range, and the overlay now lists them too: in the Hidden Cubes frame their line says **Large Hidden Cube**, in all four languages, nearest first among the others. On the map their gold diamond is 1.4 times as wide, with the same rim, and fades the same way while the cube is out of your range; the arrow up or down beside it keeps the same gap to the diamond. [107]
+- The sound for a new cube can be chosen now. Under **Sound for a new cube**, **Cube sound** picks it: the blip at first, the chime, knock, the new triple blip, pling, one of the two sonars or one of your own, which the alerts share; **Add from file…** makes a new one the cube sound. **Cube volume** sets how loud (0–200 %) and **Play cube sound** tries it. Settings saved by an earlier version keep the blip at the boss alert's volume, which the cubes played at until now; the boss alert's **Volume** no longer changes it. [107]
+- A new Large Hidden Cube has a sound of its own: **Sound for a new large cube** turns it on or off, **Large cube sound** picks it (the new **Triple blip** at first), **Large cube volume** sets how loud (at first as loud as the cube sound) and **Play large cube sound** tries it. Until you switch it yourself, it's on or off with **Sound for a new cube**, so turning that on later sounds a large cube too; once switched, it stays as you set it. Off, a new Large Hidden Cube plays no sound, not even the cube's. [107]
+- One sound at a time: when a Hidden Cube and a Large Hidden Cube show up at the same moment, only the large cube's sound plays (the cube's, with the large cube's sound off). A Hidden Cube that shows up while the large cube's sound is still playing gets none, as it would cut that off; the frame lists it as usual. [107]
+- The eight rows are in **Settings → Hidden Cubes** and in the Hidden Cubes part of **Settings → Audio**, and each explains itself on hover, in all four languages. [107]
+
+**Map**
+- **Fit to minimap** now also finds the minimap when monsters' dots crowd round your disc and hide its edge, as they did in Black Claw Village; before, it found no minimap there. It then goes by the four thin edge lines round the minimap's map area alone, if all four are in the read, and checks that your disc's edge, or monsters' dots on it, shows where those lines put the disc: four such lines without your disc are no minimap, and a window of the minimap's shape or a round icon in a box beside the minimap isn't taken for it. [107]
+- A crowd round you could also make it take a circle through the monsters' dots for your disc and lay the frame a few pixels off; it goes by the edge lines then too. Checked on drawn minimaps so far, at 100, 125 and 150 % and with your disc's edge hidden all round: the frame came out within 1 px. [107]
+- Fit now does its analysis in the background, so the overlay keeps running meanwhile. Finding the minimap by your disc takes as long as before; by the edge lines alone, or finding no minimap, about three times as long: up to about 0.4 s for a read as large as a whole 4K screen. Drag the frame meanwhile and it still lands on the minimap; close it meanwhile and nothing changes. [107]
+
+**Frames**
+- Folded with the eye, the Hidden Cubes frame and the pet farming frame now keep their gear, as the group frame does, and their width, so the eye stays under the mouse and a second click unfolds the frame again. Before, the frame narrowed as it folded: the eye moved away from the mouse, and where the title line set the frame's width (the Hidden Cubes frame without cubes, the pet farming frame in German with distance and arrow off) the × came to where the eye had been, so a second click closed the frame. [107]
+- The Hidden Cubes frame is now as wide without cubes as with them, as the pet farming frame has been since build 102. [107]
+
+**Sounds**
+- New built-in sound **Triple blip**: the blip's two rising notes and a third, higher one 0.15 s after the second, 0.65 s in all. It's in every alert sound list (the boss alert's, the pet farming frame's and the two of the Hidden Cubes), and the large cube sound at first, no other alert's. The lists' hover texts name it, in all four languages. [107]
+
+**Pet farming**
+- **Time in the frame** (new in build 106) shows its minutes in the interface's language, such as 5분 in Korean and 5 分鐘 in Chinese; English and German read 5 min as before. [107]
+
+## 2 Dec 2026 · build 106
+
+### In short
+
+- New setting **Time in the frame** for the pet farming frame, under **Settings → Pet farming** and on the **Map** tab: how long a pet stays listed after its count last rose, from 1 to 60 minutes, 5 at first as before.
+- Digital twins: with **Use last battle's skill levels**, a fight played with another stigma setup no longer gets the website's stigmas added on top. The website's stigmas that fight didn't show now read 0, with the website's level under the name.
+- The settings gear of the DPS meter and of the group frame is now in their title bars, so every frame's title line ends with the same buttons in the same order: gear, hand, eye, ×. The meter is a little wider for it.
+- The gold line at the skill monitor's right end is the grip that sets how many skills fit in a row. Hovering it now says so; it no longer shows while the frame is folded, and it no longer covers the edge of the ×.
+
+### In detail
+
+**Pet farming**
+- New slider **Time in the frame** in **Settings → Pet farming**, right under **Pets tracked**, and again under **Settings → Map**, below its **Pets tracked**: how long a pet stays in the frame after its count last rose from your own or your group's loot, from 1 to 60 minutes. It's 5 at first, as before, also with settings saved by an earlier version. A pet keeps its place while its count keeps rising within that time; after a longer gap it leaves the frame and comes back at the bottom with its next rise. Its creatures' arrows, the frame's sound and the gold rings on the map follow the same time. A change applies at once, also to the pets counted so far. The description at the top of the tab now says "in the time set below (the last 5 minutes at first)", and the slider explains itself on hover, in all four languages. [106]
+
+**Digital twins**
+- With **Use last battle's skill levels** on (as at first), a fight that shows a stigma the website's setup doesn't use now counts as fought with another skill setup: each stigma the website's setup uses (equipped there above level 0) that the fight didn't show reads 0, in italics, with the website's level under the name, such as "Website: 20". Before, the website's levels filled these in, so a twin could show more stigmas with levels than can be equipped at once, such as four at 20, one at 15 and one at 10. Hovering such a stigma shows the skill's numbers for levels 1 to its highest, why it reads 0, with the fight's date and time, and the website's level. This goes for the library's **Twin** tab, a player's **Digital twin** tab in the details and the library's **Comparison** tab, which compares it as 0 and shows the same hover text. [106]
+- A stigma counts as shown when the fight sent its level or its hits gave its range. One of the website's stigmas that was in the fight's setup too but sent neither, say because it was never cast, can't be told from one left out, so it reads 0 as well. A fight that shows only stigmas of the website's setup, or none, changes nothing, and neither do a player's own snapshots compared with each other, which go by the website's levels as before; with the setting off, all levels are the website's. The setting's hover text explains this, in all four languages. [106]
+
+**DPS meter**
+- The gear that opens the settings moved from the bottom bar's left end into the title bar, left of the hand as on every frame: the title bar now ends with the minimize button, the gear, the hand, the eye and the ×. The gear always shows, also while the meter is folded or the game has focus, and with **Title line always clickable** on (as it is for the meter at first) a click on it opens the settings while the game has focus too, like the minimize button, the eye and the ×. The bottom bar's status lights, ping, FPS and odyle energy now start at its left end. [106]
+- For the extra button the meter is 26 px wider at 100 % UI scale wherever its title bar sets the width: with the two columns shown at first it's 442 px wide instead of 416, and 468 px instead of 442 while the tour's "?" is still in the title bar. A meter whose columns make it wider keeps its width. [106]
+
+**Group frame**
+- The gear that opens **Settings → Group frame** moved from its own line under the members into the title line, left of the hand: gear, hand, eye, ×, as on the other frames. As before, it shows only while the overlay has focus. It stays while the frame is folded, like the meter's gear: hiding it would move the hand, the eye and the × a button to the left as the frame folds. Without the gear's own line the frame is a line shorter. [106]
+
+**Skill monitor**
+- The gold line at the skill monitor's right end, shown while the overlay has focus, is the grip that sets the frame's width, that is, how many skills fit in a row. Hovering it now says so, in all four languages. It no longer shows while the frame is folded with the eye, as there's nothing to size then. It also lay over the right end of the ×, where a press started sizing the frame instead of closing it: the title line now ends where the grip begins, so its buttons sit a little further left. [106]
+
+## 2 Dec 2026 · build 105
+
+### In short
+
+- New on the map frame: **Fit to minimap**, under Calibrate's zoom and stretch. Lay the frame roughly over the game's minimap, at about its size, and click: the overlay looks at the screen there once and lines the frame up with the minimap by itself, its place, size and zoom. Nothing it sees is kept or sent.
+- With your position known and four or more monsters spread round you, it measures the zoom on their minimap dots, so it also fits a minimap you zoomed in the game. Otherwise it takes the minimap's default zoom, and says so.
+
+### In detail
+
+**Map**
+- **Fit to minimap**, a button under Calibrate's zoom and stretch. Drag the frame roughly over the minimap and size it to about the minimap's size, with all of the minimap in sight and no other frame on it, and click. The overlay reads the screen under the frame's map and half the map's size round it, once. Windows leaves the frame itself out of that read (from Windows 10 2004 on; on older Windows the frame is hidden for a moment and blinks once). It finds your disc, then the thin edge lines round the minimap's map area, and lays the frame's map over that area. Place, size, zoom and stretch (100 % both ways) are kept at once and replace what you set by hand. The pixels stay in memory only and are never saved, logged or sent. [105]
+- The zoom is measured on the minimap's dots when your position is at most 2 s old (the map not faded) and at least 4 dots match monsters in sight, spread at least 10 m east-west and north-south and close to their monsters (within 1 px on average and 2 px each, at the game's UI scale 1). So it also fits a minimap you zoomed in the game. Otherwise it takes the minimap's default, 299 m across its width. A line under the button says which, and on how many dots. If no minimap is found, the line says so and nothing changes. **Calibrate**'s tooltip now mentions the button. [105]
+- Checked on five screenshots of the minimap, also resized to 125 and 150 %: the edge lines came out within 1 px. On drawn minimaps the zoom measured on the dots came out within 0.5 % of the zoom they were drawn at. The analysis takes about 5 to 30 ms, up to about 55 ms for the large minimap at the game's UI scale 1.5. [105]
+
 ## 2 Dec 2026 · build 104
 
 ### In short

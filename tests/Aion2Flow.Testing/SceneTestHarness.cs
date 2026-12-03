@@ -32,7 +32,8 @@ public sealed class SceneTestHarness : IDisposable
 
     public CombatSkillBreakdownSnapshot CreateSkillBreakdown(SceneCombatSnapshot snapshot, int combatantId) => Owner.CreateSkillBreakdown(snapshot, combatantId);
 
-    public void AppendNickname(int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "") => Sink.AppendNickname(NextSource(), uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName);
+    public void AppendNickname(int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
+        int side = 0, int rank = 0, int combatPower = 0) => Sink.AppendNickname(NextSource(), uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower);
 
     public void AppendPlayerGroupMember(int uid, PlayerGroupMembership membership) => Sink.AppendPlayerGroupMember(NextSource(), uid, in membership);
 
@@ -178,7 +179,8 @@ public sealed class SceneTestHarness : IDisposable
         public void RegisterObservation2A38(in PacketObservationSource packet, int entityId, int mode, int groupCode, int instanceSequenceId, uint headCode, ushort headValue, ulong headMiddleRaw, uint timelineValue, uint stableValue, int echoSourceId, int stackValue, ResourceEffectRef buffResourceEffectRef, int tailLength, ulong tailLow64, ulong tailHigh64) => inner.RegisterObservation2A38(in packet, entityId, mode, groupCode, instanceSequenceId, headCode, headValue, headMiddleRaw, timelineValue, stableValue, echoSourceId, stackValue, buffResourceEffectRef, tailLength, tailLow64, tailHigh64);
         public void RegisterObservation2B38(in PacketObservationSource packet, int sourceId, int sourceIdCopy, int phase, int instanceSequenceId, ResourceEffectRef actionResourceEffectRef, int sequenceValue, int stateValue, int detailValue, int tailLength) => inner.RegisterObservation2B38(in packet, sourceId, sourceIdCopy, phase, instanceSequenceId, actionResourceEffectRef, sequenceValue, stateValue, detailValue, tailLength);
         public void RegisterObservation2C38(in PacketObservationSource packet, int entityId, scoped ReadOnlySpan<AuraResultRecord> results) => inner.RegisterObservation2C38(in packet, entityId, results);
-        public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "") => inner.AppendNickname(in packet, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName);
+        public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
+            int side = 0, int rank = 0, int combatPower = 0) => inner.AppendNickname(in packet, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower);
         public void AppendPlayerGroupMember(in PacketObservationSource packet, int uid, in PlayerGroupMembership membership) => inner.AppendPlayerGroupMember(in packet, uid, in membership);
         public void AppendPlayerGroupProfile(in PacketObservationSource packet, int originServerId, string nickname, in PlayerGroupMembership membership) => inner.AppendPlayerGroupProfile(in packet, originServerId, nickname, in membership);
         public void AppendNpcCode(in PacketObservationSource packet, int instanceId, int npcCode) => inner.AppendNpcCode(in packet, instanceId, npcCode);

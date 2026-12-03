@@ -95,6 +95,8 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
 
     // Overlay width at 100% UI scale: the original 300 fits the names next to two metric columns, and every further
     // column brings its own room instead of squeezing the names; never narrower than its title line needs (TitleWidth).
+    // With a width set with the grip (GripWidth) that one, wider or narrower than the columns make it, but never
+    // narrower than LeastWidth.
     public double OverlayWidth
     {
         get;
@@ -109,12 +111,45 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         set
         {
             field = value;
-            OverlayWidth = Math.Max(_columnsWidth, value);
+            ApplyWidth();
         }
     }
 
+    // The width set with the meter's grip at 100% UI scale (SettingsFlyoutViewModel.MeterWidth, or as it's dragged); 0:
+    // automatic.
+    public double GripWidth
+    {
+        get;
+        set
+        {
+            field = value;
+            ApplyWidth();
+        }
+    }
+
+    // The shown metric columns as wide as the meter laid them out at 100% UI scale (their shared sizes, which the
+    // values, the heads and the language make; MainWindow measures them while a width is set); 0 until then.
+    public double MetricColumnsWidth
+    {
+        get;
+        set
+        {
+            field = value;
+            ApplyWidth();
+        }
+    }
+
+    // The narrowest a width set with the grip makes the meter: its title line, or the shown columns beside the least
+    // room for the names, so nothing overlaps or is cut off on the right.
+    public double LeastWidth => Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom);
+
     // The width with the two columns shown at first.
     private const double BaseOverlayWidth = 334;
+
+    // The least room for the names in the main table's rows, whose class icon is the largest: their margins (5 a side),
+    // the icon (36) and the gap after it (4), and 40 for the name, a few letters that scroll (MarqueeTextPresenter).
+    // Past boss fights' rows sit 8 further in, but their icon is 20.
+    private const double LeastNameRoom = 5 + 36 + 4 + 40 + 5;
 
     private double _columnsWidth = BaseOverlayWidth;
     private bool _bossShareColumnEnabled = true;
@@ -143,8 +178,13 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
                              (showAggroColumn ? 1 : 0) + (showStaggerColumn ? 1 : 0) + (showKillsColumn ? 1 : 0) + (showLastHitsColumn ? 1 : 0) + (showCreditedColumn ? 1 : 0);
         // ponytail: a fixed allowance per column ("785k" vs "1,571,765"); measure the values if one ever gets clipped.
         _columnsWidth = BaseOverlayWidth + Math.Max(0, visibleColumns - 2) * (useCompactMainMetrics ? 40 : 56);
-        OverlayWidth = Math.Max(_columnsWidth, TitleWidth);
+        ApplyWidth();
     }
+
+    // As set with the grip, never narrower than the least; otherwise as the columns make it, never narrower than the
+    // title line.
+    private void ApplyWidth() =>
+        OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth) : Math.Max(_columnsWidth, TitleWidth);
 
     // The boss column shows while a boss bar is up, unless it's turned off in the settings.
     public void SetBossShareColumnVisibility(bool hasBossFocus)

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reflection;
 using Avalonia.Threading;
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services;
@@ -30,6 +31,7 @@ public enum SettingsTab
     PetFarming,
     Map,
     PvpRecap,
+    PlayerList,
     TwinLibrary,
     RotationExplorer,
     System,
@@ -103,6 +105,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             TopmostMode = persisted.TopmostMode;
             MaxVisibleCombatantRows = persisted.MaxVisibleCombatantRows;
             MeterMaxHeight = persisted.MeterMaxHeight;
+            MeterWidth = persisted.MeterWidth;
             MeterGrowsUp = persisted.MeterGrowsUp;
             CombatantSortMetric = persisted.CombatantSortMetric;
             CombatantSortAscending = persisted.CombatantSortAscending;
@@ -204,6 +207,13 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             // is on here.
             HiddenCubesEnabled = persisted.HiddenCubesEnabled ?? (persisted.GroupFrameEnabled && persisted.GroupFrameCubeFinder != GroupFrameCubeFinder.Off);
             HiddenCubesSound = persisted.HiddenCubesSound ?? persisted.GroupFrameCubeFinder == GroupFrameCubeFinder.Sound;
+            // Settings from before the cubes had sounds of their own play as before: the blip at the boss alert's volume; a
+            // large cube's own sound is on or off with the cube's until switched itself (see HiddenCubesLargeSound), as loud.
+            HiddenCubesSoundName = persisted.HiddenCubesSoundName;
+            HiddenCubesVolumePercent = persisted.HiddenCubesVolumePercent ?? persisted.GroupFrameAlertVolumePercent;
+            _hiddenCubesLargeSound = persisted.HiddenCubesLargeSound;
+            HiddenCubesLargeSoundName = persisted.HiddenCubesLargeSoundName;
+            HiddenCubesLargeVolumePercent = persisted.HiddenCubesLargeVolumePercent ?? HiddenCubesVolumePercent;
             HiddenCubesScalePercent = persisted.HiddenCubesScalePercent;
             HiddenCubesOpacityPercent = persisted.HiddenCubesOpacityPercent;
             PetFarmingEnabled = persisted.PetFarmingEnabled;
@@ -215,9 +225,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PetFarmingSound = persisted.PetFarmingSound;
             PetFarmingVolumePercent = persisted.PetFarmingVolumePercent;
             PetFarmingTrackedPets = persisted.PetFarmingTrackedPets;
+            PetFarmingListedMinutes = persisted.PetFarmingListedMinutes;
             MapEnabled = persisted.MapEnabled;
             MapShowPets = persisted.MapShowPets;
             MapShowCubes = persisted.MapShowCubes;
+            MapShowEnemies = persisted.MapShowEnemies;
+            MapShowAllies = persisted.MapShowAllies;
+            MapPlayerIconSize = persisted.MapPlayerIconSize;
+            MapCubeIconSize = persisted.MapCubeIconSize;
+            MapArrowSize = persisted.MapArrowSize;
+            MapShowRanks = persisted.MapShowRanks;
+            MapRankPlacement = persisted.MapRankPlacement;
             MapOpacityPercent = persisted.MapOpacityPercent;
             PvpRecapEnabled = persisted.PvpRecapEnabled;
             PvpRecapScalePercent = persisted.PvpRecapScalePercent;
@@ -226,6 +244,22 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PvpRecapPlayers = persisted.PvpRecapPlayers;
             PvpRecapSkills = persisted.PvpRecapSkills;
             PvpRecapAfterRespawnSeconds = persisted.PvpRecapAfterRespawnSeconds;
+            PlayerListEnabled = persisted.PlayerListEnabled;
+            PlayerListScalePercent = persisted.PlayerListScalePercent;
+            PlayerListOpacityPercent = persisted.PlayerListOpacityPercent;
+            PlayerListMaxEnemies = persisted.PlayerListMaxEnemies;
+            PlayerListMaxAllies = persisted.PlayerListMaxAllies;
+            PlayerListHideGroup = persisted.PlayerListHideGroup;
+            PlayerListShowArrows = persisted.PlayerListShowArrows;
+            PlayerListSort = persisted.PlayerListSort;
+            PlayerListSortReversed = persisted.PlayerListSortReversed;
+            PlayerListAlert = persisted.PlayerListAlert;
+            PlayerListAlertRank = persisted.PlayerListAlertRank;
+            PlayerListAlertSoundName = persisted.PlayerListAlertSoundName;
+            PlayerListAlertVolumePercent = persisted.PlayerListAlertVolumePercent;
+            PlayerListStealthNote = persisted.PlayerListStealthNote;
+            PlayerListStealthSoundName = persisted.PlayerListStealthSoundName;
+            PlayerListStealthVolumePercent = persisted.PlayerListStealthVolumePercent;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -331,6 +365,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     {
         if (!_isApplyingPersistedSettings)
             _settingsService.Update(s => s.MeterMaxHeight = value);
+    }
+
+    // How wide the meter is in its own units, set with its grip as well (0: as wide as its columns and its title line
+    // make it). Saved as it's set, like the height.
+    [ObservableProperty]
+    public partial int MeterWidth { get; set; }
+
+    partial void OnMeterWidthChanged(int value)
+    {
+        if (!_isApplyingPersistedSettings)
+            _settingsService.Update(s => s.MeterWidth = value);
     }
 
     // The meter grows upward from its bottom right corner (its grip then top left in its title line), or downward (at first).
@@ -655,9 +700,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string PetFarmingKey = "PetFarming";
     public const string MapKey = "Map";
     public const string PvpRecapKey = "PvpRecap";
+    public const string PlayerListKey = "PlayerList";
     public const string RotationExplorerKey = "RotationExplorer";
     public static readonly string[] ClickableFrames =
-        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
+        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey, RotationExplorerKey];
@@ -716,7 +762,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossParticipationPercentChanged(double value) => BossParticipation.Refresh();
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
-    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, TwinLibraryKey, RotationExplorerKey];
+    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, TwinLibraryKey, RotationExplorerKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -788,7 +834,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
-        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
+        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -822,6 +868,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsMapTab { get => Tab == SettingsTab.Map; set => ShowTab(SettingsTab.Map, value); }
 
     public bool IsPvpRecapTab { get => Tab == SettingsTab.PvpRecap; set => ShowTab(SettingsTab.PvpRecap, value); }
+
+    public bool IsPlayerListTab { get => Tab == SettingsTab.PlayerList; set => ShowTab(SettingsTab.PlayerList, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
@@ -918,12 +966,41 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public partial bool GroupFrameShowDeaths { get; set; } = true;
 
     // The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced, with direction and
-    // distance, and with the sound on a blip when a new one comes into range.
+    // distance; with its sound on, a sound when a new one comes into range (the blip at first, null the chime), a large one's
+    // its own (the triple blip at first). The volumes are saved once their sliders are let go, like the other sliders.
     [ObservableProperty]
     public partial bool HiddenCubesEnabled { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HiddenCubesLargeSound))]
     public partial bool HiddenCubesSound { get; set; }
+
+    [ObservableProperty]
+    public partial string? HiddenCubesSoundName { get; set; } = AlertSounds.BlipName;
+
+    [ObservableProperty]
+    public partial int HiddenCubesVolumePercent { get; set; } = 100;
+
+    // Null until switched itself, and on or off with the cube's sound till then: with both off at first, turning only the
+    // cube's sound on later sounds a large cube too.
+    private bool? _hiddenCubesLargeSound;
+
+    public bool HiddenCubesLargeSound
+    {
+        get => _hiddenCubesLargeSound ?? HiddenCubesSound;
+        set
+        {
+            _hiddenCubesLargeSound = value;
+            OnPropertyChanged();
+            PersistSettings();
+        }
+    }
+
+    [ObservableProperty]
+    public partial string? HiddenCubesLargeSoundName { get; set; } = AlertSounds.BlipTripleName;
+
+    [ObservableProperty]
+    public partial int HiddenCubesLargeVolumePercent { get; set; } = 100;
 
     [ObservableProperty]
     public partial int HiddenCubesScalePercent { get; set; } = 100;
@@ -931,9 +1008,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int HiddenCubesOpacityPercent { get; set; } = 100;
 
-    // The pet farming frame: a line per pet whose count rose in the last 5 minutes, with the way to the nearest creature
-    // that feeds it, the arrow and the distance on the sides chosen like the group frame's; and a sound (the pling at first,
-    // null the chime) when one comes into sight while none was.
+    // The pet farming frame: a line per pet whose count rose in the set time (5 minutes at first), with the way to the
+    // nearest creature that feeds it, the arrow and the distance on the sides chosen like the group frame's; and a sound (the
+    // pling at first, null the chime) when one comes into sight while none was.
     [ObservableProperty]
     public partial bool PetFarmingEnabled { get; set; }
 
@@ -963,8 +1040,15 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int PetFarmingTrackedPets { get; set; } = 16;
 
+    // How long a pet stays listed after its last point (1-60 minutes), the map frame's rings with it; the capture keeps it
+    // (PetProgress, which starts at the same 5).
+    [ObservableProperty]
+    public partial int PetFarmingListedMinutes { get; set; } = 5;
+
     // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists and the Hidden Cubes,
-    // each shown at first, and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
+    // each shown at first, the enemy players in sight (shown) and the allied ones (hidden) as their class icons, those
+    // icons' size, the cubes' diamonds' and the arrows' (each saved once its slider is let go), the players' ranks on their
+    // icons (hidden) and where (below), and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
     [ObservableProperty]
     public partial bool MapEnabled { get; set; }
 
@@ -973,6 +1057,27 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool MapShowCubes { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MapShowEnemies { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MapShowAllies { get; set; }
+
+    [ObservableProperty]
+    public partial int MapPlayerIconSize { get; set; } = 22;
+
+    [ObservableProperty]
+    public partial int MapCubeIconSize { get; set; } = 12;
+
+    [ObservableProperty]
+    public partial int MapArrowSize { get; set; } = 12;
+
+    [ObservableProperty]
+    public partial bool MapShowRanks { get; set; }
+
+    [ObservableProperty]
+    public partial MapRankPlacement MapRankPlacement { get; set; }
 
     [ObservableProperty]
     public partial int MapOpacityPercent { get; set; } = 100;
@@ -1000,6 +1105,59 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int PvpRecapAfterRespawnSeconds { get; set; } = 30;
+
+    // Players in sight: how many enemies (1-30) and allies (0-30) it lists, whether it leaves out your party and force (at
+    // first), its direction arrows (off), the column it goes by (rank) and whether that's turned round, its size and
+    // opacity. Its window keeps its place itself; its damage counted is the recap's (PvpRecapWindowSeconds).
+    [ObservableProperty]
+    public partial bool PlayerListEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int PlayerListScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PlayerListOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PlayerListMaxEnemies { get; set; } = 10;
+
+    [ObservableProperty]
+    public partial int PlayerListMaxAllies { get; set; } = 5;
+
+    [ObservableProperty]
+    public partial bool PlayerListHideGroup { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool PlayerListShowArrows { get; set; }
+
+    [ObservableProperty]
+    public partial PlayerListSort PlayerListSort { get; set; } = PlayerListSort.Rank;
+
+    [ObservableProperty]
+    public partial bool PlayerListSortReversed { get; set; }
+
+    // Its high-rank alert (on, from 3★ Officer up: grade 7) and its stealth note (on), each with its sound (the sonar and the
+    // knock at first, null the chime) and volume, saved once its slider is let go.
+    [ObservableProperty]
+    public partial bool PlayerListAlert { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int PlayerListAlertRank { get; set; } = 7;
+
+    [ObservableProperty]
+    public partial string? PlayerListAlertSoundName { get; set; } = AlertSounds.SonarName;
+
+    [ObservableProperty]
+    public partial int PlayerListAlertVolumePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool PlayerListStealthNote { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? PlayerListStealthSoundName { get; set; } = AlertSounds.KnockName;
+
+    [ObservableProperty]
+    public partial int PlayerListStealthVolumePercent { get; set; } = 100;
 
     // Where each member's auras, arrow and distance go: right of the HP bar, mirrored to its left, or off.
     [ObservableProperty]
@@ -1095,6 +1253,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public void PlayPetFarmingSound() => AlertSounds.Play(PetFarmingSound, PetFarmingVolumePercent);
 
+    public void PlayHiddenCubesSound() => AlertSounds.Play(HiddenCubesSoundName, HiddenCubesVolumePercent);
+
+    public void PlayHiddenCubesLargeSound() => AlertSounds.Play(HiddenCubesLargeSoundName, HiddenCubesLargeVolumePercent);
+
+    public void PlayPlayerListAlertSound() => AlertSounds.Play(PlayerListAlertSoundName, PlayerListAlertVolumePercent);
+
+    public void PlayPlayerListStealthSound() => AlertSounds.Play(PlayerListStealthSoundName, PlayerListStealthVolumePercent);
+
     // A sound from the alert editor: saved, first in the list, and the one the alert it was added for (use; the boss
     // alert's when none is named) plays from now on. The sixth takes the oldest's place: an alert left with that one plays
     // the chime again.
@@ -1107,6 +1273,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             GroupFrameAlertSound = null;
         if (!AlertSounds.IsBuiltIn(PetFarmingSound) && !sounds.Contains(PetFarmingSound!))
             PetFarmingSound = null;
+        if (!AlertSounds.IsBuiltIn(HiddenCubesSoundName) && !sounds.Contains(HiddenCubesSoundName!))
+            HiddenCubesSoundName = null;
+        if (!AlertSounds.IsBuiltIn(HiddenCubesLargeSoundName) && !sounds.Contains(HiddenCubesLargeSoundName!))
+            HiddenCubesLargeSoundName = null;
+        if (!AlertSounds.IsBuiltIn(PlayerListAlertSoundName) && !sounds.Contains(PlayerListAlertSoundName!))
+            PlayerListAlertSoundName = null;
+        if (!AlertSounds.IsBuiltIn(PlayerListStealthSoundName) && !sounds.Contains(PlayerListStealthSoundName!))
+            PlayerListStealthSoundName = null;
         (use ?? (sound => GroupFrameAlertSound = sound))(added);
         return added;
     }
@@ -1262,6 +1436,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public string FormatPvpRecapWindow(int seconds) => seconds > 0
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localization["Settings_PvpRecap_WindowLast"], seconds)
         : Localization["Settings_PvpRecap_WindowSinceFull"];
+
+    // Players in sight's high-rank alert, from which Abyss rank grade up (1 the highest; the names not confirmed): General,
+    // 5★, 3★ (at first) or 1★ Officer, or every enemy.
+    public static IReadOnlyList<int> PlayerListAlertRankOptions { get; } = [4, 5, 7, 9, 19];
+
+    public string FormatPlayerListAlertRank(int rank) => Localization[$"Settings_PlayerList_AlertRank_{rank}"];
 
     public static string FormatMeters(int meters) => $"{meters} m";
 
@@ -1511,6 +1691,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnHiddenCubesSoundChanged(bool value) => PersistSettings();
 
+    partial void OnHiddenCubesSoundNameChanged(string? value) => PersistSettings();
+
+    partial void OnHiddenCubesLargeSoundNameChanged(string? value) => PersistSettings();
+
     partial void OnPetFarmingEnabledChanged(bool value) => PersistSettings();
 
     partial void OnPetFarmingArrowSideChanged(GroupFrameSide value) => PersistSettings();
@@ -1521,15 +1705,46 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnPetFarmingSoundChanged(string? value) => PersistSettings();
 
+    // The listing follows at once, also at load; saved once its slider is let go, like the other sliders.
+    partial void OnPetFarmingListedMinutesChanged(int value) => PetProgress.ListedMinutes = value;
+
     partial void OnMapEnabledChanged(bool value) => PersistSettings();
 
     partial void OnMapShowPetsChanged(bool value) => PersistSettings();
 
     partial void OnMapShowCubesChanged(bool value) => PersistSettings();
 
+    partial void OnMapShowEnemiesChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowAlliesChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowRanksChanged(bool value) => PersistSettings();
+
+    partial void OnMapRankPlacementChanged(MapRankPlacement value) => PersistSettings();
+
     partial void OnPvpRecapEnabledChanged(bool value) => PersistSettings();
 
     partial void OnPvpRecapWindowSecondsChanged(int value) => PersistSettings();
+
+    partial void OnPlayerListEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListHideGroupChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListShowArrowsChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListSortChanged(PlayerListSort value) => PersistSettings();
+
+    partial void OnPlayerListSortReversedChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListAlertChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListAlertRankChanged(int value) => PersistSettings();
+
+    partial void OnPlayerListAlertSoundNameChanged(string? value) => PersistSettings();
+
+    partial void OnPlayerListStealthNoteChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerListStealthSoundNameChanged(string? value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -1856,6 +2071,11 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.MeterFolded = IsMinimized(MeterKey);
             s.HiddenCubesEnabled = HiddenCubesEnabled;
             s.HiddenCubesSound = HiddenCubesSound;
+            s.HiddenCubesSoundName = HiddenCubesSoundName;
+            s.HiddenCubesVolumePercent = HiddenCubesVolumePercent;
+            s.HiddenCubesLargeSound = _hiddenCubesLargeSound;
+            s.HiddenCubesLargeSoundName = HiddenCubesLargeSoundName;
+            s.HiddenCubesLargeVolumePercent = HiddenCubesLargeVolumePercent;
             s.HiddenCubesScalePercent = HiddenCubesScalePercent;
             s.HiddenCubesOpacityPercent = HiddenCubesOpacityPercent;
             s.GroupFrameCubeFinder = !HiddenCubesEnabled ? GroupFrameCubeFinder.Off : HiddenCubesSound ? GroupFrameCubeFinder.Sound : GroupFrameCubeFinder.Show;
@@ -1868,9 +2088,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PetFarmingSound = PetFarmingSound;
             s.PetFarmingVolumePercent = PetFarmingVolumePercent;
             s.PetFarmingTrackedPets = PetFarmingTrackedPets;
+            s.PetFarmingListedMinutes = PetFarmingListedMinutes;
             s.MapEnabled = MapEnabled;
             s.MapShowPets = MapShowPets;
             s.MapShowCubes = MapShowCubes;
+            s.MapShowEnemies = MapShowEnemies;
+            s.MapShowAllies = MapShowAllies;
+            s.MapPlayerIconSize = MapPlayerIconSize;
+            s.MapCubeIconSize = MapCubeIconSize;
+            s.MapArrowSize = MapArrowSize;
+            s.MapShowRanks = MapShowRanks;
+            s.MapRankPlacement = MapRankPlacement;
             s.MapOpacityPercent = MapOpacityPercent;
             s.PvpRecapEnabled = PvpRecapEnabled;
             s.PvpRecapScalePercent = PvpRecapScalePercent;
@@ -1879,6 +2107,22 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PvpRecapPlayers = PvpRecapPlayers;
             s.PvpRecapSkills = PvpRecapSkills;
             s.PvpRecapAfterRespawnSeconds = PvpRecapAfterRespawnSeconds;
+            s.PlayerListEnabled = PlayerListEnabled;
+            s.PlayerListScalePercent = PlayerListScalePercent;
+            s.PlayerListOpacityPercent = PlayerListOpacityPercent;
+            s.PlayerListMaxEnemies = PlayerListMaxEnemies;
+            s.PlayerListMaxAllies = PlayerListMaxAllies;
+            s.PlayerListHideGroup = PlayerListHideGroup;
+            s.PlayerListShowArrows = PlayerListShowArrows;
+            s.PlayerListSort = PlayerListSort;
+            s.PlayerListSortReversed = PlayerListSortReversed;
+            s.PlayerListAlert = PlayerListAlert;
+            s.PlayerListAlertRank = PlayerListAlertRank;
+            s.PlayerListAlertSoundName = PlayerListAlertSoundName;
+            s.PlayerListAlertVolumePercent = PlayerListAlertVolumePercent;
+            s.PlayerListStealthNote = PlayerListStealthNote;
+            s.PlayerListStealthSoundName = PlayerListStealthSoundName;
+            s.PlayerListStealthVolumePercent = PlayerListStealthVolumePercent;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;

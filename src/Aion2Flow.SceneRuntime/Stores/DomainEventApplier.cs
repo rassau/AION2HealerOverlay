@@ -542,6 +542,11 @@ public sealed class DomainEventApplier
         return _deathRecaps.Read(sceneStartedMilliseconds, windowSeconds, _recapPlayerOf, _describeRecapPlayer);
     }
 
+    // The damage on the player in the death recap's window ending now (ms from the scene's start), per player into `into`
+    // and in all (DeathRecapTracker.ReadLive); false while they're dead.
+    internal bool ReadLiveDamage(long now, int windowSeconds, Dictionary<int, long> into, out long total) =>
+        _deathRecaps.ReadLive(now, windowSeconds, _recapPlayerOf, into, out total);
+
     // The skill a hit on the player counts under in the death recap: its code, else the skill the game data gives its effect,
     // as the meter's rows (SkillBaseKey); 0 for neither (a DoT tick a shield took whole: a row of its own, as in the meter).
     private static int RecapSkillOf(in CombatWireObservation observation) =>
@@ -705,7 +710,8 @@ public sealed class DomainEventApplier
 
                 var legionName = state.LegionName ?? string.Empty;
                 if (!string.IsNullOrWhiteSpace(nickname) || metadataClass is not null || state.IsLocalPlayer || state.OriginServerId is not null || !string.IsNullOrWhiteSpace(legionName))
-                    _metadataRegistry.UpsertPcMetadata(entry.SourceEntityId, nickname, state.Faction, metadataClass, state.IsLocalPlayer, state.OriginServerId, legionName);
+                    _metadataRegistry.UpsertPcMetadata(entry.SourceEntityId, nickname, state.Faction, metadataClass, state.IsLocalPlayer, state.OriginServerId, legionName,
+                        side: (int)state.Value0, rank: (int)state.Value1, combatPower: (int)state.DetailRaw);
                 AssignKillCredits(entry.ObservedAtMilliseconds);
             }
             ReconcileBossFocusActivity();

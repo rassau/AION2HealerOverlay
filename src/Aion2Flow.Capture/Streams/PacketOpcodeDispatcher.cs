@@ -36,8 +36,8 @@ internal static class PacketOpcodeDispatcher
             (0x23, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             // The map arrival since the game update of 11 Nov 2026 (see Packet2336ArrivalParser).
             (0x51, 0x96) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
-            // And since the ones of 18 and 25 Nov 2026.
-            (0xf8, 0x4e) or (0x9e, 0xd7) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
+            // And since the ones of 18 and 25 Nov and 2 Dec 2026.
+            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             (0x2e, 0x92) => PacketStateHandler.ParseMap2E92Packet(packet, ref context),
             (0x2f, 0x92) => PacketStateHandler.ParseMap2F92Packet(packet, ref context),
             (0x01, 0x40) => PacketStateHandler.ParseState0140Packet(packet, ref context),
@@ -56,6 +56,7 @@ internal static class PacketOpcodeDispatcher
             (0x1a or 0x1b or 0x1c or 0x1e or 0x1f or 0x23 or 0x24 or 0x29 or 0x2e or 0x2f or 0x34 or 0x3c, 0x37) => PacketIdentityHandler.ParseMovePacket(packet, ref context),
             (0x47, 0x36) => PacketIdentityHandler.ParseLeftSightPacket(packet, ref context),
             (0x20, 0x92) => PacketStateHandler.ParseBossTarget2092Packet(packet, ref context),
+            (0x32, 0x38) => PacketStateHandler.ParseTarget3238Packet(packet, ref context),
             (0x22, 0x92) => PacketIdentityHandler.ParsePartyMemberDetailPacket(packet, ref context),
             (0x1b, 0x96) => PacketIdentityHandler.ParseForceProfilePacket(packet, ref context),
             (0x1d, 0x96) => PacketIdentityHandler.ParseForceMemberPacket(packet, ref context),

@@ -441,7 +441,8 @@
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
-    <!-- The meter's grip looks like the rotation explorer's; it sets the height only. -->
+    <!-- The meter's grip looks like the rotation explorer's; the fight graphs' sets their height only. The meter's
+         two set their corner's cursor instead, as they drag the width too (MainWindow). -->
     <Style Selector="Border.MeterGrip">
         <Setter Property="Width" Value="14" />
         <Setter Property="Height" Value="14" />

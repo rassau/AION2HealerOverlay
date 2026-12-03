@@ -1,0 +1,280 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.PlayerListWindow"
+        x:DataType="vm:PlayerListViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- Like the PvP death recap: see-through while the game has focus, a panel to drag once the overlay has. -->
+        <Style Selector="Border.PlayerListRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Border.PlayerListRoot.interactive">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.PlayerListTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Border.PlayerListRoot.interactive TextBlock.PlayerListTitle">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <!-- The gear, the hand, the eye and the cross only while the overlay has focus, as the frame lets clicks through
+             otherwise. -->
+        <Style Selector="Border.PlayerListRoot:not(.interactive) Button.PlayerListChrome">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The list on the recap's dark panel, readable on any ground. Its texts by class: a style for every TextBlock in it
+             would reach the hover texts too. -->
+        <Style Selector="Border.PlayerListPanel">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,4,6,6" />
+        </Style>
+
+        <Style Selector="TextBlock.PlayerListText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The sections' heads and the damage taken at the bottom, as the recap's time. -->
+        <Style Selector="TextBlock.PlayerListMuted">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+        </Style>
+
+        <Style Selector="TextBlock.PlayerListName">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.PlayerListShare">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.MainHudGold}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <!-- The alert's or the stealth note's line, and the rank of an enemy the alert is from or higher: in the Hidden
+             Cubes' gold. -->
+        <Style Selector="TextBlock.PlayerListNote">
+            <Setter Property="Foreground" Value="#E6C65A" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.PlayerListText.highRank">
+            <Setter Property="Foreground" Value="#E6C65A" />
+        </Style>
+
+        <!-- The column heads as the meter's, without the gap on their left. -->
+        <Style Selector="Button.OverlayColumnHeader">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+
+        <!-- Your own position is a few seconds old: where they are from you is a guess. -->
+        <Style Selector="TextBlock.guessed, Panel.guessed">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+
+        <!-- An enemy whose last aimed skill went at you: framed as the group frame frames a member a boss targets. -->
+        <Style Selector="Border.PlayerListAggroFrame">
+            <Setter Property="BorderBrush" Value="#FF3B30" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </Window.Styles>
+
+    <Window.Resources>
+        <!-- A player's line, in the heads' columns: behind it the bar (their damage on you against the top attacker's in
+             sight, in their class's colour as the meter's bars), then the class icon, the name, the rank (on hover the grade
+             it stands for), the combat power, the share of the damage you took, the distance and, turned on, the arrow. -->
+        <DataTemplate x:Key="PlayerListLine" x:DataType="vm:PlayerListRow">
+            <Grid ColumnDefinitions="20,*,70,42,38,46,Auto" ColumnSpacing="3" Height="22" Margin="0,0,0,2">
+                <controls:SlantedProgressBar Grid.ColumnSpan="7" Classes="CombatantRowBar" Segment="{Binding Bar}" IsHitTestVisible="False" />
+                <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
+                <Border Width="18" Height="18" ClipToBounds="True">
+                    <Image Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                </Border>
+                <TextBlock Grid.Column="1" Classes="PlayerListText PlayerListName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2"
+                           Classes="PlayerListText"
+                           Classes.highRank="{Binding HighRank}"
+                           Text="{Binding RankText}"
+                           TextTrimming="CharacterEllipsis"
+                           Background="Transparent"
+                           ToolTip.Tip="{Binding RankTip}" />
+                <TextBlock Grid.Column="3" Classes="PlayerListText" HorizontalAlignment="Right" Text="{Binding PowerText}" />
+                <TextBlock Grid.Column="4" Classes="PlayerListText PlayerListShare" HorizontalAlignment="Right" Text="{Binding ShareText}" />
+                <TextBlock Grid.Column="5"
+                           Classes="PlayerListText"
+                           Classes.guessed="{Binding IsPlacementGuessed}"
+                           HorizontalAlignment="Right"
+                           Text="{Binding DistanceText}"
+                           Foreground="{Binding DistanceBrush}" />
+                <Panel Grid.Column="6"
+                       Classes.guessed="{Binding IsPlacementGuessed}"
+                       Width="24"
+                       IsVisible="{Binding HasArrow}"
+                       Background="Transparent"
+                       ToolTip.Tip="{markups:Translate GroupFrame_ArrowTip}">
+                    <controls:Arrow3D Fill="{Binding ArrowBrush}" Yaw="{Binding ArrowYaw}" Pitch="{Binding ArrowPitch}" />
+                </Panel>
+                <Border Grid.ColumnSpan="7" Classes="PlayerListAggroFrame" IsVisible="{Binding TargetsYou}" IsHitTestVisible="False" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border x:Name="FrameRoot"
+            Classes="PlayerListRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- At least the body's width (its 360 below), so folded the frame keeps its width. The gear stays while it's
+                 folded, as the cube frame's: with the title line setting the width, the hand, the eye and the cross would
+                 slide a button to the left as the frame folds otherwise. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="360" Margin="0,0,0,3" Background="Transparent">
+                <TextBlock Classes="PlayerListTitle" Text="{markups:Translate PlayerList_Title}" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn PlayerListChrome"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate PlayerList_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="2" Classes="WindowBtn PlayerListChrome" />
+                <Button Grid.Column="3"
+                        Classes="WindowBtn PlayerListChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="4"
+                        Classes="WindowBtn CloseBtn PlayerListChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <!-- The players in sight (see PlayerListViewModel), with no one there too: the frame never changes its width
+                 (folded, the title line's MinWidth keeps it). -->
+            <Panel Classes="FrameBody" Width="360" HorizontalAlignment="Left">
+                <Border x:Name="Lines" Classes="PlayerListPanel">
+                    <StackPanel>
+                        <!-- The high-rank alert's or the stealth note's line, for 6 s; it wraps rather than widen the frame. -->
+                        <TextBlock Classes="PlayerListText PlayerListNote"
+                                   Margin="0,0,0,4"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Note}"
+                                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <!-- The column heads: a click sorts by the column, another turns the order round; the one the lines
+                             go by has the arrow, as the meter's. -->
+                        <Grid ColumnDefinitions="20,*,70,42,38,46,Auto" ColumnSpacing="3" Margin="0,0,0,2">
+                            <Button Grid.Column="1"
+                                    Classes="OverlayColumnHeader"
+                                    HorizontalContentAlignment="Left"
+                                    Command="{Binding SortByCommand}"
+                                    CommandParameter="{x:Static vm:PlayerListSort.Name}"
+                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnNameTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{markups:Translate PlayerList_ColumnName}" />
+                                    <TextBlock Text="{Binding SortArrow}"
+                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Name}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Classes="OverlayColumnHeader"
+                                    HorizontalContentAlignment="Left"
+                                    Command="{Binding SortByCommand}"
+                                    CommandParameter="{x:Static vm:PlayerListSort.Rank}"
+                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnRankTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{markups:Translate PlayerList_ColumnRank}" />
+                                    <TextBlock Text="{Binding SortArrow}"
+                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Rank}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3"
+                                    Classes="OverlayColumnHeader"
+                                    HorizontalContentAlignment="Right"
+                                    Command="{Binding SortByCommand}"
+                                    CommandParameter="{x:Static vm:PlayerListSort.CombatPower}"
+                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnPowerTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{markups:Translate PlayerList_ColumnPower}" />
+                                    <TextBlock Text="{Binding SortArrow}"
+                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.CombatPower}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="4"
+                                    Classes="OverlayColumnHeader"
+                                    HorizontalContentAlignment="Right"
+                                    Command="{Binding SortByCommand}"
+                                    CommandParameter="{x:Static vm:PlayerListSort.Damage}"
+                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnDamageTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{markups:Translate PlayerList_ColumnDamage}" />
+                                    <TextBlock Text="{Binding SortArrow}"
+                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Damage}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="5"
+                                    Classes="OverlayColumnHeader"
+                                    HorizontalContentAlignment="Right"
+                                    Command="{Binding SortByCommand}"
+                                    CommandParameter="{x:Static vm:PlayerListSort.Distance}"
+                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnDistanceTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{markups:Translate PlayerList_ColumnDistance}" />
+                                    <TextBlock Text="{Binding SortArrow}"
+                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Distance}}" />
+                                </StackPanel>
+                            </Button>
+                            <Panel Grid.Column="6" Width="24" IsVisible="{Binding ShowArrows}" />
+                        </Grid>
+                        <TextBlock Classes="PlayerListText PlayerListMuted" Text="{Binding EnemiesHead}" />
+                        <ItemsControl ItemsSource="{Binding Enemies}" ItemTemplate="{StaticResource PlayerListLine}" />
+                        <StackPanel IsVisible="{Binding ShowAllies}">
+                            <TextBlock Classes="PlayerListText PlayerListMuted" Margin="0,4,0,0" Text="{Binding AlliesHead}" />
+                            <ItemsControl ItemsSource="{Binding Allies}" ItemTemplate="{StaticResource PlayerListLine}" />
+                        </StackPanel>
+                        <!-- All the damage you took in the window, players' and NPCs', right below the last line: the sum the
+                             shares are of. -->
+                        <TextBlock Classes="PlayerListText PlayerListMuted"
+                                   Margin="0,4,0,0"
+                                   Text="{Binding TotalDamage}"
+                                   IsVisible="{Binding TotalDamage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </StackPanel>
+    </Border>
+</Window>

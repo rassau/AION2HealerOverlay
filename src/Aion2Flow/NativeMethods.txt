@@ -64,3 +64,15 @@ PROCESS_TRACE_MODE_REAL_TIME
 PROCESS_TRACE_MODE_EVENT_RECORD
 PROCESS_TRACE_MODE_RAW_TIMESTAMP
 TRACE_LEVEL_INFORMATION
+
+GetDC
+ReleaseDC
+CreateCompatibleDC
+DeleteDC
+CreateDIBSection
+SelectObject
+DeleteObject
+BitBlt
+GdiFlush
+SetWindowDisplayAffinity
+DwmFlush

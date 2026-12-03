@@ -77,6 +77,10 @@ internal sealed class PacketStateHandler
         }
 
         context.Sink.RegisterObservation2A38(context.CreateObservationSource(0x2A38, packet.Length), parsed.EntityId, parsed.Mode, parsed.GroupCode, parsed.InstanceSequenceId, parsed.HeadCode, parsed.HeadValue, parsed.HeadMiddleRaw, parsed.TimelineValue, parsed.StableValue, parsed.EchoSourceId, parsed.StackValue, parsed.BuffResourceEffectRef, parsed.TailLength, parsed.TailLow64, parsed.TailHigh64);
+        // A stealth hides the player it opens on (all 98 seen were self-cast, mode 1, group 19; the event's isn't known),
+        // for its duration (3, 10 or 20 s) unless its end comes first.
+        if (PlayerPositions.IsStealthHead(parsed.HeadCode))
+            PlayerPositions.StealthStarted(parsed.EntityId, parsed.InstanceSequenceId, context.TimestampMilliseconds, parsed.PacketDurationMilliseconds);
         if (parsed.CasterPosition is { } position)
         {
             PlayerPositions.UpdateEntity(parsed.EchoSourceId, position, context.TimestampMilliseconds);
@@ -110,6 +114,10 @@ internal sealed class PacketStateHandler
 
             var source = context.CreateObservationSource(0x2C38, packet.Length);
             context.Sink.RegisterObservation2C38(in source, batch.EntityId, results);
+            // Whatever the code (an attack, the time up, a hit, death), a stealth's end shows its player again, with the
+            // aimed skill that ended it (PlayerPositions.Aimed).
+            foreach (var result in results)
+                PlayerPositions.AuraEnded(batch.EntityId, result.InstanceSequenceId, context.TimestampMilliseconds);
         }
         finally
         {
@@ -267,13 +275,14 @@ internal sealed class PacketStateHandler
     }
 
     // The arrival after a game update renamed it once more (0x2336 until 11 Nov 2026, 0x5196 until 18 Nov, 0xf84e
-    // until 25 Nov, 0x9ed7 since): a frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136
-    // just announced, byte for byte. Replaying 24 recordings with the arrival cases of 19 Nov (0x2336, 0x5196, 0xf84e)
-    // taken out, this found all 47 of their arrivals on the very frame the cases read, under all three names, and
-    // nothing else; of the 58 arrivals since 25 Nov, before 0x9ed7 had its case, it found 56 on the 0x9ed7 itself and 2
-    // on a force's status (0x2c96), 50 and 400 ms early, which the dispatcher keeps away from it since. Frames read here
-    // hold the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s
-    // before, 0x3336 right after), so they don't count.
+    // until 25 Nov, 0x9ed7 until 2 Dec, 0xc836 since): a frame no case of PacketOpcodeDispatcher reads that holds the
+    // x, y, z the 0x2136 just announced, byte for byte. Replaying 24 recordings with the arrival cases of 19 Nov
+    // (0x2336, 0x5196, 0xf84e) taken out, this found all 47 of their arrivals on the very frame the cases read, under
+    // all three names, and nothing else; of the 58 arrivals since 25 Nov, before 0x9ed7 had its case, it found 56 on
+    // the 0x9ed7 itself and 2 on a force's status (0x2c96), 50 and 400 ms early, which the dispatcher keeps away from it
+    // since; of the 2 since 2 Dec, before 0xc836 had its case, both on the 0xc836. Frames read here hold the spot too
+    // (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s before, 0x3336 right
+    // after), so they don't count.
     // ponytail: an unread packet repeating the spot before the arrival would switch early, by up to the time between
     // announcement and arrival (0.55-5.5 s, once 33 s), and old-map hits still coming in that gap would count for the new
     // map. Not covered: an arrival more than 60 s late, a renamed arrival without the coordinates, a renamed 0x2136.
@@ -286,7 +295,7 @@ internal sealed class PacketStateHandler
 
         CaptureLog.Write(
             CaptureLogLevel.Warning,
-            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7).");
+            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836).");
         ConfirmMapArrival(packet.Length, ref context);
         return context.MarkParsed();
     }
@@ -387,6 +396,8 @@ internal sealed class PacketStateHandler
             if (pcMetadata.Position is { } standing)
                 context.JournalPosition(0x4536, packet.Length, pcMetadata.EntityId, standing);
             var source = context.CreateObservationSource(0x4536, packet.Length);
+            // The rank at the spawn's end: `packet` ends where the 0x4536 does (the embedded scanner's payloads don't).
+            var (rank, combatPower) = Packet4536PcMetadataParser.ReadRank(packet);
             context.Sink.AppendNickname(
                 in source,
                 pcMetadata.EntityId,
@@ -394,7 +405,10 @@ internal sealed class PacketStateHandler
                 PacketFactionMapper.ToFaction(pcMetadata.FactionCode),
                 characterClass: PacketCharacterClassMapper.ToCharacterClass(pcMetadata.ClassCode),
                 originServerId: pcMetadata.OriginServerId > 0 ? pcMetadata.OriginServerId : null,
-                legionName: pcMetadata.LegionName);
+                legionName: pcMetadata.LegionName,
+                side: pcMetadata.Side,
+                rank: rank,
+                combatPower: combatPower);
             // Their passives' levels, for the twin's skills (SeenSkillLevels).
             Span<(uint Effect, int Level)> passives = stackalloc (uint, int)[16];
             var passiveCount = Packet4536PcMetadataParser.ReadPassiveLevels(packet, pcMetadata.EntityId, passives);
@@ -424,9 +438,12 @@ internal sealed class PacketStateHandler
             return false;
         }
 
-        // An NPC's death, 0-90 ms before its kill message; its HP never comes back.
+        // An NPC's death, 0-90 ms before its kill message; its HP never comes back. A player's ends whom they aimed at.
         if (parsed.CurrentHp == 0)
+        {
             NpcSight.Died(parsed.NpcId);
+            PlayerPositions.Died(parsed.NpcId);
+        }
 
         if (parsed.CurrentHp is not null || parsed.MaxHp is not null)
         {
@@ -505,6 +522,17 @@ internal sealed class PacketStateHandler
             return false;
 
         context.Sink.AppendBossTarget(context.CreateObservationSource(0x2092, packet.Length), targetId);
+        return context.MarkParsed();
+    }
+
+    // 0x3238, whom a player in sight now acts on (Packet3238TargetParser): ends an aim at anyone else. Only frames as the
+    // stream brings them, as for the arrival's backup: a frame of 6-9 bytes turns up in slices of other packets too.
+    public static bool ParseTarget3238Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
+    {
+        if (!Packet3238TargetParser.TryParse(packet, out var sourceId, out var targetId) || !IsStreamFrame(context.CurrentStructurePath))
+            return false;
+
+        PlayerPositions.Targeted(sourceId, targetId);
         return context.MarkParsed();
     }
 

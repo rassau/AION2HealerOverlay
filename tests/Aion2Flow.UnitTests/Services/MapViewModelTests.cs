@@ -5,6 +5,7 @@ using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Resources.Catalog;
 using Cloris.Aion2Flow.SceneRuntime.Model;
+using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
@@ -22,7 +23,7 @@ namespace Cloris.Aion2Flow.Tests.Services;
 [Collection(CaptureStoresCollection.Name)]
 public sealed class MapViewModelTests
 {
-    private const int Kalgolem = 2_400_471, Crasaur = 2_400_809, Slink = 2_400_819, Cube = 1_301_199;
+    private const int Kalgolem = 2_400_471, Crasaur = 2_400_809, Slink = 2_400_819, Cube = 1_301_199, LargeCube = 1_301_466;
     // In the game data: a monster (a Mumu Watcher), a boss, a friendly NPC and a Shadow Spider (a monster too).
     private const int Monster = 2_400_350, Boss = 2_400_353, Friendly = 2_950_194, Spider = 2_400_031;
     private static readonly Vector3 Me = new(50_000, 50_000, 1_000);
@@ -83,6 +84,18 @@ public sealed class MapViewModelTests
         HiddenCubes.Saw(60_001, Cube, Me + new Vector3(13_000, 0, 0), 2_500);
         frame.ViewModel.UpdateMarks(Me, false, 3_000);
         Assert.Equal([new(MapMarkKind.Cube, -10, 0), new(MapMarkKind.Cube, 130, 0)], Sorted(frame.ViewModel));
+    }
+
+    // A Large Hidden Cube has a mark of its own (MapView draws its diamond larger), faded out of your range like a cube's.
+    [Fact]
+    public void A_Large_Cube_Has_A_Mark_Of_Its_Own()
+    {
+        using var frame = new MapFrame();
+        HiddenCubes.Saw(60_001, LargeCube, Me + new Vector3(1_000, 0, 0), 1_000);
+        HiddenCubes.Saw(60_002, Cube, Me + new Vector3(-1_000, 0, 0), 1_000);
+        HiddenCubes.LeftRange(60_001, 1_500);
+        frame.ViewModel.UpdateMarks(Me, false, 2_000);
+        Assert.Equal([new(MapMarkKind.Cube, -10, 0), new(MapMarkKind.LargeCube, 10, 0, Faded: true)], Sorted(frame.ViewModel));
     }
 
     // A gold ring for each living creature in sight whose loot feeds a pet the pet farming frame lists: not its dead, not
@@ -170,6 +183,95 @@ public sealed class MapViewModelTests
         map.UpdateMarks(Me, false, 2_000);
         Assert.Equal([new(MapMarkKind.Monster, -10, 0), new(MapMarkKind.Monster, 0, 20)], Sorted(map));
         Assert.True(NpcSight.TryGetCode(40_001, out _));
+    }
+
+    // The players in sight as Players in sight has them (made-up players; see PlayerListViewModelTests): an enemy as their
+    // class's icon (EnemyPlayer), with an arrow when more than 3 m above or below you; an ally of your side (AllyPlayer) only
+    // once shown, and before the enemies, which are drawn over them; never your party or force (the minimap marks them) nor
+    // one the scene doesn't know (you among them); none without your position.
+    [Fact]
+    public void Players_In_Sight_Are_Marked_By_Side_And_Class_With_Their_Level()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen =
+        [
+            new(11, Me + new Vector3(1_000, 0, 400), 0),
+            new(12, Me + new Vector3(-1_000, 0, -200), 0),
+            new(21, Me + new Vector3(0, -500, 0), 0),
+            new(22, Me + new Vector3(300, 300, 0), 0),
+            new(99, Me + new Vector3(-300, 300, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true),
+            new(12, Known: true, "Efgh", CharacterClass.Sorcerer, IsEnemy: true),
+            new(21, Known: true, "Ijkl", CharacterClass.Cleric),
+            new(22, Known: true, "Mnop", CharacterClass.Templar, InYourGroup: true),
+            new(99),
+        ];
+
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([new(MapMarkKind.EnemyPlayer, 10, 0, 1, Class: CharacterClass.Ranger), new(MapMarkKind.EnemyPlayer, -10, 0, Class: CharacterClass.Sorcerer)], map.Marks);
+
+        frame.Settings.MapShowAllies = true;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([MapMarkKind.AllyPlayer, MapMarkKind.EnemyPlayer, MapMarkKind.EnemyPlayer], map.Marks.Select(static mark => mark.Kind));
+        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, 0, -5, Class: CharacterClass.Cleric), map.Marks[0]);
+
+        frame.Settings.MapShowEnemies = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([MapMarkKind.AllyPlayer], map.Marks.Select(static mark => mark.Kind));
+
+        map.UpdateMarks(null, false, 2_000, seen, players);
+        Assert.Empty(map.Marks);
+    }
+
+    // With Ranks on player icons each player's mark has their rank in short (made-up players, the grades as the spawn
+    // carries them): a Commander (2) "C", a General (4) "G", a 3★ Officer (7) "3★", a Soldier 6 (15) "6", none for a trainee
+    // (19) or a rank not known (0); gold (HighRank) for an enemy of the rank Players in sight alerts from (7 at first) or
+    // higher, never for an ally. Off (at first): no ranks at all. Every grade in short, the four highest in English here.
+    [Fact]
+    public void Ranks_Go_Into_The_Players_Marks_When_Shown()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        frame.Settings.MapShowAllies = true;
+        PlayerPositions.Seen[] seen =
+        [
+            new(11, Me + new Vector3(1_000, 0, 0), 0),
+            new(12, Me + new Vector3(2_000, 0, 0), 0),
+            new(13, Me + new Vector3(3_000, 0, 0), 0),
+            new(14, Me + new Vector3(4_000, 0, 0), 0),
+            new(15, Me + new Vector3(5_000, 0, 0), 0),
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true, Rank: 4),
+            new(12, Known: true, "Efgh", CharacterClass.Sorcerer, IsEnemy: true, Rank: 7),
+            new(13, Known: true, "Ijkl", CharacterClass.Cleric, IsEnemy: true, Rank: 15),
+            new(14, Known: true, "Mnop", CharacterClass.Templar, IsEnemy: true, Rank: 19),
+            new(15, Known: true, "Qrst", CharacterClass.Gladiator, IsEnemy: true),
+            new(21, Known: true, Class: CharacterClass.Chanter, Rank: 2),
+        ];
+
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal(6, map.Marks.Count);
+        Assert.All(map.Marks, static mark => Assert.Equal(((string?)null, false), (mark.Rank, mark.HighRank)));
+
+        frame.Settings.MapShowRanks = true;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(string?, bool)>([("C", false), ("G", true), ("3★", true), ("6", false), (null, false), (null, false)], map.Marks.Select(static mark => (mark.Rank, mark.HighRank)));
+        Assert.Equal(new MapMark(MapMarkKind.EnemyPlayer, 20, 0, Class: CharacterClass.Sorcerer, Rank: "3★", HighRank: true), map.Marks[2]);
+
+        // Players in sight alerting from General up: the 3★ Officer is no longer gold.
+        frame.Settings.PlayerListAlertRank = 4;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([false, true, false, false, false, false], map.Marks.Select(static mark => mark.HighRank));
+
+        Assert.Equal<string?>([null, "SC", "C", "M", "G", "5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9", null],
+            Enumerable.Range(0, 20).Select(rank => MapViewModel.RankLabel(rank, frame.Settings.Localization)));
     }
 
     // Where MapView draws a mark: from the middle, east to the right and south down, at the body's width over the metres

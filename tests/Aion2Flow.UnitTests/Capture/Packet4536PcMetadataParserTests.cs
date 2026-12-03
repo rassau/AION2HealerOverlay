@@ -85,6 +85,41 @@ public sealed class Packet4536PcMetadataParserTests
         Assert.Equal("Wxyz", parsed.LegionName);
     }
 
+    // A player's side in PvP areas (made-up name, real headers): the byte between the kind and the flags, as the name's
+    // prefix 0x17 says (every Abyss and PvP boss spawn); with 0x07 (battlefields, PvE) there's none, the position read as
+    // before.
+    [Theory]
+    [InlineData("0201C0D6", 0x17, 1)]
+    [InlineData("020288D2", 0x17, 2)]
+    [InlineData("0201C0D6", 0x07, 0)]
+    [InlineData("020288D2", 0x07, 0)]
+    public void A_Pvp_Spawn_Says_The_Players_Side(string header, int prefix, int side)
+    {
+        var spawn = Spawn(header, x: -27_599.76f, y: 36_944.22f, z: 35_235f, heading: 256.5f, prefix: (byte)prefix);
+
+        Assert.True(Packet4536PcMetadataParser.TryParse(BuildFrame(0x45, 0x36, spawn), out var parsed));
+        Assert.Equal(side, parsed.Side);
+        Assert.Equal(new System.Numerics.Vector3(-27_599.76f, 36_944.22f, 35_235f), parsed.Position);
+    }
+
+    // A spawn's end (made-up tails of the recordings' shapes, after 40 bytes of spawn): [21 f4 cb 1f][pet 1172][grade]
+    // [combat power][00 00 00 00][state], with a byte before the combat power, or a u32 before it and a byte after the
+    // state. A grade outside 1-19 or no marker gives nothing, a combat power under 10,000 only the grade.
+    [Theory]
+    [InlineData("21F4CB1F94040000050000007AEF02000000000001", 0, 5, 192_378)]
+    [InlineData("21F4CB1F9404000005000000077AEF02000000000001", 0, 5, 192_378)]
+    [InlineData("21F4CB1F9404000003000000E110000071300600000000000200", 0, 3, 405_617)]
+    [InlineData("21F4CB1F94040000000000007AEF02000000000001", 0, 0, 0)]
+    [InlineData("21F4CB1F94040000140000007AEF02000000000001", 0, 0, 0)]
+    [InlineData("21F5CB1F94040000050000007AEF02000000000001", 0, 0, 0)]
+    [InlineData("21F4CB1F94040000050000000F2700000000000001", 0, 5, 0)]
+    // The marker counts in the last 64 bytes only: 64 from the end gives the grade (the combat power can't be there), 65
+    // nothing.
+    [InlineData("21F4CB1F94040000050000007AEF02000000000001", 44, 5, 0)]
+    [InlineData("21F4CB1F94040000050000007AEF02000000000001", 45, 0, 0)]
+    public void The_Spawns_End_Holds_The_Abyss_Rank_And_Combat_Power(string tail, int after, int rank, int combatPower) =>
+        Assert.Equal((rank, combatPower), Packet4536PcMetadataParser.ReadRank([.. new byte[40], .. Convert.FromHexString(tail), .. new byte[after]]));
+
     // A spawn cut in its header, also right after the PvP byte: no position, and nothing thrown on the capture thread.
     [Theory]
     [InlineData("02")]
@@ -98,9 +133,9 @@ public sealed class Packet4536PcMetadataParserTests
         Assert.Null(parsed.Position);
     }
 
-    // Entity 1, "Abcd", class 5, faction 2, then the header and the position.
-    private static byte[] Spawn(string header, float x, float y, float z, float heading) =>
-        [0x01, 0x07, 0x04, .. "Abcd"u8, 0x05, 0x00, 0x00, 0x00, 0x02, .. Convert.FromHexString(header),
+    // Entity 1, the name's prefix, "Abcd", class 5, faction 2, then the header and the position.
+    private static byte[] Spawn(string header, float x, float y, float z, float heading, byte prefix = 0x07) =>
+        [0x01, prefix, 0x04, .. "Abcd"u8, 0x05, 0x00, 0x00, 0x00, 0x02, .. Convert.FromHexString(header),
             .. BitConverter.GetBytes(x), .. BitConverter.GetBytes(y), .. BitConverter.GetBytes(z), .. BitConverter.GetBytes(heading)];
 
     private static byte[] Aura(uint effect, byte caster, byte level) =>

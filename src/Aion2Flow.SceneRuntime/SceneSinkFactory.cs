@@ -374,6 +374,15 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             return _owner.ReadLatestDeathRecap(windowSeconds, out localPlayerHp);
     }
 
+    // The Players in sight frame: the players of these ids (the capture's, PlayerPositions.CopyInSight's) as
+    // SceneReadModelOwner.CopySightPlayersTo has them, with the damage on you in the recap's window ending now; false while
+    // you're dead.
+    public bool CopySightPlayersTo(IReadOnlyList<int> entityIds, int windowSeconds, List<SightPlayer> into, out long totalDamage)
+    {
+        lock (_gate)
+            return _owner.CopySightPlayersTo(entityIds, windowSeconds, into, out totalDamage);
+    }
+
     private void FeedGroupFrame(JournalEntryBatch entries)
     {
         for (var i = 0; i < entries.Count; i++)

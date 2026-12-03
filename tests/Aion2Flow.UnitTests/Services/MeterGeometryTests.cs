@@ -4,10 +4,83 @@ using Cloris.Aion2Flow.Views;
 
 namespace Cloris.Aion2Flow.Tests.Services;
 
-// The meter under its grip or the room above it: the rows that fit (the same for every player list), the bottom right corner
-// it keeps while it grows upward, and its corner from one direction to the other.
+// The meter under its grip or the room above it: which way the grip drags, the width it sets, the rows that fit (the
+// same for every player list), the bottom right corner it keeps while it grows upward, and its corner from one
+// direction to the other.
 public sealed class MeterGeometryTests
 {
+    // Each axis of the grip's drag: nothing while the pointer is less than 4 pixels along it from where it was
+    // pressed (a click, the first of a double-click), either way; dragged from 4 on, and from then on wherever the
+    // pointer goes, back within the 4 too. So a drag sideways leaves an automatic height automatic, and one up or down
+    // the width as it was (and past the 4, the release's rule below).
+    [Fact]
+    public void An_Axis_Of_The_Grip_Counts_From_4_Pixels_On()
+    {
+        Assert.False(MeterGeometry.Dragged(null, 500, 503));
+        Assert.False(MeterGeometry.Dragged(null, 500, 497));
+        Assert.True(MeterGeometry.Dragged(null, 500, 504));
+        Assert.True(MeterGeometry.Dragged(null, 500, 496));
+        Assert.True(MeterGeometry.Dragged(612.5, 500, 501));
+        Assert.True(MeterGeometry.Dragged(612.5, 500, 500));
+    }
+
+    // At the grip's release an axis is kept only if the pointer went at least a third as far along it as across it:
+    // 6 pixels sideways on a drag 150 down are the hand's drift (the width stays as it was) and 49 too, 50 are meant;
+    // a diagonal drag keeps both.
+    [Fact]
+    public void A_Drift_Across_A_Drag_The_Other_Way_Is_Dropped_At_The_Release()
+    {
+        Assert.Equal((false, true), (MeterGeometry.Meant(6, 150), MeterGeometry.Meant(150, 6)));
+        Assert.Equal((false, true), (MeterGeometry.Meant(49, 150), MeterGeometry.Meant(50, 150)));
+        Assert.Equal((true, true), (MeterGeometry.Meant(80, 100), MeterGeometry.Meant(100, 80)));
+    }
+
+    // The meter's width at 100 % UI scale. Automatic (0, at first) as before: as its columns make it (334 with the
+    // two shown at first, 40 more for each further compact one), or its title line (464) where that's wider. Set with
+    // the grip: as set, wider or narrower than the columns make it (the names squeezed), and kept as columns come and
+    // go; but never narrower than the title line, or than the shown columns as laid out (MetricColumnsWidth) with 90
+    // beside them for the names (a row's margins, the class icon, the gap after it and a few letters). 0 makes it
+    // automatic again.
+    [Fact]
+    public void A_Width_Set_With_The_Grip_Stays_Within_The_Title_Line_And_The_Columns()
+    {
+        var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 464 };
+        // The first count of the twelve columns, compact; the boss column, which shows only while a boss bar is up and
+        // isn't counted, on.
+        void Show(int count)
+        {
+            bool On(int column) => column < count;
+            columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11),
+                showBossShareColumn: true, showTotalDamagePerSecond: true, useCompactMainMetrics: true);
+        }
+
+        Show(2);
+        Assert.Equal(464d, columns.OverlayWidth);
+        Show(6);
+        Assert.Equal(494d, columns.OverlayWidth);
+
+        // Six columns that take 250 as laid out: 470 squeezes their names, and 600 stays with two columns.
+        columns.MetricColumnsWidth = 250;
+        columns.GripWidth = 470;
+        Assert.Equal((470d, 464d), (columns.OverlayWidth, columns.LeastWidth));
+        columns.GripWidth = 600;
+        Show(2);
+        Assert.Equal(600d, columns.OverlayWidth);
+
+        // Not narrower than the title line, nor than twelve columns taking 560 and the names' 90; 700 stays with them.
+        columns.GripWidth = 300;
+        Assert.Equal(464d, columns.OverlayWidth);
+        Show(12);
+        columns.MetricColumnsWidth = 560;
+        Assert.Equal((650d, 650d), (columns.OverlayWidth, columns.LeastWidth));
+        columns.GripWidth = 700;
+        Assert.Equal(700d, columns.OverlayWidth);
+
+        // Automatic again: as the twelve columns make it (334 + 10 × 40).
+        columns.GripWidth = 0;
+        Assert.Equal(734d, columns.OverlayWidth);
+    }
+
     // The table's rows (36 high, 3 apart) and a pull's (22 high, 2 apart), as the meter has them.
     private static (int, double, double) Table(int players) => (players, 36, 3);
 

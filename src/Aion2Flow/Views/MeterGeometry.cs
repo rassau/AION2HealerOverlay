@@ -5,11 +5,23 @@ using Cloris.Aion2Flow.Controls;
 
 namespace Cloris.Aion2Flow.Views;
 
-// The DPS meter under its grip or the room above it (MainWindow): the rows that fit in how tall it may grow, and the bottom
-// right corner it keeps while it grows upward.
+// The DPS meter under its grip or the room above it (MainWindow): which way the grip drags, the rows that fit in how
+// tall it may grow, and the bottom right corner it keeps while it grows upward.
 internal static class MeterGeometry
 {
     private const uint SwpNoSize = 0x0001, SwpNoMove = 0x0002;
+
+    // An axis of the grip's drag, the meter's width or its height: dragged once the pointer is 4 pixels or more
+    // along it from where the grip was pressed (fewer are still a click, the first of a double-click), and from then
+    // on wherever it goes. dragged: what that axis has dragged so far (null: nothing yet); pressed, now: the pointer's
+    // place along it on the screen.
+    internal static bool Dragged(double? dragged, int pressed, int now) =>
+        dragged is not null || Math.Abs(now - pressed) >= 4;
+
+    // At the grip's release, whether an axis it dragged is kept: the pointer went at least a third as far along it as
+    // across it (along, across: the farthest it went from where the grip was pressed, in pixels of the screen); less is
+    // the hand's drift on a drag the other way, which leaves that axis as it was. A diagonal drag keeps both.
+    internal static bool Meant(int along, int across) => along * 3 >= across;
 
     // The most rows each player list may show with which the rest (fixedHeight) and the lists stay within max, at least one:
     // as many as fit were every list full, so players coming and going change nothing; past that, as many as the lists'

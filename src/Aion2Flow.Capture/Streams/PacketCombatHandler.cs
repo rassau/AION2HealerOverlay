@@ -152,6 +152,9 @@ internal static class PacketCombatHandler
             parsed.EchoSourceId,
             parsed.AvailableCountAfterControl,
             parsed.CooldownMilliseconds);
+        // An aimed skill (flag 2): its echo is the target, whom a player in sight is on (PlayerPositions.Aimed).
+        if (parsed.Flag == 2)
+            PlayerPositions.Aimed(parsed.SourceId, parsed.EchoSourceId, context.TimestampMilliseconds);
         return context.MarkParsed();
     }
 
@@ -188,6 +191,8 @@ internal static class PacketCombatHandler
         try
         {
             context.Sink.RegisterCompactControl0238(context.CreateObservationSource(0x0238, consumed), sourceId, mode, unchecked((uint)bodyResourceEffectRefRaw), marker, flag, echoSourceId);
+            if (flag == 2)
+                PlayerPositions.Aimed(sourceId, echoSourceId, context.TimestampMilliseconds);
             return context.MarkParsed();
         }
         finally

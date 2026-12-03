@@ -2,6 +2,7 @@ using System.Globalization;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
@@ -141,19 +142,19 @@ public sealed class SettingsFlyoutViewModelTests
 
     // The meter's corner in a scene goes with where it grows: its top left one growing downward, its bottom right one growing
     // upward (BottomCorner). Applied while it grows the other way, it's moved by the meter's size now (an open meter's), not
-    // left unused; a scene from before kept its top left one. Its direction and its grip's height load and save with the
-    // settings, the height through the other saves too.
+    // left unused; a scene from before kept its top left one. Its direction and its grip's height and width load and
+    // save with the settings, the height and the width through the other saves too.
     [Fact]
     public void A_Scenes_Meter_Corner_Follows_Where_The_Meter_Grows()
     {
         using var fixture = new SettingsViewModelFixture(static settings =>
         {
-            (settings.MeterGrowsUp, settings.MeterMaxHeight) = (true, 420);
+            (settings.MeterGrowsUp, settings.MeterMaxHeight, settings.MeterWidth) = (true, 420, 520);
             settings.Scenes = [new FrameScene { Id = 1, Name = "Before", Frames = { [SettingsFlyoutViewModel.MeterKey] = new SceneFrame { Position = new System.Drawing.Point(10, 20) } } }];
             settings.NextSceneId = 2;
         });
         var vm = fixture.ViewModel;
-        Assert.Equal((true, 420, true), (vm.MeterGrowsUp, vm.MeterMaxHeight, vm.IsMeterHeightSet));
+        Assert.Equal((true, 420, true, 520), (vm.MeterGrowsUp, vm.MeterMaxHeight, vm.IsMeterHeightSet, vm.MeterWidth));
         var corner = new System.Drawing.Point(1_920, 1_040);
         var moves = new List<System.Drawing.Point>();
         vm.AttachFramePlacement(SettingsFlyoutViewModel.MeterKey, new FramePlacement(() => corner, moves.Add, static () => new System.Drawing.Size(400, 300)));
@@ -174,15 +175,18 @@ public sealed class SettingsFlyoutViewModelTests
         vm.ApplyScene(vm.Scenes[0]);
         Assert.Equal([new System.Drawing.Point(1_520, 740), new System.Drawing.Point(10, 20), new System.Drawing.Point(1_920, 1_040), new System.Drawing.Point(410, 320)], moves);
         var loaded = new SettingsService(fixture.SettingsPath).Current;
-        Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(410, 320), true, 420), (loaded.MainWindowPosition, loaded.MeterGrowsUp, loaded.MeterMaxHeight));
+        Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(410, 320), true, 420, 520),
+            (loaded.MainWindowPosition, loaded.MeterGrowsUp, loaded.MeterMaxHeight, loaded.MeterWidth));
 
-        vm.MeterMaxHeight = 0;
+        (vm.MeterMaxHeight, vm.MeterWidth) = (0, 0);
         vm.MaxVisibleCombatantRows = 7;
         Assert.False(vm.IsMeterHeightSet);
-        Assert.Equal((0, 7), (new SettingsService(fixture.SettingsPath).Current.MeterMaxHeight, new SettingsService(fixture.SettingsPath).Current.MaxVisibleCombatantRows));
-        vm.MeterMaxHeight = 380;
+        loaded = new SettingsService(fixture.SettingsPath).Current;
+        Assert.Equal((0, 0, 7), (loaded.MeterMaxHeight, loaded.MeterWidth, loaded.MaxVisibleCombatantRows));
+        (vm.MeterMaxHeight, vm.MeterWidth) = (380, 610);
         vm.MaxVisibleCombatantRows = 6;
-        Assert.Equal(380, new SettingsService(fixture.SettingsPath).Current.MeterMaxHeight);
+        loaded = new SettingsService(fixture.SettingsPath).Current;
+        Assert.Equal((380, 610, 6), (loaded.MeterMaxHeight, loaded.MeterWidth, loaded.MaxVisibleCombatantRows));
     }
 
     // The fight graphs' corner in a scene goes with where they grow, as the meter's does (BottomCorner); a scene from before
@@ -873,6 +877,61 @@ public sealed class SettingsFlyoutViewModelTests
         });
 
         Assert.Equal((enabled, sound), (fixture.ViewModel.HiddenCubesEnabled, fixture.ViewModel.HiddenCubesSound));
+    }
+
+    // The cube sounds: in a new install the blip and, for a large cube, the triple blip, both off, at 100 %. Settings from
+    // before they had a choice play as before: the blip at the boss alert's volume, a large cube's sound on or off with the
+    // cube's, as loud. A chime picked (null) stays the chime at the next start.
+    [Fact]
+    public void Cube_Sounds_Of_Older_Settings_Play_As_Before()
+    {
+        using (var newInstall = new SettingsViewModelFixture())
+            Assert.Equal((false, AlertSounds.BlipName, 100, false, AlertSounds.BlipTripleName, 100), CubeSounds(newInstall.ViewModel));
+
+        string saved;
+        using (var before = new SettingsViewModelFixture(json: """{"HiddenCubesSound":true,"GroupFrameAlertVolumePercent":140}"""))
+        {
+            Assert.Equal((true, AlertSounds.BlipName, 140, true, AlertSounds.BlipTripleName, 140), CubeSounds(before.ViewModel));
+            before.ViewModel.HiddenCubesLargeSoundName = null;
+            saved = File.ReadAllText(before.SettingsPath);
+        }
+
+        using var nextStart = new SettingsViewModelFixture(json: saved);
+        Assert.Equal((true, AlertSounds.BlipName, 140, true, (string?)null, 140), CubeSounds(nextStart.ViewModel));
+
+        static (bool, string?, int, bool, string?, int) CubeSounds(SettingsFlyoutViewModel vm) => (vm.HiddenCubesSound, vm.HiddenCubesSoundName,
+            vm.HiddenCubesVolumePercent, vm.HiddenCubesLargeSound, vm.HiddenCubesLargeSoundName, vm.HiddenCubesLargeVolumePercent);
+    }
+
+    // Both cube sounds are off at first: turning only the cube's on later sounds a large cube too, also after a restart, till
+    // the large cube's is switched itself; from then on it stays as set.
+    [Fact]
+    public void The_Large_Cube_Sound_Follows_The_Cube_Sound_Until_Switched_Itself()
+    {
+        string saved;
+        using (var newInstall = new SettingsViewModelFixture())
+        {
+            newInstall.ViewModel.HiddenCubesSound = true;
+            Assert.True(newInstall.ViewModel.HiddenCubesLargeSound);
+            saved = File.ReadAllText(newInstall.SettingsPath);
+        }
+
+        using (var nextStart = new SettingsViewModelFixture(json: saved))
+        {
+            var vm = nextStart.ViewModel;
+            Assert.True(vm.HiddenCubesLargeSound);
+            vm.HiddenCubesSound = false;
+            Assert.False(vm.HiddenCubesLargeSound);
+            vm.HiddenCubesSound = true;
+            vm.HiddenCubesLargeSound = false;
+            vm.HiddenCubesSound = false;
+            vm.HiddenCubesSound = true;
+            Assert.False(vm.HiddenCubesLargeSound);
+            saved = File.ReadAllText(nextStart.SettingsPath);
+        }
+
+        using var lastStart = new SettingsViewModelFixture(json: saved);
+        Assert.Equal((true, false), (lastStart.ViewModel.HiddenCubesSound, lastStart.ViewModel.HiddenCubesLargeSound));
     }
 
     [Theory]

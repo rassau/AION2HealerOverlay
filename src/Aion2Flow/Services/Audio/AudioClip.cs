@@ -54,6 +54,17 @@ public sealed class AudioClip(short[] samples, int sampleRate)
         return Finish(mix);
     }
 
+    // The blip with a third bloop higher still 0.15 s after the second, "bu-ping-ping": it starts as the blip, but is more
+    // and longer (a Large Hidden Cube's sound at first).
+    public static AudioClip BlipTriple()
+    {
+        var mix = new double[(int)(SynthRate * 0.65)];
+        Add(mix, 0, BlipHit(500, 1_000));
+        Add(mix, 0.15, BlipHit(600, 1_200));
+        Add(mix, 0.3, BlipHit(720, 1_440));
+        return Finish(mix);
+    }
+
     // Two short soft tones going up a fourth (E6, then A6 90 ms later), "pling": lighter than the chime, the pet farming
     // frame's sound at first.
     public static AudioClip Pling()

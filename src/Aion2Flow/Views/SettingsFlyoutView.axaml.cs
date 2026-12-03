@@ -114,6 +114,7 @@ public partial class SettingsFlyoutView : UserControl
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
+            VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -156,8 +157,22 @@ public partial class SettingsFlyoutView : UserControl
         void TwinLibraryVisuals(Menu menu) => Rows(menu).Visuals(() => vm.TwinLibraryScalePercent, percent => vm.TwinLibraryScalePercent = percent,
             () => vm.TwinLibraryOpacityPercent, percent => vm.TwinLibraryOpacityPercent = percent);
 
-        // The Hidden Cubes' frame: its sound (also in the Audio tab), and its size and opacity (also in the Visuals tab).
-        void HiddenCubesSound(Menu menu) => Rows(menu).OnOff("Settings_HiddenCubes_Sound", () => vm.HiddenCubesSound, on => vm.HiddenCubesSound = on);
+        // The Hidden Cubes' frame: its sounds, a new cube's and a new large one's, each on or off, which, how loud and a try
+        // (also in the Audio tab), and its size and opacity (also in the Visuals tab).
+        void HiddenCubesSound(Menu menu)
+        {
+            var rows = Rows(menu);
+            rows.OnOff("Settings_HiddenCubes_Sound", () => vm.HiddenCubesSound, on => vm.HiddenCubesSound = on);
+            rows.SoundList("Settings_HiddenCubes_SoundName", () => vm.HiddenCubesSoundName, sound => vm.HiddenCubesSoundName = sound, vm.PlayHiddenCubesSound);
+            rows.Slider("Settings_HiddenCubes_Volume", () => vm.HiddenCubesVolumePercent, percent => vm.HiddenCubesVolumePercent = percent, min: 0, max: 200);
+            rows.Toggle("Settings_HiddenCubes_Play", vm.PlayHiddenCubesSound, static () => string.Empty, static () => false);
+            rows.OnOff("Settings_HiddenCubes_LargeSound", () => vm.HiddenCubesLargeSound, on => vm.HiddenCubesLargeSound = on);
+            rows.SoundList("Settings_HiddenCubes_LargeSoundName", () => vm.HiddenCubesLargeSoundName, sound => vm.HiddenCubesLargeSoundName = sound,
+                vm.PlayHiddenCubesLargeSound);
+            rows.Slider("Settings_HiddenCubes_LargeVolume", () => vm.HiddenCubesLargeVolumePercent, percent => vm.HiddenCubesLargeVolumePercent = percent, min: 0,
+                max: 200);
+            rows.Toggle("Settings_HiddenCubes_LargePlay", vm.PlayHiddenCubesLargeSound, static () => string.Empty, static () => false);
+        }
 
         void HiddenCubesVisuals(Menu menu) => Rows(menu).Visuals(() => vm.HiddenCubesScalePercent, percent => vm.HiddenCubesScalePercent = percent,
             () => vm.HiddenCubesOpacityPercent, percent => vm.HiddenCubesOpacityPercent = percent);
@@ -167,7 +182,8 @@ public partial class SettingsFlyoutView : UserControl
         void PetFarmingSound(SettingsRows rows)
         {
             rows.OnOff("Settings_PetFarming_SoundEnabled", () => vm.PetFarmingSoundEnabled, on => vm.PetFarmingSoundEnabled = on);
-            rows.SoundList("Settings_PetFarming_SoundTip", () => vm.PetFarmingSound, sound => vm.PetFarmingSound = sound, vm.PlayPetFarmingSound);
+            rows.SoundList("Settings_GroupFrame_AlertSound", () => vm.PetFarmingSound, sound => vm.PetFarmingSound = sound, vm.PlayPetFarmingSound,
+                tip: "Settings_PetFarming_SoundTip");
             rows.Slider("Settings_GroupFrame_AlertVolume", () => vm.PetFarmingVolumePercent, percent => vm.PetFarmingVolumePercent = percent, min: 0, max: 200,
                 tip: "Settings_PetFarming_VolumeTip");
             rows.Toggle("Settings_GroupFrame_AlertPlay", vm.PlayPetFarmingSound, static () => string.Empty, static () => false, tip: "Settings_PetFarming_PlayTip");
@@ -183,6 +199,55 @@ public partial class SettingsFlyoutView : UserControl
 
         void PvpRecapVisuals(Menu menu) => Rows(menu).Visuals(() => vm.PvpRecapScalePercent, percent => vm.PvpRecapScalePercent = percent,
             () => vm.PvpRecapOpacityPercent, percent => vm.PvpRecapOpacityPercent = percent);
+
+        // The PvP death recap's damage counted, the choices in a submenu of their own (as the training dummy's pulls); Players
+        // in sight counts by it too, so its tab has the row again, at hand with the recap off (as the map tab has Pets
+        // tracked).
+        void DamageCounted(SettingsRows rows)
+        {
+            var counted = SettingsRows.Row();
+            rows.Tip(counted, "Settings_PvpRecap_WindowTip");
+            RebuildTaggedMenuItems(counted, SettingsFlyoutViewModel.PvpRecapWindowOptions, vm.FormatPvpRecapWindow, static seconds => seconds, static _ => false, (sender, _) =>
+            {
+                if (sender is MenuItem { Tag: int seconds })
+                    vm.PvpRecapWindowSeconds = seconds;
+            });
+            rows.Add(counted, () =>
+            {
+                SetRowHeader(counted, vm.Localization["Settings_PvpRecap_Window"], vm.FormatPvpRecapWindow(vm.PvpRecapWindowSeconds));
+                RefreshTaggedMenuCheckmarks<int>(counted, seconds => seconds == vm.PvpRecapWindowSeconds);
+            });
+        }
+
+        void PlayerListVisuals(Menu menu) => Rows(menu).Visuals(() => vm.PlayerListScalePercent, percent => vm.PlayerListScalePercent = percent,
+            () => vm.PlayerListOpacityPercent, percent => vm.PlayerListOpacityPercent = percent);
+
+        // Players in sight's sounds (also in the Audio tab): the high-rank alert on or off, from which rank (the choices in a
+        // submenu, as Damage counted's), which sound, how loud and a try; then the stealth note's alike.
+        void PlayerListSounds(SettingsRows rows)
+        {
+            rows.OnOff("Settings_PlayerList_Alert", () => vm.PlayerListAlert, on => vm.PlayerListAlert = on);
+            var from = SettingsRows.Row();
+            rows.Tip(from, "Settings_PlayerList_AlertRankTip");
+            RebuildTaggedMenuItems(from, SettingsFlyoutViewModel.PlayerListAlertRankOptions, vm.FormatPlayerListAlertRank, static rank => rank, static _ => false, (sender, _) =>
+            {
+                if (sender is MenuItem { Tag: int rank })
+                    vm.PlayerListAlertRank = rank;
+            });
+            rows.Add(from, () =>
+            {
+                SetRowHeader(from, vm.Localization["Settings_PlayerList_AlertRank"], vm.FormatPlayerListAlertRank(vm.PlayerListAlertRank));
+                RefreshTaggedMenuCheckmarks<int>(from, rank => rank == vm.PlayerListAlertRank);
+            });
+            rows.SoundList("Settings_PlayerList_AlertSound", () => vm.PlayerListAlertSoundName, sound => vm.PlayerListAlertSoundName = sound, vm.PlayPlayerListAlertSound);
+            rows.Slider("Settings_PlayerList_AlertVolume", () => vm.PlayerListAlertVolumePercent, percent => vm.PlayerListAlertVolumePercent = percent, min: 0, max: 200);
+            rows.Toggle("Settings_PlayerList_AlertPlay", vm.PlayPlayerListAlertSound, static () => string.Empty, static () => false);
+            rows.OnOff("Settings_PlayerList_StealthNote", () => vm.PlayerListStealthNote, on => vm.PlayerListStealthNote = on);
+            rows.SoundList("Settings_PlayerList_StealthSound", () => vm.PlayerListStealthSoundName, sound => vm.PlayerListStealthSoundName = sound, vm.PlayPlayerListStealthSound);
+            rows.Slider("Settings_PlayerList_StealthVolume", () => vm.PlayerListStealthVolumePercent, percent => vm.PlayerListStealthVolumePercent = percent, min: 0,
+                max: 200);
+            rows.Toggle("Settings_PlayerList_StealthPlay", vm.PlayPlayerListStealthSound, static () => string.Empty, static () => false);
+        }
 
         void RotationExplorerVisuals(Menu menu) => Rows(menu).Visuals(() => vm.RotationExplorerScalePercent, percent => vm.RotationExplorerScalePercent = percent,
             () => vm.RotationExplorerOpacityPercent, percent => vm.RotationExplorerOpacityPercent = percent);
@@ -225,10 +290,13 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsMapMenu).Clickable(SettingsFlyoutViewModel.MapKey);
         PvpRecapVisuals(VisualsPvpRecapMenu);
         Rows(VisualsPvpRecapMenu).Clickable(SettingsFlyoutViewModel.PvpRecapKey);
+        PlayerListVisuals(VisualsPlayerListMenu);
+        Rows(VisualsPlayerListMenu).Clickable(SettingsFlyoutViewModel.PlayerListKey);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
         Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
         PetFarmingSound(Rows(AudioPetFarmingMenu));
+        PlayerListSounds(Rows(AudioPlayerListMenu));
 
         _sections.Add(new GroupFrameSettingsMenu(vm, AudioMenu.Items, GroupFrameRows.Alert));
 
@@ -292,11 +360,15 @@ public partial class SettingsFlyoutView : UserControl
         Rows(HiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
         HiddenCubesVisuals(HiddenCubesVisualsMenu);
 
-        // The pet farming frame's tab: on or off; how many pets it lists at most; where each line's arrow and distance go (the
-        // group frame's labels, its own hover texts), its sound, where it takes clicks; then its Visuals.
+        // The pet farming frame's tab: on or off; how many pets it lists at most and for how long; where each line's arrow and
+        // distance go (the group frame's labels, its own hover texts), its sound, where it takes clicks; then its Visuals.
         Rows(PetFarmingEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PetFarmingEnabled, on => vm.PetFarmingEnabled = on);
         var pets = Rows(PetFarmingMenu);
         pets.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
+        // How long, in the language's own unit ("5분" in Korean).
+        string Minutes(int minutes) => string.Format(System.Globalization.CultureInfo.CurrentCulture, vm.Localization["Settings_Minutes"], minutes);
+        pets.Slider("Settings_PetFarming_ListedMinutes", () => vm.PetFarmingListedMinutes, minutes => vm.PetFarmingListedMinutes = minutes, min: 1, max: 60, step: 1,
+            text: Minutes);
         pets.SideToggle("Settings_GroupFrame_ArrowSide", () => vm.PetFarmingArrowSide, side => vm.PetFarmingArrowSide = side, tip: "Settings_PetFarming_ArrowSideTip");
         pets.SideToggle("Settings_GroupFrame_DistanceSide", () => vm.PetFarmingDistanceSide, side => vm.PetFarmingDistanceSide = side,
             tip: "Settings_PetFarming_DistanceSideTip");
@@ -308,35 +380,62 @@ public partial class SettingsFlyoutView : UserControl
         Rows(MapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.MapEnabled, on => vm.MapEnabled = on);
         var map = Rows(MapMenu);
         map.ShowHide("Settings_Map_ShowPets", () => vm.MapShowPets, on => vm.MapShowPets = on);
-        // The pet farming tab's Pets tracked again, at hand with that frame off: the map rings only those pets' creatures.
+        // The pet farming tab's Pets tracked and how long again, at hand with that frame off: the map rings only those pets'
+        // creatures.
         map.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
+        map.Slider("Settings_PetFarming_ListedMinutes", () => vm.PetFarmingListedMinutes, minutes => vm.PetFarmingListedMinutes = minutes, min: 1, max: 60, step: 1,
+            text: Minutes);
         map.ShowHide("Settings_Map_ShowCubes", () => vm.MapShowCubes, on => vm.MapShowCubes = on);
+        // The players Players in sight lists (never your party and force, never one in stealth) as their class icons, enemy
+        // and allied ones each shown or not, and how large; how large the cubes' diamonds are and the arrows (cubes' and
+        // players' alike); each player's rank on their icon or not, and where (the choices in a submenu, as the odyle's).
+        map.ShowHide("Settings_Map_ShowEnemies", () => vm.MapShowEnemies, on => vm.MapShowEnemies = on);
+        map.ShowHide("Settings_Map_ShowAllies", () => vm.MapShowAllies, on => vm.MapShowAllies = on);
+        map.Slider("Settings_Map_PlayerIconSize", () => vm.MapPlayerIconSize, size => vm.MapPlayerIconSize = size, min: 12, max: 40, step: 2, unit: " px");
+        map.Slider("Settings_Map_CubeIconSize", () => vm.MapCubeIconSize, size => vm.MapCubeIconSize = size, min: 8, max: 40, step: 2, unit: " px");
+        map.Slider("Settings_Map_ArrowSize", () => vm.MapArrowSize, size => vm.MapArrowSize = size, min: 8, max: 32, step: 2, unit: " px");
+        map.ShowHide("Settings_Map_ShowRanks", () => vm.MapShowRanks, on => vm.MapShowRanks = on);
+        var placement = SettingsRows.Row();
+        map.Tip(placement, "Settings_Map_RankPlacementTip");
+        RebuildTaggedMenuItems(placement, Enum.GetValues<MapRankPlacement>(), where => vm.Localization[$"Settings_Map_RankPlacement_{where}"], static where => where,
+            static _ => false, (sender, _) =>
+            {
+                if (sender is MenuItem { Tag: MapRankPlacement where })
+                    vm.MapRankPlacement = where;
+            });
+        map.Add(placement, () =>
+        {
+            SetRowHeader(placement, vm.Localization["Settings_Map_RankPlacement"], vm.Localization[$"Settings_Map_RankPlacement_{vm.MapRankPlacement}"]);
+            RefreshTaggedMenuCheckmarks<MapRankPlacement>(placement, where => where == vm.MapRankPlacement);
+        });
         map.Clickable(SettingsFlyoutViewModel.MapKey);
         MapVisuals(MapVisualsMenu);
 
-        // The PvP death recap's tab: on or off; which damage it counts (the choices in a submenu of their own, as the training
-        // dummy's pulls), how many players it lists, how many skills each, how long it stays after you respawn; where it takes
-        // clicks; then its Visuals.
+        // The PvP death recap's tab: on or off; which damage it counts, how many players it lists, how many skills each, how
+        // long it stays after you respawn; where it takes clicks; then its Visuals.
         Rows(PvpRecapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PvpRecapEnabled, on => vm.PvpRecapEnabled = on);
         var recap = Rows(PvpRecapMenu);
-        var counted = SettingsRows.Row();
-        recap.Tip(counted, "Settings_PvpRecap_WindowTip");
-        RebuildTaggedMenuItems(counted, SettingsFlyoutViewModel.PvpRecapWindowOptions, vm.FormatPvpRecapWindow, static seconds => seconds, static _ => false, (sender, _) =>
-        {
-            if (sender is MenuItem { Tag: int seconds })
-                vm.PvpRecapWindowSeconds = seconds;
-        });
-        recap.Add(counted, () =>
-        {
-            SetRowHeader(counted, vm.Localization["Settings_PvpRecap_Window"], vm.FormatPvpRecapWindow(vm.PvpRecapWindowSeconds));
-            RefreshTaggedMenuCheckmarks<int>(counted, seconds => seconds == vm.PvpRecapWindowSeconds);
-        });
+        DamageCounted(recap);
         recap.Slider("Settings_PvpRecap_Players", () => vm.PvpRecapPlayers, count => vm.PvpRecapPlayers = count, min: 1, max: 5, step: 1, unit: "");
         recap.Slider("Settings_PvpRecap_Skills", () => vm.PvpRecapSkills, count => vm.PvpRecapSkills = count, min: 1, max: 10, step: 1, unit: "");
         recap.Slider("Settings_PvpRecap_AfterRespawn", () => vm.PvpRecapAfterRespawnSeconds, seconds => vm.PvpRecapAfterRespawnSeconds = seconds,
             min: 10, max: 60, step: 5, unit: " s");
         recap.Clickable(SettingsFlyoutViewModel.PvpRecapKey);
         PvpRecapVisuals(PvpRecapVisualsMenu);
+
+        // Players in sight's tab: on or off; how many enemies and allies it lists, whether it leaves out your party and force,
+        // its direction arrows, the damage it counts (the recap's), its sounds; where it takes clicks (last: the clickable rows
+        // end every frame's tab); then its Visuals.
+        Rows(PlayerListEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PlayerListEnabled, on => vm.PlayerListEnabled = on);
+        var players = Rows(PlayerListMenu);
+        players.Slider("Settings_PlayerList_MaxEnemies", () => vm.PlayerListMaxEnemies, count => vm.PlayerListMaxEnemies = count, min: 1, max: 30, step: 1, unit: "");
+        players.Slider("Settings_PlayerList_MaxAllies", () => vm.PlayerListMaxAllies, count => vm.PlayerListMaxAllies = count, min: 0, max: 30, step: 1, unit: "");
+        players.OnOff("Settings_PlayerList_HideGroup", () => vm.PlayerListHideGroup, on => vm.PlayerListHideGroup = on);
+        players.OnOff("Settings_PlayerList_Arrows", () => vm.PlayerListShowArrows, on => vm.PlayerListShowArrows = on);
+        DamageCounted(players);
+        PlayerListSounds(players);
+        players.Clickable(SettingsFlyoutViewModel.PlayerListKey);
+        PlayerListVisuals(PlayerListVisualsMenu);
 
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);

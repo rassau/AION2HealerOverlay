@@ -1,9 +1,12 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
@@ -12,7 +15,9 @@ using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Resources.Catalog;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
+using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.Tests.Services;
 using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
 
@@ -22,7 +27,9 @@ namespace Cloris.Aion2Flow.Tests.App;
 // grip sizes its body (kept once let go, there again when it opens anew) and the eye folds it to its title line and back
 // to that size; Calibrate turns its button gold, puts a white ring on each monster in sight that the minimap shows a dot
 // for (not level-1 creatures; see MapViewModelTests) and shows the zoom and the stretch under the map, which move the marks
-// as they move and are kept once let go. The NPC codes are the game data's.
+// as they move and are kept once let go; the marks look as Settings → Map sets them (MapViewTests draws them). Fit to
+// minimap under them lays the frame over a minimap in a made-up read of the screen (MinimapFitTests.Scene) and keeps it;
+// one test reads the real screen, only where its own windows are. The NPC codes are the game data's.
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MapWindowTests
 {
@@ -117,7 +124,11 @@ public sealed class MapWindowTests
                 map.UpdateMarks(Me, false, 2_000);
                 window.Draw();
                 Assert.Equal([new MapMark(MapMarkKind.Monster, 10, 0)], window.View.Marks);
-                Assert.Equal((new MapScale(299, 100, 100), false, true), window.View.Drawn);
+                Assert.Equal((new MapScale(299, 100, 100), false, true, new MapLook(22, 12, 12, MapRankPlacement.Below)), window.View.Drawn);
+                // The marks' look as Settings → Map has it, as it's set.
+                (services.Settings.MapCubeIconSize, services.Settings.MapArrowSize, services.Settings.MapRankPlacement) = (20, 24, MapRankPlacement.OnTop);
+                window.Draw();
+                Assert.Equal(new MapLook(22, 20, 24, MapRankPlacement.OnTop), window.View.Drawn.Look);
 
                 // The marks follow the zoom as the slider moves; it's kept once let go.
                 window.ZoomSlider.Value = 450;
@@ -163,6 +174,417 @@ public sealed class MapWindowTests
                 ClearCapture();
             }
         });
+    }
+
+    // Fit to minimap without your position: the screen read under the body and half its size round it; the body laid over
+    // the minimap's map area (Snap, where Fit puts it), the zoom back to the minimap's default 299 m and the stretch to
+    // 100 %, all kept, and a line says so; it wraps rather than widen the frame and goes with the next calibration. The
+    // frame opens there again.
+    [Fact]
+    public void Fit_Lays_The_Frame_Over_The_Minimap()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // A calibration by hand for Fit to undo.
+                (window.ZoomSlider.Value, window.StretchXSlider.Value, window.StretchYSlider.Value) = (450, 110, 90);
+                services.SettingsService.Update(static s => (s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (450, 110, 90));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var scaling = window.RenderScaling;
+                var body = window.BodyOnScreen();
+                // The minimap's map area 23 px right of the body and 17 px above it.
+                var panel = body.Position + new PixelPoint(23, -17);
+                var requested = new List<PixelRect>();
+                MinimapFitResult? expected = null;
+                window.GrabScreen = area =>
+                {
+                    requested.Add(area);
+                    var grab = Minimap(area, panel);
+                    expected = MinimapFit.Fit(grab, area, scaling, []);
+                    return Task.FromResult<byte[]?>(grab);
+                };
+
+                ClickFit(window);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+
+                var screen = window.Screens.ScreenFromPoint(body.Center)!.Bounds;
+                Assert.Equal([new PixelRect(body.X - body.Width / 2, body.Y - body.Height / 2, body.Width * 2, body.Height * 2).Intersect(screen)], requested);
+                // Within a pixel of Snap on the true lines (Fit measures them).
+                var (corner, width, height) = MinimapFit.Snap(new MinimapLines(panel.X, panel.Y, panel.X + 350, panel.Y + 233), scaling);
+                Assert.True(expected is { } fit && Math.Abs(fit.Corner.X - corner.X) <= 1 && Math.Abs(fit.Corner.Y - corner.Y) <= 1 && Math.Abs(fit.Width - width) <= 1
+                    && Math.Abs(fit.Height - height) <= 1 && fit is { Scale: { MetersAcross: 299, StretchXPercent: 100, StretchYPercent: 100 }, Dots: 0 },
+                    $"{expected} against {corner}, {width} x {height}");
+                var found = expected.Value;
+                Assert.Equal((found.Width, found.Height, found.Width), ((int)window.MapBody.Width, (int)window.MapBody.Height, (int)window.TitleLine.MinWidth));
+                Assert.Equal(found.Corner, window.BodyOnScreen().Position);
+                Assert.Equal(("299 m", "100 %", "100 %"), (window.ZoomValue.Text, window.StretchXValue.Text, window.StretchYValue.Text));
+                window.Draw();
+                Assert.Equal(new MapScale(299, 100, 100), window.View.Drawn.Scale);
+                var kept = services.SettingsService.Current;
+                Assert.Equal((found.Width, found.Height, 299, 100, 100), (kept.MapWidth, kept.MapHeight, kept.MapMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent));
+                Assert.Equal((true, true, string.Format(CultureInfo.CurrentCulture, services.Localization["Map_FitDefault"], 299)),
+                    (window.FitButton.IsEnabled, window.FitResult.IsVisible, window.FitResult.Text));
+
+                // The line wraps: the frame is no wider with it.
+                var wide = window.Bounds.Width;
+                window.FitResult.IsVisible = false;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.Equal(wide, window.Bounds.Width);
+                window.FitResult.IsVisible = true;
+
+                // Calibrate off and on again: the line is gone.
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, false), (window.DataContext.IsCalibrating, window.FitResult.IsVisible));
+
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                window = services.Open();
+                services.StopFrames(window);
+                window.UpdateLayout();
+                Assert.Equal((found.Width, found.Height), ((int)window.MapBody.Width, (int)window.MapBody.Height));
+                Assert.Equal(found.Corner, window.BodyOnScreen().Position);
+                Assert.Equal(("299 m", "100 %", "100 %"), (window.ZoomValue.Text, window.StretchXValue.Text, window.StretchYValue.Text));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // With your position and monsters around, the minimap zoomed in to 150 m across: the zoom measured on their dots (2 of
+    // them hidden, a stray dot without a monster), on the monsters as they were at the click (a frame during the read
+    // empties the marks), and the line says on how many dots.
+    [Fact]
+    public void Fit_Measures_The_Zoom_On_The_Dots()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            CombatResourceRegistry.SetGameResources(ResourceCatalog.Load(ResourceLanguage.English));
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                var map = window.DataContext;
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // 16 monsters whose dots lie 42 and 84 px left and right of you and 21 and 61 px above and below (jittered).
+                const double PixelsPerMeter = 350 / 150d;
+                var random = new Random(11);
+                var id = 40_001;
+                foreach (var x in (int[])[-84, -42, 42, 84])
+                {
+                    foreach (var y in (int[])[-61, -21, 21, 61])
+                    {
+                        var (east, south) = ((x + 6 * random.NextDouble() - 3) / PixelsPerMeter, (y + 6 * random.NextDouble() - 3) / PixelsPerMeter);
+                        NpcSight.Saw(id++, Monster, Me + new Vector3((float)(100 * east), (float)(100 * south), 0), 1_000, dead: false);
+                    }
+                }
+
+                map.UpdateMarks(Me, false, 2_000);
+                List<MapMark> monsters = [.. map.Marks.Where(static m => m.Kind == MapMarkKind.Monster)];
+                Assert.Equal(16, monsters.Count);
+                // Each dot 0.85 px above its monster, as the minimap draws them.
+                List<Point> dots = [.. monsters.Where(static (_, i) => i is not (3 or 10)).Select(static m => new Point(0.06 + PixelsPerMeter * m.East, -0.85 + PixelsPerMeter * m.South)), new(-63, 2)];
+                var scaling = window.RenderScaling;
+                var panel = window.BodyOnScreen().Position + new PixelPoint(23, -17);
+                MinimapFitResult? expected = null;
+                window.GrabScreen = area =>
+                {
+                    var grab = Minimap(area, panel, dots);
+                    expected = MinimapFit.Fit(grab, area, scaling, monsters);
+                    map.UpdateMarks(null, false, 0);
+                    return Task.FromResult<byte[]?>(grab);
+                };
+
+                ClickFit(window);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+
+                Assert.True(expected is { Dots: >= 8 } fit && Math.Abs(fit.Scale.MetersAcross - 150) <= 1 && fit.Scale is { StretchXPercent: 100, StretchYPercent: 100 }, $"{expected}");
+                var found = expected.Value;
+                Assert.Equal(found.Corner, window.BodyOnScreen().Position);
+                Assert.Equal(($"{found.Scale.MetersAcross} m", "100 %", "100 %"), (window.ZoomValue.Text, window.StretchXValue.Text, window.StretchYValue.Text));
+                Assert.Equal(found.Scale.MetersAcross, services.SettingsService.Current.MapMetersAcross);
+                Assert.Equal(string.Format(CultureInfo.CurrentCulture, services.Localization["Map_FitDots"], found.Scale.MetersAcross, found.Dots), window.FitResult.Text);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                ClearCapture();
+            }
+        });
+    }
+
+    // A read Windows refused, or one without a minimap in it: the frame, its calibration by hand and what's kept stay as
+    // they were (not Fit's 299 m and 100 %); the line says no minimap was found.
+    [Fact]
+    public void Fit_Without_A_Minimap_Changes_Nothing()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                (window.MapBody.Width, window.MapBody.Height) = (300, 200);
+                (window.ZoomSlider.Value, window.StretchXSlider.Value, window.StretchYSlider.Value) = (450, 110, 90);
+                services.SettingsService.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (300, 200, 450, 110, 90));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var before = (window.Position, window.BodyOnScreen(), Kept());
+                foreach (var noise in (bool[])[false, true])
+                {
+                    window.GrabScreen = area =>
+                    {
+                        var grab = new byte[area.Width * area.Height * 4];
+                        new Random(5).NextBytes(grab);
+                        return Task.FromResult<byte[]?>(noise ? grab : null);
+                    };
+
+                    ClickFit(window);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+
+                    Assert.Equal(before, (window.Position, window.BodyOnScreen(), Kept()));
+                    Assert.Equal(("450 m", "110 %", "90 %"), (window.ZoomValue.Text, window.StretchXValue.Text, window.StretchYValue.Text));
+                    Assert.Equal((true, true, services.Localization["Map_FitNotFound"]), (window.FitButton.IsEnabled, window.FitResult.IsVisible, window.FitResult.Text));
+                }
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            (int, int, int, int, int) Kept()
+            {
+                var kept = services.SettingsService.Current;
+                return (kept.MapWidth, kept.MapHeight, kept.MapMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent);
+            }
+        });
+    }
+
+    // The frame dragged while Fit reads the screen and measures: the body still lands on the minimap's map area. Closed
+    // meanwhile: nothing that's kept changes, neither its size nor its calibration by hand.
+    [Fact]
+    public void Fit_Follows_A_Frame_Dragged_Or_Closed_Meanwhile()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var scaling = window.RenderScaling;
+                var panel = window.BodyOnScreen().Position + new PixelPoint(23, -17);
+                MinimapFitResult? expected = null;
+                window.GrabScreen = area =>
+                {
+                    var grab = Minimap(area, panel);
+                    expected = MinimapFit.Fit(grab, area, scaling, []);
+                    // A drag of its title line during the read.
+                    window.Position += new PixelPoint(40, 30);
+                    return Task.FromResult<byte[]?>(grab);
+                };
+
+                ClickFit(window);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.NotNull(expected);
+                Assert.Equal(expected.Value.Corner, window.BodyOnScreen().Position);
+
+                // A calibration by hand, then the frame closed during the next Fit's read (one that finds the minimap).
+                (window.ZoomSlider.Value, window.StretchXSlider.Value, window.StretchYSlider.Value) = (450, 110, 90);
+                services.SettingsService.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (300, 200, 450, 110, 90));
+                expected = null;
+                window.GrabScreen = area =>
+                {
+                    var grab = Minimap(area, panel);
+                    expected = MinimapFit.Fit(grab, area, scaling, []);
+                    window.Close();
+                    return Task.FromResult<byte[]?>(grab);
+                };
+
+                ClickFit(window);
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(expected);
+                var kept = services.SettingsService.Current;
+                Assert.Equal((300, 200, 450, 110, 90), (kept.MapWidth, kept.MapHeight, kept.MapMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // A real read of the screen (ScreenPixels), only where this test's own windows are: a magenta backdrop under the map
+    // frame, calibrating without your position, so its dark line lies over the body. Once the backdrop shows: left out, the
+    // read shows the backdrop where the body is, and so does Fit's own read (GrabScreen as the window has it); back in after
+    // that, the line again, its top left corner on the body's (BodyOnScreen against real pixels). Decides whether Fit to
+    // minimap can leave the frame out on this PC (else it has to hide it for the read). Nothing read is kept; run it while
+    // the game is closed. Not on GitHub's runners: what their screen does says nothing about this PC.
+    [Fact]
+    public void The_Frame_Is_Left_Out_Of_A_Screen_Read()
+    {
+        Assert.SkipWhen(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true", "A real read of the screen, for this PC only (run it while the game is closed).");
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            Window? backdrop = null;
+            try
+            {
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.Draw();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(window.NoPositionHint.IsEffectivelyVisible);
+
+                // The backdrop 40 px beyond the frame all round, the frame over it (both in the topmost band).
+                var scaling = window.RenderScaling;
+                var frame = PixelSize.FromSize(window.Bounds.Size, scaling);
+                backdrop = new Window
+                {
+                    WindowDecorations = WindowDecorations.None,
+                    Background = Brushes.Magenta,
+                    ShowActivated = false,
+                    ShowInTaskbar = false,
+                    Topmost = true,
+                    Width = (frame.Width + 80) / scaling,
+                    Height = (frame.Height + 80) / scaling,
+                };
+                backdrop.Show();
+                backdrop.Position = window.Position - new PixelPoint(40, 40);
+                Assert.True(NativeOverlayWindowStyles.SetTopmostBand(window, true));
+                Dispatcher.UIThread.RunJobs();
+                Rendered(backdrop);
+                Rendered(window);
+                // The backdrop on the screen (its margin left of the frame), else "not left out" below would mean nothing: a
+                // window fading in, another one on top.
+                var margin = new PixelRect(window.Position.X - 30, window.Position.Y, 20, frame.Height);
+                var shown = Stopwatch.StartNew();
+                while (ScreenPixels.Read(margin) is not { } read || Magenta(read) < 0.98)
+                {
+                    Assert.True(shown.Elapsed < TimeSpan.FromSeconds(2), "the backdrop isn't on the screen");
+                    Dispatcher.UIThread.RunJobs();
+                    Thread.Sleep(10);
+                }
+
+                var body = window.BodyOnScreen();
+                Assert.True(ScreenPixels.LeaveOut(window, true), "Windows won't leave the frame out of a screen read here: Fit to minimap has to hide it");
+                var left = ScreenPixels.Read(body);
+                Assert.True(ScreenPixels.LeaveOut(window, false));
+                Assert.NotNull(left);
+                Assert.True(Magenta(left) >= 0.98, $"left out: {Magenta(left):P1} of the body is the backdrop");
+                var fitRead = Done(window.GrabScreen(body));
+                Assert.True(fitRead is { } grabbed && Magenta(grabbed) >= 0.98, $"Fit's read: {(fitRead is null ? "none" : $"{Magenta(fitRead):P1}")} of the body is the backdrop");
+
+                // Back in after Fit's read: the line's inside (2 px in from its edge) ...
+                var at = window.NoPositionHint.TranslatePoint(default, window) ?? default;
+                var hint = new PixelRect(window.PointToScreen(default) + new PixelPoint((int)Math.Round(at.X * scaling) + 2, (int)Math.Round(at.Y * scaling) + 2),
+                    new PixelSize((int)(window.NoPositionHint.Bounds.Width * scaling) - 4, (int)(window.NoPositionHint.Bounds.Height * scaling) - 4));
+                var back = ScreenPixels.Read(hint);
+                Assert.NotNull(back);
+                Assert.True(Magenta(back) <= 0.1, $"back in: {Magenta(back):P1} of the line is the backdrop");
+                // ... and its top left corner, the body's: in a read 3 px round the body, the first pixel that isn't the
+                // backdrop 3 px in along the line's middle row and the body's middle column (round the body the frame's
+                // padding and title bar are see-through while the game has focus).
+                var (wide, high) = (body.Width + 6, body.Height + 6);
+                var round = ScreenPixels.Read(new PixelRect(body.X - 3, body.Y - 3, wide, high));
+                Assert.NotNull(round);
+                var (row, column) = (3 + (int)(window.NoPositionHint.Bounds.Height * scaling / 2), wide / 2);
+                Assert.Equal((3, 3), (Enumerable.Range(0, wide).First(x => !IsMagenta(round, 4 * (row * wide + x))),
+                    Enumerable.Range(0, high).First(y => !IsMagenta(round, 4 * (y * wide + column)))));
+            }
+            finally
+            {
+                backdrop?.Close();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // A read of the screen at `area` as the made-up GrabScreen gives it: the game's minimap at UI scale 1 (350 x 233 px), its
+    // map area's top and left frame lines at `panel` (screen px, on whole pixels as at 100 %); the monsters' dots `dots` px
+    // from your disc.
+    private static byte[] Minimap(PixelRect area, PixelPoint panel, IReadOnlyList<Point>? dots = null)
+    {
+        var (cx, cy) = (panel.X - area.X + 175.4, panel.Y - area.Y + 116.9);
+        return MinimapFitTests.Scene(area.Width, area.Height, cx, cy, dots?.Select(d => new Point(cx + d.X, cy + d.Y)).ToList()).Bgra;
+    }
+
+    // The share of a read's pixels (BGRA) that are the backdrop's magenta.
+    private static double Magenta(byte[] bgra) => Enumerable.Range(0, bgra.Length / 4).Count(p => IsMagenta(bgra, 4 * p)) / (bgra.Length / 4d);
+
+    private static bool IsMagenta(byte[] bgra, int i) => bgra[i] >= 200 && bgra[i + 1] <= 60 && bgra[i + 2] >= 200;
+
+    // The task done, the UI thread's jobs run meanwhile (a read that hides the frame waits for a frame drawn without it).
+    private static T Done<T>(Task<T> task)
+    {
+        var until = Stopwatch.StartNew();
+        while (!task.IsCompleted)
+        {
+            Assert.True(until.Elapsed < TimeSpan.FromSeconds(10), "not done");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(1);
+        }
+
+        return task.Result;
+    }
+
+    // Fit to minimap clicked and done: its analysis runs off the UI thread, so the UI thread's jobs run until the button is
+    // back (the frame moved and the line set).
+    private static void ClickFit(MapWindow window)
+    {
+        window.FitButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var until = Stopwatch.StartNew();
+        while (!window.FitButton.IsEnabled)
+        {
+            Assert.True(until.Elapsed < TimeSpan.FromSeconds(10), "Fit not done");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(1);
+        }
+    }
+
+    // The window drawn as it is now and handed to Windows to show (the compositor's next batch rendered).
+    private static void Rendered(Window window)
+    {
+        var rendered = ElementComposition.GetElementVisual(window)!.Compositor.RequestCompositionBatchCommitAsync().Rendered;
+        var until = Stopwatch.StartNew();
+        while (!rendered.IsCompleted)
+        {
+            Assert.True(until.Elapsed < TimeSpan.FromSeconds(10), "not drawn");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(1);
+        }
     }
 
     // What the capture keeps, empty: no pets, NPCs or cubes from other tests.

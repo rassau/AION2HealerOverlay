@@ -28,8 +28,6 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 internal static class PetProgress
 {
     public const int MaxLevel = 4;
-    // A pet stays in the frame this long after its last point.
-    public const long ListedMilliseconds = 300_000;
     // The pickups a point can come from: a pet's 0x0D90 came 41-61 ms after the user's pickup (49 of 49), and 9-59 ms after
     // a party member's pickup of group loot.
     private const long PickupWindowMilliseconds = 150;
@@ -41,8 +39,8 @@ internal static class PetProgress
 
     // Level 1-3 counts to Target (5, 25, 75), MaxLevel is the last; 0 while not known. Count: towards Target, null while the
     // log-in list hasn't come (the overlay started later; Gained, this session's points from the player's loot, shows
-    // then). RoseAt: its last such point (capture clock); ListedAt: its first such point after 5 minutes without, for the
-    // frame's order. Codes: the creatures whose loot gave it points, LastCode the one of the latest (0: none known).
+    // then). RoseAt: its last such point (capture clock); ListedAt: its first such point after ListedMinutes without, for
+    // the frame's order. Codes: the creatures whose loot gave it points, LastCode the one of the latest (0: none known).
     public sealed record Pet(int Id, int Level, int? Count, int Gained, long RoseAt, long ListedAt, int[] Codes, int LastCode)
     {
         public int Target => TargetOf(Level);
@@ -62,23 +60,34 @@ internal static class PetProgress
     // The last log-in list's level and count per pet; null until one came.
     private static Dictionary<int, (int Level, int Count)>? s_listed;
     private static Pet[] s_pets = [];
+    private static int s_listedMinutes = 5;
 
     // The pets with points from the player's loot this session, as of the last change, the latest such point first: a
     // snapshot the UI reads without a lock.
     public static IReadOnlyList<Pet> Current => Volatile.Read(ref s_pets);
 
+    // How long a pet stays in the frame after its last point, in minutes: the setting (5 at first, Settings → Pet farming),
+    // which the UI thread sets and the capture thread reads too (Rise).
+    public static int ListedMinutes
+    {
+        get => Volatile.Read(ref s_listedMinutes);
+        set => Volatile.Write(ref s_listedMinutes, value);
+    }
+
+    private static long ListedMilliseconds => ListedMinutes * 60_000L;
+
     public static int TargetOf(int level) => level switch { 1 => 5, 2 => 25, 3 => 75, _ => 0 };
 
-    // The pets the pet farming frame lists (a point within the last 5 minutes, at most limit of them: those whose points
-    // came last), from one snapshot, and the creatures whose loot feeds those of them not at max: the frame's lines, arrows
-    // and sound, and the map frame's rings. listed: null when only the creatures are wanted.
+    // The pets the pet farming frame lists (a point within the last ListedMinutes, at most limit of them: those whose
+    // points came last), from one snapshot, and the creatures whose loot feeds those of them not at max: the frame's lines,
+    // arrows and sound, and the map frame's rings. listed: null when only the creatures are wanted.
     public static void CopyListed(long now, List<Pet>? listed, HashSet<int> codes, int limit)
     {
         listed?.Clear();
         codes.Clear();
         var kept = 0;
         // Over the arrays themselves: no enumerator to collect, as two frames call this on every display frame. The latest
-        // point comes first, so the first past 5 minutes ends the listed ones.
+        // point comes first, so the first past the listing time ends the listed ones.
         foreach (var pet in Volatile.Read(ref s_pets))
         {
             if (kept == limit || now - pet.RoseAt > ListedMilliseconds)

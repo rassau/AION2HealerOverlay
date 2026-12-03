@@ -297,11 +297,13 @@ public sealed class SkillMonitorViewModel : ObservableObject
         // (IsDebuff); for a skill it labels both or neither, who opened the aura does: one opened from the other side than
         // the one it's on is a debuff. On an ally that's an enemy player's (_enemies), on an enemy player anyone's but its
         // own and its side's, on an NPC (an Abyss boss both factions fight) anyone's but its own.
-        // ponytail: sides go by faction (your party and force always yours, a player who fought you or them on this map
-        // always the other side), and anyone else not known to be of the other faction counts as yours: for such skills,
-        // buffs from an enemy's allies who read as yours (no known faction, or yours as in battlefields) count as debuffs
-        // (its own don't), and such an enemy's debuffs on your allies, and your side's on them (yours too: with no buff
-        // ticked they're gone), as buffs, until they fought you or your group.
+        // ponytail: in PvP areas such as the Abyss sides go by the side the players' spawns carry, once yours is known
+        // (SceneReadModelOwner.IsOnYourSide). Elsewhere, and until then, they go by faction (your party and force always
+        // yours, a player who fought you or them on this map always the other side), and anyone else not known to be of
+        // the other faction counts as yours: for such skills, buffs from an enemy's allies who read as yours (no known
+        // faction, or yours as in battlefields) count as debuffs (its own don't), and such an enemy's debuffs on your
+        // allies, and your side's on them (yours too: with no buff ticked they're gone), as buffs, until they fought you
+        // or your group.
         var settings = _settings.Current;
 
         // Buffs on you, whoever put them there: a debuff there too, as before the settings.

@@ -11,14 +11,14 @@ public sealed record DigitalTwinRowViewModel(string Label, string Value, string?
 {
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
 
-    // A skill's level the game sent in a fight, or a stigma's range from one (the website's level where it's inside):
-    // in italics.
+    // A skill's level the game sent in a fight, a stigma's range from one (the website's level where it's inside), or a
+    // stigma's 0 where the fight showed another setup (see DigitalTwinSheet.CrossedOutStigmas): in italics.
     public bool IsSeen => Tip?.Seen == true;
 }
 
 // What hovering a skill shows (see SkillTipTemplate): its name, what it does with the numbers at the caster's level when
 // that's known (see GroupFrameViewModel.DescribeAura), the caster's specializations where the skill's code tells them, and
-// which levels the numbers are for. Seen: the level is one the game sent in a fight, or a stigma's range from one (see
+// which levels the numbers are for. Seen: the level is one the game sent in a fight, or a stigma's range or 0 from one (see
 // SeenSkillLevels). Expected: what the rotation explorer works out for the skill (see RotationExplorerViewModel), after
 // the specializations; then its lines that say a number may be off (Warnings) and that a cast doesn't happen or a rule
 // isn't met (Problems).
@@ -56,6 +56,17 @@ public sealed record SkillTip(string Name, string? Effect, string? EffectNote, s
             (website is null ? "" : Environment.NewLine + string.Format(culture, localization["Twin_WebsiteLevel"], website));
         return tip with { EffectNote = tip.EffectNote is null ? note : tip.EffectNote + Environment.NewLine + note, Seen = true };
     }
+
+    // For a stigma at 0 as the fight (at: its end) showed another setup (see DigitalTwinSheet.CrossedOutStigmas): the
+    // numbers from level 1 to max, then why, then the website's level.
+    internal static SkillTip ForCrossedOut(int skillCode, string name, LocalizationService localization, DateTimeOffset at, string website)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var tip = For(skillCode, name, name, localization);
+        var note = string.Format(culture, localization["Twin_OtherSetupTip"], at.ToLocalTime()) + Environment.NewLine +
+            string.Format(culture, localization["Twin_WebsiteLevel"], website);
+        return tip with { EffectNote = tip.EffectNote is null ? note : tip.EffectNote + Environment.NewLine + note, Seen = true };
+    }
 }
 
 // A digital twin as its cards show it (the details' Digital twin tab, the library): who, combat power, item level and when,
@@ -67,6 +78,11 @@ public sealed record SkillTip(string Name, string? Effect, string? EffectNote, s
 // skill seen was in use, so the website's "not equipped" says it is the website's ("Website: not equipped"). A stigma
 // the fight only gives a range for (see SeenSkillLevels.Ranges) is in italics too: the website's text where it's inside
 // the range, "Fight: 15–19" under the name, else the range with "Website: 12" under it.
+// The stigmas tell whether the fight's setup is the website's: the website's setup uses a stigma equipped there above 0
+// (it marks some equipped at 0), the fight shows one where it has a level or a range for it. Where the fight shows one
+// the website's setup doesn't use, each one the website's setup uses that the fight doesn't show is at 0 (see
+// CrossedOutStigmas), in italics with "Website: 20" under the name, its hover text saying why. A fight that shows only
+// stigmas of the website's setup, or none, changes none of them.
 // ponytail: a seen skill the website doesn't list (learned after the snapshot) isn't shown; add it to its group if that
 // comes up.
 public sealed record DigitalTwinSheet(string Header, string Summary, DigitalTwinRowViewModel[] Stats, DigitalTwinRowViewModel[] PrimaryStats,
@@ -104,22 +120,27 @@ public sealed record DigitalTwinSheet(string Header, string Summary, DigitalTwin
             [.. twin.PrimaryStats.Select(static stat => new DigitalTwinRowViewModel(stat.Name, Number(stat.Value), string.Join(" · ", stat.Effects)))],
             [.. twin.Gear.Select(Item)],
             [.. twin.Skills.GroupBy(skill => SkillGroup(skill.Category, localization)).OrderBy(static group => group.Key.Order)
-                .Select(group => new DigitalTwinRowGroup(group.Key.Title, [.. group.Select(skill => SkillRow(skill, twin.Name, seen, localization))]))],
+                .Select(group => new DigitalTwinRowGroup(group.Key.Title, [.. group.Select(skill => SkillRow(skill, twin, seen, localization))]))],
             [.. twin.Boards.Select(static board => new DigitalTwinRowViewModel(board.Name, $"{board.OpenNodes}/{board.Nodes}", string.Join(" · ", board.StatEffects.Concat(board.SkillEffects))))],
             [.. twin.Titles.Select(static title => new DigitalTwinRowViewModel($"{title.Category}: {title.Name}", "", string.Join(" · ", title.Effects)))]);
     }
 
-    // A skill's line (see From): at the level the fight sent, by the range it gives, or as the website gives it. caster:
-    // whose skill it is, for the hover text.
-    internal static DigitalTwinRowViewModel SkillRow(TwinSkill skill, string caster, SeenSkillLevels? seen, LocalizationService localization)
+    // A skill's line (see From): at the level the fight sent, by the range it gives, at 0 where the fight showed another
+    // setup, or as the website gives it. twin: whose skill it is (their name for the hover text).
+    internal static DigitalTwinRowViewModel SkillRow(TwinSkill skill, DigitalTwin twin, SeenSkillLevels? seen, LocalizationService localization)
     {
         var culture = CultureInfo.CurrentCulture;
+        var caster = twin.Name;
         var level = LevelText(skill, localization);
         // Under the name only that an active or a stigma isn't equipped: the group's title gives the kind, and the website
         // marks no passive equipped (they can't be).
         var detail = !skill.Equipped && skill.Category is "Active" or "Dp" ? localization["Twin_NotEquipped"] : null;
         var icon = SkillIconCatalog.ResolveAssetName(skill.Id);
         string Website(string text) => string.Format(culture, localization["Twin_WebsiteLevel"], text);
+        // Equipped on the website (its setup uses it), so nothing more under the name.
+        if (CrossedOutStigmas(twin, seen).Contains(skill.Id))
+            return new DigitalTwinRowViewModel(skill.Name, 0.ToString(culture), Website(level), icon, SkillTip.ForCrossedOut(skill.Id, skill.Name, localization, seen!.At, level));
+
         if (SeenRange(seen, skill.Id) is { } range)
         {
             var inside = range.Contains(skill.Level);
@@ -161,6 +182,18 @@ public sealed record DigitalTwinSheet(string Header, string Summary, DigitalTwin
     // A stigma's range from a fight (see SeenSkillLevels.Ranges), where it sent no level for it: a level wins.
     internal static SeenLevelRange? SeenRange(SeenSkillLevels? seen, int skillId) =>
         seen is not null && SeenLevel(seen, skillId) is null && seen.Ranges.TryGetValue(skillId, out var range) ? range : null;
+
+    // The twin's stigmas at 0 as the fight showed another setup (see above): those the website's setup uses and the fight
+    // doesn't show, where it shows one the website's setup doesn't use; else none.
+    // ponytail: worked out anew for each skill row and compared level, O(skills²) at some 50 skills a twin; keep it per
+    // twin if that ever shows.
+    internal static HashSet<int> CrossedOutStigmas(DigitalTwin twin, SeenSkillLevels? seen)
+    {
+        static bool Used(TwinSkill stigma) => stigma.Equipped && stigma.Level > 0;
+        bool Shown(TwinSkill stigma) => SeenLevel(seen, stigma.Id) is not null || SeenRange(seen, stigma.Id) is not null;
+        var stigmas = Array.FindAll(twin.Skills, static skill => skill.Category == "Dp");
+        return Array.Exists(stigmas, stigma => Shown(stigma) && !Used(stigma)) ? [.. stigmas.Where(stigma => Used(stigma) && !Shown(stigma)).Select(static stigma => stigma.Id)] : [];
+    }
 
     // A skill's group by the website's category, with the group's title: actives, passives, stigmas ("Dp"), then any other
     // kind, in this order.

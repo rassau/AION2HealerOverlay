@@ -10,8 +10,10 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // would stay for good. On the way back the server announces again each one that's still there, by the time you're about
 // 113 m from it; so an out-of-range cube that your own positions keep within 100 m for 3 s without that is gone
 // (Approached). A cube is known by its code. Units are cm, like PlayerPositions.
-// ponytail: only the code of the one cube recorded so far (11 Nov 2026); add others as recordings show them, after checking
-// their range (a code with a 60 m range would have its cubes dropped at 100 m before they're announced).
+// ponytail: only the codes of the cubes recorded so far, the Hidden Cube (11 Nov 2026) and the Large Hidden Cube that
+// needs 5 keys (2 Dec 2026: the same 0x3436 and range, in at 92-111 m, out at 127-134 m); add others as recordings show
+// them, after checking their range (a code with a 60 m range would have its cubes dropped at 100 m before they're
+// announced).
 internal static class HiddenCubes
 {
     // OutOfRangeSince: when the server last said it left your range (null while in range); NearSince: when your own
@@ -22,11 +24,15 @@ internal static class HiddenCubes
     // (1,533 announces), and a single stale own position (an aura renewal repeating a place up to 20 s old) can't drop one.
     private const float GoneCheckCentimeters = 100 * 100;
     private const long GoneAfterMilliseconds = 3_000;
-    private static readonly int[] Codes = [1_301_199];
+    private const int LargeCode = 1_301_466;
+    private static readonly int[] Codes = [1_301_199, LargeCode];
     private static readonly Lock Gate = new();
     private static readonly Dictionary<int, Cube> ByEntity = [];
 
     public static bool IsCube(int code) => Array.IndexOf(Codes, code) >= 0;
+
+    // A Large Hidden Cube: the cube frame and the map show it apart.
+    public static bool IsLarge(int code) => code == LargeCode;
 
     public static void Saw(int entityId, int code, Vector3 position, long atMilliseconds)
     {

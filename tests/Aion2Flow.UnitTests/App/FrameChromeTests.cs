@@ -53,15 +53,28 @@ public sealed class FrameChromeTests
                 window.SetAppFocusPresentation(true);
                 Dispatcher.UIThread.RunJobs();
                 var height = window.Bounds.Height;
-                var chrome = window.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("GroupFrameChrome") && button != window.HandButton).ToArray();
-                var eye = chrome.Single(static button => !button.Classes.Contains("CloseBtn"));
-                var cross = chrome.Single(static button => button.Classes.Contains("CloseBtn"));
+                // The frame's buttons, all in its title line: the gear, the hand, the eye and the cross, left to right as on
+                // every frame.
+                var chrome = window.GetVisualDescendants().OfType<Button>().ToArray();
+                Assert.Equal(chrome, window.TitleLine.GetVisualDescendants().OfType<Button>());
+                Assert.Equal(chrome.OrderBy(button => button.TranslatePoint(default, window)!.Value.X), chrome);
+                Assert.Equal(4, chrome.Length);
+                Assert.Same(window.HandButton, chrome[1]);
+                var (gear, eye, cross) = (chrome[0], chrome[2], chrome[3]);
+                Assert.Equal([localization["Settings_GroupFrame"], localization["Frame_MinimizeTip"], localization["Frame_CloseTip"]],
+                    new[] { gear, eye, cross }.Select(static button => ToolTip.GetTip(button)));
                 var rows = window.GetVisualDescendants().OfType<ItemsControl>().First(items => ReferenceEquals(items.ItemsSource, viewModel.Members));
 
+                // Folded, the rows go; the gear, the hand, the eye and the cross stay where they were, so a second click on
+                // the eye unfolds the frame (the title line sets the window's width here: without the gear the cross would
+                // slide to where the eye was).
+                var eyeAt = eye.TranslatePoint(default, window);
                 eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(settings.IsMinimized(SettingsFlyoutViewModel.GroupFrameKey));
+                Assert.Equal(eyeAt, eye.TranslatePoint(default, window));
                 Assert.False(rows.IsEffectivelyVisible);
+                Assert.True(gear.IsEffectivelyVisible);
                 Assert.True(eye.IsEffectivelyVisible);
                 Assert.True(window.HandButton.IsEffectivelyVisible);
                 Assert.True(window.Bounds.Height < height - 50, $"{window.Bounds.Height} after {height}");
@@ -93,6 +106,168 @@ public sealed class FrameChromeTests
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
                 Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+        });
+    }
+
+    // The eye of the Hidden Cubes', the pet farming frame and Players in sight stays under the mouse as it folds the frame, so
+    // a second click there unfolds it rather than closing it (the cross came there where the title line set the frame's
+    // width, as the gear went with the body). Folded, the gear stays and the frame keeps its width, with a line or without,
+    // the pet frame at its widest (distance and arrow on) and at its narrowest (both off), in German's longer titles as in
+    // English.
+    [Theory]
+    [InlineData(SettingsFlyoutViewModel.HiddenCubesKey, LanguageService.English, false)]
+    [InlineData(SettingsFlyoutViewModel.HiddenCubesKey, LanguageService.German, true)]
+    [InlineData(SettingsFlyoutViewModel.PetFarmingKey, LanguageService.English, true)]
+    [InlineData(SettingsFlyoutViewModel.PetFarmingKey, LanguageService.German, false)]
+    [InlineData(SettingsFlyoutViewModel.PlayerListKey, LanguageService.English, false)]
+    [InlineData(SettingsFlyoutViewModel.PlayerListKey, LanguageService.German, false)]
+    public void The_Eye_Stays_Under_The_Mouse_As_The_Frame_Folds(string frame, string shown, bool line)
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            // The tooltips' texts come from Ioc (ViewTestServices); the frame's title in the language of the test.
+            var (tips, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var language = new LanguageService();
+            language.SetLanguage(shown);
+            using var localization = new LocalizationService(language);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-fold-{Guid.NewGuid():N}.json"));
+            using var uiScale = new UiScaleService(settingsService);
+            using var watcher = new ProcessForegroundWatcher();
+            using var resources = new GameResourceService(language);
+            var side = line ? GroupFrameSide.Right : GroupFrameSide.Off;
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), watcher, new GlobalHotkeyService())
+            {
+                PetFarmingArrowSide = side,
+                PetFarmingDistanceSide = side,
+            };
+            var capture = new WinDivertCaptureService(new ProcessPortDiscoveryService());
+            var frameClock = new AvaloniaFrameClockService();
+            Window window;
+            Control root, titleLine;
+            Action<bool> focus;
+            // The frame's lines (a Players in sight line is a group frame member's row too).
+            System.Collections.IList lines;
+            if (frame == SettingsFlyoutViewModel.HiddenCubesKey)
+            {
+                var viewModel = new HiddenCubesViewModel(capture, localization, settings);
+                var cubes = new HiddenCubesWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+                (window, root, titleLine, focus, lines) = (cubes, cubes.FrameRoot, cubes.TitleLine, cubes.SetAppFocusPresentation, viewModel.Cubes);
+            }
+            else if (frame == SettingsFlyoutViewModel.PlayerListKey)
+            {
+                var viewModel = new PlayerListViewModel(capture, localization, settings, resources, new PlayerNameDisplayService(settingsService, localization));
+                var players = new PlayerListWindow(frameClock, uiScale, settingsService) { DataContext = viewModel };
+                (window, root, titleLine, focus, lines) = (players, players.FrameRoot, players.TitleLine, players.SetAppFocusPresentation, viewModel.Enemies);
+            }
+            else
+            {
+                var viewModel = new PetFarmingViewModel(capture, localization, settings, resources);
+                var pets = new PetFarmingWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+                (window, root, titleLine, focus, lines) = (pets, pets.FrameRoot, pets.TitleLine, pets.SetAppFocusPresentation, viewModel.Pets);
+            }
+
+            // Mid-screen, so Windows doesn't push it back.
+            var screen = window.Screens.Primary!.WorkingArea;
+            var corner = new System.Drawing.Point(screen.X + screen.Width / 2, screen.Y + 100);
+            settingsService.Update(value => (value.HiddenCubesPosition, value.PetFarmingPosition, value.PlayerListPosition) = (corner, corner, corner));
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                // Without capture every frame empties the lines: none from here on.
+                frameClock.Dispose();
+                lines.Clear();
+                if (line)
+                    lines.Add(new GroupFrameMemberRow(1) { Name = "Abcd", HpText = "3/5", HasArrow = true, DistanceText = "250 m", ArrowYaw = 90 });
+                focus(true);
+                Dispatcher.UIThread.RunJobs();
+                // The gear, the hand, the eye and the cross, left to right.
+                var chrome = titleLine.GetVisualDescendants().OfType<Button>().OrderBy(button => button.TranslatePoint(default, window)!.Value.X).ToArray();
+                Assert.Equal(4, chrome.Length);
+                var (gear, eye) = (chrome[0], chrome[2]);
+                Assert.Equal(tips["Frame_MinimizeTip"], ToolTip.GetTip(eye));
+                var (eyeAt, width) = (eye.TranslatePoint(default, window), window.Bounds.Width);
+
+                eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(settings.IsMinimized(frame) && root.Classes.Contains("minimized"));
+                Assert.Equal((eyeAt, width), (eye.TranslatePoint(default, window), window.Bounds.Width));
+                Assert.True(gear.IsEffectivelyVisible);
+
+                eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.IsMinimized(frame));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                language.SetLanguage(LanguageService.English);
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+        });
+    }
+
+    // The skill monitor's width grip, the gold line at its right end while the overlay has focus, says what it does, lies
+    // beside the cross rather than on its right end (where a press sized the frame instead of closing it), and goes while
+    // the eye folds the frame (nothing to size then); unfolded, it's back and takes the mouse again.
+    [Fact]
+    public void The_Skill_Monitors_Width_Grip_Goes_While_It_Is_Folded()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            // The window takes its services from Ioc (ViewTestServices); its frame's settings are its own.
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-grip-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            using var watcher = new ProcessForegroundWatcher();
+            using var resources = new GameResourceService(language);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), watcher, new GlobalHotkeyService());
+            var window = new SkillMonitorWindow(new SkillMonitorViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), resources, localization, settingsService))
+            {
+                Settings = settings,
+            };
+            try
+            {
+                window.Show();
+                FrameChrome.Attach(window, window.MonitorRoot, window.TitleLine, settings, SettingsFlyoutViewModel.SkillMonitorKey);
+                window.SetAppFocusPresentation(true);
+                Dispatcher.UIThread.RunJobs();
+                var grip = window.GetVisualDescendants().OfType<Border>().Single(static border => border.Classes.Contains("MonitorWidthResizeGrip"));
+                var eye = window.GetVisualDescendants().OfType<Button>().Single(button => Equals(ToolTip.GetTip(button), localization["Frame_MinimizeTip"]));
+                var cross = window.GetVisualDescendants().OfType<Button>().Single(button => Equals(ToolTip.GetTip(button), localization["Frame_CloseTip"]));
+                Assert.Equal((true, 1d, true), (grip.IsEffectivelyVisible, grip.Opacity, grip.IsHitTestVisible));
+                Assert.Equal(localization["SkillMonitor_ResizeTip"], ToolTip.GetTip(grip));
+                var (crossEnd, gripStart) = (cross.TranslatePoint(new Point(cross.Bounds.Width, 0), window)!.Value.X, grip.TranslatePoint(default, window)!.Value.X);
+                Assert.True(crossEnd <= gripStart + 0.5, $"the cross ends at {crossEnd}, the grip starts at {gripStart}");
+
+                eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.IsMinimized(SettingsFlyoutViewModel.SkillMonitorKey));
+                Assert.Equal((false, true), (grip.IsEffectivelyVisible, eye.IsEffectivelyVisible));
+
+                eye.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.IsMinimized(SettingsFlyoutViewModel.SkillMonitorKey));
+                Assert.Equal((true, true), (grip.IsEffectivelyVisible, grip.IsHitTestVisible));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
             }
         });
     }

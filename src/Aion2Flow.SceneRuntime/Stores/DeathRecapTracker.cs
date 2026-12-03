@@ -126,6 +126,31 @@ internal sealed class DeathRecapTracker
         return _recap;
     }
 
+    // While the player is alive (false and nothing while dead): the damage on them in the recap's window ending now (ms from
+    // the scene's start), the last windowSeconds or since the HP was last full (0), never from before they came back nor
+    // more than a minute; per player (playerOf, as Read) into `into`, and in all, NPCs' too. The walked hits only, about a
+    // second late at most (Resolve). By time here: the hits are trimmed to the minute only when another one comes.
+    public bool ReadLive(long now, int windowSeconds, Func<int, int> playerOf, Dictionary<int, long> into, out long total)
+    {
+        into.Clear();
+        total = 0;
+        if (_dead)
+            return false;
+
+        var start = Math.Max(Math.Max(_backAtMilliseconds, now - WindowMilliseconds), windowSeconds > 0 ? now - windowSeconds * 1_000L : _fullAtMilliseconds);
+        foreach (var hit in _hits)
+        {
+            if (hit.ObservedAtMilliseconds < start)
+                continue;
+
+            total += hit.Amount;
+            if (playerOf(hit.SourceId) is > 0 and var playerId)
+                into[playerId] = into.GetValueOrDefault(playerId) + hit.Amount;
+        }
+
+        return true;
+    }
+
     private void Observe(Entry entry)
     {
         _entries.Add(entry);

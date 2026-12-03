@@ -110,8 +110,8 @@ public partial class AlertSoundEditorWindow : Window
         static string Time(double seconds) => $"{(int)(seconds / 60)}:{seconds % 60:00.00}";
     }
 
-    // ponytail: previews at the boss alert's volume, also for the pet farming frame's sound; pass the target's volume with
-    // its use if the two differ much in practice.
+    // ponytail: previews at the boss alert's volume, also for the pet farming frame's and the Hidden Cubes' sounds; pass the
+    // target's volume with its use if they differ much in practice.
     private void PlayEdge(bool end)
     {
         if (_source is null)

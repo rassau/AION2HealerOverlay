@@ -6,7 +6,8 @@ namespace Cloris.Aion2Flow.Protocol.Packets;
 // (6 zero bytes, x, y, z, a count, 2 bytes) until the game update of 11 Nov 2026 made it 0x5196 (2 bytes, x, y, z,
 // 10 bytes), and the one of 18 Nov 2026 0xf84e (4 zero bytes, a varint, x, y, z, a count, 2 zero bytes: x, y, z and the
 // count where 0x2336 had them), and the one of 25 Nov 2026 0x9ed7 (x, y, z, 2 bytes, 6 zero bytes, a count, 3 zero
-// bytes, as in all 58 of the recordings since). Mostly 24 bytes after the opcode, 23 when 0xf84e's varint is a single
+// bytes, as in all 58 of the recordings since), and the one of 2 Dec 2026 0xc836 (2 zero bytes, x, y, z, 2 bytes, a 5,
+// 7 zero bytes, at both arrivals recorded since). Mostly 24 bytes after the opcode, 23 when 0xf84e's varint is a single
 // byte.
 internal static class Packet2336ArrivalParser
 {
@@ -15,7 +16,7 @@ internal static class Packet2336ArrivalParser
         var reader = new PacketSpanReader(packet);
         if (!reader.TryReadVarInt(out _)) return false;
         if (reader.Remaining < 2) return false;
-        if ((packet[reader.Offset], packet[reader.Offset + 1]) is not ((0x23, 0x36) or (0x51, 0x96) or (0xf8, 0x4e) or (0x9e, 0xd7))) return false;
+        if ((packet[reader.Offset], packet[reader.Offset + 1]) is not ((0x23, 0x36) or (0x51, 0x96) or (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36))) return false;
         reader.TryAdvance(2);
 
         return reader.Remaining >= 20;

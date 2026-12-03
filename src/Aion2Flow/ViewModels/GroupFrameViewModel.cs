@@ -445,7 +445,8 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
                 : RemainingSeconds[Math.Max(0, (milliseconds + 999) / 1_000)];
 }
 
-public sealed partial class GroupFrameMemberRow(int entityId) : ObservableObject
+// Not sealed: a line of Players in sight is one too (PlayerListRow), for its distance and arrow (OwnHeading.Point).
+public partial class GroupFrameMemberRow(int entityId) : ObservableObject
 {
     public int EntityId { get; } = entityId;
 

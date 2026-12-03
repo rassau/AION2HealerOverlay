@@ -45,8 +45,8 @@ internal sealed class IconGeometries : ResourceDictionary
         Add("eye", Geometry("M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"));
         Add("eye-off", Geometry("M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"));
         // The meter's navigation: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
-        // frame (Lucide's paw-print), the map frame (Lucide's map; its Calibrate is Lucide's crosshair) and the PvP death
-        // recap (Lucide's tombstone).
+        // frame (Lucide's paw-print), the map frame (Lucide's map; its Calibrate is Lucide's crosshair), the PvP death recap
+        // (Lucide's tombstone) and Players in sight (Lucide's radio, above: a dot between two pairs of arcs).
         Add("heart-pulse", Geometry("M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7ZM3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"));
         Add("timer", Geometry("M10 2h4M12 14l3-3M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"));
         Add("chart-line", Geometry("M3 3v16a2 2 0 0 0 2 2h16M19 9l-5 5-4-4-3 3"));

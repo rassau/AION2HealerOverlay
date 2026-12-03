@@ -769,6 +769,7 @@ public sealed class SettingsWindowTests
                     ("VisualsPetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
                     ("VisualsMapMenu", SettingsFlyoutViewModel.MapKey),
                     ("VisualsPvpRecapMenu", SettingsFlyoutViewModel.PvpRecapKey),
+                    ("VisualsPlayerListMenu", SettingsFlyoutViewModel.PlayerListKey),
                     ("VisualsTwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("VisualsRotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                     ("MeterClickableMenu", SettingsFlyoutViewModel.MeterKey),
@@ -779,6 +780,7 @@ public sealed class SettingsWindowTests
                     ("PetFarmingMenu", SettingsFlyoutViewModel.PetFarmingKey),
                     ("MapMenu", SettingsFlyoutViewModel.MapKey),
                     ("PvpRecapMenu", SettingsFlyoutViewModel.PvpRecapKey),
+                    ("PlayerListMenu", SettingsFlyoutViewModel.PlayerListKey),
                     ("TwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
                     ("RotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                 })
@@ -829,6 +831,220 @@ public sealed class SettingsWindowTests
                 window?.Close();
                 Dispatcher.UIThread.RunJobs();
                 Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // The Hidden Cubes' sounds, in the frame's tab and in the Audio tab's Hidden Cubes section alike: a new cube's and a new
+    // large one's, each on or off, which, how loud and a try, each row with its label and its hover text; the blip and the
+    // triple blip at first.
+    [Fact]
+    public void Both_Cube_Sounds_Have_Their_Rows_In_The_Frames_Tab_And_The_Audio_Tab()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.HiddenCubes, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+
+                string[] keys = ["Settings_HiddenCubes_Sound", "Settings_HiddenCubes_SoundName", "Settings_HiddenCubes_Volume", "Settings_HiddenCubes_Play",
+                    "Settings_HiddenCubes_LargeSound", "Settings_HiddenCubes_LargeSoundName", "Settings_HiddenCubes_LargeVolume", "Settings_HiddenCubes_LargePlay"];
+                foreach (var menu in (string[])["HiddenCubesMenu", "AudioHiddenCubesMenu"])
+                {
+                    var rows = view.FindControl<Menu>(menu)!.Items.Take(keys.Length).ToArray();
+                    Assert.Equal(keys.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"),
+                        rows.Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip((MenuItem)row!)}"));
+                    Assert.Equal([localization["Settings_GroupFrame_AlertBlip"], localization["Settings_GroupFrame_AlertBlipTriple"]], new[] { Header(rows[1])[1], Header(rows[5])[1] });
+                }
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // Players in sight's tab: how many enemies and allies it lists, your party and force left out, the arrows, then the PvP
+    // death recap's Damage counted again (with the recap off too), each with its label and hover text; a choice there is the
+    // recap's, whose row follows.
+    [Fact]
+    public void The_Player_List_Tab_Has_Its_Rows_And_The_Recaps_Damage_Counted()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.PlayerList, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+
+                string[] keys = ["Settings_PlayerList_MaxEnemies", "Settings_PlayerList_MaxAllies", "Settings_PlayerList_HideGroup", "Settings_PlayerList_Arrows"];
+                var rows = view.FindControl<Menu>("PlayerListMenu")!.Items.Cast<MenuItem>().ToArray();
+                Assert.Equal(keys.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"), rows.Take(keys.Length).Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
+                Assert.Equal(["10", "5", localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]], rows.Take(keys.Length).Select(static row => Header(row)[1]));
+
+                var counted = rows[keys.Length];
+                Assert.Equal((localization["Settings_PvpRecap_Window"], (object?)localization["Settings_PvpRecap_WindowTip"]), (Header(counted)[0], ToolTip.GetTip(counted)));
+                settings.PlayerListEnabled = true;
+                Assert.False(settings.PvpRecapEnabled);
+                counted.Items.Cast<MenuItem>().Single(static option => option.Tag is 10).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((10, 10), (settings.PvpRecapWindowSeconds, settingsService.Current.PvpRecapWindowSeconds));
+                var recap = (MenuItem)view.FindControl<Menu>("PvpRecapMenu")!.Items[0]!;
+                Assert.Equal([settings.FormatPvpRecapWindow(10), settings.FormatPvpRecapWindow(10)], new[] { Header(counted)[1], Header(recap)[1] });
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // Players in sight's sounds, in its tab (after Damage counted) and in the Audio tab's Players in sight section alike: the
+    // high-rank alert on or off, from which rank (the choices in a submenu, 3★ Officer and up at first), which sound (the
+    // clean sonar), how loud and a try; then the stealth note's (the knock); each row with its label and hover text, and a
+    // rank picked is kept. The map tab has the players too: enemies shown, allies hidden, 22 px icons, then the cubes'
+    // diamonds and the arrows 12 px each and the ranks on the icons hidden and below, each row with its label and hover
+    // text, before its clickable rows; the ranks shown and a placement picked are kept.
+    [Fact]
+    public void The_Player_List_Sounds_Are_In_Its_Tab_And_In_Audio()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.PlayerList, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+
+                string[] keys = ["Settings_PlayerList_Alert", "Settings_PlayerList_AlertRank", "Settings_PlayerList_AlertSound", "Settings_PlayerList_AlertVolume",
+                    "Settings_PlayerList_AlertPlay", "Settings_PlayerList_StealthNote", "Settings_PlayerList_StealthSound", "Settings_PlayerList_StealthVolume",
+                    "Settings_PlayerList_StealthPlay"];
+                string[] values = [localization["Settings_SkillMonitor_On"], localization["Settings_PlayerList_AlertRank_7"], localization["Settings_GroupFrame_AlertSonar"], "100%",
+                    "", localization["Settings_SkillMonitor_On"], localization["Settings_GroupFrame_AlertKnock"], "100%", ""];
+                var sections = new[] { ("PlayerListMenu", 5), ("AudioPlayerListMenu", 0) }
+                    .Select(section => view.FindControl<Menu>(section.Item1)!.Items.Cast<MenuItem>().Skip(section.Item2).Take(keys.Length).ToArray()).ToArray();
+                foreach (var rows in sections)
+                {
+                    Assert.Equal(keys.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"), rows.Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
+                    Assert.Equal(values, rows.Select(static row => Header(row)[1]));
+                }
+
+                // From which rank: General, 5★, 3★ or 1★ Officer and up, or every enemy; a pick shows in both and is kept.
+                var from = sections[0][1];
+                Assert.Equal([4, 5, 7, 9, 19], from.Items.Cast<MenuItem>().Select(static option => (int)option.Tag!));
+                Assert.Equal(new[] { 4, 5, 7, 9, 19 }.Select(rank => localization[$"Settings_PlayerList_AlertRank_{rank}"]),
+                    from.Items.Cast<MenuItem>().Select(static option => (string)option.Header!));
+                from.Items.Cast<MenuItem>().Single(static option => option.Tag is 19).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((19, 19), (settings.PlayerListAlertRank, new SettingsService(settingsService.FilePath).Current.PlayerListAlertRank));
+                Assert.Equal([localization["Settings_PlayerList_AlertRank_19"], localization["Settings_PlayerList_AlertRank_19"]], sections.Select(static rows => Header(rows[1])[1]));
+
+                var map = view.FindControl<Menu>("MapMenu")!.Items.Cast<MenuItem>().ToArray()[^9..^2];
+                Assert.Equal(new[] { "Settings_Map_ShowEnemies", "Settings_Map_ShowAllies", "Settings_Map_PlayerIconSize", "Settings_Map_CubeIconSize", "Settings_Map_ArrowSize",
+                    "Settings_Map_ShowRanks", "Settings_Map_RankPlacement" }.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"),
+                    map.Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
+                var (show, hide) = (localization["Settings_MainMetricVisibility_Show"], localization["Settings_MainMetricVisibility_Hide"]);
+                Assert.Equal([show, hide, "22 px", "12 px", "12 px", hide, localization["Settings_Map_RankPlacement_Below"]], map.Select(static row => Header(row)[1]));
+
+                // The ranks shown with a click; where they go picked from below, above, left, right and on top: each kept.
+                map[5].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, true, show), (settings.MapShowRanks, new SettingsService(settingsService.FilePath).Current.MapShowRanks, Header(map[5])[1]));
+                var placement = map[6];
+                Assert.Equal(Enum.GetValues<MapRankPlacement>().Select(where => localization[$"Settings_Map_RankPlacement_{where}"]),
+                    placement.Items.Cast<MenuItem>().Select(static option => (string)option.Header!));
+                placement.Items.Cast<MenuItem>().Single(static option => option.Tag is MapRankPlacement.OnTop).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((MapRankPlacement.OnTop, MapRankPlacement.OnTop, localization["Settings_Map_RankPlacement_OnTop"]),
+                    (settings.MapRankPlacement, new SettingsService(settingsService.FilePath).Current.MapRankPlacement, Header(placement)[1]));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // The pet farming frame's "Time in the frame" reads in the language's own unit, in its tab and in the map's: "5분" in
+    // Korean (5 minutes at first).
+    [Fact]
+    public void Time_In_The_Pet_Frame_Reads_In_The_Languages_Unit()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            // The window's own texts come from Ioc (ViewTestServices); the rows' in the language of the test.
+            ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var language = new LanguageService();
+            language.SetLanguage(LanguageService.Korean);
+            using var localization = new LocalizationService(language);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                using var watcher = new ProcessForegroundWatcher();
+                var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), watcher, new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.PetFarming, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+
+                foreach (var menu in (string[])["PetFarmingMenu", "MapMenu"])
+                    Assert.Equal("5분", Header(view.FindControl<Menu>(menu)!.Items.Single(row => Header(row)[0] == localization["Settings_PetFarming_ListedMinutes"]))[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                language.SetLanguage(LanguageService.English);
                 if (Directory.Exists(folder))
                     Directory.Delete(folder, recursive: true);
             }

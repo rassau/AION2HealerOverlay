@@ -135,6 +135,7 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
     [InlineData(SettingsFlyoutViewModel.MapKey)]
     [InlineData(SettingsFlyoutViewModel.PvpRecapKey)]
+    [InlineData(SettingsFlyoutViewModel.PlayerListKey)]
     [InlineData(SettingsFlyoutViewModel.TwinLibraryKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void Each_Frame_Takes_Clicks_On_Its_Title_Line_While_Its_Setting_Is_On(string frame)
@@ -209,6 +210,14 @@ public sealed class FrameClickThroughTests
                         recap.Show(owner);
                         (window, gameFocused) = (recap, () => recap.SetAppFocusPresentation(false));
                         break;
+                    case SettingsFlyoutViewModel.PlayerListKey:
+                        var players = new PlayerListWindow
+                        {
+                            DataContext = new PlayerListViewModel(capture, services.Localization, settings, resources, new PlayerNameDisplayService(services.SettingsService, services.Localization))
+                        };
+                        players.Show(owner);
+                        (window, gameFocused) = (players, () => players.SetAppFocusPresentation(false));
+                        break;
                     case SettingsFlyoutViewModel.RotationExplorerKey:
                         RotationExplorerWindow.Open(resources, services.Localization, new DigitalTwinLibrary(twinFolder), twins, settings, services.SettingsService,
                             services.UiScale, owner, activate: false);
@@ -275,6 +284,7 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.PetFarmingKey)]
     [InlineData(SettingsFlyoutViewModel.MapKey)]
     [InlineData(SettingsFlyoutViewModel.PvpRecapKey)]
+    [InlineData(SettingsFlyoutViewModel.PlayerListKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
@@ -351,6 +361,14 @@ public sealed class FrameClickThroughTests
                         window.Show(owner);
                         saved = () => services.SettingsService.Current.PvpRecapPosition;
                         break;
+                    case SettingsFlyoutViewModel.PlayerListKey:
+                        window = new PlayerListWindow(frameClock, services.UiScale, services.SettingsService)
+                        {
+                            DataContext = new PlayerListViewModel(capture, services.Localization, settings, resources, new PlayerNameDisplayService(services.SettingsService, services.Localization))
+                        };
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.PlayerListPosition;
+                        break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)
                         {
@@ -423,8 +441,7 @@ public sealed class FrameClickThroughTests
                 focusPress.Message(0x0021, static () => false);
                 window.SetAppFocusPresentation(true);
                 Dispatcher.UIThread.RunJobs();
-                var eye = window.GetVisualDescendants().OfType<Button>()
-                    .Single(button => button.Classes.Contains("GroupFrameChrome") && !button.Classes.Contains("CloseBtn") && button != window.HandButton);
+                var eye = window.GetVisualDescendants().OfType<Button>().Single(button => Equals(ToolTip.GetTip(button), services.Localization["Frame_MinimizeTip"]));
                 focusPress.Message(0x0201, static () => true);
                 Press(window, eye);
                 Assert.False(eye.IsPressed);

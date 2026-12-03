@@ -1,5 +1,7 @@
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cloris.Aion2Flow.Tests.Services;
@@ -92,30 +94,34 @@ public sealed class SettingsServiceTests
         }
     }
 
-    // The meter's height from its grip and its direction: automatic and downward at first, in a settings file from before
-    // them too; as set, through the other saves (each copies the settings first) and the next start. 0 stays automatic.
+    // The meter's height and width from its grip and its direction: automatic and downward at first, in a settings file
+    // from before them too; as set, through the other saves (each copies the settings first) and the next start. 0
+    // stays automatic; the width within 0-10,000 (in the meter's own units).
     [Fact]
-    public void Meter_Height_And_Direction_Survive_Other_Saves()
+    public void Meter_Size_And_Direction_Survive_Other_Saves()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            Assert.Equal((0, false), (new SettingsService(path).Current.MeterMaxHeight, new SettingsService(path).Current.MeterGrowsUp));
+            static (int, int, bool) Meter(AppSettings s) => (s.MeterMaxHeight, s.MeterWidth, s.MeterGrowsUp);
+            Assert.Equal((0, 0, false), Meter(new SettingsService(path).Current));
             File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
-            Assert.Equal((0, false), (new SettingsService(path).Current.MeterMaxHeight, new SettingsService(path).Current.MeterGrowsUp));
+            Assert.Equal((0, 0, false), Meter(new SettingsService(path).Current));
 
             var settings = new SettingsService(path);
-            settings.Update(static s => (s.MeterMaxHeight, s.MeterGrowsUp) = (420, true));
+            settings.Update(static s => (s.MeterMaxHeight, s.MeterWidth, s.MeterGrowsUp) = (420, 520, true));
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
             var kept = new SettingsService(path).Current;
-            Assert.Equal((420, true, 8), (kept.MeterMaxHeight, kept.MeterGrowsUp, kept.MaxVisibleCombatantRows));
+            Assert.Equal(((420, 520, true), 8), (Meter(kept), kept.MaxVisibleCombatantRows));
 
-            settings.Update(static s => s.MeterMaxHeight = 0);
-            Assert.Equal(0, new SettingsService(path).Current.MeterMaxHeight);
-            settings.Update(static s => s.MeterMaxHeight = -5);
-            Assert.Equal(0, settings.Current.MeterMaxHeight);
+            settings.Update(static s => (s.MeterMaxHeight, s.MeterWidth) = (0, 0));
+            Assert.Equal((0, 0, true), Meter(new SettingsService(path).Current));
+            settings.Update(static s => (s.MeterMaxHeight, s.MeterWidth) = (-5, -5));
+            Assert.Equal((0, 0), (settings.Current.MeterMaxHeight, settings.Current.MeterWidth));
+            settings.Update(static s => s.MeterWidth = 10_001);
+            Assert.Equal(10_000, new SettingsService(path).Current.MeterWidth);
         }
         finally
         {
@@ -199,6 +205,46 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The map's marks: the cubes' diamonds and the arrows 12 px each, the players' ranks hidden and below their icons at
+    // first, also in a settings file from before them; as set, through the other saves and the next start, the placement
+    // kept by its name; the sizes within 8-40 and 8-32 px, and a placement the file holds as a number past the five (or
+    // below them) read as below.
+    [Fact]
+    public void Map_Mark_Sizes_And_Ranks_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (int, int, bool, MapRankPlacement) Look(AppSettings s) => (s.MapCubeIconSize, s.MapArrowSize, s.MapShowRanks, s.MapRankPlacement);
+            Assert.Equal((12, 12, false, MapRankPlacement.Below), Look(new SettingsService(path).Current));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((12, 12, false, MapRankPlacement.Below), Look(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize, s.MapShowRanks, s.MapRankPlacement) = (20, 24, true, MapRankPlacement.OnTop));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((20, 24, true, MapRankPlacement.OnTop), Look(new SettingsService(path).Current));
+            Assert.Contains("\"MapRankPlacement\": \"OnTop\"", File.ReadAllText(path));
+
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize) = (7, 7));
+            Assert.Equal((8, 8), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize));
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize) = (41, 33));
+            Assert.Equal((40, 32), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize));
+
+            foreach (var (stored, read) in new[] { ("\"Left\"", MapRankPlacement.Left), ("3", MapRankPlacement.Right), ("5", MapRankPlacement.Below), ("-1", MapRankPlacement.Below) })
+            {
+                File.WriteAllText(path, $$"""{"MapRankPlacement":{{stored}}}""");
+                Assert.Equal(read, new SettingsService(path).Current.MapRankPlacement);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // The PvP death recap: off, at full size and opacity, the damage since full HP (0), 3 players with 5 skills each, shown
     // 30 s after the respawn at first, also in a settings file from before it; as set, through the other saves (each copies
     // the settings first) and the next start; its counts and seconds within their bounds, and the damage counted one of the
@@ -235,6 +281,94 @@ public sealed class SettingsServiceTests
             {
                 File.WriteAllText(path, $$"""{"PvpRecapWindowSeconds":{{seconds}}}""");
                 Assert.Equal(0, new SettingsService(path).Current.PvpRecapWindowSeconds);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Players in sight: off, at full size and opacity, 10 enemies and 5 allies shown, your party and force left out, no
+    // arrows, by rank the highest first at first, also in a settings file from before it (or with build 108's default,
+    // Distance, under that build's name for it, which build 109 leaves behind); as set (by distance, turned round),
+    // through the other saves (each copies the settings first) and the next start; its counts, size and opacity within
+    // their bounds.
+    [Fact]
+    public void Player_List_Settings_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, System.Drawing.Point?, int, int, int, int, bool, bool, PlayerListSort, bool) List(AppSettings s) =>
+                (s.PlayerListEnabled, s.PlayerListPosition, s.PlayerListScalePercent, s.PlayerListOpacityPercent, s.PlayerListMaxEnemies, s.PlayerListMaxAllies,
+                    s.PlayerListHideGroup, s.PlayerListShowArrows, s.PlayerListSort, s.PlayerListSortReversed);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7,"PlayerListSort":"Distance"}""");
+            Assert.Equal((false, (System.Drawing.Point?)null, 100, 100, 10, 5, true, false, PlayerListSort.Rank, false), List(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.PlayerListEnabled, s.PlayerListPosition, s.PlayerListScalePercent, s.PlayerListOpacityPercent) = (true, new System.Drawing.Point(120, 80), 125, 60);
+                (s.PlayerListMaxEnemies, s.PlayerListMaxAllies, s.PlayerListHideGroup, s.PlayerListShowArrows) = (20, 0, false, true);
+                (s.PlayerListSort, s.PlayerListSortReversed) = (PlayerListSort.Distance, true);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 125, 60, 20, 0, false, true, PlayerListSort.Distance, true),
+                List(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.PlayerListMaxEnemies, s.PlayerListMaxAllies, s.PlayerListScalePercent, s.PlayerListOpacityPercent) = (0, -1, 49, 19));
+            Assert.Equal((1, 0, 50, 20),
+                (settings.Current.PlayerListMaxEnemies, settings.Current.PlayerListMaxAllies, settings.Current.PlayerListScalePercent, settings.Current.PlayerListOpacityPercent));
+            settings.Update(static s => (s.PlayerListMaxEnemies, s.PlayerListMaxAllies, s.PlayerListScalePercent, s.PlayerListOpacityPercent) = (99, 31, 201, 101));
+            Assert.Equal((30, 30, 200, 100),
+                (settings.Current.PlayerListMaxEnemies, settings.Current.PlayerListMaxAllies, settings.Current.PlayerListScalePercent, settings.Current.PlayerListOpacityPercent));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Players in sight's high-rank alert (on, from 3★ Officer up: grade 7, the sonar at 100 %) and stealth note (on, the knock
+    // at 100 %), and the map frame's players (enemies shown, allies hidden, 22 px icons) at first, also in a settings file
+    // from before them; as set, through the other saves and the next start, the chime (null) kept as the chime; the grade one
+    // of the choices (any other reads as 7), the volumes 0-200 %, the icons 12-40 px.
+    [Fact]
+    public void Player_List_Alert_And_Map_Player_Settings_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, int, string?, int, bool, string?, int, bool, bool, int) Alerts(AppSettings s) =>
+                (s.PlayerListAlert, s.PlayerListAlertRank, s.PlayerListAlertSoundName, s.PlayerListAlertVolumePercent, s.PlayerListStealthNote, s.PlayerListStealthSoundName,
+                    s.PlayerListStealthVolumePercent, s.MapShowEnemies, s.MapShowAllies, s.MapPlayerIconSize);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((true, 7, AlertSounds.SonarName, 100, true, AlertSounds.KnockName, 100, true, false, 22), Alerts(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.PlayerListAlert, s.PlayerListAlertRank, s.PlayerListAlertSoundName, s.PlayerListAlertVolumePercent) = (false, 4, null, 150);
+                (s.PlayerListStealthNote, s.PlayerListStealthSoundName, s.PlayerListStealthVolumePercent) = (false, null, 0);
+                (s.MapShowEnemies, s.MapShowAllies, s.MapPlayerIconSize) = (false, true, 30);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((false, 4, (string?)null, 150, false, (string?)null, 0, false, true, 30), Alerts(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.PlayerListAlertVolumePercent, s.PlayerListStealthVolumePercent, s.MapPlayerIconSize) = (-1, 201, 11));
+            Assert.Equal((0, 200, 12), (settings.Current.PlayerListAlertVolumePercent, settings.Current.PlayerListStealthVolumePercent, settings.Current.MapPlayerIconSize));
+            settings.Update(static s => s.MapPlayerIconSize = 41);
+            Assert.Equal(40, settings.Current.MapPlayerIconSize);
+
+            foreach (var (stored, read) in new[] { (4, 4), (5, 5), (6, 7), (8, 7), (9, 9), (19, 19), (0, 7), (20, 7) })
+            {
+                File.WriteAllText(path, $$"""{"PlayerListAlertRank":{{stored}}}""");
+                Assert.Equal(read, new SettingsService(path).Current.PlayerListAlertRank);
             }
         }
         finally

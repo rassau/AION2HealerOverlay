@@ -24,7 +24,9 @@ namespace Cloris.Aion2Flow.ViewModels;
 // DigitalTwinSheet.SkillRow): the website's level where it's inside the range, else the range. It counts as the website's
 // level taken into the range (12 against 15–19 as 15) for the sorting, but a range has no single difference: in its
 // row, its cell and, where it's the reference's, the others show their values instead, neither better nor worse. A
-// player in more than one column (their own snapshots) goes by the website's levels alone.
+// stigma at 0 as the fight showed another setup (see DigitalTwinSheet.CrossedOutStigmas) compares as 0, with the hover
+// text it has on the twin's tab. A player in more than one column (their own snapshots) goes by the website's levels
+// alone.
 public sealed partial class TwinComparisonViewModel : ObservableObject
 {
     private readonly LocalizationService _localization;
@@ -102,11 +104,11 @@ public sealed partial class TwinComparisonViewModel : ObservableObject
         AddSection(rows, "Twin_Skills", twin =>
             {
                 var seen = SeenFor(twin);
-                return twin.Skills.Select(skill => (skill.Id.ToString(CultureInfo.InvariantCulture), skill.Name, (double)ComparedLevel(seen, skill), false));
+                return twin.Skills.Select(skill => (skill.Id.ToString(CultureInfo.InvariantCulture), skill.Name, (double)ComparedLevel(twin, seen, skill), false));
             },
             twin => string.Equals(twin.ClassName, reference.Twin.ClassName, StringComparison.OrdinalIgnoreCase), (column, key) => column.SkillSourcesOf(key, points),
             (key, label) => (SkillIconCatalog.ResolveAssetName(SkillId(key)), SkillTip.For(SkillId(key), label, label, _localization)),
-            (column, key, _, _) => DigitalTwinSheet.SkillRow(SkillOf(column, key), column.Twin.Name, SeenFor(column.Twin), _localization).Tip,
+            (column, key, _, _) => DigitalTwinSheet.SkillRow(SkillOf(column, key), column.Twin, SeenFor(column.Twin), _localization).Tip,
             key => DigitalTwinSheet.SkillGroup(KindOf(SkillId(key)), _localization),
             (column, key) => DigitalTwinSheet.SeenRange(SeenFor(column.Twin), SkillId(key)) is { } range && !range.Contains(SkillOf(column, key).Level) ? range.ToString() : null);
         // The boards are named alike for every class (their ids aren't).
@@ -213,9 +215,11 @@ public sealed partial class TwinComparisonViewModel : ObservableObject
 
     private static int SkillId(string key) => int.Parse(key, NumberStyles.Integer, CultureInfo.InvariantCulture);
 
-    // A skill's level to compare: the one the fight sent, else the website's, taken into the range the fight gave for a
-    // stigma (12 against 15–19 counts as 15).
-    private static int ComparedLevel(SeenSkillLevels? seen, TwinSkill skill) =>
+    // A skill's level to compare: 0 for a stigma the fight's other setup left out (see DigitalTwinSheet.CrossedOutStigmas),
+    // else the one the fight sent, else the website's, taken into the range the fight gave for a stigma (12 against 15–19
+    // counts as 15).
+    private static int ComparedLevel(DigitalTwin twin, SeenSkillLevels? seen, TwinSkill skill) =>
+        DigitalTwinSheet.CrossedOutStigmas(twin, seen).Contains(skill.Id) ? 0 :
         DigitalTwinSheet.SeenLevel(seen, skill.Id) ??
         (DigitalTwinSheet.SeenRange(seen, skill.Id) is { } range ? Math.Clamp(skill.Level, range.Min, range.Max ?? int.MaxValue) : skill.Level);
 
@@ -409,8 +413,8 @@ public sealed record TwinComparisonCell(string Text, int Change = 0, string? Hin
 
     public bool IsWorse => Change < 0;
 
-    // A skill's level the game sent in a fight, or a stigma's range from one (the website's level where it's inside):
-    // in italics.
+    // A skill's level the game sent in a fight, a stigma's range from one (the website's level where it's inside), or a
+    // stigma's 0 where the fight showed another setup: in italics.
     public bool IsSeen => Tip?.Seen == true;
 
     public object? Hover => (object?)Tip ?? Hint;

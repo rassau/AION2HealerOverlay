@@ -2,15 +2,17 @@ using Cloris.Aion2Flow.Services.Logging;
 
 namespace Cloris.Aion2Flow.Services.Audio;
 
-// The alerts' sounds (the boss alert's, the pet farming frame's): the built-in chime (named null), knock, blip, pling and
-// the two sonars, and the user's own, made from or imported with a file, kept as WAV files in a folder beside the
-// settings. At most five of those, the newest first: a sixth one takes the oldest's place, and its file goes with it.
+// The alerts' sounds (the boss alert's, the pet farming frame's, the Hidden Cubes'): the built-in chime (named null), knock,
+// blip, triple blip, pling and the two sonars, and the user's own, made from or imported with a file, kept as WAV files in a
+// folder beside the settings. At most five of those, the newest first: a sixth one takes the oldest's place, and its file
+// goes with it.
 public sealed class AlertSounds(string folder)
 {
     public const int MaxSounds = 5;
     // A '*' never makes it into the name of a sound of the user's (Add takes out what a file name can't hold).
     public const string KnockName = "*knock";
     public const string BlipName = "*blip";
+    public const string BlipTripleName = "*blip-triple";
     public const string PlingName = "*pling";
     public const string SonarName = "*sonar";
     public const string SonarDirtyName = "*sonar-dirty";
@@ -20,6 +22,7 @@ public sealed class AlertSounds(string folder)
     private static readonly AudioClip ChimeClip = AudioClip.Chime();
     private static readonly AudioClip KnockClip = AudioClip.Knock();
     private static readonly AudioClip BlipClip = AudioClip.Blip();
+    private static readonly AudioClip BlipTripleClip = AudioClip.BlipTriple();
     private static readonly AudioClip PlingClip = AudioClip.Pling();
     // The sonars ship as the WAV files they were made as (2 Dec 2026, after the sonar of a song: a narrow band of noise round
     // D6, 1,173 Hz; the clean one as many close sines, the dirty one as a noisy bell), read when first played.
@@ -29,7 +32,7 @@ public sealed class AlertSounds(string folder)
     private (string Name, AudioClip Clip)? _loaded;
 
     // The ones that ship with the overlay (the chime is "" in the menu): nothing to export.
-    public static bool IsBuiltIn(string? name) => name is null or "" or KnockName or BlipName or PlingName or SonarName or SonarDirtyName;
+    public static bool IsBuiltIn(string? name) => name is null or "" or KnockName or BlipName or BlipTripleName or PlingName or SonarName or SonarDirtyName;
 
     public string PathOf(string name) => Path.Combine(folder, name + ".wav");
 
@@ -42,6 +45,8 @@ public sealed class AlertSounds(string folder)
             return KnockClip;
         if (name == BlipName)
             return BlipClip;
+        if (name == BlipTripleName)
+            return BlipTripleClip;
         if (name == PlingName)
             return PlingClip;
         if (name == SonarName)

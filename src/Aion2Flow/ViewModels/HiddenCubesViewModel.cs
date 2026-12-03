@@ -10,10 +10,11 @@ using Cloris.Aion2Flow.Services.Audio;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-// The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced (HiddenCubes), nearest
-// first, with the distance in gold and the arrow like a group frame member's (see OwnHeading); without your own position
-// just the line. Out of your range a line is faded: the server says no more about the cube then, so it may be taken
-// unseen. With the sound on, a cube new to this session plays the blip once.
+// The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced (HiddenCubes; a Large
+// Hidden Cube's says so), nearest first, with the distance in gold and the arrow like a group frame member's (see
+// OwnHeading); without your own position just the line. Out of your range a line is faded: the server says no more about
+// the cube then, so it may be taken unseen. With its sound on, a cube new to this session plays it once (the blip at first),
+// a large one its own (the triple blip at first).
 public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings)
 {
     // Cubes are dropped past this distance (the server announces them within ~113 m) or, while your own position isn't
@@ -26,9 +27,12 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
     private readonly List<HiddenCubes.Cube> _cubes = [];
     private readonly List<(HiddenCubes.Cube Cube, double Meters)> _shown = [];
     private readonly HashSet<int> _announced = [];
-    // The lines' text, in the language last seen: a switch changes the lines shown too.
+    // When the large cube's sound last started is over (capture clock, ms): a cube's doesn't start before.
+    private long _largeSoundUntil;
+    // The lines' text, a Large Hidden Cube's its own, in the language last seen: a switch changes the lines shown too.
     private string _language = localization.CurrentLanguage;
     private string _label = localization["GroupFrame_HiddenCube"];
+    private string _largeLabel = localization["GroupFrame_LargeHiddenCube"];
 
     public ObservableCollection<GroupFrameMemberRow> Cubes { get; } = [];
 
@@ -51,7 +55,8 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
 
     internal void TrackHeading(PlayerPositions.Fix fix) => _heading.Track(fix);
 
-    internal void UpdateCubes(Vector3? me, bool guessed, long now)
+    // Returns the sound it played and how loud, if any.
+    internal (string? Sound, int VolumePercent)? UpdateCubes(Vector3? me, bool guessed, long now)
     {
         HiddenCubes.CopyTo(_cubes);
         _shown.Clear();
@@ -70,23 +75,24 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
         if (_language != localization.CurrentLanguage)
         {
             _language = localization.CurrentLanguage;
-            _label = localization["GroupFrame_HiddenCube"];
-            foreach (var row in Cubes)
-                row.Name = _label;
+            (_label, _largeLabel) = (localization["GroupFrame_HiddenCube"], localization["GroupFrame_LargeHiddenCube"]);
         }
 
         if (!Cubes.Select(static row => row.EntityId).SequenceEqual(_shown.Select(static shown => shown.Cube.EntityId)))
         {
             Cubes.Clear();
             foreach (var (cube, _) in _shown)
-                Cubes.Add(new GroupFrameMemberRow(cube.EntityId) { Name = _label });
+                Cubes.Add(new GroupFrameMemberRow(cube.EntityId));
         }
 
-        var sound = false;
+        bool newCube = false, newLarge = false;
         for (var i = 0; i < Cubes.Count; i++)
         {
             var row = Cubes[i];
-            sound |= _announced.Add(row.EntityId) && settings.HiddenCubesSound;
+            var large = HiddenCubes.IsLarge(_shown[i].Cube.Code);
+            row.Name = large ? _largeLabel : _label;
+            if (_announced.Add(row.EntityId))
+                (newCube, newLarge) = (newCube || !large, newLarge || large);
             row.IsOutOfRange = _shown[i].Cube.OutOfRangeSince is not null;
             if (me is not { } mine)
             {
@@ -102,7 +108,21 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
             _heading.Point(row, meters, bearing, rise);
         }
 
-        if (sound)
-            settings.AlertSounds.Play(AlertSounds.BlipName, settings.GroupFrameAlertVolumePercent);
+        // One sound a frame at most: a large cube's when a new one is large and its sound is on, else a cube's, but not while
+        // a large cube's still plays (a new sound stops the last, and the large cube matters more).
+        var largeSound = newLarge && settings.HiddenCubesLargeSound;
+        (string? Sound, int VolumePercent)? sound =
+            largeSound ? (settings.HiddenCubesLargeSoundName, settings.HiddenCubesLargeVolumePercent)
+            : newCube && settings.HiddenCubesSound && now >= _largeSoundUntil ? (settings.HiddenCubesSoundName, settings.HiddenCubesVolumePercent)
+            : null;
+        if (sound is { } play)
+        {
+            var clip = settings.AlertSounds.Load(play.Sound);
+            AlertSoundPlayer.Play(clip, play.VolumePercent);
+            if (largeSound)
+                _largeSoundUntil = now + clip.Samples.Length * 1_000L / clip.SampleRate;
+        }
+
+        return sound;
     }
 }

@@ -4,8 +4,9 @@ using Cloris.Aion2Flow.Protocol.Readers;
 
 namespace Cloris.Aion2Flow.Protocol.Packets;
 
-// Position: where they stand as they come into sight, x, y, z in cm (see ReadPosition).
-internal readonly record struct Packet4536PcMetadata(int EntityId, string Nickname, int NicknameLength, int TailOffset, int ClassCode, byte FactionCode, int OriginServerId, string LegionName, Vector3? Position = null);
+// Position: where they stand as they come into sight, x, y, z in cm (see ReadPosition). Side: in PvP areas (the Abyss, the
+// PvP boss fights) the player's side there, 1 or 2; 0 elsewhere (see TryParsePayload).
+internal readonly record struct Packet4536PcMetadata(int EntityId, string Nickname, int NicknameLength, int TailOffset, int ClassCode, byte FactionCode, int OriginServerId, string LegionName, Vector3? Position = null, byte Side = 0);
 
 internal static class Packet4536PcMetadataParser
 {
@@ -29,7 +30,7 @@ internal static class Packet4536PcMetadataParser
 
         if (!reader.TryReadVarInt(out var entityId)) return false;
 
-        if (!TryReadNamePrefix(payload, ref reader))
+        if (!TryReadNamePrefix(payload, ref reader, out var prefix))
         {
             return false;
         }
@@ -54,9 +55,51 @@ internal static class Packet4536PcMetadataParser
         var factionCode = NicknameParserUtil.TryReadFactionCode(payload, tailOffset + sizeof(int));
         var postClassOffset = tailOffset + sizeof(int) + 1;
         TryReadIdentity(payload, postClassOffset, out var originServerId, out var legionName, out var identityTailOffset);
-        result = new Packet4536PcMetadata(entityId, sanitizedName, nicknameLength, identityTailOffset, code, factionCode, originServerId, legionName, ReadPosition(payload, postClassOffset));
+        // The PvP areas' byte between the kind and the flags is the player's side there: the name's prefix 0x17 says it
+        // comes (13,202 of 13,202 spawns in the Abyss and the PvP boss fights had it; 502 of 502 with 0x07, in battlefields
+        // and PvE, had none), and the user's side had one value, every enemy the other (74 of 74 who fought, Nov-Dec 2026).
+        var side = prefix == 0x17 && postClassOffset + 1 < payload.Length && payload[postClassOffset + 1] is 1 or 2 ? payload[postClassOffset + 1] : (byte)0;
+        result = new Packet4536PcMetadata(entityId, sanitizedName, nicknameLength, identityTailOffset, code, factionCode, originServerId, legionName, ReadPosition(payload, postClassOffset), side);
         return true;
     }
+
+    // The Abyss rank grade and the combat power at a player spawn's end, `packet` the whole frame: [21 f4 cb 1f][u32 pet]
+    // [u32 grade][a byte, or a u32, or both, at times][u32 combat power][00 00 00 00][1-2 bytes]. The grade is 1-19, lower is
+    // stronger: all 14,783 player spawns of 24 recordings up to 1 Dec 2026 (Abyss, PvP bosses, battlefields, PvE) had it,
+    // but which grade is which rank isn't confirmed, and it changes only with a spawn. The combat power looks normalised in
+    // battlefields (many players share one). (0, 0) without the tail, (grade, 0) without a combat power.
+    // ponytail: the marker held from 8 Nov to 1 Dec 2026; check it again after game updates (as with the arrival).
+    public static (int Rank, int CombatPower) ReadRank(ReadOnlySpan<byte> packet)
+    {
+        // In the last 64 bytes, after the u32's first byte (0x21, 0x24 or 0x26).
+        var from = Math.Max(1, packet.Length - 64);
+        var hit = from < packet.Length ? packet[from..].LastIndexOf(RankMarker) : -1;
+        if (hit < 0)
+            return (0, 0);
+
+        var tail = packet[(from + hit + RankMarker.Length)..];
+        if (tail.Length < 17)
+            return (0, 0);
+
+        var rank = BinaryPrimitives.ReadInt32LittleEndian(tail[4..]);
+        if (rank is < 1 or > 19)
+            return (0, 0);
+
+        ReadOnlySpan<int> powerAt = [8, 9, 12, 13];
+        foreach (var at in powerAt)
+        {
+            if (at + 8 > tail.Length)
+                continue;
+
+            var power = BinaryPrimitives.ReadInt32LittleEndian(tail[at..]);
+            if (power is >= 10_000 and <= 2_000_000 && BinaryPrimitives.ReadInt32LittleEndian(tail[(at + 4)..]) == 0 && tail.Length - (at + 8) is 1 or 2)
+                return (rank, power);
+        }
+
+        return (rank, 0);
+    }
+
+    private static ReadOnlySpan<byte> RankMarker => [0xf4, 0xcb, 0x1f];
 
     // The levels of a player's passives (all ten), as their spawn lists their lasting auras: [u32 effect id][ff x8]
     // [80 75 d5 2a bb 03 00 00][caster varint][level varint], the caster and level where an aura open (0x2A38) has them.
@@ -112,14 +155,16 @@ internal static class Packet4536PcMetadataParser
         return MapPosition.IsOnMap(position) && heading is >= 0 and <= 360 ? position : null;
     }
 
-    private static bool TryReadNamePrefix(ReadOnlySpan<byte> payload, ref PacketSpanReader reader)
+    private static bool TryReadNamePrefix(ReadOnlySpan<byte> payload, ref PacketSpanReader reader, out byte prefix)
     {
+        prefix = 0;
         while (reader.Remaining > 0)
         {
             if (reader.RemainingSpan[0] is 0x07 or 0x17 &&
                 NicknameParserUtil.TryReadLengthPrefixedNickname(payload, reader.Offset + 1, out _, out _, out var tailOffset) &&
                 NicknameParserUtil.TryReadClassCode(payload, tailOffset) is not null)
             {
+                prefix = reader.RemainingSpan[0];
                 return reader.TryAdvance(1);
             }
 

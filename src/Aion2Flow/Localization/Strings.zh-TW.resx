@@ -135,36 +135,81 @@
   <data name="Settings_GroupFrame_DistanceRangeTip" xml:space="preserve"><value>超過橙色範圍後，在此值以內顯示為紅色；更遠的隊員視為超出範圍並變暗。預設 40 m。</value></data>
   <data name="HiddenCubes_Title" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_HiddenCubes_Sound" xml:space="preserve"><value>新方塊提示音</value></data>
-  <data name="Settings_HiddenCubes_SoundTip" xml:space="preserve"><value>有新的隱藏方塊出現在視窗中時，以首領警報的音量播放提示音。預設關閉。</value></data>
+  <data name="Settings_HiddenCubes_SoundTip" xml:space="preserve"><value>開啟：有新的隱藏方塊出現在視窗中時播放方塊音效；大型隱藏方塊有自己的音效，在下方設定。預設關閉。</value></data>
+  <data name="Settings_HiddenCubes_SoundName" xml:space="preserve"><value>方塊音效</value></data>
+  <data name="Settings_HiddenCubes_SoundNameTip" xml:space="preserve"><value>新方塊播放的音效：提示音（預設）、鈴聲、敲門聲、三連提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_HiddenCubes_Volume" xml:space="preserve"><value>方塊音量</value></data>
+  <data name="Settings_HiddenCubes_VolumeTip" xml:space="preserve"><value>方塊音效的音量：100 % 為原本音量，較小聲的自訂音效可調到 200 %。預設為方塊之前使用的首領警報音量。</value></data>
+  <data name="Settings_HiddenCubes_Play" xml:space="preserve"><value>播放方塊音效</value></data>
+  <data name="Settings_HiddenCubes_PlayTip" xml:space="preserve"><value>以此音量播放方塊音效試聽。</value></data>
+  <data name="Settings_HiddenCubes_LargeSound" xml:space="preserve"><value>新大型方塊提示音</value></data>
+  <data name="Settings_HiddenCubes_LargeSoundTip" xml:space="preserve"><value>開啟：有新的大型隱藏方塊出現在視窗中時，播放大型方塊音效。關閉：不播放任何音效（也不播放方塊音效）。在你自行切換之前，會跟隨新方塊提示音開啟或關閉。</value></data>
+  <data name="Settings_HiddenCubes_LargeSoundName" xml:space="preserve"><value>大型方塊音效</value></data>
+  <data name="Settings_HiddenCubes_LargeSoundNameTip" xml:space="preserve"><value>新的大型隱藏方塊播放的音效：三連提示音（預設：方塊的提示音再加上更高的第三聲）、鈴聲、敲門聲、提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_HiddenCubes_LargeVolume" xml:space="preserve"><value>大型方塊音量</value></data>
+  <data name="Settings_HiddenCubes_LargeVolumeTip" xml:space="preserve"><value>大型方塊音效的音量：100 % 為原本音量，較小聲的自訂音效可調到 200 %。預設為方塊音量。</value></data>
+  <data name="Settings_HiddenCubes_LargePlay" xml:space="preserve"><value>播放大型方塊音效</value></data>
+  <data name="Settings_HiddenCubes_LargePlayTip" xml:space="preserve"><value>以此音量播放大型方塊音效試聽。</value></data>
   <data name="PetFarming_Title" xml:space="preserve"><value>寵物刷怪</value></data>
   <data name="PetFarming_Pet" xml:space="preserve"><value>寵物 {0}</value></data>
   <data name="PetFarming_Max" xml:space="preserve"><value>滿級</value></data>
-  <data name="Settings_PetFarming_Hint" xml:space="preserve"><value>最近 5 分鐘內因你或你隊伍的掉落物而計數增加的寵物會顯示在視窗中。寶箱等其他來源增加的計數仍會計入，但不會讓寵物出現在視窗中。</value></data>
+  <data name="Settings_PetFarming_Hint" xml:space="preserve"><value>在下方設定的時間內（預設為最近 5 分鐘）因你或你隊伍的掉落物而計數增加的寵物會顯示在視窗中。寶箱等其他來源增加的計數仍會計入，但不會讓寵物出現在視窗中。</value></data>
   <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>每一行指向該寵物最近怪物的方向箭頭位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
   <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>每一行到該寵物最近怪物的距離（公尺）位置：名稱右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
   <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>怪物進入視野時的音效</value></data>
   <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>開啟：原本沒有任何能為視窗中寵物增加計數的怪物在視野內，而有一隻進入視野時播放音效。已滿級的寵物不算。關閉（預設）：不播放。</value></data>
-  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>播放的音效：叮（預設）、鈴聲、敲門聲、提示音、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>播放的音效：叮（預設）、鈴聲、敲門聲、提示音、三連提示音、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
   <data name="Settings_PetFarming_VolumeTip" xml:space="preserve"><value>此視窗音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
   <data name="Settings_PetFarming_PlayTip" xml:space="preserve"><value>以此音量播放此視窗的音效試聽。</value></data>
   <data name="Settings_PetFarming_TrackedPets" xml:space="preserve"><value>追蹤的寵物數</value></data>
   <data name="Settings_PetFarming_TrackedPetsTip" xml:space="preserve"><value>視窗中最多保留的寵物數量，保留計數最近增加的寵物；被移除的寵物在計數再次增加時會回來。只有這些寵物的怪物有箭頭、音效和地圖上的圓圈。預設 16。</value></data>
+  <data name="Settings_PetFarming_ListedMinutes" xml:space="preserve"><value>視窗保留時間</value></data>
+  <data name="Settings_PetFarming_ListedMinutesTip" xml:space="preserve"><value>寵物的計數最後一次因你或你隊伍的掉落物而增加後，在視窗中保留多久：1 至 60 分鐘；離開視窗的寵物在計數再次增加時會回到最下方。在這段時間內，該寵物的怪物也有箭頭、音效和地圖上的圓圈。預設 5 分鐘。</value></data>
+  <data name="Settings_Minutes" xml:space="preserve"><value>{0} 分鐘</value></data>
   <data name="Map_Title" xml:space="preserve"><value>地圖</value></data>
-  <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻在小地圖上有點的怪物周圍顯示白色圓圈（Shadow Spider 等 1 級生物除外），在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。再點一次即可結束。</value></data>
+  <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻在小地圖上有點的怪物周圍顯示白色圓圈（Shadow Spider 等 1 級生物除外），在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。把視窗大致放到小地圖上並調到和小地圖差不多大後，地圖下方的「對齊小地圖」可替你完成其餘步驟。再點一次即可結束。</value></data>
   <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置，而位置只會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次）：最近 10 秒內沒有。</value></data>
   <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺：預設 299 m，測量時在各種大小下都與遊戲的小地圖相符。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時儲存。</value></data>
   <data name="Map_StretchX" xml:space="preserve"><value>X 拉伸</value></data>
   <data name="Map_StretchY" xml:space="preserve"><value>Y 拉伸</value></data>
   <data name="Map_StretchTip" xml:space="preserve"><value>在縮放之外，只把地圖左右（X）或上下（Y）拉伸：用於寬度和高度無法用同一個縮放對齊的小地圖（例如遊戲換了螢幕解析度或介面縮放之後）。預設 100 %：照縮放。先調好縮放，再朝圓圈仍偏離白點的方向拉伸；要微調時先點一下滑塊，再用 ←/→ 每次移動 1 %。放開時儲存。</value></data>
+  <data name="Map_Fit" xml:space="preserve"><value>對齊小地圖</value></data>
+  <data name="Map_FitTip" xml:space="preserve"><value>替你把地圖疊到遊戲的小地圖上。先把視窗大致拖到小地圖上，並用角落的拖曳把手調到和小地圖差不多大，讓整個小地圖都看得到、上面沒有其他視窗，然後點一下：覆蓋層會讀取一次視窗下方及周圍的畫面（不含視窗本身；不保留也不傳送任何東西），依小地圖細細的邊線找出它的地圖區域，並據此設定視窗的位置和大小、縮放與拉伸（100 %）。若你站著不動、你的位置在最近 2 秒內已知（地圖沒有變淡），且至少 4 隻在小地圖上顯示為點的怪物分散在你四周，就會用這些點測量縮放，因此在遊戲中縮放小地圖後也能對齊；否則採用小地圖的預設縮放，寬 299 m。立即儲存。</value></data>
+  <data name="Map_FitDots" xml:space="preserve"><value>已對齊：寬 {0} m，以 {1} 個點測量。</value></data>
+  <data name="Map_FitDefault" xml:space="preserve"><value>已對齊：寬 {0} m，採用小地圖的預設縮放。若要用點測量縮放，請在你的位置已知、且至少 4 隻怪物分散在你四周時站著不動。</value></data>
+  <data name="Map_FitNotFound" xml:space="preserve"><value>視窗下方找不到小地圖：把視窗拖到小地圖上並調到和小地圖差不多大，讓整個小地圖都看得到，再點一次。</value></data>
   <data name="Settings_Map_ShowPets" xml:space="preserve"><value>寵物怪物</value></data>
   <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>在視野內每隻活著、且掉落物能為寵物刷怪視窗所列寵物（已滿級的除外）增加計數的怪物周圍顯示金色圓圈；小地圖本身的點會在圓圈內。預設顯示。</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。方塊超出你的範圍（約 120 m）後會變淡，因為從那時起遊戲不再告知是否有人拿走了它。預設顯示。</value></data>
+  <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>敵方玩家</value></data>
+  <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>以紅色的職業圖示在小小的深色圓盤上顯示視野內的每位敵方玩家；比你高超過 3 m 時，旁邊顯示綠色向上箭頭，比你低超過 3 m 時顯示紅色向下箭頭，與方塊相同。誰是敵人與「視野內玩家」相同：在深淵等 PvP 區域依遊戲傳送的所屬方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
+  <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>友方玩家</value></data>
+  <data name="Settings_Map_ShowAlliesTip" xml:space="preserve"><value>以綠色的職業圖示顯示視野內你這一方的其他玩家，箭頭相同；不含你的組隊與部隊成員，小地圖本身會標示他們。在遊戲不傳送所屬方、兩隊又可能混有兩族的戰場上，與你同族的敵人在與你或你的隊伍交戰前也會顯示在這裡。隱身中的玩家永遠不會顯示。預設隱藏。</value></data>
+  <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>玩家圖示大小</value></data>
+  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。</value></data>
+  <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>方塊圖示大小</value></data>
+  <data name="Settings_Map_CubeIconSizeTip" xml:space="preserve"><value>地圖上隱藏方塊金色菱形的大小（角到角）：8 至 40 px；大型隱藏方塊為其 1.4 倍。預設 12。</value></data>
+  <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>箭頭大小</value></data>
+  <data name="Settings_Map_ArrowSizeTip" xml:space="preserve"><value>地圖上方塊與玩家旁綠色、紅色上下箭頭的寬度：8 至 32 px。箭頭與菱形或圖示相距 2 px。預設 12。</value></data>
+  <data name="Settings_Map_ShowRanks" xml:space="preserve"><value>玩家圖示上的階級</value></data>
+  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>以白色加深色邊框，在每位玩家的圖示旁簡短顯示其深淵階級：軍官顯示星數，如 3★；士兵顯示級數，如 6；總司令官、司令官、大將軍與將軍顯示為總司、司令、大將、將軍；訓練兵與未知階級不顯示。「視野內玩家」會發出警報的階級（警報起始階級）的敵人，會像該視窗一樣以金色顯示。文字大小為圖示的一半，至少 9 px。這些階級名稱是我們對遊戲資料的解讀，尚未確認。預設隱藏。</value></data>
+  <data name="Settings_Map_RankPlacement" xml:space="preserve"><value>階級位置</value></data>
+  <data name="Settings_Map_RankPlacementTip" xml:space="preserve"><value>階級顯示的位置：圖示下方（預設）、上方、左側、右側，或疊在圖示上。在圖示旁時，若會被地圖邊緣切掉就改到另一側，同一側的箭頭則移到階級外側。</value></data>
+  <data name="Settings_Map_RankPlacement_Below" xml:space="preserve"><value>下方</value></data>
+  <data name="Settings_Map_RankPlacement_Above" xml:space="preserve"><value>上方</value></data>
+  <data name="Settings_Map_RankPlacement_Left" xml:space="preserve"><value>左側</value></data>
+  <data name="Settings_Map_RankPlacement_Right" xml:space="preserve"><value>右側</value></data>
+  <data name="Settings_Map_RankPlacement_OnTop" xml:space="preserve"><value>疊在圖示上</value></data>
+  <data name="Map_Rank_1" xml:space="preserve"><value>總司</value></data>
+  <data name="Map_Rank_2" xml:space="preserve"><value>司令</value></data>
+  <data name="Map_Rank_3" xml:space="preserve"><value>大將</value></data>
+  <data name="Map_Rank_4" xml:space="preserve"><value>將軍</value></data>
   <data name="PvpRecap_Title" xml:space="preserve"><value>PvP 死亡回顧</value></data>
   <data name="PvpRecap_TimeToDeath" xml:space="preserve"><value>在這些攻擊的第一擊後 {0} 秒死亡</value></data>
   <data name="Settings_PvpRecap_Hint" xml:space="preserve"><value>你死亡後，視窗會顯示在你所受傷害中佔比最大的玩家（自你上次生命全滿以來，或依下方設定為你死亡前的最近幾秒；不計入你上次復活之前），並列出每位玩家對你造成最多傷害的技能，以及他們施加在你身上的 Debuff。覆蓋層有焦點或視窗的手開啟時，將滑鼠移到技能或 Debuff 上即可看到其效果。回顧會保留到你復活後下方設定的時間為止。「僅 Boss 戰」開啟時，只在首領戰中運作。</value></data>
   <data name="Settings_PvpRecap_Window" xml:space="preserve"><value>計入的傷害</value></data>
-  <data name="Settings_PvpRecap_WindowTip" xml:space="preserve"><value>回顧計入你所受的哪些傷害：自你上次生命全滿以來（最多最近 60 秒），或你死亡前最近 10、20、30 或 60 秒內的傷害；不計入你上次復活之前的傷害。變更後會重新計算正在顯示的回顧。預設為「自生命全滿以來」。</value></data>
+  <data name="Settings_PvpRecap_WindowTip" xml:space="preserve"><value>回顧計入你所受的哪些傷害：自你上次生命全滿以來（最多最近 60 秒），或你死亡前最近 10、20、30 或 60 秒內的傷害；不計入你上次復活之前的傷害。變更後會重新計算正在顯示的回顧。「視野內玩家」也以相同方式計算到目前為止的傷害：兩個視窗的分頁裡是同一個設定。預設為「自生命全滿以來」。</value></data>
   <data name="Settings_PvpRecap_WindowSinceFull" xml:space="preserve"><value>自生命全滿以來</value></data>
   <data name="Settings_PvpRecap_WindowLast" xml:space="preserve"><value>最近 {0} 秒</value></data>
   <data name="Settings_PvpRecap_Players" xml:space="preserve"><value>顯示的玩家數</value></data>
@@ -173,14 +218,72 @@
   <data name="Settings_PvpRecap_SkillsTip" xml:space="preserve"><value>每位玩家列出幾個對你造成最多傷害的技能：1 至 10；他們施加在你身上的 Debuff 全部列出。預設 5。</value></data>
   <data name="Settings_PvpRecap_AfterRespawn" xml:space="preserve"><value>復活後顯示時間</value></data>
   <data name="Settings_PvpRecap_AfterRespawnTip" xml:space="preserve"><value>你復活後回顧保留多久：10 至 60 秒；除非你再次死亡，從你死亡到那時都會顯示。預設 30 秒。</value></data>
+  <data name="PlayerList_Title" xml:space="preserve"><value>視野內玩家</value></data>
+  <data name="PlayerList_Enemies" xml:space="preserve"><value>敵人 · {0}</value></data>
+  <data name="PlayerList_Allies" xml:space="preserve"><value>友方 · {0}</value></data>
+  <data name="PlayerList_ColumnName" xml:space="preserve"><value>名稱</value></data>
+  <data name="PlayerList_ColumnNameTip" xml:space="preserve"><value>依名稱排序，A 到 Z；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnRank" xml:space="preserve"><value>階級</value></data>
+  <data name="PlayerList_ColumnRankTip" xml:space="preserve"><value>依深淵階級排序，最高的在前（預設）；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnPower" xml:space="preserve"><value>戰鬥力</value></data>
+  <data name="PlayerList_ColumnPowerTip" xml:space="preserve"><value>戰鬥力，遊戲在每位玩家進入視野時一併傳送。依此排序，最高的在前；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnDamage" xml:space="preserve"><value>傷害</value></data>
+  <data name="PlayerList_ColumnDamageTip" xml:space="preserve"><value>該玩家在你所受全部傷害（含 NPC 的傷害，即最下方的總和）中的佔比，依「計入的傷害」的設定計算（預設為自你上次生命全滿以來）；行後的長條用來比較玩家，對你造成最多傷害的玩家為滿條。依此排序，最多的在前；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnDistance" xml:space="preserve"><value>距離</value></data>
+  <data name="PlayerList_ColumnDistanceTip" xml:space="preserve"><value>依距離排序，最近的在前；再按一次反向排序。距離和地圖一樣需要你自己的位置（只會隨你自己的光環傳來）：位置為推測時距離會變淡，沒有位置時則留空。</value></data>
+  <data name="PlayerList_Rank_1" xml:space="preserve"><value>總司令官</value></data>
+  <data name="PlayerList_Rank_2" xml:space="preserve"><value>司令官</value></data>
+  <data name="PlayerList_Rank_3" xml:space="preserve"><value>大將軍</value></data>
+  <data name="PlayerList_Rank_4" xml:space="preserve"><value>將軍</value></data>
+  <data name="PlayerList_Rank_Officer" xml:space="preserve"><value>{0}星軍官</value></data>
+  <data name="PlayerList_Rank_Soldier" xml:space="preserve"><value>{0}級士兵</value></data>
+  <data name="PlayerList_Rank_Trainee" xml:space="preserve"><value>訓練兵</value></data>
+  <data name="PlayerList_RankTip" xml:space="preserve"><value>{0}：19 級中的第 {1} 級，由遊戲隨玩家一併傳送（1 為最高）。這些名稱是我們對遊戲資料的解讀，尚未確認；依階級排序是依數字，所以兩種情況都成立。</value></data>
+  <data name="DamageTaken_Footer" xml:space="preserve"><value>所受傷害：{0}</value></data>
+  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>遊戲在你視野內顯示的玩家：先列敵人，再列友方，每位都有職業、名稱、深淵階級與戰鬥力（在玩家進入視野時一併傳送）、在你所受傷害中的佔比，以及距離。行後的長條比較玩家對你造成的傷害，對你造成最多傷害的玩家為滿條；最下方一行是你所受全部傷害的總和，含 NPC 的傷害。某行外圍的紅框，和隊伍框架在首領鎖定的隊員外圍加上的一樣：表示該敵人最後一個指定目標的技能是對你施放的。覆蓋層有焦點或視窗的手開啟時，點欄位標題即依該欄排序；預設階級最高的在前。高階級的敵人（預設為3星軍官以上，其階級以金色顯示）進入視野時，以及你看得到的敵人進入隱身時，會依下方設定以音效和視窗最上方的一行告知。隱身中的玩家在隱藏期間沒有任何一行，也沒有紅框；他們在這段期間造成的傷害，會在他們重新出現後計入其長條（遊戲已讓你看到那些攻擊）。在深淵等 PvP 區域，遊戲會告知每位玩家屬於哪一方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。「僅 Boss 戰」開啟時，傷害只在首領戰中計算，首領戰之間的死亡也不會被察覺。</value></data>
+  <data name="Settings_PlayerList_MaxEnemies" xml:space="preserve"><value>顯示的敵人數</value></data>
+  <data name="Settings_PlayerList_MaxEnemiesTip" xml:space="preserve"><value>視窗最多列出幾位敵人：1 至 30；區段標題會計入全部。最後一個指定目標的技能是對你施放的敵人，在此數量內一定會列出，各自取代列出的敵人中最後一位不是如此的（順序仍依排序）。預設 10。</value></data>
+  <data name="Settings_PlayerList_MaxAllies" xml:space="preserve"><value>顯示的友方數</value></data>
+  <data name="Settings_PlayerList_MaxAlliesTip" xml:space="preserve"><value>視窗最多列出幾位友方：0（隱藏該區段）至 30；區段標題會計入全部。預設 5。</value></data>
+  <data name="Settings_PlayerList_HideGroup" xml:space="preserve"><value>不列出組隊與部隊</value></data>
+  <data name="Settings_PlayerList_HideGroupTip" xml:space="preserve"><value>開啟：不列出你的組隊與部隊成員，由隊伍框架顯示他們。預設開啟。</value></data>
+  <data name="Settings_PlayerList_Arrows" xml:space="preserve"><value>方向箭頭</value></data>
+  <data name="Settings_PlayerList_ArrowsTip" xml:space="preserve"><value>在每個距離旁顯示指向該玩家的箭頭，與隊伍框架相同：以你移動的方向為前方，玩家在你上方或下方時，箭頭會隨之上仰或下傾。預設關閉。</value></data>
+  <data name="PlayerList_AlertNote" xml:space="preserve"><value>{0} 進入視野</value></data>
+  <data name="PlayerList_StealthNote" xml:space="preserve"><value>視野內的敵方{0}進入了隱身</value></data>
+  <data name="PlayerList_StealthNoteNoClass" xml:space="preserve"><value>視野內有敵人進入了隱身</value></data>
+  <data name="Settings_PlayerList_AlertRank" xml:space="preserve"><value>警報起始階級</value></data>
+  <data name="Settings_PlayerList_AlertRankTip" xml:space="preserve"><value>依深淵階級決定哪些敵人進入視野時發出警報：將軍以上（在目前錄製的 1,777 個敵方角色中約佔 2 %）、5星軍官以上（約 7 %）、3星軍官以上（約 18 %，預設）、1星軍官以上（約 36 %），或所有敵人。階級名稱尚未確認。</value></data>
+  <data name="Settings_PlayerList_AlertRank_4" xml:space="preserve"><value>將軍以上</value></data>
+  <data name="Settings_PlayerList_AlertRank_5" xml:space="preserve"><value>5星軍官以上</value></data>
+  <data name="Settings_PlayerList_AlertRank_7" xml:space="preserve"><value>3星軍官以上</value></data>
+  <data name="Settings_PlayerList_AlertRank_9" xml:space="preserve"><value>1星軍官以上</value></data>
+  <data name="Settings_PlayerList_AlertRank_19" xml:space="preserve"><value>所有敵人</value></data>
+  <data name="Settings_PlayerList_Alert" xml:space="preserve"><value>高階級警報</value></data>
+  <data name="Settings_PlayerList_AlertTip" xml:space="preserve"><value>開啟：「警報起始階級」所設階級或更高的敵人進入視野（包括解除隱身後出現在視野中）時播放警報音效，並在視窗最上方以一行顯示該玩家、階級與距離 6 秒。每位敵人每張地圖一次，音效最多每 5 秒一次，你死亡期間不會播放。該階級以上的敵人，其階級以金色顯示。預設開啟。</value></data>
+  <data name="Settings_PlayerList_AlertSound" xml:space="preserve"><value>警報音效</value></data>
+  <data name="Settings_PlayerList_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：聲納（清晰，預設）、鈴聲、敲門聲、提示音、三連提示音、叮、聲納（略帶雜音），或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_PlayerList_AlertVolume" xml:space="preserve"><value>警報音量</value></data>
+  <data name="Settings_PlayerList_AlertVolumeTip" xml:space="preserve"><value>警報音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_PlayerList_AlertPlay" xml:space="preserve"><value>播放警報音效</value></data>
+  <data name="Settings_PlayerList_AlertPlayTip" xml:space="preserve"><value>以此音量播放警報音效試聽。</value></data>
+  <data name="Settings_PlayerList_StealthNote" xml:space="preserve"><value>視野內隱身</value></data>
+  <data name="Settings_PlayerList_StealthNoteTip" xml:space="preserve"><value>開啟：你看得到的敵人在視野內任何地方進入隱身時，視窗最上方會以一行告知並附上其職業，同時播放隱身音效。它不會說明對方在哪裡或面向哪裡：只有那一刻，而那一刻遊戲也讓你看到了。覆蓋層絕不追蹤隱身中的玩家。預設開啟。</value></data>
+  <data name="Settings_PlayerList_StealthSound" xml:space="preserve"><value>隱身音效</value></data>
+  <data name="Settings_PlayerList_StealthSoundTip" xml:space="preserve"><value>視野內隱身播放的音效：敲門聲（預設）、鈴聲、提示音、三連提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放；若同一刻警報也響起，只播放警報。</value></data>
+  <data name="Settings_PlayerList_StealthVolume" xml:space="preserve"><value>隱身音量</value></data>
+  <data name="Settings_PlayerList_StealthVolumeTip" xml:space="preserve"><value>隱身音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_PlayerList_StealthPlay" xml:space="preserve"><value>播放隱身音效</value></data>
+  <data name="Settings_PlayerList_StealthPlayTip" xml:space="preserve"><value>以此音量播放隱身音效試聽。</value></data>
   <data name="Settings_GroupFrame_Alert" xml:space="preserve"><value>首領警報</value></data>
   <data name="Settings_GroupFrame_AlertEnabled" xml:space="preserve"><value>首領鎖定你時發出聲音</value></data>
   <data name="Settings_GroupFrame_AlertEnabledTip" xml:space="preserve"><value>開啟：首領轉向你時（隊伍框架顯示「⚠ 首領正在鎖定你」）播放音效；靜默時間內不再重複。需要開啟隊伍框架。預設關閉。</value></data>
   <data name="Settings_GroupFrame_AlertSound" xml:space="preserve"><value>音效</value></data>
-  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
+  <data name="Settings_GroupFrame_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：鈴聲（預設）、敲門聲、提示音、三連提示音、叮、兩種聲納之一，或你自己新增的音效（最近五個）。選擇時會播放。</value></data>
   <data name="Settings_GroupFrame_AlertChime" xml:space="preserve"><value>鈴聲</value></data>
   <data name="Settings_GroupFrame_AlertKnock" xml:space="preserve"><value>敲門聲</value></data>
   <data name="Settings_GroupFrame_AlertBlip" xml:space="preserve"><value>提示音</value></data>
+  <data name="Settings_GroupFrame_AlertBlipTriple" xml:space="preserve"><value>三連提示音</value></data>
   <data name="Settings_GroupFrame_AlertPling" xml:space="preserve"><value>叮</value></data>
   <data name="Settings_GroupFrame_AlertSonar" xml:space="preserve"><value>聲納（清晰）</value></data>
   <data name="Settings_GroupFrame_AlertSonarDirty" xml:space="preserve"><value>聲納（略帶雜音）</value></data>
@@ -189,7 +292,7 @@
   <data name="Settings_GroupFrame_AlertExport" xml:space="preserve"><value>匯出（分享用）</value></data>
   <data name="Settings_GroupFrame_AlertFileType" xml:space="preserve"><value>音效與影片檔案</value></data>
   <data name="Settings_GroupFrame_AlertVolume" xml:space="preserve"><value>音量</value></data>
-  <data name="Settings_GroupFrame_AlertVolumeTip" xml:space="preserve"><value>警報與隱藏方塊提示音的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_GroupFrame_AlertVolumeTip" xml:space="preserve"><value>警報的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
   <data name="Settings_GroupFrame_AlertQuiet" xml:space="preserve"><value>警報後的靜默時間</value></data>
   <data name="Settings_GroupFrame_AlertQuietTip" xml:space="preserve"><value>首領的目標可能來回切換，因此上次警報後這段時間內不再發出新的警報。預設 5 秒。</value></data>
   <data name="Settings_GroupFrame_AlertPlay" xml:space="preserve"><value>播放音效</value></data>
@@ -226,12 +329,12 @@
   <data name="Settings_SkillMonitor_CooldownSelectedFormat" xml:space="preserve"><value>冷卻顯示 {0}/{1}</value></data>
   <data name="Settings_SkillMonitor_DebuffSelectedFormat" xml:space="preserve"><value>Debuff 顯示 {0}/{1}</value></data>
   <data name="Settings_SkillMonitor_BuffsFromAnyone" xml:space="preserve"><value>所有人的 Buff</value></data>
-  <data name="Settings_SkillMonitor_BuffsFromAnyoneTip" xml:space="preserve"><value>開啟：也顯示目標身上已勾選的 Buff，不論是誰施放的；你施放在目標身上的 Buff 也會算作 Buff，而不是 Debuff。關閉：目標身上只顯示你自己施放的，算作 Debuff。Buff 和 Debuff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff（依陣營區分，你的組隊和部隊一律算你這方，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象：治療不會改變目標，所以對治療者來說幾乎不會是隊員。你身上的 Buff 無論開關、不論誰施放都會顯示，冷卻也一律是你自己的。預設關閉。</value></data>
+  <data name="Settings_SkillMonitor_BuffsFromAnyoneTip" xml:space="preserve"><value>開啟：也顯示目標身上已勾選的 Buff，不論是誰施放的；你施放在目標身上的 Buff 也會算作 Buff，而不是 Debuff。關閉：目標身上只顯示你自己施放的，算作 Debuff。Buff 和 Debuff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff（你的組隊和部隊一律算你這方；在深淵等 PvP 區域，得知你所屬的一方後，其他玩家依遊戲隨每位玩家傳送的所屬方區分；在其他地方以及得知之前，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘依陣營區分，陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象：治療不會改變目標，所以對治療者來說幾乎不會是隊員。你身上的 Buff 無論開關、不論誰施放都會顯示，冷卻也一律是你自己的。預設關閉。</value></data>
   <data name="Settings_SkillMonitor_DebuffsFromAnyone" xml:space="preserve"><value>所有人的 Debuff</value></data>
-  <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>開啟：顯示目標身上已勾選的 Debuff，不論是誰施放的。關閉：只顯示你自己施放在目標身上的。你身上的不受影響，Debuff 仍和以前一樣算作 Buff。Debuff 和 Buff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff；在敵人身上，除了它自己和它那一方施放的以外都算（依陣營區分，你的組隊和部隊一律算你這方，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象。冷卻一律是你自己的。預設關閉。</value></data>
+  <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>開啟：顯示目標身上已勾選的 Debuff，不論是誰施放的。關閉：只顯示你自己施放在目標身上的。你身上的不受影響，Debuff 仍和以前一樣算作 Buff。Debuff 和 Buff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff；在敵人身上，除了它自己和它那一方施放的以外都算（你的組隊和部隊一律算你這方；在深淵等 PvP 區域，得知你所屬的一方後，其他玩家依遊戲隨每位玩家傳送的所屬方區分；在其他地方以及得知之前，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘依陣營區分，陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象。冷卻一律是你自己的。預設關閉。</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>顯示行數</value></data>
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>統計表與每場首領戰一次顯示的玩家數；其餘可用滑鼠滾輪捲動。預設 5。</value></data>
-  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定。</value></data>
+  <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定（以把手設定的寬度也會恢復自動）。</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>拖曳把手</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>延伸方向</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>向下（預設）：統計表上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕右下角的統計表，在上方變長或變短，拖曳把手在標題列左上；統計表不會高過上方的空間，因此標題列始終留在螢幕內（此時顯示的行數會變少）。兩種方式下各列的順序都不變。</value></data>
@@ -259,7 +362,7 @@
   <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>像眼睛按鈕一樣摺疊 DPS 統計表與所有視窗；全部摺疊時再按一次，全部恢復。</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列，再按一次全部顯示</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列和底部列，再按一次全部顯示</value></data>
-  <data name="Meter_ResizeTip" xml:space="preserve"><value>拖曳以設定統計表最多能長多高（顯示放得下的行數）。按兩下：恢復自動。</value></data>
+  <data name="Meter_ResizeTip" xml:space="preserve"><value>拖曳以設定統計表的寬度與最多能長多高（顯示放得下的行數）：左右拖曳改寬度，上下拖曳改高度。不會窄於標題列按鈕或各欄所需的寬度。按兩下：兩者都恢復自動。</value></data>
   <data name="FightGraphs_ResizeTip" xml:space="preserve"><value>拖曳以設定戰鬥圖表的高度，各分頁相同（放不下的部分可捲動）。按兩下：恢復自動。</value></data>
   <data name="Frame_CloseTip" xml:space="preserve"><value>關閉：關掉此視窗（可從 DPS 統計表的標題列或設定重新開啟）</value></data>
   <data name="Frame_ClickableOnTip" xml:space="preserve"><value>未聚焦時可點擊：開啟。遊戲有焦點時，此視窗也能點擊。點一下即改為讓滑鼠穿過它到遊戲。</value></data>
@@ -272,6 +375,7 @@
   <data name="Settings_Hotkey_Clear" xml:space="preserve"><value>清除熱鍵</value></data>
   <data name="Settings_Hotkeys_Hint" xml:space="preserve"><value>• 要設定或變更快捷鍵，請點選該列，按住 Ctrl、Alt、Shift 或 Win 再按另一個鍵，例如 Ctrl+Shift+R；單按一個鍵不會被採用。按 Esc 則維持原樣。&#10;• 要清除快捷鍵，請點選該列右側的 ×，該列隨即顯示「未設定」。&#10;• 其他列已有的按鍵，請先在那一列清除。若某列一直顯示「請按下按鍵…」，表示這組按鍵沒有傳到該列：其他列或本列已有、Windows 或其他程式正在使用，或不支援該按鍵。&#10;• 覆蓋層執行期間，快捷鍵在所有程式中（包括遊戲）都有效，請選擇其他地方用不到的按鍵。</value></data>
   <data name="SkillMonitor_Title" xml:space="preserve"><value>技能監控</value></data>
+  <data name="SkillMonitor_ResizeTip" xml:space="preserve"><value>拖曳以設定技能監控的寬度，也就是一列能放幾個技能。</value></data>
   <data name="GroupFrame_Title" xml:space="preserve"><value>隊伍</value></data>
   <data name="GroupFrame_Dead" xml:space="preserve"><value>死亡</value></data>
   <data name="GroupFrame_ShieldTip" xml:space="preserve"><value>護盾：{0}</value></data>
@@ -281,6 +385,7 @@
   <data name="GroupFrame_EffectOf" xml:space="preserve"><value>[{0}] 的效果。</value></data>
   <data name="GroupFrame_EffectPicksUnknown" xml:space="preserve"><value>不知道施放者選了其中哪些。</value></data>
   <data name="GroupFrame_HiddenCube" xml:space="preserve"><value>隱藏方塊</value></data>
+  <data name="GroupFrame_LargeHiddenCube" xml:space="preserve"><value>大型隱藏方塊</value></data>
   <data name="GroupFrame_ArrowTip" xml:space="preserve"><value>以你移動的方向為前方，指向目標所在的方向；目標在上方或下方時，箭頭會隨之上仰或下傾（綠色：上方，紅色：下方，藍色：同一高度）。還沒有箭頭時，請先移動幾公尺，因為遊戲不會告知你面向哪裡。</value></data>
   <data name="GroupFrame_BossTarget" xml:space="preserve"><value>⚠ 首領正在鎖定你</value></data>
   <data name="SkillMonitor_Buffs" xml:space="preserve"><value>Buff</value></data>
@@ -393,7 +498,7 @@
   <data name="TwinLibrary_UpdateMyselfOnStart" xml:space="preserve"><value>覆蓋層啟動時更新我的分身</value></data>
   <data name="TwinLibrary_UpdateMyselfOnStartTip" xml:space="preserve"><value>每次啟動覆蓋層後，一知道你在玩哪個角色，就在官方網站重新查詢一次，並將快照加入分身庫；之後切換的角色也會查詢一次。遊戲中開啟時會立即查詢。預設關閉。</value></data>
   <data name="TwinLibrary_UseSeenLevels" xml:space="preserve"><value>使用上一場戰鬥的技能等級</value></data>
-  <data name="TwinLibrary_UseSeenLevelsTip" xml:space="preserve"><value>開啟：每個技能以斜體顯示你們上一場共同首領戰中遊戲為該玩家傳送的等級，只有那場戰鬥沒有出現的技能才以官方網站的等級補上。網站只列出玩家可切換的三組技能配置之一，戰鬥中則是實際使用的那一組，含裝備與守護力加成。遊戲只隨增益、減益、持續治療與持續傷害、護盾及被動技能傳送等級。烙印的攻擊會顯示已解鎖幾個特化，由此得出等級範圍：三個為 15–19，四個為 20+，因為第五個的等級未知。網站的等級若在此範圍內則保留。其他只造成傷害或治療的技能保留網站的等級。戰場不計入，因為那裡所有等級都是 20。在玩家詳細資料的數位分身分頁中，等級來自該處顯示的戰鬥。預設開啟。</value></data>
+  <data name="TwinLibrary_UseSeenLevelsTip" xml:space="preserve"><value>開啟：每個技能以斜體顯示你們上一場共同首領戰中遊戲為該玩家傳送的等級，只有那場戰鬥沒有出現的技能才以官方網站的等級補上。網站只列出玩家可切換的三組技能配置之一，戰鬥中則是實際使用的那一組，含裝備與守護力加成。若那場戰鬥出現網站配置未使用的烙印，網站配置中那場戰鬥沒有出現的烙印以 0 計，並在名稱下方標示網站的等級（比較中則在滑鼠移上去時顯示）。遊戲只隨增益、減益、持續治療與持續傷害、護盾及被動技能傳送等級。烙印的攻擊會顯示已解鎖幾個特化，由此得出等級範圍：三個為 15–19，四個為 20+，因為第五個的等級未知。網站的等級若在此範圍內則保留。其他只造成傷害或治療的技能保留網站的等級。戰場不計入，因為那裡所有等級都是 20。在玩家詳細資料的數位分身分頁中，等級來自該處顯示的戰鬥。預設開啟。</value></data>
   <data name="TwinLibrary_Delete" xml:space="preserve"><value>刪除？</value></data>
   <data name="TwinLibrary_DeleteTip" xml:space="preserve"><value>刪除此快照（按兩次）</value></data>
   <data name="TwinLibrary_FavouritesTab" xml:space="preserve"><value>最愛</value></data>
@@ -432,6 +537,7 @@
   <data name="Twin_WebsiteLevel" xml:space="preserve"><value>官方網站：{0}</value></data>
   <data name="Twin_SeenLevelTip" xml:space="preserve"><value>數值為技能等級 {0}（{1} 在 {2:g} 的戰鬥中遊戲傳送的等級）。</value></data>
   <data name="Twin_SeenRangeTip" xml:space="preserve"><value>{1:g} 的戰鬥中技能等級為 {0}（依攻擊顯示已解鎖的特化判斷）。</value></data>
+  <data name="Twin_OtherSetupTip" xml:space="preserve"><value>以 0 計（視為不在 {0:g} 戰鬥的技能配置中）：那場戰鬥出現了網站配置未使用的烙印，卻沒有出現這個。</value></data>
   <data name="Twin_SeenRange" xml:space="preserve"><value>戰鬥：{0}</value></data>
   <data name="Twin_SeenSummary" xml:space="preserve"><value>斜體的技能等級依據 {0:g} 的戰鬥</value></data>
   <data name="Twin_SeenLevels" xml:space="preserve"><value>本場戰鬥中看到的技能等級</value></data>
@@ -913,7 +1019,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧與數位分身庫。金色表示開啟。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家與數位分身庫。金色表示開啟。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>

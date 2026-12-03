@@ -152,9 +152,50 @@ public sealed class SceneLocalPlayerFrameTests
         sink.SetCurrentMap(Source(), 200_004);
         sink.AppendNickname(Source(), 300, "Ijkl", Faction.Light);
         Assert.True(scene.CopyLocalPlayerAurasTo(auras, 300, onTarget).TargetIsAlly);
+    }
 
-        static CombatWireObservation Hit() =>
-            new() { SkillCode = 12_220_040, Damage = 1_000, HitCount = 1, AttemptCount = 1, DetailResourceEffectRef = ResourceEffectRef.FromRaw(1_222_004_011) };
+    // In a PvP area such as the Abyss both sides are of one race, so faction can't tell (made-up players, Abcd you on server
+    // 2304, all Dark). Until your side is known an enemy counts as yours (the old rule); once two players of your server
+    // agree on theirs (one could be a misread), the side a spawn carries tells, before any fight. One whose spawn carries
+    // no side still goes by faction.
+    [Fact]
+    public void CopyLocalPlayerAurasTo_In_A_PvP_Area_The_Other_Side_Is_No_Ally_Before_Any_Fight()
+    {
+        var scene = new SceneLiveReadModel(Started, new FixedTimeProvider(Started.AddSeconds(2)));
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.AppendNickname(Source(), 100, "Abcd", Faction.Dark, isLocalPlayer: true, originServerId: 2304);
+        sink.AppendNickname(Source(), 300, "Ijkl", Faction.Dark, originServerId: 2303, side: 1);
+        sink.AppendNickname(Source(), 400, "Mnop", Faction.Dark);
+        sink.AppendNickname(Source(), 200, "Efgh", Faction.Dark, originServerId: 2304, side: 2);
+        OpenAura(sink, 500, 300, 1);
+        var (auras, onTarget, enemies) = (new List<AuraInstanceState>(), new List<AuraInstanceState>(), new HashSet<int>());
+        int[] targets = [300, 200, 400];
+
+        Assert.Equal([true, true, true], targets.Select(target => scene.CopyLocalPlayerAurasTo(auras, target, onTarget).TargetIsAlly));
+
+        sink.AppendNickname(Source(), 600, "Qrst", Faction.Dark, originServerId: 2304, side: 2);
+        Assert.Equal([false, true, true], targets.Select(target => scene.CopyLocalPlayerAurasTo(auras, target, onTarget).TargetIsAlly));
+        scene.CopyLocalPlayerAurasTo(auras, 500, onTarget, enemies);
+        Assert.Equal([300], enemies);
+    }
+
+    // Alone among strangers in a PvP area your side is the other one from a player who fought you (made-up players, Abcd
+    // you on server 2304, Qrst of server 2303 on side 1); before the fight nothing tells it.
+    [Fact]
+    public void Your_Side_Comes_From_Who_Fought_You_Without_Group_Or_Server()
+    {
+        CombatResourceRegistry.EnsureCombatResources();
+        var scene = new SceneLiveReadModel(Started, new FixedTimeProvider(Started.AddSeconds(2)));
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.AppendNickname(Source(), 100, "Abcd", Faction.Dark, isLocalPlayer: true, originServerId: 2304);
+        sink.AppendNickname(Source(), 500, "Qrst", Faction.Dark, originServerId: 2303, side: 1);
+        scene.Owner.Refresh();
+        Assert.Equal(0, scene.Owner.MetadataRegistry.LocalPlayerSide());
+
+        sink.AppendCombatWireObservation(Source(), 500, 100, Hit());
+        scene.Owner.Refresh();
+
+        Assert.Equal(2, scene.Owner.MetadataRegistry.LocalPlayerSide());
     }
 
     [Fact]
@@ -256,6 +297,10 @@ public sealed class SceneLocalPlayerFrameTests
             await cancellationSource.CancelAsync();
         }
     }
+
+    // A hit the game data calls damage, as a fight between players needs (ObserveFight).
+    private static CombatWireObservation Hit() =>
+        new() { SkillCode = 12_220_040, Damage = 1_000, HitCount = 1, AttemptCount = 1, DetailResourceEffectRef = ResourceEffectRef.FromRaw(1_222_004_011) };
 
     private static void OpenAura(IRuntimeObservationSink sink, int targetId, int originId, int sequenceId, ushort durationMilliseconds = ushort.MaxValue)
         => sink.RegisterObservation2A38(Source(), targetId, 1, 19, sequenceId, 0, durationMilliseconds, 0, 0, 0, originId, 1, ResourceEffectRef.FromRaw(12_780_001), 0, 0, 0);

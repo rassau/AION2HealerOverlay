@@ -46,7 +46,7 @@
         </Style>
 
         <!-- Like the title: only while the overlay has focus, as the frame lets clicks through to the game otherwise. -->
-        <Style Selector="Border.GroupFrameRoot:not(.interactive) Button.GroupFrameSettings, Border.GroupFrameRoot:not(.interactive) Button.GroupFrameChrome">
+        <Style Selector="Border.GroupFrameRoot:not(.interactive) Button.GroupFrameChrome">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
@@ -61,8 +61,8 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- The hand, the eye and the cross take room only while the overlay has focus: otherwise the title line is laid out
-             like the member rows, its middle right above their HP bars. -->
+        <!-- The gear, the hand, the eye and the cross take room only while the overlay has focus: otherwise the title line is
+             laid out like the member rows, its middle right above their HP bars. -->
         <Style Selector="Border.GroupFrameRoot:not(.interactive) StackPanel.GroupFrameChromeBar">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -311,13 +311,13 @@
 
         <!-- Each row only as wide as what it holds: a Grid wider than its columns hands the rest out to its Auto columns,
              so rows with fewer auras would shift. -->
-        <Style Selector="Grid.GroupFrameRow, Button.GroupFrameSettings">
+        <Style Selector="Grid.GroupFrameRow">
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
 
         <!-- With the auras on the left the frame grows to the left (see OnSizeChanged), so everything keeps to its right
              edge: the HP bars line up whatever number of auras each row has. -->
-        <Style Selector="Border.GroupFrameRoot.aurasLeft Grid.GroupFrameRow, Border.GroupFrameRoot.aurasLeft TextBlock.GroupFrameTitle, Border.GroupFrameRoot.aurasLeft Button.GroupFrameSettings">
+        <Style Selector="Border.GroupFrameRoot.aurasLeft Grid.GroupFrameRow, Border.GroupFrameRoot.aurasLeft TextBlock.GroupFrameTitle">
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
     </Window.Styles>
@@ -353,8 +353,9 @@
             PointerPressed="DragWindow">
         <StackPanel>
             <!-- The title line, laid out like a member row so that its middle lines up with the HP bars below: there the title
-                 (or the boss alert over it) and, at the bars' right end, the loot bag. The hand, the eye and the cross
-                 (FrameChrome) take room only while the overlay has focus. A click on the line folds the frame like the eye. -->
+                 (or the boss alert over it) and, at the bars' right end, the loot bag. The gear, the hand, the eye and the
+                 cross (FrameChrome) take room only while the overlay has focus. A click on the line folds the frame like the
+                 eye. -->
             <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto" Background="Transparent">
                 <Grid Classes="GroupFrameRow" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <Grid Grid.Column="3" Width="180" MinHeight="24" ColumnDefinitions="*,Auto">
@@ -387,6 +388,15 @@
                     <ReversibleStackPanel Classes="GroupFrameAuras" />
                 </Grid>
                 <StackPanel Grid.Column="1" Classes="GroupFrameChromeBar" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- The gear: the frame's tab of the settings. It stays while the frame is folded, as the meter's does:
+                         this line sets the window's width (unless a row's auras take more), so without the gear the hand, the
+                         eye and the cross would slide one button to the left as the frame folds, the cross to where the eye
+                         was. -->
+                    <Button Classes="WindowBtn GroupFrameChrome"
+                            Click="SettingsClicked"
+                            ToolTip.Tip="{markups:Translate Settings_GroupFrame}">
+                        <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                    </Button>
                     <Button x:Name="HandButton" Classes="WindowBtn GroupFrameChrome" />
                     <Button Classes="WindowBtn GroupFrameChrome"
                             Click="EyeClicked"
@@ -502,13 +512,6 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <!-- The frame's tab of the settings, behind a gear like the meter's; its line always stays, so nothing moves
-                 when it shows. -->
-            <Button Classes="BottomBarButton GroupFrameSettings FrameBody"
-                    Click="SettingsClicked"
-                    ToolTip.Tip="{markups:Translate Settings_GroupFrame}">
-                <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
-            </Button>
         </StackPanel>
     </Border>
 </Window>

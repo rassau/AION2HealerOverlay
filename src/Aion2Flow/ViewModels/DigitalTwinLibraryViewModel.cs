@@ -21,8 +21,8 @@ namespace Cloris.Aion2Flow.ViewModels;
 // too; its pencil gives it a note, shown in the list. Lookups waiting or running show above the list, with how far along
 // they are (see TwinLookupRow). With "Use last battle's skill levels" (a setting, on at first), the twin and comparison
 // tabs show each skill at the level the game sent for the snapshot's player in the last boss fight seen with them (see
-// DigitalTwinLibrary.LoadSeenLevels), the website's where it sent none, for a stigma within the range the fight gave (see
-// DigitalTwinSheet.SkillRow).
+// DigitalTwinLibrary.LoadSeenLevels), the website's where it sent none, for a stigma within the range the fight gave or
+// at 0 where the fight showed another setup (see DigitalTwinSheet).
 public sealed partial class DigitalTwinLibraryViewModel : ObservableObject, IDisposable
 {
     private static readonly string[] RegionCodes = ["nae", "naw", "eu", "la", "as"];

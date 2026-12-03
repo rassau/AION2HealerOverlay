@@ -312,8 +312,8 @@ public partial class FightGraphsWindow : Window
     // not BeginResizeDrag, which would end its sizing to its content (see WindowDrag). A press with the overlay's focus is
     // handled, so it never moves or folds the frame; the one that brought the overlay to the front from the game is the
     // title line's, as anywhere on that line (a drag moves the frame).
-    // ponytail: MainWindow's grip (GripPressed to GripCaptureLost) with this frame's height and room; a fix to either
-    // belongs in both.
+    // ponytail: MainWindow's grip (GripPressed to GripCaptureLost) with this frame's height and room, without the
+    // width (the meter's drags that too); a fix to either belongs in both.
     private void GripPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is not IInputElement grip || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || FocusPress.Of(this).GaveFocus)
@@ -338,8 +338,8 @@ public partial class FightGraphsWindow : Window
             return;
 
         var y = this.PointToScreen(e.GetPosition(this)).Y;
-        // A few pixels are still a click (the first of a double-click).
-        if (_gripHeight is null && Math.Abs(y - grip.PressY) <= 4)
+        // A few pixels are still a click (the first of a double-click), as on the meter's grip.
+        if (!MeterGeometry.Dragged(_gripHeight, grip.PressY, y))
             return;
 
         var pixels = DataContext.Settings.FightGraphsGrowsUp ? grip.Bottom - y + grip.Offset : y + grip.Offset - grip.Top;

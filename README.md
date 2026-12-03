@@ -34,10 +34,11 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 10. Fold the meter to its title and bottom bar
 11. Close the overlay
 
-Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map) and the PvP death
-recap's (a tombstone) follow 6 and the rotation explorer's button (a small tree) follows 7, and the hand, which the
-picture shows at the bottom bar's right end, now sits between 9 and 10; its old place holds the grip that sets how tall
-the meter may grow (see "Meter" below).
+Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map), the PvP death recap's
+(a tombstone) and Players in sight's (radio waves: a dot between two pairs of arcs) follow 6 and the rotation
+explorer's button (a small tree) follows 7. The gear (the settings) and the hand, which the picture shows at the bottom
+bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's old place holds the
+grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -58,7 +59,8 @@ Turned on under Settings → **Group frame**:
 - A direction arrow (tipped up or down for members above or below you) and the distance to each member, coloured by
   adjustable range marks; whoever is out of range fades.
 - A red frame around whoever the boss is targeting, a warning when it's you, and an optional alert sound: a built-in
-  one (the chime, a knock, a blip, a pling or one of two sonars) or your own clip, cut from any sound or video file.
+  one (the chime, a knock, a blip, a triple blip, a pling or one of two sonars) or your own clip, cut from any sound or
+  video file.
 - Deaths per boss fight, and a side (left, right or off) and an opacity for each part of a row.
 - A loot bag on the title line: green once your share of the boss is enough for its loot, yellow while your share so
   far would get you there at the kill, red while it wouldn't (3.5 % needed at first).
@@ -75,11 +77,14 @@ Turned on under Settings → **Group frame**:
   optional DPS check against a time limit and an optional **Sum** row that adds up its players (Settings → **DPS
   meter**). Like the table, it lists no more players than **Visible rows** and scrolls the rest.
 - A grip in the meter's bottom right corner (shown while the overlay has focus and the meter isn't folded) sets how
-  tall it may grow: the table and the boss fights then show as many players as fit and scroll the rest, and **Visible
-  rows** says that the grip sets them; a double-click on the grip makes the height automatic again. **Direction**
-  (Settings → **DPS meter**) lets it grow upward instead, keeping its bottom right corner, for a meter in a screen's
-  bottom right corner; the grip then sits at the top left of its title bar, and the meter never grows taller than the
-  room above it, so its title bar stays on the screen (it shows fewer rows then).
+  wide the meter is and how tall it may grow. It can be as wide as you like, but never narrower than its title bar's
+  buttons need or than its columns with a little room left for the names. Under a height set with the grip the table
+  and the boss fights show as many players as fit and scroll the rest, and **Visible rows** says that the grip sets
+  them. A drag sideways leaves the height as it was, a drag up or down the width; a double-click on the grip makes both
+  automatic again. **Direction** (Settings → **DPS meter**) lets the meter grow upward instead, keeping its bottom
+  right corner, for a meter in a screen's bottom right corner; the grip then sits at the top left of its title bar (a
+  drag to the left widens it to the left), and the meter never grows taller than the room above it, so its title bar
+  stays on the screen (it shows fewer rows then).
 - Training dummies get pulls too: your hits from the first until you pause (5 s by default) or for a fixed length, with
   your DPS second by second in the fight graphs and a personal best for each length (Settings → General).
 - The bottom bar shows your ping, with what 99 % of the last 2 minutes' pings stayed at or below in brackets, the game's
@@ -134,7 +139,8 @@ The **digital twin library** opens with the people button in the meter's title b
   raises the risk of being blocked by NCSOFT's website.
 - Skill levels as the game sent them in a fight, in italics: on the **Digital twin** tab those of the fight shown, in
   the library those of your last boss fight with that player. The website lists one of a player's three skill setups,
-  the fight the one they played. A stigma the game sent no level for gets a range from the specializations its hits
+  the fight the one they played: if it shows a stigma the website's setup doesn't use, the stigmas of the website's
+  setup it didn't show count as 0. A stigma the game sent no level for gets a range from the specializations its hits
   show unlocked, such as 15–19 (20+ with four unlocked, open as the fifth's level isn't known). Turning off **Use last
   battle's skill levels** (on at first) brings the website's back.
 - The group frame's buff tooltips give the numbers for the caster's skill level from their twin.
@@ -163,13 +169,14 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 ### Frames and navigation
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
-  Cubes, the pet farming frame, the map frame and the PvP death recap on or off, and opens the digital twin library and
-  the rotation explorer.
-- Every frame has an eye that minimizes it to its title line, a cross that turns it off and, left of the eye, a hand
-  that switches whether it takes clicks while the game has focus (**Clickable without focus**); the meter has its hand
-  there too. With **Title line always clickable** (on for the meter at first) a frame's title line takes clicks then
-  anyway, to give the overlay focus. A click on the title line minimizes the frame while the overlay has focus, and a
-  shortcut minimizes all of them at once (Settings → **Hotkeys**).
+  Cubes, the pet farming frame, the map frame, the PvP death recap and Players in sight on or off, and opens the digital
+  twin library and the rotation explorer.
+- Every frame has an eye that minimizes it to its title line, a cross that turns it off, left of the eye a hand that
+  switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
+  that opens its tab of the settings; the meter has its gear and hand there too. With **Title line always clickable**
+  (on for the meter at first) a frame's title line takes clicks then anyway, to give the overlay focus. A click on the
+  title line minimizes the frame while the overlay has focus, and a shortcut minimizes all of them at once (Settings →
+  **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
   scene when a boss fight starts or ends, or when you enter a dungeon (Settings → **Scenes** and **Workflows**).
@@ -178,30 +185,55 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →
   General → **Start the tutorial**.
 - An experimental **Hidden Cube** finder in a frame of its own: the cubes the server announces, with the distance and
-  a direction arrow, and a sound for a new one if you like. A cube's whole line shows faded once it's out of your
-  range, as it may be taken unseen then.
+  a direction arrow, and a sound for a new one if you like (the blip at first, or any other alert sound). Large
+  Hidden Cubes say so on their line, get a larger gold diamond on the map and a sound of their own (the triple blip at
+  first). A cube's whole line shows faded once it's out of your range, as it may be taken unseen then.
 - A **Pet farming** frame (the paw in the meter's title bar): each pet whose count went up from your own or your
-  group's loot in the last 5 minutes (up to 16, or as few as you set: those whose count rose last), with the creature
-  that gave its last point and its count towards the next level (to 5, 25 and 75, then max), and the distance and a
-  direction arrow to the nearest creature in sight whose loot counts for it, right or left of the name as you like.
-  What chests and the like give still counts towards the levels but brings no pet in. A sound if you turn it on (the
-  Pling at first, or any other alert sound) when such a creature comes into sight while none was.
+  group's loot in the time you set (the last 5 minutes at first, at most an hour; up to 16 pets, or as few as you set:
+  those whose count rose last), with the creature that gave its last point and its count towards the next level (to 5,
+  25 and 75, then max), and the distance and a direction arrow to the nearest creature in sight whose loot counts for
+  it, right or left of the name as you like. What chests and the like give still counts towards the levels but brings
+  no pet in. A sound if you turn it on (the Pling at first, or any other alert sound) when such a creature comes into
+  sight while none was.
 - A **Map** frame (the folded map in the meter's title bar) to lay over the game's minimap: a gold ring round each
   creature in sight whose loot counts for a pet the pet farming frame lists, and a gold diamond on each Hidden Cube,
-  with an arrow up or down beside it when the cube lies above or below you (both faded while the cube is out of your
-  range). **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as
-  the Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
-  up-down for the minimap's scale; place, size, zoom and stretch are kept. While the overlay has focus its title line
-  and corner grip sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs your own
-  position, which the game sends only with your own auras: all the time for a Cleric with Light of Protection, for
-  other classes only in the seconds after a buff of their own.
+  with a green arrow up or a red one down beside it when the cube lies above or below you (both faded while the cube is
+  out of your range). Enemy players in sight show as their class's icon in red on a small dark disc, and other players
+  of your side in green if you like, with the same arrows when they stand more than 3 m above or below you and, if you
+  like, their Abyss rank in short on the icon, such as G, 3★ or 6 (below it, above, beside or on it, as you set; in gold
+  for an enemy of a rank Players in sight alerts you of); never your party or force, which the minimap marks itself, nor
+  anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the arrows). **Calibrate** rings
+  every monster in sight that the minimap shows a dot for (not the level-1 critters such as the Shadow Spiders), to line
+  the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and up-down for the minimap's
+  scale; place, size, zoom and stretch are kept. **Fit to minimap** under them does all of that in one click: with the
+  frame roughly over the minimap at about its size, it reads the screen there once (the frame left out, nothing kept or
+  sent), lays the frame over the minimap's map area and measures the zoom on the dots of four or more monsters spread
+  round you, or else takes the minimap's default of 299 m. While the overlay has focus its title line and corner grip
+  sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs your own position, which the
+  game sends only with your own auras: all the time for a Cleric with Light of Protection, for other classes only in the
+  seconds after a buff of their own.
 - A **PvP death recap** (the tombstone in the meter's title bar): after you die, the players who took the most of your
   HP (3 at first, 1 to 5), each with their class, name, share of the damage you took, their skills that did you the
   most damage (5 at first, 1 to 10) and the debuffs they put on you, which explain themselves on hover; on top, how long
-  you lasted from their first hit. It counts the hits on you since your HP was last full (at most 60 seconds) or, as you
-  set under **Damage counted**, those of the last 10, 20, 30 or 60 seconds, never from before your last respawn; each
-  hit only up to the HP you had left, so overkill and hits after your death are left out. It shows until 30 seconds after you respawn (10 to 60 as you set). With **Boss battles only** on, it works only
-  during boss fights.
+  you lasted from their first hit, and under them all the damage counted, NPCs' too. It counts the hits on you since
+  your HP was last full (at most 60 seconds) or, as you set under **Damage counted**, those of the last 10, 20, 30 or 60
+  seconds, never from before your last respawn; each hit only up to the HP you had left, so overkill and hits after your
+  death are left out. It shows until 30 seconds after you respawn (10 to 60 as you set). With **Boss battles only** on,
+  it works only during boss fights.
+- **Players in sight** (the radio waves in the meter's title bar): the players the game shows you in sight, enemies on
+  top and allies below (your party and force left out at first), as many as you set (10 enemies and 5 allies at first,
+  up to 30 each), each with their class icon, name, Abyss rank, combat power, share of the damage you took and
+  distance (it needs your own position, as the map does), and a direction arrow if you like. A click on a column's head
+  sorts by it, a second click the other way round; the highest rank first at first. The bar behind a line compares the
+  players' damage on you, full for whoever did you the most, and a line at the bottom adds up all the damage you took,
+  counted as the PvP death recap's **Damage counted** says. A red frame round an enemy's line: their last aimed skill
+  went at you; such an enemy is always listed, up to the number you set, in place of the last listed enemy whose skill
+  didn't. A sound and a line at the top of the frame when an enemy of high rank comes into sight (3★ Officer and up at
+  first; their rank shows in gold), and when an enemy you could see goes into stealth (their class only, never where).
+  Players in stealth are never listed or drawn, and the overlay never follows them. In PvP areas such as the Abyss the
+  game says each player's side; elsewhere a player counts as an enemy by their faction or once they fought you or your
+  group (in battlefields too, though their teams can mix factions, so it can be wrong both ways there). The rank names
+  are our reading of the game's data and not confirmed yet.
 
 ### Game data and languages
 
@@ -269,11 +301,12 @@ from 1.0.75 on with a short version first.
   meter away to its title and bottom bar.
 - Use the reset button or your configured global shortcut to end the current encounter and start a fresh one.
 - Select a combatant to open detailed outgoing/incoming statistics and skill breakdowns.
-- Open **Settings** (the meter's gear) for a window with a tab each for general settings, the hotkeys, scenes,
-  workflows, every frame's scale (the map frame has none) and opacity (and where it takes clicks while the game has
-  focus), sounds, the meter, the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
-  frame, the map frame, the PvP death recap, the digital twin library, the rotation explorer and the system (packet
-  recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself on hover.
+- Open **Settings** (the gear in the meter's title bar) for a window with a tab each for general settings, the hotkeys,
+  scenes, workflows, every frame's scale (the map frame has none) and opacity (and where it takes clicks while the game
+  has focus), sounds, the meter, the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
+  frame, the map frame, the PvP death recap, Players in sight, the digital twin library, the rotation explorer and the
+  system (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself
+  on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;

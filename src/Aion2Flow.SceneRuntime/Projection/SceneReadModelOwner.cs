@@ -8,6 +8,12 @@ using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Projection;
 
+// A player in sight as SceneReadModelOwner.CopySightPlayersTo reads them: Known false for you and an id the scene has no
+// player for; IsEnemy not on your side (IsOnYourSide); InYourGroup your party or force; Rank and CombatPower from their spawn
+// (0 unknown); Damage what they and their summons did to you in the window read.
+public readonly record struct SightPlayer(int EntityId, bool Known = false, string Nickname = "", CharacterClass? Class = null,
+    int OriginServerId = 0, bool IsEnemy = false, bool InYourGroup = false, int Rank = 0, int CombatPower = 0, long Damage = 0);
+
 public sealed class SceneReadModelOwner(
     ObservedEventJournal journal,
     Guid encounterId,
@@ -30,6 +36,8 @@ public sealed class SceneReadModelOwner(
     private readonly Dictionary<int, CombatDetailDelta> _lastDetailDeltas = [];
     private readonly Dictionary<BossDamageContributionKey, BossDamageContributionAccumulator> _bossDamageContributionScratch = [];
     private readonly List<BossDamageContribution> _bossDamageContributionBuffer = [];
+    // CopySightPlayersTo's per-player damage, reused; only touched under _gate.
+    private readonly Dictionary<int, long> _liveDamage = [];
     private JournalEntriesReader? _applyEntriesReader;
     private JournalCursor _cursor = journal.CreateCursor(startObservationOrdinal ?? journal.FirstObservationOrdinal);
     private long _lastAppliedFlushId = startObservationOrdinal.HasValue ? journal.LastCompletedFlushId : -1;
@@ -324,6 +332,32 @@ public sealed class SceneReadModelOwner(
         }
     }
 
+    // The Players in sight frame: one SightPlayer per id, in order, with the damage on you in the death recap's window ending
+    // now (windowSeconds as ReadLatestDeathRecap's) and totalDamage all of it, players and NPCs; false while you're dead (no
+    // damage then). The ids are the capture's raw ones, the journal's for players but after a rare id reuse (the group frame
+    // joins them so too).
+    public bool CopySightPlayersTo(IReadOnlyList<int> entityIds, int windowSeconds, List<SightPlayer> into, out long totalDamage)
+    {
+        lock (_gate)
+        {
+            RefreshCore();
+            var alive = _projection.Applier.ReadLiveDamage(GetSceneNowMilliseconds(), windowSeconds, _liveDamage, out totalDamage);
+            var self = MetadataRegistry.LocalPlayerEntityId;
+            var yours = MetadataRegistry.TryGetPcMetadata(self, out var you) ? you.Faction : Faction.Unknown;
+            var yourSide = MetadataRegistry.LocalPlayerSide();
+            into.Clear();
+            foreach (var entityId in entityIds)
+            {
+                into.Add(entityId != self && MetadataRegistry.TryGetPcMetadata(entityId, out var player)
+                    ? new SightPlayer(entityId, Known: true, player.Nickname, player.CharacterClass, player.OriginServerId ?? 0, !IsOnYourSide(player, yours, yourSide),
+                        player.HasGroupRelation, player.Rank, player.CombatPower, _liveDamage.GetValueOrDefault(entityId))
+                    : new SightPlayer(entityId));
+            }
+
+            return alive;
+        }
+    }
+
     // enemies: whoever opened an aura on the target from the other side (IsOnYourSide), a summon by its owner.
     internal SceneLocalPlayerFrame CopyLocalPlayerAurasTo(List<AuraInstanceState> destination, int targetEntityId = 0, List<AuraInstanceState>? targetDestination = null,
         HashSet<int>? enemies = null)
@@ -338,26 +372,27 @@ public sealed class SceneReadModelOwner(
             else
                 Auras.CopyLocalPlayerAurasTo(entityId, targetEntityId, observedAtMilliseconds, destination, targetDestination);
             var yours = MetadataRegistry.TryGetPcMetadata(entityId, out var self) ? self.Faction : Faction.Unknown;
+            var yourSide = MetadataRegistry.LocalPlayerSide();
             if (enemies is not null)
             {
                 enemies.Clear();
                 if (targetDestination is not null)
-                    AddEnemies(targetDestination, yours, enemies);
+                    AddEnemies(targetDestination, yours, yourSide, enemies);
             }
 
             // A summon goes by its owner here too: yours or an ally's is an ally.
-            var targetIsAlly = TryGetPlayerOf(targetEntityId, out var target) && IsOnYourSide(target, yours);
+            var targetIsAlly = TryGetPlayerOf(targetEntityId, out var target) && IsOnYourSide(target, yours, yourSide);
             var targetIsNpc = Entities.IsKnownNpc(targetEntityId, MetadataRegistry) && !Entities.IsPlayersSummon(targetEntityId, MetadataRegistry);
             return new SceneLocalPlayerFrame(EncounterId, SceneStartObservationOrdinal, AppliedNextObservationOrdinal, entityId, observedAtMilliseconds, targetIsAlly,
                 targetIsNpc);
         }
     }
 
-    private void AddEnemies(List<AuraInstanceState> auras, Faction yours, HashSet<int> enemies)
+    private void AddEnemies(List<AuraInstanceState> auras, Faction yours, int yourSide, HashSet<int> enemies)
     {
         foreach (var aura in auras)
         {
-            if (TryGetPlayerOf(aura.OpenerEntityId, out var player) && !IsOnYourSide(player, yours))
+            if (TryGetPlayerOf(aura.OpenerEntityId, out var player) && !IsOnYourSide(player, yours, yourSide))
                 enemies.Add(aura.OpenerEntityId);
         }
     }
@@ -367,13 +402,17 @@ public sealed class SceneReadModelOwner(
         MetadataRegistry.TryGetPcMetadata(entityId, out player) ||
         Entities.TryGet(entityId, out var entity) && entity.OwnerEntityId is int ownerId && MetadataRegistry.TryGetPcMetadata(ownerId, out player);
 
-    // Your party and force go by their membership (in 45 saved histories 51 party members carried the other faction), a
-    // player who fought you or them on this map is on the other side (RuntimeMetadataRegistry.IsHostile; in battlefields the
-    // other side carries your faction), the other players go by their faction; one whose faction, or yours, isn't known
-    // counts as yours.
-    private bool IsOnYourSide(in PcMetadata player, Faction yours) =>
+    // Your party and force go by their membership (in 45 saved histories 51 party members carried the other faction). In
+    // PvP areas such as the Abyss the others go by the side their spawn carries once yours is known (yourSide,
+    // RuntimeMetadataRegistry.LocalPlayerSide): both sides there were of one race in the recordings, faction told 0 of 595
+    // enemies. Elsewhere, and until then, a player who fought you or them on this map is on the other side
+    // (RuntimeMetadataRegistry.IsHostile; in battlefields, which send no side, the other side carries your faction), the
+    // other players go by their faction; one whose faction, or yours, isn't known counts as yours.
+    private bool IsOnYourSide(in PcMetadata player, Faction yours, int yourSide) =>
         player.GroupRelation != PlayerGroupRelation.Unknown ||
-        !MetadataRegistry.IsHostile(player.EntityId) && (player.Faction == Faction.Unknown || yours == Faction.Unknown || player.Faction == yours);
+        (player.Side != 0 && yourSide != 0
+            ? player.Side == yourSide
+            : !MetadataRegistry.IsHostile(player.EntityId) && (player.Faction == Faction.Unknown || yours == Faction.Unknown || player.Faction == yours));
 
     internal BossFocusGroupState GetActiveBossFocusState()
     {

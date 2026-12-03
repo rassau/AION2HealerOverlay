@@ -148,6 +148,7 @@ internal static class Program
         services.AddSingleton<PetFarmingWindowController>();
         services.AddSingleton<MapWindowController>();
         services.AddSingleton<PvpRecapWindowController>();
+        services.AddSingleton<PlayerListWindowController>();
         services.AddSingleton<SettingsFlyoutViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainAppWindow>();

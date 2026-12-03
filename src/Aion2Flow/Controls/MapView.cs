@@ -1,7 +1,10 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Controls;
@@ -10,41 +13,60 @@ namespace Cloris.Aion2Flow.Controls;
 // up-down (Y) in percent, for a minimap whose width and height don't fit the same zoom.
 internal readonly record struct MapScale(int MetersAcross, int StretchXPercent, int StretchYPercent);
 
+// How the marks look, as Settings → Map sets them: the players' icons, the Hidden Cubes' diamonds (corner to corner) and
+// the arrows up and down, each so many px wide, and where a player's rank goes.
+internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, int ArrowSize, MapRankPlacement RankPlacement);
+
 // The map frame's marks (MapViewModel) top-down over the game's minimap: you in the middle, as many metres across its
 // width as the zoom says, so a frame sized with the minimap keeps the minimap's scale. A pet's creature is a gold ring
-// round the minimap's own dot, a Hidden Cube a gold diamond (an arrow beside it when it lies above or below you, both
-// faded while the cube is out of your range); while calibrating a white ring round each monster with a minimap dot, a cross
-// where you stand and the map's edge. All of it faded while your position is a guess. Drawn anew only when something
-// changed (Show).
+// round the minimap's own dot, a Hidden Cube a gold diamond, a Large Hidden Cube's 1.4 times as large (an arrow beside it
+// when it lies above or below you, both faded while the cube is out of your range), a player their class's icon in red (an
+// enemy) or green on a dark disc (with the same arrow, and their rank in short if set); while calibrating a white ring round
+// each monster with a minimap dot, a cross where you stand and the map's edge. All of it faded while your position is a
+// guess. Drawn anew only when something changed (Show).
 public sealed class MapView : Control
 {
-    private const double RingRadius = 7, MonsterRadius = 9, CubeHalf = 4, CrossArm = 6, FadedOpacity = 0.45, LevelArrowRight = 12;
-    // A cube's arrow beside its diamond: up when it lies above you, down below (MapMark.Level), in the 3D arrows' green and red.
-    private static readonly Geometry ArrowUp = Geometry.Parse("M0,-4 L4,3 L-4,3 Z"), ArrowDown = Geometry.Parse("M0,4 L4,-3 L-4,-3 Z");
+    private const double RingRadius = 7, MonsterRadius = 9, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
+    // How far an arrow or a rank keeps off what it belongs to: a diamond's corner, a player's disc.
+    private const double Gap = 2;
     private static readonly IImmutableBrush Dark = new ImmutableSolidColorBrush(Color.Parse("#C0101418"));
     private static readonly IImmutableBrush Gold = HiddenCubesViewModel.CubeBrush.ToImmutable();
+    // An enemy player's icon in the frames' red, an ally's in their green.
+    private static readonly IImmutableBrush EnemyRed = new ImmutableSolidColorBrush(Color.Parse("#F07C82")), AllyGreen = new ImmutableSolidColorBrush(Color.Parse("#6FD38A"));
+    private static readonly IImmutableBrush White = new ImmutableSolidColorBrush(Colors.White);
     // Each line with a dark edge either side, so it reads on light and dark ground alike.
     private static readonly IPen GoldLine = new ImmutablePen(Gold, 2), GoldEdge = new ImmutablePen(Dark, 4);
-    private static readonly IPen WhiteLine = new ImmutablePen(new ImmutableSolidColorBrush(Colors.White), 1.5), WhiteEdge = new ImmutablePen(Dark, 3.5);
+    private static readonly IPen WhiteLine = new ImmutablePen(White, 1.5), WhiteEdge = new ImmutablePen(Dark, 3.5);
     private static readonly IPen CubeRim = new ImmutablePen(Dark, 1.5);
+    // A player's rank: bold, white or gold on a dark edge so it reads on any ground (round at the corners: a mitred star
+    // would spike).
+    private static readonly Typeface RankFace = new(FontFamily.Default, weight: FontWeight.Bold);
+    private static readonly IPen RankEdge = new ImmutablePen(Dark, 3, lineJoin: PenLineJoin.Round);
+    // The class icons as masks, the top half of each sprite sheet (the icon over its alternate); the arrows by their width;
+    // the ranks' outlines by text and size, with their ink's bounds. Made once each, on the UI thread, which renders.
+    private static readonly Dictionary<CharacterClass, IImmutableBrush> ClassMasks = [];
+    private static readonly Dictionary<int, (Geometry Up, Geometry Down)> Arrows = [];
+    private static readonly Dictionary<(string Text, double Size), (Geometry Shape, Rect Ink)?> Ranks = [];
     private readonly List<MapMark> _marks = [];
     private MapScale _scale;
     private bool _faded, _calibrating;
+    private MapLook _look;
 
     // For the tests: the marks drawn, and how.
     internal IReadOnlyList<MapMark> Marks => _marks;
 
-    internal (MapScale Scale, bool Faded, bool Calibrating) Drawn => (_scale, _faded, _calibrating);
+    internal (MapScale Scale, bool Faded, bool Calibrating, MapLook Look) Drawn => (_scale, _faded, _calibrating, _look);
 
-    // What to draw, each frame: drawn anew only when it changed (your position and the creatures move about once a second).
-    internal void Show(List<MapMark> marks, MapScale scale, bool faded, bool calibrating)
+    // What to draw, each frame: drawn anew only when it changed (your position and the creatures move about once a second,
+    // the players are read ten times a second at most).
+    internal void Show(List<MapMark> marks, MapScale scale, bool faded, bool calibrating, MapLook look)
     {
-        if ((scale, faded, calibrating) == (_scale, _faded, _calibrating) && marks.SequenceEqual(_marks))
+        if ((scale, faded, calibrating, look) == (_scale, _faded, _calibrating, _look) && marks.SequenceEqual(_marks))
             return;
 
         _marks.Clear();
         _marks.AddRange(marks);
-        (_scale, _faded, _calibrating) = (scale, faded, calibrating);
+        (_scale, _faded, _calibrating, _look) = (scale, faded, calibrating, look);
         InvalidateVisual();
     }
 
@@ -84,18 +106,20 @@ public sealed class MapView : Control
                 case MapMarkKind.PetCreature:
                     Ring(context, at, RingRadius, GoldEdge, GoldLine);
                     break;
+                case MapMarkKind.EnemyPlayer or MapMarkKind.AllyPlayer:
+                    Player(context, mark, at, size);
+                    break;
                 default:
+                    // A Large Hidden Cube's diamond 1.4 times as large (the user's wish, 2 Dec 2026): a square turned 45°,
+                    // as wide corner to corner as set, so its half side is that over 2√2; the arrow 2 px off its corner.
+                    var across = mark.Kind == MapMarkKind.LargeCube ? _look.CubeIconSize * LargeCubeTimes : _look.CubeIconSize;
+                    var half = across / (2 * Math.Sqrt(2));
                     using (context.PushOpacity(mark.Faded ? FadedOpacity : 1))
                     {
                         using (context.PushTransform(Matrix.CreateRotation(Math.PI / 4) * Matrix.CreateTranslation(at.X, at.Y)))
-                            context.DrawRectangle(Gold, CubeRim, new Rect(-CubeHalf, -CubeHalf, 2 * CubeHalf, 2 * CubeHalf));
+                            context.DrawRectangle(Gold, CubeRim, new Rect(-half, -half, 2 * half, 2 * half));
                         if (mark.Level != 0)
-                        {
-                            // Right of the diamond, or left of it where the map's edge would cut the arrow off.
-                            var beside = at.X + LevelArrowRight + 6 <= size.Width ? LevelArrowRight : -LevelArrowRight;
-                            using (context.PushTransform(Matrix.CreateTranslation(at.X + beside, at.Y)))
-                                context.DrawGeometry(mark.Level > 0 ? OwnHeading.AboveBrush : OwnHeading.BelowBrush, CubeRim, mark.Level > 0 ? ArrowUp : ArrowDown);
-                        }
+                            Arrow(context, mark.Level, at, across / 2, across / 2, size.Width);
                     }
 
                     break;
@@ -108,5 +132,110 @@ public sealed class MapView : Control
     {
         context.DrawEllipse(null, edge, at, radius, radius);
         context.DrawEllipse(null, line, at, radius, radius);
+    }
+
+    // A player: their class's icon filled red or green through the icon as a mask (a dot while the class isn't known) on a
+    // disc of the map's dark; their rank in short where set, 2 px off the disc (beside it on the other side where the map's
+    // edge would cut it off), its text half the icon's size and at least 9 px; and while they stand above or below you a
+    // cube's green or red arrow, 2 px off the disc on its right, outside the rank when that's on the right too or wider
+    // than the disc (both on the left at the map's right edge).
+    // ponytail: an opacity mask per icon; with the players read ten times a second that's light even for a zerg's 400.
+    // Tinted bitmaps made once per class and side are the upgrade if a big fight ever shows it.
+    private void Player(DrawingContext context, MapMark mark, Point at, Size size)
+    {
+        var half = _look.PlayerIconSize / 2d;
+        var disc = half + 1;
+        var fill = mark.Kind == MapMarkKind.EnemyPlayer ? EnemyRed : AllyGreen;
+        context.DrawEllipse(Dark, null, at, disc, disc);
+        if (Mask(mark.Class) is { } mask)
+        {
+            var icon = new Rect(at.X - half, at.Y - half, 2 * half, 2 * half);
+            using (context.PushOpacityMask(mask, icon))
+                context.FillRectangle(fill, icon);
+        }
+        else
+            context.DrawEllipse(fill, null, at, half / 2, half / 2);
+
+        // How far the disc and its rank reach right and left of the middle, for the arrow: a rank beside it on its side,
+        // one below, above or on it as far as it's wider than the disc (a 2-glyph CJK short form on the smallest icons).
+        var (right, left) = (disc, disc);
+        // ponytail: each rank goes where it's set, so in a crowd ranks may cover each other or a neighbour's icon, and one
+        // above or below isn't moved off the map's top or bottom edge; leave out or shift the ones that collide if that ever
+        // reads badly.
+        if (mark.Rank is { } text && Rank(text, Math.Max(9, half)) is { } rank)
+        {
+            var ink = rank.Ink;
+            var placement = _look.RankPlacement switch
+            {
+                MapRankPlacement.Right when at.X + disc + Gap + ink.Width > size.Width => MapRankPlacement.Left,
+                MapRankPlacement.Left when at.X - disc - Gap - ink.Width < 0 => MapRankPlacement.Right,
+                _ => _look.RankPlacement,
+            };
+            // Where its ink's top left corner goes: centred under or over the disc, beside it centred up and down, or
+            // centred on the icon.
+            var corner = placement switch
+            {
+                MapRankPlacement.Above => new Point(at.X - ink.Width / 2, at.Y - disc - Gap - ink.Height),
+                MapRankPlacement.Left => new Point(at.X - disc - Gap - ink.Width, at.Y - ink.Height / 2),
+                MapRankPlacement.Right => new Point(at.X + disc + Gap, at.Y - ink.Height / 2),
+                MapRankPlacement.OnTop => new Point(at.X - ink.Width / 2, at.Y - ink.Height / 2),
+                _ => new Point(at.X - ink.Width / 2, at.Y + disc + Gap),
+            };
+            using (context.PushTransform(Matrix.CreateTranslation(corner.X - ink.X, corner.Y - ink.Y)))
+            {
+                context.DrawGeometry(null, RankEdge, rank.Shape);
+                context.DrawGeometry(mark.HighRank ? Gold : White, null, rank.Shape);
+            }
+
+            if (placement == MapRankPlacement.Right)
+                right += Gap + ink.Width;
+            else if (placement == MapRankPlacement.Left)
+                left += Gap + ink.Width;
+            else
+                right = left = Math.Max(disc, ink.Width / 2);
+        }
+
+        if (mark.Level != 0)
+            Arrow(context, mark.Level, at, right, left, size.Width);
+    }
+
+    // A cube's or a player's arrow, up in green while it lies above you, down in red below (MapMark.Level), as wide as set
+    // and 2 px off what it belongs to, which reaches `right` px right of `at` and `left` px left of it: on the right, or on
+    // the left where the map's edge would cut it off. Its tip half its width from its middle and its foot 3/8 of it the
+    // other way, so 7/8 as tall as wide (as the first ones, 8 × 7 px).
+    private void Arrow(DrawingContext context, int level, Point at, double right, double left, double width)
+    {
+        var wide = _look.ArrowSize;
+        var x = at.X + right + Gap + wide <= width ? at.X + right + Gap + wide / 2d : at.X - left - Gap - wide / 2d;
+        if (!Arrows.TryGetValue(wide, out var arrows))
+            Arrows[wide] = arrows = (Shape(1), Shape(-1));
+        using (context.PushTransform(Matrix.CreateTranslation(x, at.Y)))
+            context.DrawGeometry(level > 0 ? OwnHeading.AboveBrush : OwnHeading.BelowBrush, CubeRim, level > 0 ? arrows.Up : arrows.Down);
+
+        Geometry Shape(int up) => new PolylineGeometry([new(0, -up * wide / 2d), new(wide / 2d, up * wide * 3 / 8d), new(-wide / 2d, up * wide * 3 / 8d)], isFilled: true);
+    }
+
+    // A rank's outline at that size and its ink's bounds, made once per text and size (drawn twice: its dark edge, then its
+    // fill); none for a text without glyphs. The text needs a brush, any: Avalonia leaves out a run without one, which
+    // would leave no outline at all (the colour comes when it's drawn).
+    private static (Geometry Shape, Rect Ink)? Rank(string text, double size)
+    {
+        if (Ranks.TryGetValue((text, size), out var rank))
+            return rank;
+
+        var shape = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, RankFace, size, White).BuildGeometry(default);
+        rank = shape is null ? null : (shape, shape.Bounds);
+        Ranks[(text, size)] = rank;
+        return rank;
+    }
+
+    private static IImmutableBrush? Mask(CharacterClass? characterClass)
+    {
+        if (characterClass is not { } known || DisplayIconCache.ResolveClassIcon(known) is not Bitmap icon)
+            return null;
+
+        if (!ClassMasks.TryGetValue(known, out var mask))
+            ClassMasks[known] = mask = new ImageBrush(icon) { SourceRect = new RelativeRect(0, 0, 1, 0.5, RelativeUnit.Relative), Stretch = Stretch.Fill }.ToImmutable();
+        return mask;
     }
 }

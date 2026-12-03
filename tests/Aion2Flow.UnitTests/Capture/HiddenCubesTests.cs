@@ -15,7 +15,7 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 [Collection(CaptureStoresCollection.Name)]
 public sealed class HiddenCubesTests
 {
-    private const int Cube = 1_301_199;
+    private const int Cube = 1_301_199, LargeCube = 1_301_466;
     private static readonly Vector3 Spot = new(40_000, 50_000, 1_000);
     // A renewal (0x2b38) of the local player's (891) aura from the Valkron run, after the opcode: standing at (37882.67,
     // 57886.727, 41307), the last 12 bytes.
@@ -88,6 +88,27 @@ public sealed class HiddenCubesTests
         }
     }
 
+    // The Large Hidden Cube of the game update of 2 Dec 2026 (5 keys to open) comes like the Hidden Cube, with the same
+    // 0x3436 within the same range (2 recordings): kept like it, and known apart by its code.
+    [Fact]
+    public void A_Large_Cube_Is_Kept_And_Known_Apart()
+    {
+        HiddenCubes.Clear();
+        try
+        {
+            Assert.True(PacketObjectHandler.TryReadSpawn(Spawn(Spot, LargeCube), out var entityId, out var code, out var position));
+            HiddenCubes.Saw(entityId, code, position, 1_000);
+            HiddenCubes.Saw(2, Cube, Spot, 1_000);
+
+            Assert.Equal([2, 32_762], Ids());
+            Assert.Equal((LargeCube, true, false), (code, HiddenCubes.IsLarge(code), HiddenCubes.IsLarge(Cube)));
+        }
+        finally
+        {
+            HiddenCubes.Clear();
+        }
+    }
+
     // That renewal a few cm farther east each time: the capture drops a packet repeated within 2 s as a mirror of the first.
     private static byte[] OwnRenewal(int centimetres)
     {
@@ -113,11 +134,12 @@ public sealed class HiddenCubesTests
         return [.. cubes.Select(static cube => cube.EntityId).Order()];
     }
 
-    // The cube of the 11 Nov 2026 recording (HiddenCubeFinderTests), put where the test needs it.
-    private static byte[] Spawn(Vector3 position)
+    // The cube of the 11 Nov 2026 recording (HiddenCubeFinderTests), put where the test needs it, with the code it needs.
+    private static byte[] Spawn(Vector3 position, int code = Cube)
     {
         var body = Convert.FromHexString(
             "fa ff 01 04 00 cf da 13 00 6c 0f a5 47 74 36 39 48 00 6c 51 46 00 00 00 00 00 50 20 43 01 01 01 7b 44 29 cc a1 01 00 00 00 00 00 00 00 00 00 00 30 9f 28 93 07 00 00".Replace(" ", ""));
+        BitConverter.TryWriteBytes(body.AsSpan(5), code);
         BitConverter.TryWriteBytes(body.AsSpan(9), position.X);
         BitConverter.TryWriteBytes(body.AsSpan(13), position.Y);
         BitConverter.TryWriteBytes(body.AsSpan(17), position.Z);

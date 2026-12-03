@@ -71,7 +71,9 @@ public interface IRuntimeObservationSink
 
     void RegisterObservation2C38(in PacketObservationSource packet, int entityId, scoped ReadOnlySpan<AuraResultRecord> results);
 
-    void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "");
+    // side, rank and combatPower as a player's spawn (0x4536) sends them (see StateCodes.PlayerIdentity), 0 for none.
+    void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
+        int side = 0, int rank = 0, int combatPower = 0);
 
     void AppendPlayerGroupMember(in PacketObservationSource packet, int uid, in PlayerGroupMembership membership);
 

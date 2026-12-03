@@ -146,15 +146,17 @@ public sealed class PacketLogReplayServiceTests
     }
 
     // Also with the recording's two arrival frames (0x2336) under the names the game has given the arrival since: 0x5196
-    // from its update of 11 Nov 2026, 0xf84e from the one of 18 Nov 2026, 0x9ed7 from the one of 25 Nov 2026 (read by
-    // its name, whatever its layout). And under a made-up 0x7ca5, as after another rename: nothing reads that code, so
-    // only the backup finds the arrival, by the x, y, z the 0x2136 to map 1010 announced 7.34 s before (the earlier
-    // arrival, with no announcement before it, goes unread then). The journal names every arrival 0x2336.
+    // from its update of 11 Nov 2026, 0xf84e from the one of 18 Nov 2026, 0x9ed7 from the one of 25 Nov 2026, 0xc836
+    // from the one of 2 Dec 2026 (read by its name, whatever its layout). And under a made-up 0x7ca5, as after another
+    // rename: nothing reads that code, so only the backup finds the arrival, by the x, y, z the 0x2136 to map 1010
+    // announced 7.34 s before (the earlier arrival, with no announcement before it, goes unread then). The journal names
+    // every arrival 0x2336.
     [Theory]
     [InlineData("2336")]
     [InlineData("5196")]
     [InlineData("F84E")]
     [InlineData("9ED7")]
+    [InlineData("C836")]
     [InlineData("7CA5")]
     public void Replay_20260729002254_And_20260729002341_KeepsOldMapCombatUntilArrival(string arrivalOpcode)
     {

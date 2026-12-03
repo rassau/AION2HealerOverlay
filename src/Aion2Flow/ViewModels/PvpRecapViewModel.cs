@@ -13,10 +13,10 @@ namespace Cloris.Aion2Flow.ViewModels;
 // The PvP death recap frame: after the player's latest death (DeathRecap, read from the live scene at every frame tick for
 // the damage counted as set) the players who took the most of their HP, as many as set, each with their share of the damage
 // taken, their skills that did the most (as many as set) and the debuffs they put on the player; above them how long the
-// player lasted from the first hit of those skills. Shown from the death until the set time after the respawn, then nothing
-// (the frame is its title line alone). The respawn is the recap's, else the first tick that reads the player's HP above 0
-// or finds the scene not collecting: a map change or a reset starts a scene that never saw the death (and has no recap), and
-// what shows stays. A death without players shows nothing.
+// player lasted from the first hit of those skills, below them all the damage counted. Shown from the death until the set
+// time after the respawn, then nothing (the frame is its title line alone). The respawn is the recap's, else the first tick
+// that reads the player's HP above 0 or finds the scene not collecting: a map change or a reset starts a scene that never
+// saw the death (and has no recap), and what shows stays. A death without players shows nothing.
 // ponytail: another damage counted reads the death anew from the scene that saw it; once that scene is gone (a map change, a
 // reset) a change applies from the next death. Carry the death over to the next scene if that ever matters.
 public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings,
@@ -33,6 +33,10 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
     // "Died 4.8 s after the first of these attacks"; null while nothing shows.
     [ObservableProperty]
     public partial string? TimeToDeath { get; private set; }
+
+    // "Damage taken: 10,000": every hit counted, players' and NPCs', the sum the shares are of; null while nothing shows.
+    [ObservableProperty]
+    public partial string? TotalDamage { get; private set; }
 
     // The frame's own gear opens its part of these.
     public SettingsFlyoutViewModel Settings => settings;
@@ -80,6 +84,7 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
         _shown = shown;
         Players.Clear();
         TimeToDeath = null;
+        TotalDamage = null;
         if (shown is not null)
             Build(_death!);
     }
@@ -109,6 +114,7 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
         }
 
         TimeToDeath = string.Format(culture, localization["PvpRecap_TimeToDeath"], ((death.DiedAtMilliseconds - first) / 1_000d).ToString("0.0", culture));
+        TotalDamage = string.Format(culture, localization["DamageTaken_Footer"], death.TotalDamage.ToString("N0", culture));
     }
 
     // As the meter names players: by name, with the server where it shows that ("Show player names"); else, like one whose

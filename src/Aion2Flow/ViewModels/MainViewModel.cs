@@ -1857,12 +1857,14 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
     private static IBrush ClassBarBrush(string color) => new ImmutableSolidColorBrush(WithLuminance(Color.Parse(color), BarLuminance));
 
+    // A class's bar colour, also the Players in sight frame's.
+    internal static IBrush ClassBarBrushOf(CharacterClass? characterClass) =>
+        characterClass is { } known && ClassBarBrushes.TryGetValue(known, out var brush) ? brush : UnknownClassBarBrush;
+
     private IBrush ResolveCombatantBarBrush(Guid encounterId, int combatantId)
     {
         if (SettingsFlyout.BarColorsByClass)
-            return DisplayContext?.ResolvePcClass(combatantId) is { } characterClass && ClassBarBrushes.TryGetValue(characterClass, out var classBrush)
-                ? classBrush
-                : UnknownClassBarBrush;
+            return ClassBarBrushOf(DisplayContext?.ResolvePcClass(combatantId));
 
         EnsureBarBrushScope(encounterId);
         if (_combatantBarBrushes.TryGetValue(combatantId, out var brush))

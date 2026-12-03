@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
+using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.Tests.SceneRuntime;
@@ -186,6 +187,94 @@ public sealed class DeathRecapTests
         Assert.Equal((40_000L, (long?)64_000), (Read(tracker, 20)!.WindowStartMilliseconds, Read(tracker, 20)!.RespawnedAtMilliseconds));
     }
 
+    // The live read (the Players in sight frame's damage): while the player is alive, each player's damage on them in the
+    // window ending now (an NPC's in the total only), since the HP was last full but at most a minute back, or the last
+    // seconds asked for; nothing once healed to full; false and nothing while dead; after the respawn only what came since.
+    [Fact]
+    public void The_Live_Read_Gives_Each_Players_Damage_In_The_Window_While_Alive()
+    {
+        var tracker = new DeathRecapTracker();
+        var damage = new Dictionary<int, long>();
+        tracker.ObserveHp(10_000, 10_000, 1, 0);
+        tracker.ObserveHit(Efgh, Tempest, 3_000, 2, 1_000);
+        tracker.ObserveHp(7_000, 10_000, 3, 1_000);
+        tracker.ObserveHit(Mob, Attack, 500, 4, 1_100);
+        tracker.ObserveHp(6_500, 10_000, 5, 1_100);
+        tracker.ObserveHit(Ijkl, IceChain, 1_500, 6, 1_200);
+        tracker.ObserveHp(5_000, 10_000, 7, 1_200);
+        tracker.Resolve();
+
+        Assert.Equal((true, 5_000L), Live(1_500, 0));
+        Assert.Equal(new Dictionary<int, long> { [Efgh] = 3_000, [Ijkl] = 1_500 }, damage);
+        Assert.Equal((true, 1_500L), Live(2_150, 1));
+        Assert.Equal(new Dictionary<int, long> { [Ijkl] = 1_500 }, damage);
+        Assert.Equal((true, 1_500L), Live(61_150, 0));
+
+        tracker.ObserveHp(10_000, 10_000, 8, 3_000);
+        tracker.Resolve();
+        Assert.Equal((true, 0L), Live(3_100, 0));
+        Assert.Empty(damage);
+
+        tracker.ObserveHit(Ijkl, IceChain, 2_000, 9, 4_000);
+        tracker.ObserveHp(0, 10_000, 10, 4_000);
+        tracker.Resolve();
+        Assert.Equal((false, 0L), Live(4_100, 0));
+        Assert.Empty(damage);
+
+        tracker.ObserveHp(10_000, 10_000, 11, 9_000);
+        tracker.ObserveHit(Efgh, Tempest, 200, 12, 9_100);
+        tracker.ObserveHp(9_800, 10_000, 13, 9_100);
+        tracker.Resolve();
+        Assert.Equal((true, 200L), Live(9_200, 0));
+        Assert.Equal(new Dictionary<int, long> { [Efgh] = 200 }, damage);
+
+        (bool, long) Live(long now, int windowSeconds) => (tracker.ReadLive(now, windowSeconds, static id => id == Mob ? 0 : id, damage, out var total), total);
+    }
+
+    // Through the scene: each id in sight with name, class, server, side, rank, combat power and its damage on the player
+    // since their HP was last full (a summon's under its owner, the NPC's in the total only); the player and an id of no
+    // player unknown. Abcd (server 2304) has Efgh of server 2303 on side 1 in sight, Ijkl of 2304 on side 2 and the party
+    // member Mnop on side 2, so the player's side is 2. Dead, no damage.
+    [Fact]
+    public void The_Scene_Copies_The_Players_In_Sight_With_Their_Side_Rank_And_Damage()
+    {
+        var (scene, sink) = CreateScene(nowMilliseconds: 3_000);
+        sink.AppendNickname(Source(10), Abcd, "Abcd", isLocalPlayer: true, originServerId: 2_304);
+        sink.AppendNickname(Source(10), Efgh, "Efgh", characterClass: CharacterClass.Ranger, originServerId: 2_303, side: 1, rank: 4, combatPower: 250_000);
+        sink.AppendNickname(Source(10), Ijkl, "Ijkl", characterClass: CharacterClass.Sorcerer, originServerId: 2_304, side: 2);
+        sink.AppendNickname(Source(10), Mnop, "Mnop", characterClass: CharacterClass.Templar, side: 2);
+        sink.AppendPlayerGroupMember(Source(10), Mnop, PlayerGroupMembership.Party(1));
+        sink.AppendSummon(Source(20), Efgh, Spirit);
+        sink.AppendNpcCode(Source(20), Mob, 2_600_076);
+        sink.AppendNpcHp(Source(1_000, 0x008D), Abcd, 10_000, 10_000);
+        Hit(sink, Efgh, Tempest, 2_000, 2_000);
+        sink.AppendNpcHp(Source(2_000, 0x008D), Abcd, 8_000, 10_000);
+        Hit(sink, Spirit, GaleArrow, 1_000, 2_100);
+        sink.AppendNpcHp(Source(2_100, 0x008D), Abcd, 7_000, 10_000);
+        Hit(sink, Mob, Attack, 1_000, 2_200);
+        sink.AppendNpcHp(Source(2_200, 0x008D), Abcd, 6_000, 10_000);
+        sink.CompleteFlush(1);
+        var players = new List<SightPlayer>();
+
+        Assert.True(scene.CopySightPlayersTo([Efgh, Ijkl, Mnop, 9_999, Abcd], 0, players, out var total));
+
+        Assert.Equal(4_000, total);
+        Assert.Equal(
+        [
+            new SightPlayer(Efgh, true, "Efgh", CharacterClass.Ranger, 2_303, IsEnemy: true, Rank: 4, CombatPower: 250_000, Damage: 3_000),
+            new SightPlayer(Ijkl, true, "Ijkl", CharacterClass.Sorcerer, 2_304),
+            new SightPlayer(Mnop, true, "Mnop", CharacterClass.Templar, InYourGroup: true),
+            new SightPlayer(9_999),
+            new SightPlayer(Abcd),
+        ], players);
+
+        sink.AppendNpcHp(Source(2_500, 0x008D), Abcd, 0, 10_000);
+        sink.CompleteFlush(1);
+
+        Assert.False(scene.CopySightPlayersTo([Efgh, Ijkl], 0, players, out total));
+        Assert.Equal((0L, 0L, 0L), (total, players[0].Damage, players[1].Damage));
+    }
+
     // The B1 death of the PvP recordings (1 Dec 2026, local player 5980): the entries the app fed (its canonical hits, its
     // own HP updates, the enemies' aura opens), pinned to what a Python walk of the raw recording under the same rules gave.
     // The killing batch: Snare Shot 1,440 counted 1,103, Hunter's Soul 1,226 nothing; the 5 hits after the 0 HP update
@@ -336,9 +425,10 @@ public sealed class DeathRecapTests
     private static DeathRecap? Read(DeathRecapTracker tracker, int windowSeconds = 0) =>
         tracker.Read(0, windowSeconds, static id => id, static _ => (string.Empty, null, 0));
 
-    private static (SceneLiveReadModel Scene, IRuntimeObservationSink Sink) CreateScene(CharacterClass playerClass = CharacterClass.Cleric)
+    // nowMilliseconds: the clock's time from Started, for the live read.
+    private static (SceneLiveReadModel Scene, IRuntimeObservationSink Sink) CreateScene(CharacterClass playerClass = CharacterClass.Cleric, long nowMilliseconds = 0)
     {
-        var scene = new SceneLiveReadModel(Started, new ManualTimeProvider(Started));
+        var scene = new SceneLiveReadModel(Started, new ManualTimeProvider(Started.AddMilliseconds(nowMilliseconds)));
         var sink = SceneSinkFactory.CreateForLive(scene)();
         sink.AppendNickname(Source(10), Abcd, "Abcd", characterClass: playerClass, isLocalPlayer: true);
         return (scene, sink);
