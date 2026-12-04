@@ -297,7 +297,7 @@ public sealed partial class SettingsFlyoutViewModel
 
     private bool IsFrameOn(string frame) => frame switch
     {
-        MeterKey => true,
+        MeterKey => MeterShown,
         GroupFrameKey => GroupFrameEnabled,
         SkillMonitorKey => SkillMonitorEnabled,
         FightGraphsKey => FightGraphsEnabled,
@@ -318,6 +318,9 @@ public sealed partial class SettingsFlyoutViewModel
 
         switch (frame)
         {
+            case MeterKey:
+                MeterShown = on;
+                break;
             case GroupFrameKey:
                 GroupFrameEnabled = on;
                 break;

@@ -21,6 +21,7 @@ using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Twins;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
+using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
@@ -400,22 +401,59 @@ public sealed class HiddenFrameWorkTests
                 Dispatcher.UIThread.RunJobs();
             }
         });
+    }
 
-        // The real message loop, as the render timer's ticks come as window messages, until done or the time is up.
-        static void Pump(Func<bool> done, int milliseconds = 5_000, [CallerLineNumber] int line = 0)
+    // With no window shown the frame clock runs on: hidden by Windows alone (the meter off, MeterShown), then by Avalonia
+    // too, its only window. Its frames come from Avalonia's media context, which pulses with or without a window shown, so
+    // the meter's view model still reads the fight and a workflow can still apply a scene that brings the meter back. The
+    // window looks different each frame, as the meter does in a fight: the next frame waits until the render loop has taken
+    // that change in, also while nothing is shown.
+    [Fact]
+    public void The_Frame_Clock_Runs_On_With_Every_Window_Hidden()
+    {
+        AvaloniaTestHost.Run(() =>
         {
-            using var stop = new CancellationTokenSource();
-            var watch = Stopwatch.StartNew();
-            var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(5), DispatcherPriority.Background, (_, _) =>
+            var clock = new AvaloniaFrameClockService();
+            var window = OffScreenWindow();
+            var frames = 0;
+            clock.Frame += (_, _) => window.Background = ++frames % 2 == 0 ? Brushes.Black : Brushes.DimGray;
+            window.Show();
+            try
             {
-                if (done() || watch.ElapsedMilliseconds > milliseconds)
-                    stop.Cancel();
-            });
-            timer.Start();
-            Dispatcher.UIThread.MainLoop(stop.Token);
-            timer.Stop();
-            Assert.True(done() || milliseconds < 5_000, $"The frame clock stopped at line {line}.");
-        }
+                clock.Attach(window);
+                Pump(() => frames >= 3);
+
+                NativeOverlayWindowStyles.SetShown(window, false);
+                var count = frames;
+                Pump(() => frames >= count + 3);
+
+                window.Hide();
+                count = frames;
+                Pump(() => frames >= count + 3);
+            }
+            finally
+            {
+                clock.Dispose();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // The real message loop, as the render timer's ticks come as window messages, until done or the time is up.
+    private static void Pump(Func<bool> done, int milliseconds = 5_000, [CallerLineNumber] int line = 0)
+    {
+        using var stop = new CancellationTokenSource();
+        var watch = Stopwatch.StartNew();
+        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(5), DispatcherPriority.Background, (_, _) =>
+        {
+            if (done() || watch.ElapsedMilliseconds > milliseconds)
+                stop.Cancel();
+        });
+        timer.Start();
+        Dispatcher.UIThread.MainLoop(stop.Token);
+        timer.Stop();
+        Assert.True(done() || milliseconds < 5_000, $"The frame clock stopped at line {line}.");
     }
 
     private static Window OffScreenWindow() => new()

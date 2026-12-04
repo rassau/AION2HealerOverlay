@@ -102,6 +102,8 @@ public partial class MainWindow
         Ioc.Default.GetRequiredService<DigitalTwinService>().Preload([twin]);
         var run = _tutorial = new TutorialRun(demo, twin, frames, minimized, shown);
         settings.TutorialRunning = true;
+        // The tour shows the meter, hidden or not (its end hides it again, with the frames).
+        settings.MeterShown = true;
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
         settings.BossParticipation.ShowDemo(demo.Record.ScenePayload.BossFights, TutorialDemoScene.HappyCatId);
@@ -229,6 +231,8 @@ public partial class MainWindow
         if (_settingsService.Current.TutorialRestoreMinimized is { } minimized)
             DataContext.SettingsFlyout.MinimizedFrames = [.. minimized];
         DataContext.SettingsFlyout.ApplyFrames(frames);
+        // The meter shows at every start, also when it was hidden before that tour.
+        DataContext.SettingsFlyout.MeterShown = true;
         _settingsService.Update(static saved =>
         {
             saved.TutorialRestore = null;

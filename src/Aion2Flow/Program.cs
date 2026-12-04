@@ -29,6 +29,7 @@ internal static class Program
     [STAThread]
     public static async Task Main(string[] args)
     {
+        // A second start knocks: the running overlay shows its meter (ShowMeterOnSecondStart), and this one ends.
         using var appInstance = AppSingleInstance.TryAcquire();
         if (!appInstance.IsPrimary)
             return;
@@ -67,7 +68,7 @@ internal static class Program
         try
         {
             velopackFailure?.Throw();
-            await RunApplicationAsync(args).ConfigureAwait(false);
+            await RunApplicationAsync(args, appInstance).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -80,7 +81,7 @@ internal static class Program
         }
     }
 
-    private static async Task RunApplicationAsync(string[] args)
+    private static async Task RunApplicationAsync(string[] args, AppSingleInstance appInstance)
     {
         // This thread runs the UI, so it takes Avalonia's dispatcher before any service starts work in the background: the
         // first thread to touch it owns it, and the setup below fails on any other. Making the services already posts to
@@ -91,6 +92,8 @@ internal static class Program
         _ = Task.Run(Cloris.Aion2Flow.Resources.Catalog.ResourceCatalog.LoadShared);
         var serviceProvider = CreateServiceProvider();
         var mainViewModel = serviceProvider.GetRequiredService<MainViewModel>();
+        // Not before the dispatcher is this thread's (above): the knock comes on a pool thread.
+        ShowMeterOnSecondStart(appInstance, mainViewModel.SettingsFlyout, static show => Avalonia.Threading.Dispatcher.UIThread.Post(show));
         try
         {
             AppBuilder
@@ -189,6 +192,12 @@ internal static class Program
             }
         });
     }
+
+    // Another start of the overlay while it runs shows the meter, as its row in the settings and a scene do (MeterShown;
+    // posted to the UI thread): with every frame closed, the meter too, and no scene's shortcut or workflow to bring them
+    // back, nothing else is left on the screen or the taskbar. A meter already shown stays as it is.
+    internal static void ShowMeterOnSecondStart(AppSingleInstance instance, SettingsFlyoutViewModel settings, Action<Action> post) =>
+        instance.OnSecondStart(() => post(() => settings.MeterShown = true));
 
     internal static void DisposeUiThreadServices(IServiceProvider serviceProvider)
     {

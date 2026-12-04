@@ -356,6 +356,8 @@
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>Wie viele Spieler die Tabelle des DPS-Meters und jeder seiner Bosskämpfe auf einmal zeigen; die übrigen scrollst du mit dem Mausrad. Anfangs 5.</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Jetzt vom Ziehpunkt des DPS-Meters bestimmt: Es zeigt so viele Zeilen, wie in die gezogene Höhe passen. Ein Doppelklick auf den Ziehpunkt stellt diese Einstellung wieder her (und macht eine mit dem Ziehpunkt eingestellte Breite wieder automatisch).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Ziehpunkt</value></data>
+  <data name="Settings_MeterShown" xml:space="preserve"><value>DPS-Meter anzeigen</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Aus: Das DPS-Meter wird ausgeblendet; das Overlay läuft mit seinen anderen Fenstern, Tastenkürzeln und Workflows weiter. Auch eine Szene kann es aus- und wieder einblenden. Zurück kommt es mit einer Szene, die es zeigt, mit dieser Einstellung (erreichbar über das Zahnrad jedes anderen Fensters) und bei jedem Start des Overlays; ein erneuter Start, während das Overlay läuft, zeigt es ebenfalls. Anfangs ein.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>Richtung</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Nach unten (anfangs): Die Oberkante des DPS-Meters bleibt, wo sie ist, und es wächst und schrumpft unten, sein Ziehpunkt unten rechts. Nach oben: Seine untere rechte Ecke bleibt, wo sie ist (für ein DPS-Meter in der unteren rechten Bildschirmecke), und es wächst und schrumpft oben, sein Ziehpunkt oben links in der Titelleiste; es wird nie höher als der Platz darüber, sodass seine Titelleiste auf dem Bildschirm bleibt (es zeigt dann weniger Zeilen). Die Zeilen behalten in beiden Fällen ihre Reihenfolge.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Wächst nach unten</value></data>
@@ -975,7 +977,7 @@
   <data name="Scenes_Open" xml:space="preserve"><value>Offen</value></data>
   <data name="Scenes_Folded" xml:space="preserve"><value>Eingeklappt</value></data>
   <data name="Scenes_Closed" xml:space="preserve"><value>Geschlossen</value></data>
-  <data name="Scenes_StateTip" xml:space="preserve"><value>Was die Szene mit diesem Fenster macht. Offen: zeigt es. Eingeklappt: zeigt nur seine Titelzeile, wie das Auge. Geschlossen: schaltet es aus, wie das Kreuz. Das DPS-Meter hat kein Geschlossen: Sein Kreuz beendet das Overlay.</value></data>
+  <data name="Scenes_StateTip" xml:space="preserve"><value>Was die Szene mit diesem Fenster macht. Offen: zeigt es. Eingeklappt: zeigt nur seine Titelzeile, wie das Auge. Geschlossen: schaltet es aus, wie das Kreuz. Das DPS-Meter wird geschlossen nur ausgeblendet, wie mit „DPS-Meter anzeigen“ aus: Das Overlay läuft weiter, und eine Szene, die das DPS-Meter zeigt, holt es zurück.</value></data>
   <data name="Scenes_SettingTip" xml:space="preserve"><value>Leer: Die Szene schaltet die Einstellung für dieses Fenster aus. Angekreuzt: Sie schaltet sie ein. Strich: Sie lässt die Einstellung, wie sie ist (ältere Szenen zeigen den Strich). Jeder Klick wechselt zum nächsten der drei, vom Strich wieder zu Leer.</value></data>
   <data name="Scenes_ClickableHeader" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
   <data name="Scenes_TitleClickableHeader" xml:space="preserve"><value>Titelzeile immer klickbar</value></data>

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -7,7 +8,7 @@ using Cloris.Aion2Flow.Services.Overlay;
 namespace Cloris.Aion2Flow.Tests.App;
 
 [Collection(AvaloniaTestCollection.Name)]
-public sealed class OverlayWindowInputStateTests
+public sealed partial class OverlayWindowInputStateTests
 {
     // A frame takes clicks unless the game has focus and it isn't clickable without focus. Then the mouse goes through all of
     // its window, or with its title line taking clicks only while the cursor is over its body (watched for leaving it).
@@ -151,4 +152,80 @@ public sealed class OverlayWindowInputStateTests
             }
         });
     }
+
+    // The meter off (MeterShown, MainWindow): hidden by Windows alone. Avalonia still has it shown, so the frames it owns stay
+    // and a frame can open under it meanwhile; grown meanwhile it stays hidden (Avalonia resizes it as Windows last showed or
+    // hid it), and it shows again where it was, grown, the frames still there. Avalonia's own Hide takes the frames with it
+    // and refuses one opening under it: why the meter isn't hidden that way.
+    [Fact]
+    public void NativeWindowStyles_HideAWindowButNotTheWindowsItOwns()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            static Window OffScreen() => new()
+            {
+                Width = 120,
+                Height = 80,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = new PixelPoint(-30_000, -30_000)
+            };
+            var (meter, frame, later) = (OffScreen(), OffScreen(), OffScreen());
+            try
+            {
+                meter.Show();
+                frame.Show(meter);
+                Dispatcher.UIThread.RunJobs();
+                var (position, width) = (meter.Position, Width(meter));
+
+                NativeOverlayWindowStyles.SetShown(meter, false);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true, true), (IsWindowVisible(Handle(meter)), meter.IsVisible, IsWindowVisible(Handle(frame))));
+
+                later.Show(meter);
+                meter.Width = 200;
+                meter.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true), (IsWindowVisible(Handle(meter)), IsWindowVisible(Handle(later))));
+
+                NativeOverlayWindowStyles.SetShown(meter, true);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, true, true), (IsWindowVisible(Handle(meter)), IsWindowVisible(Handle(frame)), IsWindowVisible(Handle(later))));
+                Assert.Equal(position, meter.Position);
+                Assert.True(Width(meter) > width);
+
+                meter.Hide();
+                Assert.Equal((false, false), (IsWindowVisible(Handle(frame)), IsWindowVisible(Handle(later))));
+                var refused = OffScreen();
+                Assert.Throws<InvalidOperationException>(() => refused.Show(meter));
+                refused.Close();
+            }
+            finally
+            {
+                foreach (var window in new[] { later, frame, meter })
+                    window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    private static nint Handle(Window window) => window.TryGetPlatformHandle()!.Handle;
+
+    // In pixels, as Windows has it.
+    private static int Width(Window window) => GetWindowRect(Handle(window), out var rect) ? rect.Right - rect.Left : 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint hwnd, out WindowRect rect);
 }

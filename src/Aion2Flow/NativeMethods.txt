@@ -23,6 +23,7 @@ UnregisterHotKey
 GetWindowLong
 SetWindowLong
 SetWindowPos
+ShowWindow
 GetCursorPos
 GetWindowRect
 WINDOWPOS

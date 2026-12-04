@@ -521,6 +521,22 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Off (Settings → DPS meter, a scene): hidden by Windows alone, so its frames, the frame clock, the shortcuts (sent to
+        // this window) and the workflows run on (NativeOverlayWindowStyles.SetShown); the ping graph and the details, windows
+        // of their own, close with it.
+        if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterShown))
+        {
+            var shown = DataContext.SettingsFlyout.MeterShown;
+            if (!shown)
+            {
+                PingPopup.IsOpen = false;
+                CloseTransientSurfaces();
+            }
+
+            NativeOverlayWindowStyles.SetShown(this, shown);
+            return;
+        }
+
         // Folded with its eye, or with every frame by the "minimize all" shortcut.
         if (e.PropertyName == nameof(SettingsFlyoutViewModel.MinimizedFrames))
         {

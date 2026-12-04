@@ -44,16 +44,10 @@
             <Setter Property="Margin" Value="12,0,12,6" />
         </Style>
 
-        <!-- A scene's frames: Open, Folded, Closed, as narrow as their names, so that the click columns fit beside them.
-             The meter's Closed keeps its room (its cross ends the overlay). -->
+        <!-- A scene's frames: Open, Folded, Closed, as narrow as their names, so that the click columns fit beside them. -->
         <Style Selector="StackPanel.SceneStates > ToggleButton">
             <Setter Property="Padding" Value="5,2,5,3" />
             <Setter Property="MinWidth" Value="0" />
-        </Style>
-
-        <Style Selector="StackPanel.SceneStates > ToggleButton.unavailable">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
 
         <!-- The headings of a scene's click columns: as wide as their column, on as many lines as they need (a word never
@@ -553,7 +547,6 @@
                                                                           Content="{markups:Translate Scenes_Folded}"
                                                                           ToolTip.Tip="{markups:Translate Scenes_StateTip}" />
                                                             <ToggleButton Classes="DetailDirectionTab"
-                                                                          Classes.unavailable="{Binding !CanClose}"
                                                                           IsChecked="{Binding IsClosed, Mode=TwoWay}"
                                                                           Content="{markups:Translate Scenes_Closed}"
                                                                           ToolTip.Tip="{markups:Translate Scenes_StateTip}" />
@@ -645,9 +638,10 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- The DPS meter. While its grip sets how tall it may grow, Visible rows takes no clicks and says so under
-                     it; then which way the meter grows. -->
+                <!-- The DPS meter: shown or not first. While its grip sets how tall it may grow, Visible rows takes no
+                     clicks and says so under it; then which way the meter grows. -->
                 <StackPanel IsVisible="{Binding IsMeterTab}">
+                    <Menu x:Name="MeterShownMenu" Classes="SettingsMenu" />
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="VisibleRowsMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"

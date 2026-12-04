@@ -5,6 +5,26 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 4 Dec 2026 · build 117
+
+### In short
+
+- The DPS meter can now be hidden, under **Settings → DPS meter → DPS meter shown** or with a scene. The overlay keeps running with its other frames, shortcuts and workflows.
+- Scenes can close the meter like any other frame, so one scene can clear the whole screen and another bring everything back.
+- Give the scene that brings everything back a shortcut or a workflow: with every frame closed, there is no gear left to click.
+- The meter always shows again when the overlay starts. Starting the overlay again while it runs brings the meter back too, so you can't lock yourself out.
+
+### In detail
+
+**DPS meter**
+- New setting **DPS meter shown**, on at first, the first row of **Settings → DPS meter**. Off hides the meter; the overlay keeps running: the capture, every other frame, the shortcuts (the scenes' too) and the workflows. On shows it again where it was, folded or not, with its opacity and where it takes clicks as before, without taking the focus from the game. The cross in its title bar still ends the overlay. While the meter is hidden, the row is reached through any other frame's gear. A hidden meter isn't kept: it shows at every start of the overlay. Its hover text says so, in all four languages. [117]
+- Starting the overlay again while it runs shows its meter, as switching **DPS meter shown** on does, and the second start ends as before. So with every frame closed, the meter too, and no scene's shortcut or workflow to bring them back, the overlay is still in reach without the Task Manager. A meter already shown stays as it is: folded or not, where it is, taking clicks as before. The hover text of **DPS meter shown** says so too, in all four languages. [117]
+- Hidden, the meter closes its ping and FPS graphs and the player details with it, and its taskbar button goes until it shows again. [117]
+- The tutorial shows the meter while it runs, also a hidden one, and hides it again at its end. [117]
+
+**Scenes**
+- A scene can now close the meter: the **Closed** button in the meter's row of a scene, which the meter didn't have until now. A scene with the meter closed hides it, and one with the meter open or folded shows it again, folded as the scene has it, whether applied in **Settings → Scenes**, by its shortcut or by a workflow. A scene saved (also with **Overwrite**) while the meter is hidden keeps it closed. So a scene with every frame closed, the meter too, clears the screen, and another brings it all back. Scenes saved before keep the meter open or folded, as they were. The hover text of a scene's **Open**, **Folded** and **Closed** says so now, in all four languages, where it said the meter had no **Closed**. [117]
+
 ## 4 Dec 2026 · build 116
 
 ### In short

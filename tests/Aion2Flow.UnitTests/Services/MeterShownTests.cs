@@ -1,0 +1,152 @@
+using System.Collections.Concurrent;
+using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Hotkeys;
+using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.ViewModels;
+
+namespace Cloris.Aion2Flow.Tests.Services;
+
+// The meter shown or hidden (MeterShown): its row in Settings → DPS meter, a scene, a scene's shortcut, a workflow or another
+// start of the overlay. The meter's window follows it (MainWindow, NativeOverlayWindowStyles.SetShown; see
+// OverlayWindowInputStateTests). It opens no window, so it runs with the windowless tests.
+public sealed class MeterShownTests
+{
+    // On at first and at every start: hidden, it isn't saved with the rest, so the next start shows it.
+    [Fact]
+    public void The_Meter_Shows_At_Every_Start()
+    {
+        using var overlay = new Overlay();
+        var settings = overlay.Start();
+        Assert.True(settings.MeterShown);
+
+        settings.MeterShown = false;
+        settings.MaxVisibleCombatantRows = 7;
+
+        Assert.DoesNotContain(nameof(SettingsFlyoutViewModel.MeterShown), File.ReadAllText(overlay.SettingsPath));
+        var next = overlay.Start();
+        Assert.Equal((true, 7), (next.MeterShown, next.MaxVisibleCombatantRows));
+    }
+
+    // "All minimized": a scene saved with the meter hidden keeps it closed like every frame, and applied (also by its
+    // shortcut) it hides them all; a scene with the meter open or folded shows it again, folded as it was saved, and so does
+    // a workflow applying one.
+    [Fact]
+    public void A_Scene_Hides_The_Meter_With_Every_Frame_And_Another_Brings_It_Back()
+    {
+        using var overlay = new Overlay();
+        var settings = overlay.Start();
+        settings.GroupFrameEnabled = true;
+        var everything = settings.AddScene("Everything")!;
+        settings.ToggleMinimized(SettingsFlyoutViewModel.MeterKey);
+        var folded = settings.AddScene("Folded")!;
+        (settings.MeterShown, settings.GroupFrameEnabled, settings.SkillMonitorEnabled) = (false, false, false);
+        var away = settings.AddScene("All minimized")!;
+
+        Assert.All(away.Frames, static frame => Assert.Equal(SceneFrameState.Closed, frame.State));
+        Assert.Equal(SceneFrameState.Closed, overlay.Stored("All minimized")[SettingsFlyoutViewModel.MeterKey].State);
+        Assert.Equal(SceneFrameState.Folded, overlay.Stored("Folded")[SettingsFlyoutViewModel.MeterKey].State);
+
+        settings.ApplyScene(everything);
+        Assert.Equal((true, false, true, true), (settings.MeterShown, settings.IsMinimized(SettingsFlyoutViewModel.MeterKey), settings.GroupFrameEnabled, settings.SkillMonitorEnabled));
+        Assert.True(settings.ApplyScene(away.Id));
+        Assert.Equal((false, false, false), (settings.MeterShown, settings.GroupFrameEnabled, settings.SkillMonitorEnabled));
+        settings.ApplyScene(folded);
+        Assert.Equal((true, true), (settings.MeterShown, settings.IsMinimized(SettingsFlyoutViewModel.MeterKey)));
+
+        settings.ApplyScene(away);
+        var workflow = settings.AddWorkflow()!;
+        Assert.Same(everything, workflow.Scene);
+        settings.RunWorkflows(WorkflowTrigger.BossFightStarted);
+        Assert.Equal((true, false, true), (settings.MeterShown, settings.IsMinimized(SettingsFlyoutViewModel.MeterKey), settings.GroupFrameEnabled));
+    }
+
+    // In a scene the meter can be closed like any frame, and it stays closed there at the next start (until build 117 a
+    // closed meter read as open).
+    [Fact]
+    public void The_Meter_Can_Be_Closed_In_A_Scene()
+    {
+        using var overlay = new Overlay();
+        var scene = overlay.Start().AddScene("Raid")!;
+        var meter = scene.Frames.Single(static frame => frame.Frame == SettingsFlyoutViewModel.MeterKey);
+        Assert.Equal(SceneFrameState.Open, meter.State);
+
+        meter.IsClosed = true;
+
+        Assert.Equal((SceneFrameState.Closed, true, false), (meter.State, meter.IsClosed, meter.IsOpen));
+        Assert.Equal(SceneFrameState.Closed, overlay.Stored("Raid")[SettingsFlyoutViewModel.MeterKey].State);
+        var next = overlay.Start();
+        Assert.Equal(SceneFrameState.Closed, next.Scenes.Single().Frames.Single(static frame => frame.Frame == SettingsFlyoutViewModel.MeterKey).State);
+        next.ApplyScene(next.Scenes.Single());
+        Assert.False(next.MeterShown);
+    }
+
+    // Another start of the overlay while one runs: the running one shows its meter (Program.ShowMeterOnSecondStart), so with
+    // every frame closed, the meter too, starting the overlay again brings it back. The knock comes on a pool thread and is
+    // posted to the UI thread (here the test's); the first start doesn't knock on itself, and every later start knocks anew.
+    [Fact]
+    public void Starting_The_Overlay_Again_Shows_The_Meter()
+    {
+        using var overlay = new Overlay();
+        var settings = overlay.Start();
+        var name = $@"Global\Cloris.Aion2Flow.Tests.{Guid.NewGuid():N}";
+        using var posted = new BlockingCollection<Action>();
+        using var running = AppSingleInstance.TryAcquire(name);
+        Assert.True(running.IsPrimary);
+        Program.ShowMeterOnSecondStart(running, settings, posted.Add);
+        Assert.False(posted.TryTake(out _, 200, TestContext.Current.CancellationToken));
+
+        for (var start = 0; start < 2; start++)
+        {
+            settings.MeterShown = false;
+            using (var second = AppSingleInstance.TryAcquire(name))
+                Assert.False(second.IsPrimary);
+
+            Assert.True(posted.TryTake(out var show, 10_000, TestContext.Current.CancellationToken));
+            Assert.False(settings.MeterShown);
+            show();
+            Assert.True(settings.MeterShown);
+        }
+    }
+
+    // The overlay's settings in a folder of their own; each start reads them anew, as the overlay does.
+    private sealed class Overlay : IDisposable
+    {
+        private readonly string _folder = Path.Combine(Path.GetTempPath(), $"aion2flow-meter-{Guid.NewGuid():N}");
+        private readonly LanguageService _language = new();
+        private readonly LocalizationService _localization;
+        private readonly ProcessForegroundWatcher _watcher = new();
+        private readonly List<IDisposable> _started = [];
+
+        public Overlay()
+        {
+            _language.SetLanguage(LanguageService.English);
+            _localization = new LocalizationService(_language);
+        }
+
+        public string SettingsPath => Path.Combine(_folder, "settings.json");
+
+        public SettingsFlyoutViewModel Start()
+        {
+            var settingsService = new SettingsService(SettingsPath);
+            var uiScale = new UiScaleService(settingsService);
+            var names = new PlayerNameDisplayService(settingsService, _localization);
+            _started.Add(uiScale);
+            _started.Add(names);
+            return new SettingsFlyoutViewModel(_localization, _language, settingsService, names, uiScale, new AppUpdateService(), _watcher, new GlobalHotkeyService());
+        }
+
+        // A scene's frames as saved.
+        public Dictionary<string, SceneFrame> Stored(string scene) =>
+            new SettingsService(SettingsPath).Current.Scenes.Single(saved => saved.Name == scene).Frames;
+
+        public void Dispose()
+        {
+            foreach (var started in _started)
+                started.Dispose();
+            _watcher.Dispose();
+            _localization.Dispose();
+            if (Directory.Exists(_folder))
+                Directory.Delete(_folder, recursive: true);
+        }
+    }
+}

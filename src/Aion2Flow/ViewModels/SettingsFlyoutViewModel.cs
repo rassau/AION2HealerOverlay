@@ -787,6 +787,11 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnMinimizedFramesChanged(IReadOnlyList<string> value) => PersistSettings();
 
+    // The meter shown (Settings → DPS meter, a scene); off, it's hidden while the overlay runs on (MainWindow). Never saved:
+    // the meter shows at every start, so no one is left without it.
+    [ObservableProperty]
+    public partial bool MeterShown { get; set; } = true;
+
     // Each frame's own opacity and size (Visuals), saved once their slider is let go (SaveOverlayOpacity).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FightGraphsOpacity))]

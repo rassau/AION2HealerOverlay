@@ -261,6 +261,55 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // DPS meter: first of all whether the meter shows (on at first; its hover text says how it comes back): a click hides
+    // it, another shows it, and a scene showing it turns the row on as well.
+    [Fact]
+    public void The_Meter_Tab_Shows_Or_Hides_The_Meter_First()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                var shownScene = settings.AddScene("Shown")!;
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var menu = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single().FindControl<Menu>("MeterShownMenu")!;
+                Assert.Equal(0, ((StackPanel)menu.Parent!).Children.IndexOf(menu));
+                var row = menu.Items.Cast<MenuItem>().Single();
+                Assert.True(row.IsEffectivelyVisible);
+                Assert.Equal([localization["Settings_MeterShown"], localization["Settings_SkillMonitor_On"]], Header(row));
+                Assert.Equal(localization["Settings_MeterShownTip"], ToolTip.GetTip(row));
+
+                row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.MeterShown);
+                Assert.Equal(localization["Settings_SkillMonitor_Off"], Header(row)[1]);
+
+                settings.ApplyScene(shownScene);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.MeterShown);
+                Assert.Equal(localization["Settings_SkillMonitor_On"], Header(row)[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     // DPS meter: which way it grows right after Visible rows (downward at first, says on hover what each way does, a click
     // turns it round, kept). While the grip sets how tall the meter may grow, Visible rows takes no clicks (its hover text
     // still shows), shows the grip's word for its count, and a note under it says the grip sets the rows now and how to go

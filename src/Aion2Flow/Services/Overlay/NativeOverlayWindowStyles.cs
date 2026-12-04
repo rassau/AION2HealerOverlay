@@ -85,6 +85,16 @@ internal static class NativeOverlayWindowStyles
         return ((styles & WsExTopmost) != 0) == enabled;
     }
 
+    // A window shown or hidden by Windows alone, Avalonia none the wiser (the meter, MeterShown): Avalonia's Hide would hide
+    // the windows it owns too (the meter owns the frames) and throw for one shown under it meanwhile. Avalonia's window keeps
+    // it hidden: it resizes it as Windows last showed or hid it (WM_SHOWWINDOW) and changes its state only while it's
+    // visible. Shown again as it was, without the focus.
+    public static void SetShown(TopLevel window, bool shown)
+    {
+        if (window.TryGetPlatformHandle() is { } handle)
+            PInvoke.ShowWindow(new HWND(handle.Handle), shown ? SHOW_WINDOW_CMD.SW_SHOWNA : SHOW_WINDOW_CMD.SW_HIDE);
+    }
+
     public static bool TryGetCursorPosition(out PixelPoint position)
     {
         if (!PInvoke.GetCursorPos(out var cursor))

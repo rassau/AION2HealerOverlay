@@ -180,7 +180,10 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
-  scene when a boss fight starts or ends, or when you enter a dungeon (Settings → **Scenes** and **Workflows**).
+  scene when a boss fight starts or ends, or when you enter a dungeon (Settings → **Scenes** and **Workflows**). A scene
+  can close the meter too, which hides it while the overlay runs on (as Settings → **DPS meter** → **DPS meter shown**
+  does), so one scene can clear the screen and another, by its shortcut or a workflow, bring everything back. The meter
+  shows again whenever the overlay starts, and when you start the overlay again while it runs.
 - The skill monitor frames a skill in violet while its debuff is on your target, with the time it has left; in its
   settings, hovering a skill shows what it does.
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →

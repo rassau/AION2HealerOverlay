@@ -356,6 +356,8 @@
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>How many players the meter's table and each of its boss fights show at once; the rest scroll with the mouse wheel. 5 at first.</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Set by the meter's grip now: the meter shows as many rows as fit in the height you dragged. A double-click on the grip brings this setting back (and makes a width set with the grip automatic again).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Grip</value></data>
+  <data name="Settings_MeterShown" xml:space="preserve"><value>DPS meter shown</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Off hides the meter; the overlay keeps running with its other frames, shortcuts and workflows. A scene can hide and show it too. It comes back with a scene that shows it, with this setting (reach it through any other frame's gear) and whenever the overlay starts; starting the overlay again while it runs shows it too. On at first.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>Direction</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Downward (at first): the meter's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for a meter in a screen's bottom right corner, and it grows and shrinks at the top, its grip at the top left of its title bar; it never grows taller than the room above it, so its title bar stays on the screen (it shows fewer rows then). The rows keep their order either way.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Grows downward</value></data>
@@ -976,7 +978,7 @@
   <data name="Scenes_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Scenes_Folded" xml:space="preserve"><value>Folded</value></data>
   <data name="Scenes_Closed" xml:space="preserve"><value>Closed</value></data>
-  <data name="Scenes_StateTip" xml:space="preserve"><value>What the scene does with this frame. Open: shows it. Folded: shows only its title line, like its eye. Closed: turns it off, like its cross. The DPS meter has no Closed: its cross ends the overlay.</value></data>
+  <data name="Scenes_StateTip" xml:space="preserve"><value>What the scene does with this frame. Open: shows it. Folded: shows only its title line, like its eye. Closed: turns it off, like its cross. The DPS meter closed is only hidden, as with DPS meter shown off: the overlay runs on, and a scene that shows the meter brings it back.</value></data>
   <data name="Scenes_SettingTip" xml:space="preserve"><value>Empty: the scene turns the setting off for this frame. Ticked: it turns it on. Dash: it leaves the setting as it is (older scenes show the dash). Each click moves on to the next, from the dash back to empty.</value></data>
   <data name="Scenes_ClickableHeader" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Scenes_TitleClickableHeader" xml:space="preserve"><value>Title line always clickable</value></data>

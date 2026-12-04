@@ -356,6 +356,8 @@
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>미터 표와 각 보스전에 한 번에 보이는 플레이어 수입니다. 나머지는 마우스 휠로 스크롤합니다. 기본값은 5.</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>지금은 DPS 미터의 크기 조절 손잡이가 정합니다: 끌어서 정한 높이에 들어가는 만큼 행을 보여 줍니다. 손잡이를 더블클릭하면 이 설정으로 돌아갑니다(손잡이로 정한 너비도 다시 자동이 됩니다).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>손잡이</value></data>
+  <data name="Settings_MeterShown" xml:space="preserve"><value>DPS 미터 표시</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>끄면 미터를 숨깁니다. 오버레이는 다른 창, 단축키, 워크플로와 함께 계속 실행됩니다. 장면으로도 숨기거나 다시 표시할 수 있습니다. 미터를 표시하는 장면, 이 설정(다른 창의 톱니바퀴로 열 수 있습니다), 그리고 오버레이를 시작할 때마다 다시 나타납니다. 오버레이가 실행 중일 때 다시 시작해도 나타납니다. 기본값은 켬.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>확장 방향</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>아래로(기본값): 미터의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 오른쪽 아래에 둔 미터가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 표시줄 왼쪽 위에 있습니다. 미터는 위쪽 공간보다 높아지지 않으므로 제목 표시줄은 늘 화면 안에 있습니다(이때는 보이는 행이 줄어듭니다). 어느 쪽이든 행의 순서는 그대로입니다.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>아래로 확장</value></data>
@@ -975,7 +977,7 @@
   <data name="Scenes_Open" xml:space="preserve"><value>열림</value></data>
   <data name="Scenes_Folded" xml:space="preserve"><value>접힘</value></data>
   <data name="Scenes_Closed" xml:space="preserve"><value>닫힘</value></data>
-  <data name="Scenes_StateTip" xml:space="preserve"><value>장면이 이 창을 어떻게 할지 정합니다. 열림: 창을 보여 줍니다. 접힘: 눈 버튼처럼 제목 줄만 보여 줍니다. 닫힘: X처럼 창을 끕니다. DPS 미터에는 닫힘이 없습니다. 미터의 X는 오버레이를 종료합니다.</value></data>
+  <data name="Scenes_StateTip" xml:space="preserve"><value>장면이 이 창을 어떻게 할지 정합니다. 열림: 창을 보여 줍니다. 접힘: 눈 버튼처럼 제목 줄만 보여 줍니다. 닫힘: X처럼 창을 끕니다. DPS 미터는 닫힘이면 'DPS 미터 표시'를 끈 것처럼 숨겨지기만 합니다. 오버레이는 계속 실행되며, 미터를 표시하는 장면으로 다시 나타납니다.</value></data>
   <data name="Scenes_SettingTip" xml:space="preserve"><value>빈칸: 장면이 이 창의 설정을 끕니다. 체크: 설정을 켭니다. 대시: 설정을 그대로 둡니다(이전 장면은 대시로 표시됩니다). 클릭할 때마다 다음으로 바뀌며, 대시 다음은 다시 빈칸입니다.</value></data>
   <data name="Scenes_ClickableHeader" xml:space="preserve"><value>포커스 없이&#10;클릭</value></data>
   <data name="Scenes_TitleClickableHeader" xml:space="preserve"><value>제목 줄&#10;항상 클릭</value></data>

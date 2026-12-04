@@ -119,8 +119,8 @@ public sealed partial class SceneViewModel : ObservableObject
     internal void StateChanged() => _settings.SaveScenes();
 }
 
-// A frame's row in a scene: its name and what the scene does with it. The meter can't be closed: its cross ends the
-// overlay.
+// A frame's row in a scene: its name and what the scene does with it. The meter closed is hidden (MeterShown), its cross
+// still ends the overlay.
 public sealed partial class SceneFrameViewModel : ObservableObject
 {
     private readonly SceneViewModel _scene;
@@ -135,8 +135,6 @@ public sealed partial class SceneFrameViewModel : ObservableObject
 
     public string Frame { get; }
 
-    public bool CanClose => Frame != SettingsFlyoutViewModel.MeterKey;
-
     public string Label => _scene.Localization[SettingsFlyoutViewModel.FrameLabelKey(Frame)];
 
     [ObservableProperty]
@@ -150,7 +148,7 @@ public sealed partial class SceneFrameViewModel : ObservableObject
 
     public bool IsFolded { get => State == SceneFrameState.Folded; set => Choose(SceneFrameState.Folded, value); }
 
-    public bool IsClosed { get => State == SceneFrameState.Closed; set => Choose(SceneFrameState.Closed, value && CanClose); }
+    public bool IsClosed { get => State == SceneFrameState.Closed; set => Choose(SceneFrameState.Closed, value); }
 
     // Whether the scene makes the frame clickable without focus, and its title line always clickable: its two check boxes,
     // each with a third state (a dash) for null, where the scene leaves the setting as it is.
@@ -172,7 +170,7 @@ public sealed partial class SceneFrameViewModel : ObservableObject
         _settingState = true;
         try
         {
-            State = CanClose || saved.State != SceneFrameState.Closed ? saved.State : SceneFrameState.Open;
+            State = saved.State;
             ClickableWithoutFocus = saved.ClickableWithoutFocus;
             TitleClickable = saved.TitleClickable;
         }
@@ -194,7 +192,7 @@ public sealed partial class SceneFrameViewModel : ObservableObject
     {
         if (chosen)
             State = state;
-        else if (State == state || property == nameof(IsClosed))
+        else if (State == state)
             Avalonia.Threading.Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 }

@@ -356,6 +356,8 @@
   <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>統計表與每場首領戰一次顯示的玩家數；其餘可用滑鼠滾輪捲動。預設 5。</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定（以把手設定的寬度也會恢復自動）。</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>拖曳把手</value></data>
+  <data name="Settings_MeterShown" xml:space="preserve"><value>顯示 DPS 統計表</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>關閉時隱藏統計表；覆蓋層繼續執行，其他視窗、快捷鍵與工作流程照常運作。場景也能隱藏或顯示它。用顯示它的場景、這個設定（可從任何其他視窗的齒輪開啟），或每次啟動覆蓋層時，它都會回來；覆蓋層執行中再啟動一次，也會顯示它。預設開啟。</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>延伸方向</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>向下（預設）：統計表上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕右下角的統計表，在上方變長或變短，拖曳把手在標題列左上；統計表不會高過上方的空間，因此標題列始終留在螢幕內（此時顯示的行數會變少）。兩種方式下各列的順序都不變。</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>向下延伸</value></data>
@@ -975,7 +977,7 @@
   <data name="Scenes_Open" xml:space="preserve"><value>開啟</value></data>
   <data name="Scenes_Folded" xml:space="preserve"><value>摺疊</value></data>
   <data name="Scenes_Closed" xml:space="preserve"><value>關閉</value></data>
-  <data name="Scenes_StateTip" xml:space="preserve"><value>場景要如何處理此視窗。開啟：顯示它。摺疊：像眼睛按鈕一樣只顯示標題列。關閉：像叉號一樣關掉它。DPS 統計表沒有「關閉」：它的叉號會結束覆蓋層。</value></data>
+  <data name="Scenes_StateTip" xml:space="preserve"><value>場景要如何處理此視窗。開啟：顯示它。摺疊：像眼睛按鈕一樣只顯示標題列。關閉：像叉號一樣關掉它。DPS 統計表「關閉」時只會隱藏，如同關閉「顯示 DPS 統計表」：覆蓋層繼續執行，套用顯示它的場景就會回來。</value></data>
   <data name="Scenes_SettingTip" xml:space="preserve"><value>空白：場景會為此視窗關閉這項設定。勾選：開啟它。橫線：保持設定不變（較舊的場景顯示橫線）。每點一次就換到下一個，橫線之後回到空白。</value></data>
   <data name="Scenes_ClickableHeader" xml:space="preserve"><value>未聚焦時&#10;可點擊</value></data>
   <data name="Scenes_TitleClickableHeader" xml:space="preserve"><value>標題列&#10;永遠可點擊</value></data>
