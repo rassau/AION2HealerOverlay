@@ -49,7 +49,7 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
 
         // The capture clock's, which stamps the positions and the cubes' sightings: Windows moving its clock leaves it be.
         var now = captureService.CaptureNow.ToUnixTimeMilliseconds();
-        var (me, guessed) = _heading.Locate(captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId, now);
+        var (me, guessed) = _heading.Locate(captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId, now, settings.SmoothPositionUpdates);
         UpdateCubes(me, guessed, now);
     }
 

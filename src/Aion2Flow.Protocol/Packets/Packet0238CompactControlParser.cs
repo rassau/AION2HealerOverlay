@@ -1,7 +1,12 @@
+using System.Buffers.Binary;
+using System.Numerics;
 using Cloris.Aion2Flow.Protocol.Readers;
 
 namespace Cloris.Aion2Flow.Protocol.Packets;
 
+// TargetPosition: with the cooldown part 16 bytes into the tail, the x, y, z in the 12 bytes before it (after the bearing,
+// f32): where the target stands; a direction, not a place, when the caster aims at themselves. PacketCombatHandler reads
+// it when you're the target: where you stand from another's cast, your dash's direction from your own.
 internal readonly record struct Packet0238CompactControl(
     int SourceId,
     int Mode,
@@ -14,7 +19,8 @@ internal readonly record struct Packet0238CompactControl(
     int TailSecondValue,
     int TailThirdValue,
     int? AvailableCountAfterControl,
-    int? CooldownMilliseconds);
+    int? CooldownMilliseconds,
+    Vector3? TargetPosition = null);
 
 internal static class Packet0238CompactControlParser
 {
@@ -38,10 +44,16 @@ internal static class Packet0238CompactControlParser
         var tailLength = reader.Remaining;
         var tail = reader.RemainingSpan;
         ParseZeroPrefixedTail(tail, out var tailFirstValue, out var tailSecondValue, out var tailThirdValue);
-        var hasCooldown = TryParseCooldownTail(
-            tail,
-            out var availableCountAfterControl,
-            out var parsedCooldownMilliseconds);
+        // The cooldown part 4 bytes into the tail, or 16: then the 12 bytes before it are where the target stands.
+        var hasCooldown = TryParseCooldownTail(tail, 4, out var availableCountAfterControl, out var parsedCooldownMilliseconds);
+        Vector3? targetPosition = null;
+        if (!hasCooldown && TryParseCooldownTail(tail, 16, out availableCountAfterControl, out parsedCooldownMilliseconds))
+        {
+            hasCooldown = true;
+            targetPosition = new Vector3(BinaryPrimitives.ReadSingleLittleEndian(tail[4..]), BinaryPrimitives.ReadSingleLittleEndian(tail[8..]),
+                BinaryPrimitives.ReadSingleLittleEndian(tail[12..]));
+        }
+
         int? cooldownMilliseconds = hasCooldown ? parsedCooldownMilliseconds : null;
         if (!reader.TryAdvance(reader.Remaining)) return false;
 
@@ -57,7 +69,8 @@ internal static class Packet0238CompactControlParser
             tailSecondValue,
             tailThirdValue,
             hasCooldown ? availableCountAfterControl : null,
-            cooldownMilliseconds);
+            cooldownMilliseconds,
+            targetPosition);
         return true;
     }
 
@@ -104,15 +117,6 @@ internal static class Packet0238CompactControlParser
 
         consumed = reader.Offset;
         return true;
-    }
-
-    private static bool TryParseCooldownTail(
-        ReadOnlySpan<byte> tail,
-        out int? availableCountAfterControl,
-        out int cooldownMilliseconds)
-    {
-        return TryParseCooldownTail(tail, 4, out availableCountAfterControl, out cooldownMilliseconds) ||
-               TryParseCooldownTail(tail, 16, out availableCountAfterControl, out cooldownMilliseconds);
     }
 
     private static bool TryParseCooldownTail(

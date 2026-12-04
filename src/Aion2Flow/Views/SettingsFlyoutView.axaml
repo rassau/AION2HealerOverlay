@@ -141,8 +141,9 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <Panel>
-                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, how training
-                     dummy pulls run, and the frames that take clicks without focus. -->
+                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, whether your
+                     position glides to each update (also in the map's tab), how training dummy pulls run, and the frames
+                     that take clicks without focus. -->
                 <StackPanel IsVisible="{Binding IsGeneralTab}">
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="LanguageMenuItem"
@@ -167,6 +168,7 @@
                                   Click="IncludeOverhealingMenuItemClicked"
                                   ToolTip.Tip="{markups:Translate Settings_MainMetricVisibility_OverhealingTip}" />
                     </Menu>
+                    <Menu x:Name="GeneralPositionMenu" Classes="SettingsMenu" />
 
                     <TextBlock Classes="SettingsSection"
                                Text="{markups:Translate Settings_TrainingDummies}"
@@ -758,8 +760,9 @@
                 </StackPanel>
 
                 <!-- The pet farming frame: what it lists (the frame itself says nothing while it has none), on or off, how
-                     many pets it lists at most and for how long, where each line's arrow and distance go, its sound, where
-                     it takes clicks, then its Visuals. -->
+                     many pets it lists at most and for how long (with the on/off, so they can be set with the frame off:
+                     the map rings by them too), where each line's arrow and distance go, its sound, where it takes clicks,
+                     then its Visuals. -->
                 <StackPanel IsVisible="{Binding IsPetFarmingTab}">
                     <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_PetFarming_Hint}" />
                     <Menu x:Name="PetFarmingEnableMenu" Classes="SettingsMenu" />

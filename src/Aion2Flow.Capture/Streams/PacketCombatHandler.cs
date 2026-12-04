@@ -1,3 +1,4 @@
+using System.Numerics;
 using Cloris.Aion2Flow.Protocol.Combat;
 using Cloris.Aion2Flow.Protocol.Packets;
 using Cloris.Aion2Flow.Protocol.Readers;
@@ -152,11 +153,37 @@ internal static class PacketCombatHandler
             parsed.EchoSourceId,
             parsed.AvailableCountAfterControl,
             parsed.CooldownMilliseconds);
-        // An aimed skill (flag 2): its echo is the target, whom a player in sight is on (PlayerPositions.Aimed).
+        // An aimed skill (flag 2): its echo is the target, whom a player in sight is on (PlayerPositions.Aimed). Aimed at
+        // you by someone else it holds where you stand, loosely (84 % within 2 m, 96 % within 5 m), but for three NPC skills
+        // that aim 3-5 m beside you (53 of 1,467 at you; their 0x0938 holds you).
+        // ponytail: those three by their code; another skill aiming beside you is only a loose fix, never above a fresh
+        // exact one. Add its code if one shows.
         if (parsed.Flag == 2)
+        {
             PlayerPositions.Aimed(parsed.SourceId, parsed.EchoSourceId, context.TimestampMilliseconds);
+            if (parsed.TargetPosition is { } spot && parsed.EchoSourceId == context.LocalPlayerId && parsed.SourceId != parsed.EchoSourceId &&
+                parsed.BodyCodeRaw is not (1_227_340 or 1_802_800 or 1_216_100))
+                context.FixOwnPosition(0x0238, packet.Length, spot, loose: true);
+            // Your dash, cast at yourself: there the x, y, z is where it goes, a unit vector (x 100, cm) on the map plane in
+            // 2,523 of 2,523 (PlayerPositions.Dashed).
+            if (parsed.TargetPosition is { } way && parsed.SourceId == context.LocalPlayerId && parsed.EchoSourceId == parsed.SourceId &&
+                DashMeters(parsed.BodyCodeRaw) is { } meters && Math.Abs(way.Z) < 10 &&
+                new Vector2(way.X, way.Y).Length() is >= 90f and <= 110f && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+                PlayerPositions.Dashed(context.LocalPlayerId, Vector2.Normalize(new Vector2(way.X, way.Y)), meters, context.TimestampMilliseconds);
+        }
+
         return context.MarkParsed();
     }
+
+    // How far your dashes go, fitted on where your next position put you after 2,523 of them (adjust as measured).
+    // ponytail: only your Cleric's two dashes are known; another class's dash (a cast at itself whose x, y, z is such a
+    // vector) shows as a jump at its next position until a recording of it adds its code here.
+    private static double? DashMeters(uint skill) => skill switch
+    {
+        17_000_100 => 7.0,
+        17_000_101 => 8.8,
+        _ => null,
+    };
 
     public static bool ParseCompactControl0638Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {

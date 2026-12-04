@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Capture;
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.ViewModels;
@@ -9,7 +10,8 @@ namespace Cloris.Aion2Flow.Views;
 
 // Shows the map frame while it's turned on (settings, the meter's navigation); on top and click-through like the group
 // frame. What it shows the capture keeps (NpcSight, PetProgress, HiddenCubes), so it's there however long the frame was
-// closed.
+// closed. Its view model is made only as it opens, so nothing of the map runs while it's closed (the user's wish, 3 Dec
+// 2026), and the capture keeps the players' speeds only while it or Players in sight is open (PlayerPositions.ShowsSight).
 internal sealed class MapWindowController
 {
     private readonly WinDivertCaptureService _captureService;
@@ -50,6 +52,7 @@ internal sealed class MapWindowController
         window.Activated += WindowFocusChanged;
         window.Deactivated += WindowFocusChanged;
         window.Show(owner);
+        PlayerPositions.ShowsSight(this, true);
         SynchronizeWindowState();
     }
 
@@ -92,7 +95,10 @@ internal sealed class MapWindowController
         window.Activated -= WindowFocusChanged;
         window.Deactivated -= WindowFocusChanged;
         if (ReferenceEquals(_window, window))
+        {
             _window = null;
+            PlayerPositions.ShowsSight(this, false);
+        }
     }
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

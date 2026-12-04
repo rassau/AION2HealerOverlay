@@ -203,6 +203,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             GroupFrameOrangeMeters = persisted.GroupFrameOrangeMeters;
             GroupFrameRangeMeters = persisted.GroupFrameRangeMeters;
             GroupFrameShowDeaths = persisted.GroupFrameShowDeaths;
+            GroupFrameShowClassIcons = persisted.GroupFrameShowClassIcons;
             // The cube finder was the group frame's until it got a frame of its own: shown there (with the group frame on)
             // is on here.
             HiddenCubesEnabled = persisted.HiddenCubesEnabled ?? (persisted.GroupFrameEnabled && persisted.GroupFrameCubeFinder != GroupFrameCubeFinder.Off);
@@ -228,15 +229,24 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PetFarmingListedMinutes = persisted.PetFarmingListedMinutes;
             MapEnabled = persisted.MapEnabled;
             MapShowPets = persisted.MapShowPets;
+            MapPetRingWidth = persisted.MapPetRingWidth;
             MapShowCubes = persisted.MapShowCubes;
             MapShowEnemies = persisted.MapShowEnemies;
             MapShowAllies = persisted.MapShowAllies;
+            MapShowGroup = persisted.MapShowGroup;
+            MapShowLegion = persisted.MapShowLegion;
+            MapRingWidth = persisted.MapRingWidth;
+            MapMaxPlayers = persisted.MapMaxPlayers;
             MapPlayerIconSize = persisted.MapPlayerIconSize;
             MapCubeIconSize = persisted.MapCubeIconSize;
             MapArrowSize = persisted.MapArrowSize;
             MapShowRanks = persisted.MapShowRanks;
             MapRankPlacement = persisted.MapRankPlacement;
             MapOpacityPercent = persisted.MapOpacityPercent;
+            MapFramesPerSecond = persisted.MapFramesPerSecond;
+            UseMomentum = persisted.UseMomentum;
+            SmoothPositionUpdates = persisted.SmoothPositionUpdates;
+            SmoothPlayerMovement = persisted.SmoothPlayerMovement;
             PvpRecapEnabled = persisted.PvpRecapEnabled;
             PvpRecapScalePercent = persisted.PvpRecapScalePercent;
             PvpRecapOpacityPercent = persisted.PvpRecapOpacityPercent;
@@ -965,6 +975,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial bool GroupFrameShowDeaths { get; set; } = true;
 
+    // Each member's class icon at the start of their HP bar.
+    [ObservableProperty]
+    public partial bool GroupFrameShowClassIcons { get; set; } = true;
+
     // The Hidden Cube finder (experimental), a frame of its own: a line per cube the server announced, with direction and
     // distance; with its sound on, a sound when a new one comes into range (the blip at first, null the chime), a large one's
     // its own (the triple blip at first). The volumes are saved once their sliders are let go, like the other sliders.
@@ -1045,15 +1059,20 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int PetFarmingListedMinutes { get; set; } = 5;
 
-    // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists and the Hidden Cubes,
-    // each shown at first, the enemy players in sight (shown) and the allied ones (hidden) as their class icons, those
-    // icons' size, the cubes' diamonds' and the arrows' (each saved once its slider is let go), the players' ranks on their
-    // icons (hidden) and where (below), and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
+    // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists (their rings' width) and
+    // the Hidden Cubes, each shown at first, the enemy players in sight and your party and force (shown) and the allied ones
+    // (hidden) as their class icons, your legion's green rings (shown) and how wide those and the blue ones are, how many
+    // players at most (50), those icons' size, the cubes' diamonds' and the arrows' (each size, the rings' width and the
+    // players' number saved once its slider is let go), the players' ranks on their icons (hidden) and where (below), and its
+    // opacity. Its window keeps its place, size and zoom itself (AppSettings).
     [ObservableProperty]
     public partial bool MapEnabled { get; set; }
 
     [ObservableProperty]
     public partial bool MapShowPets { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int MapPetRingWidth { get; set; } = 2;
 
     [ObservableProperty]
     public partial bool MapShowCubes { get; set; } = true;
@@ -1063,6 +1082,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool MapShowAllies { get; set; }
+
+    [ObservableProperty]
+    public partial bool MapShowGroup { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MapShowLegion { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int MapRingWidth { get; set; } = 2;
+
+    [ObservableProperty]
+    public partial int MapMaxPlayers { get; set; } = 50;
 
     [ObservableProperty]
     public partial int MapPlayerIconSize { get; set; } = 22;
@@ -1081,6 +1112,26 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int MapOpacityPercent { get; set; } = 100;
+
+    // Map frame rate: how often the map is drawn anew at most, 10-60 a second (MapViewModel); saved once its slider is let
+    // go. 10 at first.
+    [ObservableProperty]
+    public partial int MapFramesPerSecond { get; set; } = 10;
+
+    // Use momentum, a row in the map's tab and in General before Smooth position updates (which needs it): your own position
+    // moves on between the game's updates (PlayerPositions.Momentum, which OwnHeading reads too). Off at first.
+    [ObservableProperty]
+    public partial bool UseMomentum { get; set; }
+
+    // Smooth position updates, a row in the map's tab and in General: your position glides to each update instead of
+    // jumping, in every frame that shows it (OwnHeading.Locate), with Use momentum on. On at first.
+    [ObservableProperty]
+    public partial bool SmoothPositionUpdates { get; set; } = true;
+
+    // Smooth player movement, a row in the map's tab and in General after Smooth position updates, whatever Use momentum is:
+    // the other players in sight move on by the speeds the game sends (PlayerPositions.SmoothPlayerMovement). On at first.
+    [ObservableProperty]
+    public partial bool SmoothPlayerMovement { get; set; } = true;
 
     // The PvP death recap: who took your HP before your last death, which damage it counts (since your HP was last full,
     // 0, or that of the last 10-60 s), how many players (1-5) and skills each (1-10) it lists, how long it stays after you
@@ -1687,6 +1738,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnGroupFrameShowDeathsChanged(bool value) => PersistSettings();
 
+    partial void OnGroupFrameShowClassIconsChanged(bool value) => PersistSettings();
+
     partial void OnHiddenCubesEnabledChanged(bool value) => PersistSettings();
 
     partial void OnHiddenCubesSoundChanged(bool value) => PersistSettings();
@@ -1718,9 +1771,29 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnMapShowAlliesChanged(bool value) => PersistSettings();
 
+    partial void OnMapShowGroupChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowLegionChanged(bool value) => PersistSettings();
+
     partial void OnMapShowRanksChanged(bool value) => PersistSettings();
 
     partial void OnMapRankPlacementChanged(MapRankPlacement value) => PersistSettings();
+
+    // The capture and every frame follow at once, also at load.
+    partial void OnUseMomentumChanged(bool value)
+    {
+        PlayerPositions.Momentum = value;
+        PersistSettings();
+    }
+
+    partial void OnSmoothPositionUpdatesChanged(bool value) => PersistSettings();
+
+    // The capture follows at once, also at load.
+    partial void OnSmoothPlayerMovementChanged(bool value)
+    {
+        PlayerPositions.SmoothPlayerMovement = value;
+        PersistSettings();
+    }
 
     partial void OnPvpRecapEnabledChanged(bool value) => PersistSettings();
 
@@ -2043,6 +2116,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.GroupFrameOrangeMeters = GroupFrameOrangeMeters;
             s.GroupFrameRangeMeters = GroupFrameRangeMeters;
             s.GroupFrameShowDeaths = GroupFrameShowDeaths;
+            s.GroupFrameShowClassIcons = GroupFrameShowClassIcons;
             s.GroupFrameAuraSide = GroupFrameAuraSide;
             s.GroupFrameArrowSide = GroupFrameArrowSide;
             s.GroupFrameDistanceSide = GroupFrameDistanceSide;
@@ -2091,15 +2165,24 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PetFarmingListedMinutes = PetFarmingListedMinutes;
             s.MapEnabled = MapEnabled;
             s.MapShowPets = MapShowPets;
+            s.MapPetRingWidth = MapPetRingWidth;
             s.MapShowCubes = MapShowCubes;
             s.MapShowEnemies = MapShowEnemies;
             s.MapShowAllies = MapShowAllies;
+            s.MapShowGroup = MapShowGroup;
+            s.MapShowLegion = MapShowLegion;
+            s.MapRingWidth = MapRingWidth;
+            s.MapMaxPlayers = MapMaxPlayers;
             s.MapPlayerIconSize = MapPlayerIconSize;
             s.MapCubeIconSize = MapCubeIconSize;
             s.MapArrowSize = MapArrowSize;
             s.MapShowRanks = MapShowRanks;
             s.MapRankPlacement = MapRankPlacement;
             s.MapOpacityPercent = MapOpacityPercent;
+            s.MapFramesPerSecond = MapFramesPerSecond;
+            s.UseMomentum = UseMomentum;
+            s.SmoothPositionUpdates = SmoothPositionUpdates;
+            s.SmoothPlayerMovement = SmoothPlayerMovement;
             s.PvpRecapEnabled = PvpRecapEnabled;
             s.PvpRecapScalePercent = PvpRecapScalePercent;
             s.PvpRecapOpacityPercent = PvpRecapOpacityPercent;

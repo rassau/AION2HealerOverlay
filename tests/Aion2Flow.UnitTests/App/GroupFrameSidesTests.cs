@@ -1,9 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
+using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
@@ -180,6 +183,279 @@ public sealed class GroupFrameSidesTests
         });
     }
 
+    // The grip under the HP bars (seen and hit while the overlay has focus, keeping its room while the game has it) sets how
+    // wide and how tall they are, every row's with them, the title line's middle as wide, in the frame's own units under its
+    // scale.
+    // Under the bars' right end, or their left end while the frame grows to the left (auras on the left), it stays under the
+    // pointer while the bars' other end stays where it is. Never under the size the bars had before it (180 x 24) nor over
+    // three times it; kept once let go, so a frame opened anew has it. Folded, it's gone; without rows it sets the width
+    // alone. The frame's corner 40 px in from the side it grows away from, so it fits the CI machines' 1024 x 768 screens.
+    [Theory]
+    [InlineData(GroupFrameSide.Right, 100)]
+    [InlineData(GroupFrameSide.Left, 100)]
+    [InlineData(GroupFrameSide.Right, 150)]
+    [InlineData(GroupFrameSide.Left, 150)]
+    public void The_Grip_Sizes_Every_Bar_And_Follows_The_Pointer(GroupFrameSide auras, int scalePercent)
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-groupframe-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService())
+            {
+                GroupFrameAuraSide = auras,
+            };
+            var viewModel = new GroupFrameViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), new GameResourceService(language), localization, settings);
+            var (left, scale) = (auras == GroupFrameSide.Left, scalePercent / 100d);
+            var sign = left ? -1 : 1;
+            var frameClock = new AvaloniaFrameClockService();
+            var window = new GroupFrameWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+            var screen = window.Screens.Primary!.WorkingArea;
+            var corner = new System.Drawing.Point(left ? screen.Right - 40 : screen.X + 40, screen.Y + 100);
+            settingsService.Update(value => value.GroupFramePosition = corner);
+            GroupFrameWindow? again = null;
+            try
+            {
+                window.SetScalePercent(scalePercent);
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                // Without capture every frame empties the rows: none from here on.
+                frameClock.Dispose();
+                var (one, two) = (Row(1, 3), Row(2, 0));
+                viewModel.Members.Clear();
+                viewModel.Members.Add(one);
+                viewModel.Members.Add(two);
+                window.SetAppFocusPresentation(true);
+                Dispatcher.UIThread.RunJobs();
+                var grip = window.Grip;
+                Panel[] bars = [Bar(window, one), Bar(window, two)];
+                var title = ((Grid)window.TitleLine.Children[0]).Children[0];
+
+                // The game's focus: the grip can't be seen or hit, and keeps its room.
+                var height = window.Bounds.Height;
+                window.SetAppFocusPresentation(false);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((0d, false, true), (grip.Opacity, grip.IsHitTestVisible, grip.IsEffectivelyVisible));
+                Assert.Equal(height, window.Bounds.Height);
+                window.SetAppFocusPresentation(true);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((1d, true), (grip.Opacity, grip.IsHitTestVisible));
+
+                // At first as large as before the grip; the grip's outer edge under the bars' end that moves.
+                foreach (var bar in bars)
+                    HasSize(bar, 180, 24);
+                Near(180, title.Bounds.Width);
+                Assert.Equal(left ? "BottomLeftCorner" : "BottomRightCorner", grip.Cursor?.ToString());
+                Near(OnScreen(window, bars[1], left ? 0 : bars[1].Bounds.Width, 0).X, OnScreen(window, grip, left ? 0 : grip.Bounds.Width, 0).X);
+
+                // 60 px outward and 60 down: the bars that much wider and, two rows, each half that taller, at 100 % (whole
+                // units at 150 % too, so the grip lands where the pointer is at any display scaling).
+                var (gripAt, fixedEnd, position) = (Middle(window, grip), FixedEnd(), window.Position);
+                var press = RotationExplorerWindowTests.Drag(window, grip, new Vector(sign * 60, 60));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(press.Handled);
+                foreach (var bar in bars)
+                    HasSize(bar, 180 + 60 / scale, 24 + 30 / scale);
+                Near(bars[0].Bounds.Width, title.Bounds.Width);
+                var gripNow = Middle(window, grip);
+                Near(gripAt.X + sign * 60 * window.DesktopScaling, gripNow.X, 2);
+                Near(gripAt.Y + 60 * window.DesktopScaling, gripNow.Y, 2);
+                Near(fixedEnd, FixedEnd());
+                Assert.True(left ? window.Position.X < position.X : window.Position == position, $"{window.Position} after {position}");
+                Near(180 + 60 / scale, Kept().Width);
+                Near(24 + 30 / scale, Kept().Height);
+
+                // Inward past the least: as large as before the grip, and kept.
+                RotationExplorerWindowTests.Drag(window, grip, new Vector(-sign * 400, -400));
+                Dispatcher.UIThread.RunJobs();
+                foreach (var bar in bars)
+                    HasSize(bar, 180, 24);
+                Near(180, title.Bounds.Width);
+                Assert.Equal((180, 24), Kept());
+
+                // Outward past the most, at 100 % (larger, the frame wouldn't fit the screen): three times that, and kept.
+                if (scalePercent == 100)
+                {
+                    RotationExplorerWindowTests.Drag(window, grip, new Vector(sign * 400, 200));
+                    Dispatcher.UIThread.RunJobs();
+                    foreach (var bar in bars)
+                        HasSize(bar, 540, 72);
+                    Assert.Equal((540, 72), Kept());
+                }
+
+                // Folded, the grip goes with the rows.
+                settings.ToggleMinimized(SettingsFlyoutViewModel.GroupFrameKey);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(grip.IsEffectivelyVisible);
+                settings.ToggleMinimized(SettingsFlyoutViewModel.GroupFrameKey);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(grip.IsEffectivelyVisible);
+
+                // Without rows the grip sets the width alone: 100 px inward at 100 %, 60 px outward at 150 %.
+                var (width, barHeight) = Kept();
+                viewModel.Members.Clear();
+                Dispatcher.UIThread.RunJobs();
+                var by = scalePercent == 100 ? -100 : 60;
+                RotationExplorerWindowTests.Drag(window, grip, new Vector(sign * by, 60));
+                Dispatcher.UIThread.RunJobs();
+                var kept = (Width: width + (int)(by / scale), Height: barHeight);
+                Assert.Equal(kept, Kept());
+                Near(kept.Width, title.Bounds.Width);
+
+                // Opened anew over the same settings: at the size kept. Closing saved the corner the frame grows away from
+                // where it was before all the drags.
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert.InRange(settingsService.Current.GroupFramePosition!.Value.X, corner.X - 1, corner.X + 1);
+                var againClock = new AvaloniaFrameClockService();
+                again = new GroupFrameWindow(againClock, localization, uiScale, settingsService) { DataContext = viewModel };
+                again.Show();
+                Dispatcher.UIThread.RunJobs();
+                againClock.Dispose();
+                var three = Row(3, 0);
+                viewModel.Members.Clear();
+                viewModel.Members.Add(three);
+                Dispatcher.UIThread.RunJobs();
+                HasSize(Bar(again, three), kept.Width, kept.Height);
+            }
+            finally
+            {
+                if (window.IsVisible)
+                    window.Close();
+                if (again is { IsVisible: true })
+                    again.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+
+            // The bars' end that doesn't move, on the screen: their left one, or their right one while the frame grows to the left.
+            int FixedEnd()
+            {
+                var bar = Bar(window, viewModel.Members[0]);
+                return OnScreen(window, bar, left ? bar.Bounds.Width : 0, 0).X;
+            }
+
+            // The size kept in the settings, as the frame shows it (its resources).
+            (int Width, int Height) Kept()
+            {
+                var saved = new SettingsService(settingsService.FilePath).Current;
+                Assert.Equal(saved.GroupFrameBarWidth, (int)(double)window.Resources["GroupFrameBarWidth"]!);
+                Assert.Equal(saved.GroupFrameBarHeight, (int)(double)window.Resources["GroupFrameBarHeight"]!);
+                return (saved.GroupFrameBarWidth, saved.GroupFrameBarHeight);
+            }
+        });
+    }
+
+    // Each row's class icon at the start of its HP bar (Class icons, on at first): as tall as the bar inside its edge, the
+    // fill and the texts right of it; a row whose class isn't known keeps the square empty, so the names line up. Taller
+    // bars have larger icons, the names still in their middle. Switched off (its row right after Deaths per boss fight,
+    // kept), the bars are as before the icons.
+    [Fact]
+    public void Class_Icons_Start_Each_Bar_And_The_Rows_Stay_In_Line()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-groupframe-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+            var viewModel = new GroupFrameViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), new GameResourceService(language), localization, settings);
+            var cleric = new GroupFrameMemberRow(1) { Name = "Abcd", Class = CharacterClass.Cleric };
+            var unknown = new GroupFrameMemberRow(2) { Name = "Efgh" };
+            GroupFrameMemberRow[] rows = [cleric, unknown];
+            GroupFrameWindow? window = null;
+            try
+            {
+                Assert.True(settings.GroupFrameShowClassIcons);
+                window = Open();
+                foreach (var row in rows)
+                {
+                    var (bar, icon, fill) = (Bar(window, row), Part<Viewbox>(window, row, "GroupFrameClassIcon"), Part<SlantedProgressBar>(window, row, "GroupFrameHpBar"));
+                    Assert.True(icon.IsEffectivelyVisible);
+                    HasSize(icon, 22, 22);
+                    Near(1, In(icon, bar).X);
+                    Near(1, In(icon, bar).Y);
+                    Near(In(icon, bar).X + icon.Bounds.Width + 1, In(fill, bar).X);
+                    Near(bar.Bounds.Width - 1, In(fill, bar).X + fill.Bounds.Width);
+                    Near(24 + 5, In(Part<TextBlock>(window, row, "GroupFrameName"), bar).X);
+                }
+
+                Assert.Same(DisplayIconCache.ResolveClassIcon(CharacterClass.Cleric), Part<Viewbox>(window, cleric, "GroupFrameClassIcon").GetVisualDescendants().OfType<Image>().Single().Source);
+                Assert.Null(Part<Viewbox>(window, unknown, "GroupFrameClassIcon").GetVisualDescendants().OfType<Image>().Single().Source);
+                Assert.Equal(In(Part<TextBlock>(window, cleric, "GroupFrameName"), Bar(window, cleric)).X, In(Part<TextBlock>(window, unknown, "GroupFrameName"), Bar(window, unknown)).X);
+
+                // Taller bars (the grip's, kept), the frame opened anew: larger icons, the names still in line and in the middle.
+                settingsService.Update(static s => s.GroupFrameBarHeight = 48);
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                window = Open();
+                foreach (var row in rows)
+                {
+                    var (bar, name) = (Bar(window, row), Part<TextBlock>(window, row, "GroupFrameName"));
+                    HasSize(Part<Viewbox>(window, row, "GroupFrameClassIcon"), 46, 46);
+                    Near(48 + 5, In(name, bar).X);
+                    Near(24, In(name, bar).Y + name.Bounds.Height / 2);
+                }
+
+                // Its row in Settings → Group frame, right after the deaths: shown at first; a click hides the icons, kept.
+                var menu = new MenuItem();
+                var display = new GroupFrameSettingsMenu(settings, menu.Items, GroupFrameRows.Display);
+                var items = menu.Items.Cast<MenuItem>().ToList();
+                var classIcons = items[items.FindIndex(item => Header(item)[0] == localization["Settings_GroupFrame_Deaths"]) + 1];
+                Assert.Equal(new[] { localization["Settings_GroupFrame_ClassIcons"], localization["Settings_MainMetricVisibility_Show"] }, Header(classIcons));
+                Assert.Equal(localization["Settings_GroupFrame_ClassIconsTip"], ToolTip.GetTip(classIcons));
+                classIcons.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                // As the settings window does on every change.
+                display.Refresh();
+                Assert.False(settings.GroupFrameShowClassIcons);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Hide"], Header(classIcons)[1]);
+                Assert.False(new SettingsService(settingsService.FilePath).Current.GroupFrameShowClassIcons);
+                Dispatcher.UIThread.RunJobs();
+                foreach (var row in rows)
+                {
+                    var bar = Bar(window, row);
+                    Assert.False(Part<Viewbox>(window, row, "GroupFrameClassIcon").IsEffectivelyVisible);
+                    Near(1, In(Part<SlantedProgressBar>(window, row, "GroupFrameHpBar"), bar).X);
+                    Near(6, In(Part<TextBlock>(window, row, "GroupFrameName"), bar).X);
+                    Near(180, bar.Bounds.Width);
+                }
+            }
+            finally
+            {
+                if (window is { IsVisible: true })
+                    window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+
+            GroupFrameWindow Open()
+            {
+                var frameClock = new AvaloniaFrameClockService();
+                var opened = new GroupFrameWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+                opened.Show();
+                Dispatcher.UIThread.RunJobs();
+                // Without capture every frame empties the rows: none from here on.
+                frameClock.Dispose();
+                viewModel.Members.Clear();
+                foreach (var row in rows)
+                    viewModel.Members.Add(row);
+                Dispatcher.UIThread.RunJobs();
+                return opened;
+            }
+        });
+    }
+
     private static GroupFrameMemberRow Row(int entityId, int auras)
     {
         var row = new GroupFrameMemberRow(entityId) { Name = "Member" };
@@ -209,4 +485,30 @@ public sealed class GroupFrameSidesTests
     private static double X(Window window, Control part) => part.TranslatePoint(default, window)!.Value.X;
 
     private static int ScreenX(Window window, Control part) => window.PointToScreen(part.TranslatePoint(default, window)!.Value).X;
+
+    // A member's HP bar (the panel its parts are on), and a part of their row by its class.
+    private static Panel Bar(Window window, GroupFrameMemberRow row) => (Panel)Parts(window, row)["hp"];
+
+    private static T Part<T>(Window window, GroupFrameMemberRow row, string name) where T : Control =>
+        window.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Classes.Contains("GroupFrameRow") && ReferenceEquals(grid.DataContext, row))
+            .GetVisualDescendants().OfType<T>().Single(part => part.Classes.Contains(name));
+
+    // Where a control is in another, in the frame's own units; where a point of it is on the screen, and its middle.
+    private static Point In(Control control, Visual other) => control.TranslatePoint(default, other)!.Value;
+
+    private static PixelPoint OnScreen(Window window, Control control, double x, double y) => window.PointToScreen(control.TranslatePoint(new Point(x, y), window)!.Value);
+
+    private static PixelPoint Middle(Window window, Control control) => OnScreen(window, control, control.Bounds.Width / 2, control.Bounds.Height / 2);
+
+    // Within the layout's rounding to the screen's pixels.
+    private static void Near(double expected, double actual, double within = 1) => Assert.InRange(actual, expected - within, expected + within);
+
+    private static void HasSize(Control control, double width, double height)
+    {
+        Near(width, control.Bounds.Width);
+        Near(height, control.Bounds.Height);
+    }
+
+    // A settings row's label and value.
+    private static string[] Header(MenuItem item) => [.. ((Grid)item.Header!).Children.OfType<TextBlock>().Select(static text => text.Text ?? string.Empty)];
 }

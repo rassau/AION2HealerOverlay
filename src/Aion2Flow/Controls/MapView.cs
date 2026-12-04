@@ -14,28 +14,32 @@ namespace Cloris.Aion2Flow.Controls;
 internal readonly record struct MapScale(int MetersAcross, int StretchXPercent, int StretchYPercent);
 
 // How the marks look, as Settings → Map sets them: the players' icons, the Hidden Cubes' diamonds (corner to corner) and
-// the arrows up and down, each so many px wide, and where a player's rank goes.
-internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, int ArrowSize, MapRankPlacement RankPlacement);
+// the arrows up and down, each so many px wide, where a player's rank goes, and how wide the line of a pet's creature's
+// gold ring is and that of a ring round a player's disc (your legion's green, your party's and force's blue).
+internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, int ArrowSize, MapRankPlacement RankPlacement, int PetRingWidth, int RingWidth);
 
 // The map frame's marks (MapViewModel) top-down over the game's minimap: you in the middle, as many metres across its
 // width as the zoom says, so a frame sized with the minimap keeps the minimap's scale. A pet's creature is a gold ring
 // round the minimap's own dot, a Hidden Cube a gold diamond, a Large Hidden Cube's 1.4 times as large (an arrow beside it
 // when it lies above or below you, both faded while the cube is out of your range), a player their class's icon in red (an
-// enemy) or green on a dark disc (with the same arrow, and their rank in short if set); while calibrating a white ring round
-// each monster with a minimap dot, a cross where you stand and the map's edge. All of it faded while your position is a
-// guess. Drawn anew only when something changed (Show).
+// enemy) or green on a dark disc (with the same arrow, their rank in short if set, and a green ring round the disc for
+// your legion, a blue one for your party and force); while calibrating a white ring round each monster with a minimap
+// dot, a cross where you stand and the map's edge. All of it faded while your position is a guess. Drawn anew only when
+// something changed (Show).
 public sealed class MapView : Control
 {
-    private const double RingRadius = 7, MonsterRadius = 9, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
-    // How far an arrow or a rank keeps off what it belongs to: a diamond's corner, a player's disc.
+    private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
+    // How far an arrow or a rank keeps off what it belongs to: a diamond's corner, a player's disc or its ring.
     private const double Gap = 2;
     private static readonly IImmutableBrush Dark = new ImmutableSolidColorBrush(Color.Parse("#C0101418"));
     private static readonly IImmutableBrush Gold = HiddenCubesViewModel.CubeBrush.ToImmutable();
     // An enemy player's icon in the frames' red, an ally's in their green.
     private static readonly IImmutableBrush EnemyRed = new ImmutableSolidColorBrush(Color.Parse("#F07C82")), AllyGreen = new ImmutableSolidColorBrush(Color.Parse("#6FD38A"));
     private static readonly IImmutableBrush White = new ImmutableSolidColorBrush(Colors.White);
-    // Each line with a dark edge either side, so it reads on light and dark ground alike.
-    private static readonly IPen GoldLine = new ImmutablePen(Gold, 2), GoldEdge = new ImmutablePen(Dark, 4);
+    // Each line with a dark edge either side, so it reads on light and dark ground alike: the pets' creatures' gold rings
+    // (PetRingPens), the calibration's white, and the players' rings (RingPens), your legion's in the allies' green and
+    // your party's and force's in a clear blue (the overlay had no group colour; the group frame's aura blue is paler).
+    private static readonly IImmutableBrush GroupBlue = new ImmutableSolidColorBrush(Color.Parse("#4DA3FF"));
     private static readonly IPen WhiteLine = new ImmutablePen(White, 1.5), WhiteEdge = new ImmutablePen(Dark, 3.5);
     private static readonly IPen CubeRim = new ImmutablePen(Dark, 1.5);
     // A player's rank: bold, white or gold on a dark edge so it reads on any ground (round at the corners: a mitred star
@@ -43,9 +47,12 @@ public sealed class MapView : Control
     private static readonly Typeface RankFace = new(FontFamily.Default, weight: FontWeight.Bold);
     private static readonly IPen RankEdge = new ImmutablePen(Dark, 3, lineJoin: PenLineJoin.Round);
     // The class icons as masks, the top half of each sprite sheet (the icon over its alternate); the arrows by their width;
-    // the ranks' outlines by text and size, with their ink's bounds. Made once each, on the UI thread, which renders.
+    // the pets' and the players' rings' pens by their line's width (the dark edge 2 px wider); the ranks' outlines by text
+    // and size, with their ink's bounds. Made once each, on the UI thread, which renders.
     private static readonly Dictionary<CharacterClass, IImmutableBrush> ClassMasks = [];
     private static readonly Dictionary<int, (Geometry Up, Geometry Down)> Arrows = [];
+    private static readonly Dictionary<int, (IPen Edge, IPen Line)> PetRingPens = [];
+    private static readonly Dictionary<int, (IPen Edge, IPen Legion, IPen Group)> RingPens = [];
     private static readonly Dictionary<(string Text, double Size), (Geometry Shape, Rect Ink)?> Ranks = [];
     private readonly List<MapMark> _marks = [];
     private MapScale _scale;
@@ -57,8 +64,8 @@ public sealed class MapView : Control
 
     internal (MapScale Scale, bool Faded, bool Calibrating, MapLook Look) Drawn => (_scale, _faded, _calibrating, _look);
 
-    // What to draw, each frame: drawn anew only when it changed (your position and the creatures move about once a second,
-    // the players are read ten times a second at most).
+    // What to draw, each frame: drawn anew only when it changed (the players are read, and your position runs on, in the
+    // map's frames, 10-60 a second, MapViewModel; the creatures move about once a second).
     internal void Show(List<MapMark> marks, MapScale scale, bool faded, bool calibrating, MapLook look)
     {
         if ((scale, faded, calibrating, look) == (_scale, _faded, _calibrating, _look) && marks.SequenceEqual(_marks))
@@ -104,7 +111,12 @@ public sealed class MapView : Control
                     Ring(context, at, MonsterRadius, WhiteEdge, WhiteLine);
                     break;
                 case MapMarkKind.PetCreature:
-                    Ring(context, at, RingRadius, GoldEdge, GoldLine);
+                    // The gold line as wide as set from 6 px out, so it grows outward and the minimap's own dot shows
+                    // inside at every width (the user's wish, 4 Dec 2026); 2 px at first, as before.
+                    var wide = _look.PetRingWidth;
+                    if (!PetRingPens.TryGetValue(wide, out var pens))
+                        PetRingPens[wide] = pens = (new ImmutablePen(Dark, wide + 2), new ImmutablePen(Gold, wide));
+                    Ring(context, at, PetRingInside + wide / 2d, pens.Edge, pens.Line);
                     break;
                 case MapMarkKind.EnemyPlayer or MapMarkKind.AllyPlayer:
                     Player(context, mark, at, size);
@@ -135,10 +147,12 @@ public sealed class MapView : Control
     }
 
     // A player: their class's icon filled red or green through the icon as a mask (a dot while the class isn't known) on a
-    // disc of the map's dark; their rank in short where set, 2 px off the disc (beside it on the other side where the map's
-    // edge would cut it off), its text half the icon's size and at least 9 px; and while they stand above or below you a
-    // cube's green or red arrow, 2 px off the disc on its right, outside the rank when that's on the right too or wider
-    // than the disc (both on the left at the map's right edge).
+    // disc of the map's dark, with a ring round the disc as wide as set (Ring width, 2 px at first) for one of your legion
+    // (green) or your party or force (blue), its dark edge 1 px either side at every width, as the pets' gold rings have;
+    // their rank in short where set, 2 px off the disc or its ring (beside it on the other side where the map's edge would
+    // cut it off), its text half the icon's size and at least 9 px; and while they stand above or below you a cube's green
+    // or red arrow, 2 px off the disc or its ring on its right, outside the rank when that's on the right too or wider than
+    // the disc (both on the left at the map's right edge).
     // ponytail: an opacity mask per icon; with the players read ten times a second that's light even for a zerg's 400.
     // Tinted bitmaps made once per class and side are the upgrade if a big fight ever shows it.
     private void Player(DrawingContext context, MapMark mark, Point at, Size size)
@@ -147,6 +161,18 @@ public sealed class MapView : Control
         var disc = half + 1;
         var fill = mark.Kind == MapMarkKind.EnemyPlayer ? EnemyRed : AllyGreen;
         context.DrawEllipse(Dark, null, at, disc, disc);
+        // How far the disc reaches from the middle with its ring: the ring's line from the disc's edge out as wide as set
+        // (so centred half that out), its dark edge 1 px further.
+        var outside = disc;
+        if (mark.Ring != MapRing.None)
+        {
+            var wide = _look.RingWidth;
+            if (!RingPens.TryGetValue(wide, out var pens))
+                RingPens[wide] = pens = (new ImmutablePen(Dark, wide + 2), new ImmutablePen(AllyGreen, wide), new ImmutablePen(GroupBlue, wide));
+            Ring(context, at, disc + wide / 2d, pens.Edge, mark.Ring == MapRing.Group ? pens.Group : pens.Legion);
+            outside = disc + wide + 1;
+        }
+
         if (Mask(mark.Class) is { } mask)
         {
             var icon = new Rect(at.X - half, at.Y - half, 2 * half, 2 * half);
@@ -156,9 +182,10 @@ public sealed class MapView : Control
         else
             context.DrawEllipse(fill, null, at, half / 2, half / 2);
 
-        // How far the disc and its rank reach right and left of the middle, for the arrow: a rank beside it on its side,
-        // one below, above or on it as far as it's wider than the disc (a 2-glyph CJK short form on the smallest icons).
-        var (right, left) = (disc, disc);
+        // How far the disc (or its ring) and its rank reach right and left of the middle, for the arrow: a rank beside it on
+        // its side, one below, above or on it as far as it's wider than the disc (a 2-glyph CJK short form on the smallest
+        // icons).
+        var (right, left) = (outside, outside);
         // ponytail: each rank goes where it's set, so in a crowd ranks may cover each other or a neighbour's icon, and one
         // above or below isn't moved off the map's top or bottom edge; leave out or shift the ones that collide if that ever
         // reads badly.
@@ -167,19 +194,19 @@ public sealed class MapView : Control
             var ink = rank.Ink;
             var placement = _look.RankPlacement switch
             {
-                MapRankPlacement.Right when at.X + disc + Gap + ink.Width > size.Width => MapRankPlacement.Left,
-                MapRankPlacement.Left when at.X - disc - Gap - ink.Width < 0 => MapRankPlacement.Right,
+                MapRankPlacement.Right when at.X + outside + Gap + ink.Width > size.Width => MapRankPlacement.Left,
+                MapRankPlacement.Left when at.X - outside - Gap - ink.Width < 0 => MapRankPlacement.Right,
                 _ => _look.RankPlacement,
             };
             // Where its ink's top left corner goes: centred under or over the disc, beside it centred up and down, or
             // centred on the icon.
             var corner = placement switch
             {
-                MapRankPlacement.Above => new Point(at.X - ink.Width / 2, at.Y - disc - Gap - ink.Height),
-                MapRankPlacement.Left => new Point(at.X - disc - Gap - ink.Width, at.Y - ink.Height / 2),
-                MapRankPlacement.Right => new Point(at.X + disc + Gap, at.Y - ink.Height / 2),
+                MapRankPlacement.Above => new Point(at.X - ink.Width / 2, at.Y - outside - Gap - ink.Height),
+                MapRankPlacement.Left => new Point(at.X - outside - Gap - ink.Width, at.Y - ink.Height / 2),
+                MapRankPlacement.Right => new Point(at.X + outside + Gap, at.Y - ink.Height / 2),
                 MapRankPlacement.OnTop => new Point(at.X - ink.Width / 2, at.Y - ink.Height / 2),
-                _ => new Point(at.X - ink.Width / 2, at.Y + disc + Gap),
+                _ => new Point(at.X - ink.Width / 2, at.Y + outside + Gap),
             };
             using (context.PushTransform(Matrix.CreateTranslation(corner.X - ink.X, corner.Y - ink.Y)))
             {
@@ -192,7 +219,7 @@ public sealed class MapView : Control
             else if (placement == MapRankPlacement.Left)
                 left += Gap + ink.Width;
             else
-                right = left = Math.Max(disc, ink.Width / 2);
+                right = left = Math.Max(outside, ink.Width / 2);
         }
 
         if (mark.Level != 0)

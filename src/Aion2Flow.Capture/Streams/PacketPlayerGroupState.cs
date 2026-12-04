@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 
 namespace Cloris.Aion2Flow.Capture.Streams;
 
@@ -89,6 +90,21 @@ internal sealed class PacketPlayerGroupState
         }
 
         return body.IndexOf(_announcedSpot) >= 0;
+    }
+
+    // The spot the last 0x2136 announced, when it came at most 60 s ago and `body` holds it byte for byte: where the map
+    // change put the player, which their own-character packet (0x3336) repeats after the arrival (135 of 135 own ones in
+    // 66 recordings, 42 of 42 in upstream's replay logs, 0.6-33 s after the announcement). The arrival doesn't end it.
+    public bool TryGetAnnouncedSpot(ReadOnlySpan<byte> body, long atMilliseconds, out Vector3 spot)
+    {
+        spot = default;
+        if (atMilliseconds - _announcedAt is < 0 or > 60_000 || !_announcedSpot.AsSpan().ContainsAnyExcept((byte)0) ||
+            body.IndexOf(_announcedSpot) < 0)
+            return false;
+
+        spot = new Vector3(BinaryPrimitives.ReadSingleLittleEndian(_announcedSpot), BinaryPrimitives.ReadSingleLittleEndian(_announcedSpot.AsSpan(4)),
+            BinaryPrimitives.ReadSingleLittleEndian(_announcedSpot.AsSpan(8)));
+        return true;
     }
 
     public void Reset()

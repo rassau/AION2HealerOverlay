@@ -686,6 +686,22 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
             });
     }
 
+    // Like a membership, boss scenes take it too.
+    public void AppendPlayerGroupLeft(in PacketObservationSource packet, int entityId, string nickname)
+    {
+        if (entityId > 0)
+            entityId = ResolveLifecycleId(entityId);
+        var stamp = CreateStamp(in packet);
+        journal.Append(
+            CreateHeader(in stamp, entityId, 0, packet.Raw),
+            new StateObservation
+            {
+                EntityId = entityId,
+                StateCode = StateCodes.PlayerGroupLeft,
+                Text = nickname ?? string.Empty
+            });
+    }
+
     public void AppendNpcCode(in PacketObservationSource packet, int instanceId, int npcCode)
     {
         instanceId = ResolveLifecycleId(instanceId);

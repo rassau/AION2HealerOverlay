@@ -734,6 +734,13 @@ public sealed class DomainEventApplier
             return;
         }
 
+        // One who left your party or force (GroupLeaves): still counted on this map, carried to no later one.
+        if (state.StateCode == StateCodes.PlayerGroupLeft)
+        {
+            _metadataRegistry.MarkPlayerGroupLeft(entry.SourceEntityId, state.Text ?? string.Empty);
+            return;
+        }
+
         if (state.StateCode is StateCodes.Cooldown4738 or StateCodes.CooldownStart0238 or StateCodes.CooldownCharge2238 or StateCodes.Ping or StateCodes.SkillLevel)
             return;
 

@@ -59,8 +59,9 @@ internal static class HiddenCubes
         }
     }
 
-    // Your own position, as your auras bring it: an out-of-range cube it has kept within 100 m for 3 s, without a 0x3436
-    // (Saw puts it back in range), is gone. A position farther off starts the 3 s anew.
+    // Your own position, as your auras and the other frames that say where you stand bring it
+    // (PacketParseContext.FixOwnPosition): an out-of-range cube it has kept within 100 m for 3 s, without a 0x3436 (Saw
+    // puts it back in range), is gone. A position farther off starts the 3 s anew.
     // ponytail: stale renewals 3 s apart, each near the cube, would drop it (never seen: they came singly); start anew on
     // long gaps between own positions if that ever shows.
     public static void Approached(Vector3 ownPosition, long atMilliseconds)

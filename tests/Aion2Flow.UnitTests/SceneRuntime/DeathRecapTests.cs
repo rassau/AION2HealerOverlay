@@ -275,6 +275,42 @@ public sealed class DeathRecapTests
         Assert.Equal((0L, 0L, 0L), (total, players[0].Damage, players[1].Damage));
     }
 
+    // The map's green ring (the user's wish, 3 Dec 2026): a player in sight is of your legion when both legions are known and
+    // alike, and of your server where both servers are known (servers can have legions of the same name). Abcd, the player,
+    // of server 2304; in sight Efgh of 2304 and Mnop of no known server in the legion Qrst, Ijkl in a Qrst of server 2303, a
+    // party member of no known legion and one of the legion qrst (made-up, nameless). None of them while the player's own
+    // legion isn't known; once it is (Qrst), Efgh and Mnop: not Ijkl, not the party member, not qrst (named alike in another
+    // case), and not the player (unknown in the copy).
+    [Fact]
+    public void The_Scene_Marks_The_Players_Of_Your_Legion_On_Your_Server()
+    {
+        const int Member = 104, Other = 105;
+        var (scene, sink) = CreateScene();
+        sink.AppendNickname(Source(10), Abcd, "Abcd", isLocalPlayer: true, originServerId: 2_304);
+        sink.AppendNickname(Source(10), Efgh, "Efgh", characterClass: CharacterClass.Ranger, originServerId: 2_304, legionName: "Qrst");
+        sink.AppendNickname(Source(10), Ijkl, "Ijkl", characterClass: CharacterClass.Sorcerer, originServerId: 2_303, legionName: "Qrst");
+        sink.AppendNickname(Source(10), Mnop, "Mnop", characterClass: CharacterClass.Templar, legionName: "Qrst");
+        sink.AppendNickname(Source(10), Member, "", characterClass: CharacterClass.Cleric, originServerId: 2_304);
+        sink.AppendPlayerGroupMember(Source(10), Member, PlayerGroupMembership.Party(1));
+        sink.AppendNickname(Source(10), Other, "", characterClass: CharacterClass.Chanter, originServerId: 2_304, legionName: "qrst");
+        sink.CompleteFlush(1);
+        var players = new List<SightPlayer>();
+        int[] inSight = [Efgh, Ijkl, Mnop, Member, Other, Abcd];
+
+        scene.CopySightPlayersTo(inSight, 0, players, out _);
+        Assert.Equal(6, players.Count);
+        Assert.All(players, static player => Assert.False(player.InYourLegion));
+
+        // The player's legion named (as a 0x2933 or 0x048D naming their id may).
+        sink.AppendNickname(Source(20), Abcd, "Abcd", isLocalPlayer: true, originServerId: 2_304, legionName: "Qrst");
+        sink.CompleteFlush(1);
+
+        scene.CopySightPlayersTo(inSight, 0, players, out _);
+        Assert.Equal([(Efgh, true), (Ijkl, false), (Mnop, true), (Member, false), (Other, false), (Abcd, false)],
+            players.Select(static player => (player.EntityId, player.InYourLegion)));
+        Assert.Equal((true, true, false), (players[3].InYourGroup, players[4].Known, players[5].Known));
+    }
+
     // The B1 death of the PvP recordings (1 Dec 2026, local player 5980): the entries the app fed (its canonical hits, its
     // own HP updates, the enemies' aura opens), pinned to what a Python walk of the raw recording under the same rules gave.
     // The killing batch: Snare Shot 1,440 counted 1,103, Hunter's Soul 1,226 nothing; the 5 hits after the 0 HP update

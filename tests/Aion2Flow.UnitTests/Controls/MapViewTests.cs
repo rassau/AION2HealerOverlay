@@ -11,15 +11,19 @@ namespace Cloris.Aion2Flow.Tests.Controls;
 // A Hidden Cube's arrow beside its diamond on the map: green and pointing up for a cube above you, red and pointing down
 // for one below, none about level; at the map's right edge it goes left of the diamond. On a 100 × 100 map spanning
 // 100 m, a cube in the middle has its 12 px wide arrow centred 14 px right of it (the 12 px diamond's half, 2 px and the
-// arrow's half). And the players in sight as their class icons, with the same arrows and their ranks in short; the sizes
-// and the ranks' place as Settings → Map sets them (made-up marks; the icons are the game data's, the ranks' text the
-// system's bold font).
+// arrow's half). And the players in sight as their class icons, with the same arrows, their ranks in short and the rings of
+// your legion, party and force; the sizes (the pets' creatures' rings' width and the players' rings' too) and the ranks'
+// place as Settings → Map sets them (made-up marks; the icons are the game data's, the ranks' text the system's bold font).
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MapViewTests
 {
     private static readonly SKColor Green = new(0x2E, 0x8B, 0x3A), Red = new(0xB3, 0x26, 0x1E), Gold = new(0xE6, 0xC6, 0x5A);
-    // As at first (AppSettings): 22 px icons, 12 px diamonds and arrows, ranks below the icons.
-    private static readonly MapLook Look = new(PlayerIconSize: 22, CubeIconSize: 12, ArrowSize: 12, RankPlacement: MapRankPlacement.Below);
+    // The players' rings: your legion's in the allies' green, your party's and force's blue, their edges in the map's dark
+    // (#C0101418).
+    private static readonly SKColor LegionGreen = new(0x6F, 0xD3, 0x8A), GroupBlue = new(0x4D, 0xA3, 0xFF), MapDark = new(0x10, 0x14, 0x18, 0xC0);
+    // As at first (AppSettings): 22 px icons, 12 px diamonds and arrows, ranks below the icons, the pets' creatures' rings
+    // and the players' rings 2 px wide.
+    private static readonly MapLook Look = new(PlayerIconSize: 22, CubeIconSize: 12, ArrowSize: 12, RankPlacement: MapRankPlacement.Below, PetRingWidth: 2, RingWidth: 2);
 
     [Fact]
     public void A_Cube_Above_Or_Below_You_Gets_Its_Arrow()
@@ -287,6 +291,151 @@ public sealed class MapViewTests
                 Assert.Equal((true, 0), (Pixels(high, Gold).Count > 0, Pixels(high, SKColors.White).Count));
             using var plain = Render(ranked);
             Assert.Equal((true, 0), (Pixels(plain, SKColors.White).Count > 0, Pixels(plain, Gold).Count));
+        });
+    }
+
+    // A player of your legion has a 2 px ring round the 24 px disc (the 22 px icon and 1 px of disc round it) in the allies'
+    // green, your party and force a blue one, an enemy alike: the ring's line 12-14 px out from the middle, its dark edge
+    // 11-15. The pixels (62, 50), (37, 50), (50, 37) and (50, 62), each 12-13.04 px out (nearest and farthest corner), lie
+    // wholly in the line, right of, left of, above and below the icon (39-61 each way, which never reaches them); without a
+    // ring nothing is drawn there. At 40 px icons the line runs 21-23 px out: (71, 50) and (28, 50), 21-22.02 px out.
+    [Fact]
+    public void A_Player_Of_Your_Legion_Party_Or_Force_Has_A_Ring_Round_The_Disc()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            (int X, int Y)[] line = [(62, 50), (37, 50), (50, 37), (50, 62)];
+            foreach (var kind in (MapMarkKind[])[MapMarkKind.AllyPlayer, MapMarkKind.EnemyPlayer])
+            {
+                var mark = new MapMark(kind, 0, 0, Class: CharacterClass.Ranger);
+                using (var legion = Render(mark with { Ring = MapRing.Legion }))
+                    Assert.All(line, at => Assert.Equal(LegionGreen, legion.GetPixel(at.X, at.Y)));
+                using (var group = Render(mark with { Ring = MapRing.Group }))
+                    Assert.All(line, at => Assert.Equal(GroupBlue, group.GetPixel(at.X, at.Y)));
+                using var none = Render(mark);
+                Assert.All(line, at => Assert.Equal(0, none.GetPixel(at.X, at.Y).Alpha));
+            }
+
+            using var large = Render(new MapMark(MapMarkKind.AllyPlayer, 0, 0, Class: CharacterClass.Cleric, Ring: MapRing.Legion), Look with { PlayerIconSize = 40 });
+            Assert.Equal((LegionGreen, LegionGreen), (large.GetPixel(71, 50), large.GetPixel(28, 50)));
+        });
+    }
+
+    // A ring 2 px wide (as at first) makes the disc reach 3 px further (the line 2 px, its dark edge 1), and the arrow and
+    // the rank keep their 2 px off the ring's outside: the arrow centred 12 + 3 + 2 + 6 px right of the middle, (73, 50),
+    // rather than at 70 (which then lies on its dark rim), also with the rank below, and 40 m east (the icon at x 90) as far
+    // left of it, (67, 50); a rank below from y 67 (50 + 15 + 2) rather than 64, one above or left of the icon with its
+    // ink's edge at 33 (50 - 15 - 2) rather than 36, so wholly white up to 32 (35 without a ring), one beside the icon on
+    // the right from x 67, the arrow outside it.
+    [Fact]
+    public void A_Ring_Keeps_The_Arrow_And_The_Rank_Off_Its_Outside()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var mark = new MapMark(MapMarkKind.EnemyPlayer, 0, 0, 1, Class: CharacterClass.Ranger, Ring: MapRing.Group);
+            using (var ringed = Render(mark))
+                Assert.Equal((Green, false), (ringed.GetPixel(73, 50), ringed.GetPixel(70, 50) == Green));
+            using (var plain = Render(mark with { Ring = MapRing.None }))
+                Assert.Equal((Green, false), (plain.GetPixel(70, 50), plain.GetPixel(73, 50) == Green));
+            using (var edge = Render(mark with { East = 40 }))
+                Assert.Equal(Green, edge.GetPixel(67, 50));
+
+            var ranked = mark with { Level = 0, Rank = "3★" };
+            using (var below = Render(ranked))
+            {
+                var (_, _, top, _) = Box(Pixels(below, SKColors.White));
+                Assert.True(top >= 67, $"the rank from y {top}");
+            }
+
+            using (var underneath = Render(ranked with { Level = 1 }))
+                Assert.Equal((Green, false), (underneath.GetPixel(73, 50), underneath.GetPixel(70, 50) == Green));
+            using (var above = Render(ranked, Look with { RankPlacement = MapRankPlacement.Above }))
+            {
+                var box = Box(Pixels(above, SKColors.White));
+                Assert.True(box.Bottom <= 32, $"the rank above: {box}");
+            }
+
+            using (var left = Render(ranked, Look with { RankPlacement = MapRankPlacement.Left }))
+            {
+                var box = Box(Pixels(left, SKColors.White));
+                Assert.True(box.Right <= 32, $"the rank left: {box}");
+            }
+
+            using var beside = Render(ranked with { Level = 1 }, Look with { RankPlacement = MapRankPlacement.Right });
+            var (rank, arrow) = (Box(Pixels(beside, SKColors.White)), Box(Pixels(beside, Green)));
+            Assert.True(rank.Left >= 67 && rank.Right < arrow.Left, $"rank {rank}, arrow {arrow}");
+        });
+    }
+
+    // Ring width: the ring's line as wide as set from the disc's edge out, its dark edge 1 px either side, the arrow and the
+    // rank 2 px off its outside at every width. At 8 px (the most) round the 24 px disc the line runs 12-20 px out from the
+    // middle, its dark edge 11-21: the pixels (66, 50), (33, 50), (50, 33) and (50, 66), each 16-17.03 px out (nearest and
+    // farthest corner), lie wholly in the line, and the 2 px ring (its dark edge 11-15) leaves them empty. The line's
+    // innermost and outermost whole pixels right of the middle, (62, 50) and (69, 50), 12-13.04 and 19-20.02 px out, lie in
+    // it too (a line as narrow as the 2 px ring's, centred where the 8 px one is, would leave both out), (70, 50),
+    // 20-21.02 px out, in the dark edge, and (71, 50), 21-22.02 px out, is empty; round the 2 px ring the edge ends 15 px
+    // out: (64, 50), 14-15.03 px out, dark, (65, 50), 15-16.03 px out, empty. Its outside 12 + 8 + 1 = 21 px out: the
+    // arrow centred 21 + 2 + 6 px right of the middle, (79, 50), wholly green, and (73, 50), where it'd be centred round a
+    // 2 px ring, empty (in row 50 the arrow with its rim starts at x 74.1: half its width there at most 4 px, the 1.5 px
+    // rim 0.86 px across); a rank below from y 73 (50 + 21 + 2) rather than 67; 20 m west (the icon at x 30) a rank beside
+    // it on the right from x 53, the arrow outside it (at the map's middle there'd be no room for it on the right).
+    [Fact]
+    public void A_Wider_Ring_Is_As_Wide_As_Set_And_Keeps_The_Arrow_And_The_Rank_Off_Its_Outside()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            (int X, int Y)[] line = [(66, 50), (33, 50), (50, 33), (50, 66)], across = [.. line, (62, 50), (69, 50)];
+            var wide = Look with { RingWidth = 8 };
+            var mark = new MapMark(MapMarkKind.EnemyPlayer, 0, 0, Class: CharacterClass.Ranger, Ring: MapRing.Group);
+            using (var group = Render(mark, wide))
+            {
+                Assert.All(across, at => Assert.Equal(GroupBlue, group.GetPixel(at.X, at.Y)));
+                Assert.Equal((MapDark, (byte)0), (group.GetPixel(70, 50), group.GetPixel(71, 50).Alpha));
+            }
+
+            using (var legion = Render(mark with { Ring = MapRing.Legion }, wide))
+                Assert.All(across, at => Assert.Equal(LegionGreen, legion.GetPixel(at.X, at.Y)));
+            using (var narrow = Render(mark))
+            {
+                Assert.All(line, at => Assert.Equal(0, narrow.GetPixel(at.X, at.Y).Alpha));
+                Assert.Equal((MapDark, (byte)0), (narrow.GetPixel(64, 50), narrow.GetPixel(65, 50).Alpha));
+            }
+
+            using (var above = Render(mark with { Level = 1 }, wide))
+                Assert.Equal((Green, (byte)0), (above.GetPixel(79, 50), above.GetPixel(73, 50).Alpha));
+
+            var ranked = mark with { Rank = "3★" };
+            using (var below = Render(ranked, wide))
+            {
+                var (_, _, top, _) = Box(Pixels(below, SKColors.White));
+                Assert.True(top >= 73, $"the rank from y {top}");
+            }
+
+            using var beside = Render(ranked with { East = -20, Level = 1 }, wide with { RankPlacement = MapRankPlacement.Right });
+            var (rank, arrow) = (Box(Pixels(beside, SKColors.White)), Box(Pixels(beside, Green)));
+            Assert.True(rank.Left >= 53 && rank.Right < arrow.Left, $"rank {rank}, arrow {arrow}");
+        });
+    }
+
+    // Pet ring width: the gold line as wide as set from 6 px out (its dark edge 1 px either side, from 5 px out), so a wider
+    // ring grows outward and keeps its inside, empty for the minimap's own dot. At the 2 px at first the line runs 6-8 px
+    // out: the pixel (56, 50), 6-7.07 px out, lies wholly in it, and (60, 50), 10-11.05 px out, is empty. At 10 px (the
+    // most) it runs 6-16: (56, 50) still wholly gold, (64, 50), 14-15.03 px out, too; the dark edge ends at 17: (66, 50),
+    // 16-17.03 px out, is dark, and (67, 50), 17-18.03 px out, empty (a dark pen as wide as the line, or a 4 px one under
+    // it, would leave (66, 50) empty). At both the middle and (53, 50), 3-4.12 px out, stay empty: a 10 px line centred
+    // where the 2 px one is (2-12 px out) would cover (53, 50), one from 7 px out would leave (56, 50) in its dark edge.
+    [Fact]
+    public void A_Pet_Creatures_Ring_Grows_Outward_And_Keeps_Its_Inside()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var creature = new MapMark(MapMarkKind.PetCreature, 0, 0);
+            using (var first = Render(creature))
+                Assert.Equal((Gold, (byte)0, (byte)0, (byte)0), (first.GetPixel(56, 50), first.GetPixel(60, 50).Alpha, first.GetPixel(50, 50).Alpha, first.GetPixel(53, 50).Alpha));
+            using var widest = Render(creature, Look with { PetRingWidth = 10 });
+            Assert.Equal((Gold, Gold, (byte)0, (byte)0),
+                (widest.GetPixel(56, 50), widest.GetPixel(64, 50), widest.GetPixel(50, 50).Alpha, widest.GetPixel(53, 50).Alpha));
+            Assert.Equal((MapDark, (byte)0), (widest.GetPixel(66, 50), widest.GetPixel(67, 50).Alpha));
         });
     }
 

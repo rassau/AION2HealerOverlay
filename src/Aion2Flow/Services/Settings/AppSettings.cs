@@ -168,6 +168,14 @@ public sealed class AppSettings
 
     public int GroupFrameScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
 
+    // How wide and how tall the group frame's HP bars are (its grip), in the frame's own units; GroupFrameScalePercent
+    // scales the whole frame on top. At least the size they had before the grip (180 x 24), at most three times it.
+    internal const int GroupFrameBarMinWidth = 180, GroupFrameBarMaxWidth = 540, GroupFrameBarMinHeight = 24, GroupFrameBarMaxHeight = 72;
+
+    public int GroupFrameBarWidth { get; set => field = Math.Clamp(value, GroupFrameBarMinWidth, GroupFrameBarMaxWidth); } = GroupFrameBarMinWidth;
+
+    public int GroupFrameBarHeight { get; set => field = Math.Clamp(value, GroupFrameBarMinHeight, GroupFrameBarMaxHeight); } = GroupFrameBarMinHeight;
+
     public bool GroupFrameShowMyBuffs { get; set; } = true;
 
     public bool GroupFrameShowDebuffs { get; set; } = true;
@@ -195,6 +203,9 @@ public sealed class AppSettings
 
     // Each member's deaths in the current boss fight beside their name.
     public bool GroupFrameShowDeaths { get; set; } = true;
+
+    // Each member's class icon at the start of their HP bar.
+    public bool GroupFrameShowClassIcons { get; set; } = true;
 
     // The Hidden Cube finder: off, shown, or shown with a sound for each new cube (experimental).
     public GroupFrameCubeFinder GroupFrameCubeFinder { get; set; } = GroupFrameCubeFinder.Show;
@@ -481,12 +492,27 @@ public sealed class AppSettings
 
     public bool MapShowPets { get; set; } = true;
 
+    // How wide the line of the pets' creatures' gold rings is, 1-10 px: 2 at first, as before (build 115; build 111's size
+    // across is no longer read).
+    public int MapPetRingWidth { get; set => field = Math.Clamp(value, 1, 10); } = 2;
+
     public bool MapShowCubes { get; set; } = true;
 
-    // The players in sight as their class icons (Players in sight's): enemies shown and allies hidden at first, 22 px.
+    // The players in sight as their class icons (Players in sight's): enemies and your party and force shown, allies hidden
+    // at first; your legion's green rings shown, and the green and blue rings 1-8 px wide, 2 at first (as before build 111's
+    // slider); the icons 22 px.
     public bool MapShowEnemies { get; set; } = true;
 
     public bool MapShowAllies { get; set; }
+
+    public bool MapShowGroup { get; set; } = true;
+
+    public bool MapShowLegion { get; set; } = true;
+
+    public int MapRingWidth { get; set => field = Math.Clamp(value, 1, 8); } = 2;
+
+    // Players shown: how many players the map draws at most, 5-300, 50 at first (MapViewModel.Order says who).
+    public int MapMaxPlayers { get; set => field = Math.Clamp(value, 5, 300); } = 50;
 
     public int MapPlayerIconSize { get; set => field = Math.Clamp(value, 12, 40); } = 22;
 
@@ -502,6 +528,22 @@ public sealed class AppSettings
     public MapRankPlacement MapRankPlacement { get; set => field = value is >= MapRankPlacement.Below and <= MapRankPlacement.OnTop ? value : MapRankPlacement.Below; }
 
     public int MapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // Map frame rate: how often the map is drawn anew at most, 10-60 a second, 10 at first (MapViewModel).
+    public int MapFramesPerSecond { get; set => field = Math.Clamp(value, 10, 60); } = 10;
+
+    // Use momentum (Settings → Map and → General, one setting), off at first: your own position moves on between the game's
+    // updates (PlayerPositions.Momentum, OwnHeading). Off, only the positions of yours the game sent show.
+    public bool UseMomentum { get; set; }
+
+    // Smooth position updates (Settings → Map and → General, one setting), on at first: your position glides to each update
+    // instead of jumping, on the map and in every distance (OwnHeading); only with Use momentum on.
+    public bool SmoothPositionUpdates { get; set; } = true;
+
+    // Smooth player movement (Settings → Map and → General, one setting), on at first, whatever Use momentum is: the other
+    // players in sight move on between their positions by the speeds the game sends (PlayerPositions.SmoothPlayerMovement).
+    // Off, only the positions the game sent show.
+    public bool SmoothPlayerMovement { get; set; } = true;
 
     // The PvP death recap, off at first: its top left corner, size and opacity, which damage it counts, how many players it
     // lists and how many skills each, and how long it stays after you respawn.

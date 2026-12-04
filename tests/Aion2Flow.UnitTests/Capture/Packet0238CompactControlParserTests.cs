@@ -1,3 +1,4 @@
+using System.Numerics;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Protocol.Packets;
 
@@ -14,6 +15,8 @@ public sealed class Packet0238CompactControlParserTests
         Assert.Equal(2_090, parsed.SourceId);
         Assert.Equal(17_070_020u, parsed.BodyCodeRaw);
         Assert.Equal(19_200, parsed.CooldownMilliseconds);
+        // The 16 bytes before the cooldown: a bearing, then where the target stands.
+        Assert.Equal(new Vector3(BitConverter.UInt32BitsToSingle(0xC7E6DAF4), BitConverter.UInt32BitsToSingle(0xC7D56795), BitConverter.UInt32BitsToSingle(0x46BFCE00)), parsed.TargetPosition);
     }
 
     [Fact]
@@ -24,6 +27,7 @@ public sealed class Packet0238CompactControlParserTests
         Assert.True(Packet0238CompactControlParser.TryParse(BuildPacket(body), out var parsed));
         Assert.Equal(17_410_020u, parsed.BodyCodeRaw);
         Assert.Equal(4_800, parsed.CooldownMilliseconds);
+        Assert.Null(parsed.TargetPosition);
     }
 
     [Fact]

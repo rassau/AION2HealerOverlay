@@ -42,8 +42,31 @@ internal static class Packet3336NicknameParser
         var directFactionCode = NicknameParserUtil.TryReadFactionCode(payload, postServerOffset + sizeof(int));
         var factionCode = NicknameParserUtil.SelectFactionCode(directFactionCode, originServerId);
         var identityTailOffset = postServerOffset + sizeof(int) + 1;
-        result = new Packet3336Nickname(playerId, sanitizedName, nicknameLength, identityTailOffset, originServerId, factionCode, string.Empty);
+        result = new Packet3336Nickname(playerId, sanitizedName, nicknameLength, identityTailOffset, originServerId, factionCode,
+            ReadLegionName(payload, identityTailOffset, originServerId, sanitizedName));
         return true;
+    }
+
+    // The player's legion: [its number, 8 bytes with the server's 2 on top][the name, length first], at no fixed place some
+    // 250 bytes after the header (271-276 bytes after the opcode in each of the 135 own-character packets of 41 recordings,
+    // 3 Dec 2026, with the legion the player's own kill messages and their legion mates' spawns named). The first place of
+    // that shape within 512 bytes of the header, unless its name is the player's own: the only other place of that shape,
+    // some 2,200 bytes further on, holds the player's name. None: no legion. from: where the header ends.
+    // ponytail: found by its shape rather than walked to (the walk of Dec 2026 missed the older layout of upstream's replay
+    // logs by 4 bytes; the shape found their legion 243-251 bytes after the header, as their own kill messages named it); a
+    // character without a legion wasn't in the user's data, so the bound and the name check keep it from a wrong place then,
+    // and a legion named like the player goes unread. Walk the packet's fields if a layout change ever fools it.
+    private static string ReadLegionName(ReadOnlySpan<byte> payload, int from, int server, string nickname)
+    {
+        for (var k = from; k < from + 512 && k + sizeof(long) < payload.Length; k++)
+        {
+            var number = BinaryPrimitives.ReadUInt64LittleEndian(payload[k..]);
+            if ((int)(number >> 48) == server && (number & 0xFFFF_FFFF_FFFF) != 0 &&
+                NicknameParserUtil.TryReadLengthPrefixedIdentityText(payload, k + sizeof(long), out var legion, out _, out _) && legion != nickname)
+                return legion;
+        }
+
+        return string.Empty;
     }
 
     // The character's number (6 bytes, the server's 2 on top, as party lists and loot owners name characters), which the

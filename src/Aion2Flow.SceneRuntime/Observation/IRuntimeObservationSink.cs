@@ -124,6 +124,11 @@ public interface IRuntimeObservationSink
     {
     }
 
+    // One who left your party or force (see StateCodes.PlayerGroupLeft); sinks that keep no journal leave it out.
+    void AppendPlayerGroupLeft(in PacketObservationSource packet, int entityId, string nickname)
+    {
+    }
+
     void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0);
 
     void AppendNpc0140Value(in PacketObservationSource packet, int instanceId, long value0);

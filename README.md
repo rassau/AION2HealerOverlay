@@ -61,7 +61,8 @@ Turned on under Settings → **Group frame**:
 - A red frame around whoever the boss is targeting, a warning when it's you, and an optional alert sound: a built-in
   one (the chime, a knock, a blip, a triple blip, a pling or one of two sonars) or your own clip, cut from any sound or
   video file.
-- Deaths per boss fight, and a side (left, right or off) and an opacity for each part of a row.
+- Deaths per boss fight, each member's class icon at the start of their HP bar, and a side (left, right or off) and an
+  opacity for each part of a row; a grip under the HP bars sets how wide and how tall they are.
 - A loot bag on the title line: green once your share of the boss is enough for its loot, yellow while your share so
   far would get you there at the kill, red while it wouldn't (3.5 % needed at first).
 
@@ -198,20 +199,25 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 - A **Map** frame (the folded map in the meter's title bar) to lay over the game's minimap: a gold ring round each
   creature in sight whose loot counts for a pet the pet farming frame lists, and a gold diamond on each Hidden Cube,
   with a green arrow up or a red one down beside it when the cube lies above or below you (both faded while the cube is
-  out of your range). Enemy players in sight show as their class's icon in red on a small dark disc, and other players
-  of your side in green if you like, with the same arrows when they stand more than 3 m above or below you and, if you
-  like, their Abyss rank in short on the icon, such as G, 3★ or 6 (below it, above, beside or on it, as you set; in gold
-  for an enemy of a rank Players in sight alerts you of); never your party or force, which the minimap marks itself, nor
-  anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the arrows). **Calibrate** rings
-  every monster in sight that the minimap shows a dot for (not the level-1 critters such as the Shadow Spiders), to line
-  the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and up-down for the minimap's
-  scale; place, size, zoom and stretch are kept. **Fit to minimap** under them does all of that in one click: with the
-  frame roughly over the minimap at about its size, it reads the screen there once (the frame left out, nothing kept or
-  sent), lays the frame over the minimap's map area and measures the zoom on the dots of four or more monsters spread
-  round you, or else takes the minimap's default of 299 m. While the overlay has focus its title line and corner grip
-  sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs your own position, which the
-  game sends only with your own auras: all the time for a Cleric with Light of Protection, for other classes only in the
-  seconds after a buff of their own.
+  out of your range). Enemy players in sight show as their class's icon in red on a small dark disc, your party and
+  force in green with a blue ring round the icon, and other players of your side in green if you like, with the same
+  arrows when they stand more than 3 m above or below you and, if you like, their Abyss rank in short on the icon, such
+  as G, 3★ or 6 (below it, above, beside or on it, as you set; in gold for an enemy of a rank Players in sight alerts
+  you of); a player of your legion gets a green ring round the icon (unless you turn those off; your party and force
+  keep the blue one); never anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the
+  arrows, and how wide the pets' gold rings and the blue and green rings are). With more players around than
+  **Players shown** (50 at first, 5 to 300), only the highest-ranked show; enemies whose last aimed skill went at you,
+  your party and force and your legion's allies are never left out, drawn over the others, the first named on top.
+  **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as the
+  Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
+  up-down for the minimap's scale; place, size, zoom and stretch are kept. **Fit to minimap** under them does all of
+  that in one click: with the frame roughly over the minimap at about its size, it reads the screen there once (the
+  frame left out, nothing kept or sent), lays the frame over the minimap's map area and measures the zoom on the dots
+  of four or more monsters spread round you, or else takes the minimap's default of 299 m. While the overlay has focus
+  its title line and corner grip sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs
+  your own position, which the game sends with your own auras (all the time for a Cleric with Light of Protection) and,
+  for every class, now and then otherwise: when a monster or player aims a skill at you, when the game stops or moves
+  you, and at each map change.
 - A **PvP death recap** (the tombstone in the meter's title bar): after you die, the players who took the most of your
   HP (3 at first, 1 to 5), each with their class, name, share of the damage you took, their skills that did you the
   most damage (5 at first, 1 to 10) and the debuffs they put on you, which explain themselves on hover; on top, how long

@@ -63,6 +63,90 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // Smooth position updates (build 115) is on at first, also in a settings file from before it; turned off, it stays off
+    // through the other saves (each copies the settings first) and the next start.
+    [Fact]
+    public void Smooth_Position_Updates_Is_On_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.True(new SettingsService(path).Current.SmoothPositionUpdates);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.True(new SettingsService(path).Current.SmoothPositionUpdates);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.SmoothPositionUpdates = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.False(new SettingsService(path).Current.SmoothPositionUpdates);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Smooth player movement (build 116) is on at first, also in a settings file from before it; turned off, it stays off
+    // through the other saves (each copies the settings first) and the next start.
+    [Fact]
+    public void Smooth_Player_Movement_Is_On_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.True(new SettingsService(path).Current.SmoothPlayerMovement);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.True(new SettingsService(path).Current.SmoothPlayerMovement);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.SmoothPlayerMovement = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.False(new SettingsService(path).Current.SmoothPlayerMovement);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Use momentum (build 116) is off at first and the map frame rate 10 a second, also in a settings file from before them;
+    // turned on and set to 45 they stay through the other saves (each copies the settings first) and the next start. The
+    // frame rate is 10-60 only.
+    [Fact]
+    public void Use_Momentum_Is_Off_And_The_Map_Frame_Rate_10_At_First_And_Both_Are_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.Equal((false, 10), (new SettingsService(path).Current.UseMomentum, new SettingsService(path).Current.MapFramesPerSecond));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((false, 10), (new SettingsService(path).Current.UseMomentum, new SettingsService(path).Current.MapFramesPerSecond));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                s.UseMomentum = true;
+                s.MapFramesPerSecond = 45;
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((true, 45), (new SettingsService(path).Current.UseMomentum, new SettingsService(path).Current.MapFramesPerSecond));
+
+            Assert.Equal((10, 60), (new AppSettings { MapFramesPerSecond = 5 }.MapFramesPerSecond, new AppSettings { MapFramesPerSecond = 90 }.MapFramesPerSecond));
+            File.WriteAllText(path, """{"MapFramesPerSecond":0}""");
+            Assert.Equal(10, new SettingsService(path).Current.MapFramesPerSecond);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // The rotation explorer's place, body size, scale, opacity and its one "clickable without focus" go through the other
     // saves (each copies the settings first) and the next start.
     [Fact]
@@ -205,10 +289,12 @@ public sealed class SettingsServiceTests
         }
     }
 
-    // The map's marks: the cubes' diamonds and the arrows 12 px each, the players' ranks hidden and below their icons at
-    // first, also in a settings file from before them; as set, through the other saves and the next start, the placement
-    // kept by its name; the sizes within 8-40 and 8-32 px, and a placement the file holds as a number past the five (or
-    // below them) read as below.
+    // The map's marks: the cubes' diamonds and the arrows 12 px each, the pets' creatures' rings' line 2 px wide, the
+    // players' ranks hidden and below their icons, your party and force and your legion's rings shown and those rings 2 px
+    // wide at first, and 50 players shown, also in a settings file from before them; as set, through the other saves (each
+    // copies the settings first) and the next start, the placement kept by its name; the sizes within 8-40 and 8-32 px, the
+    // pets' rings' width within 1-10, the players' rings' within 1-8 and the players shown within 5-300, and a placement the
+    // file holds as a number past the five (or below them) read as below.
     [Fact]
     public void Map_Mark_Sizes_And_Ranks_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
     {
@@ -217,27 +303,59 @@ public sealed class SettingsServiceTests
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            static (int, int, bool, MapRankPlacement) Look(AppSettings s) => (s.MapCubeIconSize, s.MapArrowSize, s.MapShowRanks, s.MapRankPlacement);
-            Assert.Equal((12, 12, false, MapRankPlacement.Below), Look(new SettingsService(path).Current));
+            static (int, int, int, bool, MapRankPlacement, bool, bool, int, int) Look(AppSettings s) =>
+                (s.MapCubeIconSize, s.MapArrowSize, s.MapPetRingWidth, s.MapShowRanks, s.MapRankPlacement, s.MapShowGroup, s.MapShowLegion, s.MapRingWidth, s.MapMaxPlayers);
+            Assert.Equal((12, 12, 2, false, MapRankPlacement.Below, true, true, 2, 50), Look(new SettingsService(path).Current));
             File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
-            Assert.Equal((12, 12, false, MapRankPlacement.Below), Look(new SettingsService(path).Current));
+            Assert.Equal((12, 12, 2, false, MapRankPlacement.Below, true, true, 2, 50), Look(new SettingsService(path).Current));
 
             var settings = new SettingsService(path);
-            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize, s.MapShowRanks, s.MapRankPlacement) = (20, 24, true, MapRankPlacement.OnTop));
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize, s.MapPetRingWidth, s.MapShowRanks, s.MapRankPlacement, s.MapShowGroup, s.MapShowLegion, s.MapRingWidth,
+                s.MapMaxPlayers) = (20, 24, 6, true, MapRankPlacement.OnTop, false, false, 5, 120));
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
-            Assert.Equal((20, 24, true, MapRankPlacement.OnTop), Look(new SettingsService(path).Current));
+            Assert.Equal((20, 24, 6, true, MapRankPlacement.OnTop, false, false, 5, 120), Look(new SettingsService(path).Current));
             Assert.Contains("\"MapRankPlacement\": \"OnTop\"", File.ReadAllText(path));
 
-            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize) = (7, 7));
-            Assert.Equal((8, 8), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize));
-            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize) = (41, 33));
-            Assert.Equal((40, 32), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize));
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize, s.MapPetRingWidth, s.MapRingWidth, s.MapMaxPlayers) = (7, 7, 0, 0, 4));
+            Assert.Equal((8, 8, 1, 1, 5), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize, settings.Current.MapPetRingWidth, settings.Current.MapRingWidth,
+                settings.Current.MapMaxPlayers));
+            settings.Update(static s => (s.MapCubeIconSize, s.MapArrowSize, s.MapPetRingWidth, s.MapRingWidth, s.MapMaxPlayers) = (41, 33, 11, 9, 301));
+            Assert.Equal((40, 32, 10, 8, 300), (settings.Current.MapCubeIconSize, settings.Current.MapArrowSize, settings.Current.MapPetRingWidth, settings.Current.MapRingWidth,
+                settings.Current.MapMaxPlayers));
 
             foreach (var (stored, read) in new[] { ("\"Left\"", MapRankPlacement.Left), ("3", MapRankPlacement.Right), ("5", MapRankPlacement.Below), ("-1", MapRankPlacement.Below) })
             {
                 File.WriteAllText(path, $$"""{"MapRankPlacement":{{stored}}}""");
                 Assert.Equal(read, new SettingsService(path).Current.MapRankPlacement);
             }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Pet ring width (build 115): a settings file's width read within 1-10 px, and a size across saved by build 111's Pet
+    // ring size not read at all (the width 2 then, as at first) and gone from the file at the next save.
+    [Fact]
+    public void The_Pet_Ring_Width_Reads_Within_1_To_10_And_An_Old_Ring_Size_Is_Not_Carried_Over()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            foreach (var (stored, read) in new[] { (0, 1), (1, 1), (6, 6), (10, 10), (25, 10) })
+            {
+                File.WriteAllText(path, $$"""{"MapPetRingWidth":{{stored}}}""");
+                Assert.Equal((stored, read), (stored, new SettingsService(path).Current.MapPetRingWidth));
+            }
+
+            File.WriteAllText(path, """{"MapPetRingSize":30}""");
+            var settings = new SettingsService(path);
+            Assert.Equal(2, settings.Current.MapPetRingWidth);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.DoesNotContain("MapPetRingSize", File.ReadAllText(path));
         }
         finally
         {
@@ -397,6 +515,38 @@ public sealed class SettingsServiceTests
             settings.Update(static s => s.MaxVisibleCombatantRows = 7);
 
             Assert.Equal((true, false, true, true, false), Plane(new SettingsService(path).Current));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The group frame's HP bars as large as before their grip (180 x 24), with the class icons shown, at first, also in a
+    // settings file from before them; as set, through the other saves (each copies the settings first) and the next start;
+    // the size within 180-540 by 24-72.
+    [Fact]
+    public void Group_Frame_Bar_Size_And_Class_Icons_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (int, int, bool) Look(AppSettings s) => (s.GroupFrameBarWidth, s.GroupFrameBarHeight, s.GroupFrameShowClassIcons);
+            Assert.Equal((180, 24, true), Look(new SettingsService(path).Current));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((180, 24, true), Look(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.GroupFrameBarWidth, s.GroupFrameBarHeight, s.GroupFrameShowClassIcons) = (300, 40, false));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((300, 40, false), Look(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.GroupFrameBarWidth, s.GroupFrameBarHeight) = (179, 23));
+            Assert.Equal((180, 24), (settings.Current.GroupFrameBarWidth, settings.Current.GroupFrameBarHeight));
+            settings.Update(static s => (s.GroupFrameBarWidth, s.GroupFrameBarHeight) = (541, 73));
+            Assert.Equal((540, 72), (settings.Current.GroupFrameBarWidth, settings.Current.GroupFrameBarHeight));
         }
         finally
         {

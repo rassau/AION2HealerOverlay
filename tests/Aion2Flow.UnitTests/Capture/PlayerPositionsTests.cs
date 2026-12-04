@@ -3,9 +3,12 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Protocol.Packets;
 using Cloris.Aion2Flow.SceneRuntime;
+using Cloris.Aion2Flow.Tests.Support;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
+// Others parse map arrivals, which clear PlayerPositions' sight: these run apart from them.
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PlayerPositionsTests
 {
     // The game's x points east, y south, z up, in cm; the bearing is clockwise from north.
@@ -192,6 +195,139 @@ public sealed class PlayerPositionsTests
 
         Assert.True(PlayerPositions.TryGet(member, out var fix));
         Assert.Equal(new Vector3(x, y, z), fix.Position);
+    }
+
+    // 0x2837, a move around take-offs and in flight (made up for a party member, 7872): a player's flags (7, 5, 3, 1) have
+    // their lowest bit set and a byte more before x, y, z; an NPC's (4) don't.
+    [Theory]
+    [InlineData(0x07)]
+    [InlineData(0x01)]
+    [InlineData(0x04)]
+    public void A_Flight_Move_Says_Where_They_Are(int flags)
+    {
+        const int member = 7_872;
+        const long at = 1_794_300_000_000;
+        var position = new Vector3(19_485.336f, -8_679.728f, 93_213.42f);
+        PlayerPositions.LinkSpawn(member, [], new Vector3(1, 2, 3), at);
+        var scene = new SceneLiveReadModel();
+        using var processor = new PacketStreamProcessor(SceneSinkFactory.CreateForLive(scene)(), null);
+        var connection = new TcpConnection(1, 2, 3, 4);
+        Assert.True(processor.AppendAndProcess(Envelope("14008D93A101020100" + "76EEA20000000000"), in connection, at));
+        byte[] xyz = [.. BitConverter.GetBytes(position.X), .. BitConverter.GetBytes(position.Y), .. BitConverter.GetBytes(position.Z)];
+        byte[] more = (flags & 1) == 1 ? [0x02] : [];
+        byte[] body = [0xc0, 0x3d, (byte)flags, .. more, .. xyz, 0x10, 0x20];
+
+        Assert.True(processor.AppendAndProcess(TransportTestData.BuildLengthPrefixedEnvelope(TransportTestData.BuildFrame(0x28, 0x37, body)), in connection, at + 100));
+
+        Assert.True(PlayerPositions.TryGet(member, out var fix));
+        Assert.Equal(position, fix.Position);
+    }
+
+    // Your exact positions (your auras, an NPC's aimed skill) always count; a looser one only once your last exact one is
+    // 2 s old, so it never comes between the points of your auras' track, nor before them when the clock goes back. 7871.
+    [Fact]
+    public void A_Looser_Fix_Never_Replaces_An_Exact_One_Under_2_Seconds_Old()
+    {
+        const int you = 7_871;
+        const long at = 1_795_100_000_000;
+        Vector3 Spot(int metres) => new(61_250 + metres * 100, -107_008, 4_120);
+
+        Assert.True(PlayerPositions.UpdateEntity(you, Spot(0), at));
+        Assert.False(PlayerPositions.UpdateEntity(you, Spot(1), at + 1_999, loose: true));
+        Assert.Equal(new PlayerPositions.Fix(Spot(0), at), Fix(you));
+        Assert.True(PlayerPositions.UpdateEntity(you, Spot(1), at + 2_000, loose: true));
+        Assert.Equal(new PlayerPositions.Fix(Spot(1), at + 2_000, Loose: true), Fix(you));
+        Assert.True(PlayerPositions.UpdateEntity(you, Spot(2), at + 2_100, loose: true));
+        Assert.True(PlayerPositions.UpdateEntity(you, Spot(3), at + 2_200));
+        Assert.False(PlayerPositions.UpdateEntity(you, Spot(4), at + 2_300, loose: true));
+        Assert.False(PlayerPositions.UpdateEntity(you, Spot(5), at + 2_100, loose: true));
+        Assert.Equal(new PlayerPositions.Fix(Spot(3), at + 2_200), Fix(you));
+        Assert.True(PlayerPositions.UpdateEntity(you, Spot(6), at + 2_150));
+        Assert.Equal(new PlayerPositions.Fix(Spot(6), at + 2_150), Fix(you));
+    }
+
+    // Use momentum off (as at first) is only about your own position: your dash (7873) shows no predicted landing, though
+    // its record is kept: turned on, the landing shows at once, and off again, the position the game sent. A player in
+    // sight (7874), while a window shows them, moves on by their speed with it off and on alike, and keeps it either way.
+    [Fact]
+    public void Use_Momentum_Is_Only_About_Your_Own_Position()
+    {
+        const long at = 1_795_200_000_000;
+        var start = new Vector3(61_250, -107_008, 4_120);
+        var window = new object();
+        PlayerPositions.ShowsSight(window, true);
+        try
+        {
+            PlayerPositions.Momentum = false;
+            PlayerPositions.UpdateEntity(7_873, start, at);
+            PlayerPositions.Dashed(7_873, new Vector2(1, 0), 7.0, at);
+            Assert.Equal((new PlayerPositions.Fix(start, at), (long?)(at + 450)), (Fix(7_873), PlayerPositions.DashLandsAt(7_873)));
+            PlayerPositions.Momentum = true;
+            Assert.Equal(new PlayerPositions.Fix(start + new Vector3(700, 0, 0), at + 450), Fix(7_873));
+            PlayerPositions.Momentum = false;
+            Assert.Equal(new PlayerPositions.Fix(start, at), Fix(7_873));
+
+            PlayerPositions.LinkSpawn(7_874, [], start, at);
+            PlayerPositions.Moving(7_874, new Vector2(10, 0), at + 100);
+            Assert.Equal(start + new Vector3(10, 0, 0), Seen(7_874, at + 200));
+            PlayerPositions.Momentum = true;
+            Assert.Equal(start + new Vector3(10, 0, 0), Seen(7_874, at + 200));
+            PlayerPositions.Momentum = false;
+            Assert.Equal(start + new Vector3(10, 0, 0), Seen(7_874, at + 200));
+        }
+        finally
+        {
+            PlayerPositions.Momentum = false;
+            PlayerPositions.ShowsSight(window, false);
+        }
+    }
+
+    // Smooth player movement (on at first) decides alone, while a window shows players in sight (7875): on, a speed moves
+    // them on; turned off, the one kept goes and one sent meanwhile is neither used nor kept, so turned on again they stand
+    // where the game sent them until their next speed, which moves them on as before (Use momentum on changes none of it).
+    [Fact]
+    public void Without_Smooth_Player_Movement_Players_In_Sight_Show_Where_The_Game_Sent_Them()
+    {
+        const long at = 1_795_300_000_000;
+        var start = new Vector3(61_250, -107_008, 4_120);
+        var window = new object();
+        PlayerPositions.ShowsSight(window, true);
+        try
+        {
+            PlayerPositions.LinkSpawn(7_875, [], start, at);
+            PlayerPositions.Moving(7_875, new Vector2(10, 0), at + 100);
+            Assert.Equal(start + new Vector3(10, 0, 0), Seen(7_875, at + 200));
+
+            PlayerPositions.SmoothPlayerMovement = false;
+            Assert.Equal(start, Seen(7_875, at + 200));
+            PlayerPositions.Momentum = true;
+            PlayerPositions.Moving(7_875, new Vector2(10, 0), at + 300);
+            Assert.Equal(start, Seen(7_875, at + 400));
+
+            PlayerPositions.SmoothPlayerMovement = true;
+            Assert.Equal(start, Seen(7_875, at + 400));
+            PlayerPositions.Moving(7_875, new Vector2(0, 10), at + 500);
+            Assert.Equal(start + new Vector3(0, 10, 0), Seen(7_875, at + 600));
+        }
+        finally
+        {
+            PlayerPositions.SmoothPlayerMovement = true;
+            PlayerPositions.Momentum = false;
+            PlayerPositions.ShowsSight(window, false);
+        }
+    }
+
+    private static PlayerPositions.Fix Fix(int entityId)
+    {
+        Assert.True(PlayerPositions.TryGet(entityId, out var fix));
+        return fix;
+    }
+
+    private static Vector3 Seen(int entityId, long now)
+    {
+        List<PlayerPositions.Seen> seen = [];
+        PlayerPositions.CopyInSight(now, seen);
+        return Assert.Single(seen, player => player.EntityId == entityId).Position;
     }
 
     private static byte[] Envelope(string frameHex)

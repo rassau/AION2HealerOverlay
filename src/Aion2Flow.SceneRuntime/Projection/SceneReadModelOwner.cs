@@ -10,9 +10,9 @@ namespace Cloris.Aion2Flow.SceneRuntime.Projection;
 
 // A player in sight as SceneReadModelOwner.CopySightPlayersTo reads them: Known false for you and an id the scene has no
 // player for; IsEnemy not on your side (IsOnYourSide); InYourGroup your party or force; Rank and CombatPower from their spawn
-// (0 unknown); Damage what they and their summons did to you in the window read.
+// (0 unknown); Damage what they and their summons did to you in the window read; InYourLegion of your legion (IsInYourLegion).
 public readonly record struct SightPlayer(int EntityId, bool Known = false, string Nickname = "", CharacterClass? Class = null,
-    int OriginServerId = 0, bool IsEnemy = false, bool InYourGroup = false, int Rank = 0, int CombatPower = 0, long Damage = 0);
+    int OriginServerId = 0, bool IsEnemy = false, bool InYourGroup = false, int Rank = 0, int CombatPower = 0, long Damage = 0, bool InYourLegion = false);
 
 public sealed class SceneReadModelOwner(
     ObservedEventJournal journal,
@@ -350,13 +350,20 @@ public sealed class SceneReadModelOwner(
             {
                 into.Add(entityId != self && MetadataRegistry.TryGetPcMetadata(entityId, out var player)
                     ? new SightPlayer(entityId, Known: true, player.Nickname, player.CharacterClass, player.OriginServerId ?? 0, !IsOnYourSide(player, yours, yourSide),
-                        player.HasGroupRelation, player.Rank, player.CombatPower, _liveDamage.GetValueOrDefault(entityId))
+                        player.HasGroupRelation, player.Rank, player.CombatPower, _liveDamage.GetValueOrDefault(entityId), IsInYourLegion(player, you))
                     : new SightPlayer(entityId));
             }
 
             return alive;
         }
     }
+
+    // Your legion (the map's green ring): both names known and alike, and the same server where both servers are known, as
+    // servers can have legions of the same name and cross-server areas such as the Abyss mix them. you: your metadata, or
+    // none (default: no legion).
+    private static bool IsInYourLegion(in PcMetadata player, in PcMetadata you) =>
+        you.HasLegionName && player.HasLegionName && string.Equals(player.LegionName, you.LegionName, StringComparison.Ordinal) &&
+        !(player.HasOriginServerId && you.HasOriginServerId && player.OriginServerId != you.OriginServerId);
 
     // enemies: whoever opened an aura on the target from the other side (IsOnYourSide), a summon by its owner.
     internal SceneLocalPlayerFrame CopyLocalPlayerAurasTo(List<AuraInstanceState> destination, int targetEntityId = 0, List<AuraInstanceState>? targetDestination = null,

@@ -23,6 +23,9 @@ public partial class GroupFrameWindow : Window
     private bool _opened;
     private int _scalePercent = 100;
     private Control? _hovered;
+    private double _barWidth, _barHeight;
+    // The grip's press: where on the screen, the bars' size then and the rows shown (the height is shared out over them).
+    private (PixelPoint At, double Width, double Height, int Rows)? _grip;
 
     public GroupFrameWindow()
         : this(
@@ -46,6 +49,8 @@ public partial class GroupFrameWindow : Window
             PersistPosition();
         };
         InitializeComponent();
+        // Before it shows, so its first layout has the size.
+        ApplyBarSize(settingsService.Current.GroupFrameBarWidth, settingsService.Current.GroupFrameBarHeight);
         _localization.LanguageChanged += OnLanguageChanged;
         OnLanguageChanged(null, EventArgs.Empty);
     }
@@ -176,12 +181,12 @@ public partial class GroupFrameWindow : Window
     // The gear: the settings at the frame's tab.
     private void SettingsClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SettingsWindow.Open(DataContext.Settings, SettingsTab.GroupFrame, _uiScale);
 
-    // The rows follow the sides. With the auras moved to or from the left the frame grows the other way from now on, and
-    // the corner it keeps is the other one.
+    // The rows follow the sides and the class icons' switch. With the auras moved to or from the left the frame grows the
+    // other way from now on, and the corner it keeps is the other one.
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.GroupFrameAuraSide) or nameof(SettingsFlyoutViewModel.GroupFrameArrowSide)
-            or nameof(SettingsFlyoutViewModel.GroupFrameDistanceSide))
+            or nameof(SettingsFlyoutViewModel.GroupFrameDistanceSide) or nameof(SettingsFlyoutViewModel.GroupFrameShowClassIcons))
             ApplySides();
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.GroupFrameHpOpacityPercent) or nameof(SettingsFlyoutViewModel.GroupFrameAuraOpacityPercent)
             or nameof(SettingsFlyoutViewModel.GroupFrameArrowOpacityPercent) or nameof(SettingsFlyoutViewModel.GroupFrameDistanceOpacityPercent))
@@ -193,13 +198,15 @@ public partial class GroupFrameWindow : Window
         }
     }
 
-    // Where the auras, the arrow and the distance go (see the window's styles): a class for each that's left or off.
+    // Where the auras, the arrow and the distance go (see the window's styles): a class for each that's left or off; one
+    // more while the class icons are off.
     private void ApplySides()
     {
         var settings = DataContext.Settings;
         Apply("auras", settings.GroupFrameAuraSide);
         Apply("arrow", settings.GroupFrameArrowSide);
         Apply("distance", settings.GroupFrameDistanceSide);
+        FrameRoot.Classes.Set("classIconsOff", !settings.GroupFrameShowClassIcons);
 
         void Apply(string part, GroupFrameSide side)
         {
@@ -251,5 +258,62 @@ public partial class GroupFrameWindow : Window
             e.Handled = true;
             WindowDrag.Move(this, e);
         }
+    }
+
+    // The HP bars' size in the frame's own units (the grip; AppSettings.GroupFrameBarWidth/Height): the resources every row's
+    // HP panel and the title line's middle read.
+    private void ApplyBarSize(double width, double height)
+    {
+        _barWidth = Math.Clamp(Math.Round(width), AppSettings.GroupFrameBarMinWidth, AppSettings.GroupFrameBarMaxWidth);
+        _barHeight = Math.Clamp(Math.Round(height), AppSettings.GroupFrameBarMinHeight, AppSettings.GroupFrameBarMaxHeight);
+        Resources["GroupFrameBarWidth"] = _barWidth;
+        Resources["GroupFrameBarHeight"] = _barHeight;
+    }
+
+    // The grip: MapWindow's, measured on the screen as MainWindow's (the frame moves under the pointer while it grows to the
+    // left). The width follows the pointer sideways; the height up and down, shared out over the rows shown, so the grip
+    // stays under the pointer; kept once let go or once the capture is lost. Each press is handled, so it never moves the
+    // frame (DragWindow).
+    // ponytail: rows counted at the press; a member coming or going mid-drag moves the grip off the pointer until the next
+    // press.
+    private void GripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not IInputElement grip || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _grip = (this.PointToScreen(e.GetPosition(this)), _barWidth, _barHeight, DataContext.Members.Count);
+        e.Pointer.Capture(grip);
+    }
+
+    private void GripMoved(object? sender, PointerEventArgs e)
+    {
+        if (_grip is not { } grip || !ReferenceEquals(e.Pointer.Captured, sender))
+            return;
+
+        var at = this.PointToScreen(e.GetPosition(this));
+        // Screen pixels per frame unit: the screen's scaling and the frame's own size (GroupFrameScalePercent).
+        var unit = DesktopScaling * _uiScale.GetWindowScale(this);
+        var wider = (AurasOnLeft ? grip.At.X - at.X : at.X - grip.At.X) / unit;
+        var taller = grip.Rows > 0 ? (at.Y - grip.At.Y) / unit / grip.Rows : 0;
+        // With the auras on the left the frame never gets narrower by itself (OnSizeChanged); under the grip it may.
+        FrameRoot.MinWidth = 0;
+        ApplyBarSize(grip.Width + wider, grip.Height + taller);
+    }
+
+    private void GripReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (ReferenceEquals(e.Pointer.Captured, sender))
+            e.Pointer.Capture(null);
+    }
+
+    private void GripCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (_grip is null)
+            return;
+
+        _grip = null;
+        var size = ((int)_barWidth, (int)_barHeight);
+        _settingsService.Update(s => (s.GroupFrameBarWidth, s.GroupFrameBarHeight) = size);
     }
 }

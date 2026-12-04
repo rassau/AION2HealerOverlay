@@ -72,6 +72,20 @@ public sealed class PlayerListViewModelTests
         Assert.Equal(("Enemies · 1", "Allies · 2"), (viewModel.EnemiesHead, viewModel.AlliesHead));
     }
 
+    // One who left your party or force (GroupLeaves.Mark's flag) is listed again at once, Leave out party and force on; a
+    // member still in it isn't.
+    [Fact]
+    public void A_Player_Who_Left_Your_Group_Is_Listed_Again()
+    {
+        using var frame = new ListFrame();
+        InSight[] players = [Ally(21, "Efgh", 5, inGroup: true) with { LeftGroup = true }, Ally(22, "Ijkl", 10, inGroup: true)];
+
+        frame.Update(players);
+
+        Assert.True(frame.Settings.PlayerListHideGroup);
+        Assert.Equal(["Efgh"], frame.ViewModel.Allies.Select(static row => row.Name));
+    }
+
     // A click on a column's head sorts by it in its own order: rank the highest (1) first with ranks not known last (as at
     // first), name A to Z, combat power and damage the most first, distance the nearest first; a click on the column sorted
     // by turns it round; ties go the nearest first. The arrow beside the head says which way (▾ the most first), and the
@@ -453,9 +467,9 @@ public sealed class PlayerListViewModelTests
     private static InSight Ally(int id, string name, double east, bool inGroup = false, int aimedAt = 0, int rank = 0) =>
         new(new SightPlayer(id, Known: true, name, CharacterClass.Cleric, InYourGroup: inGroup, Rank: rank), east, aimedAt);
 
-    // A player in sight in a read: as the scene knows them, how many metres east of you they stand and whom their last aimed
-    // skill went at (0: no one).
-    private readonly record struct InSight(SightPlayer Player, double East, int AimedAt = 0);
+    // A player in sight in a read: as the scene knows them, how many metres east of you they stand, whom their last aimed
+    // skill went at (0: no one) and whether they left your party or force (GroupLeaves.Mark).
+    private readonly record struct InSight(SightPlayer Player, double East, int AimedAt = 0, bool LeftGroup = false);
 
     // The frame's view model with settings of its own, English texts and the game data.
     private sealed class ListFrame : IDisposable
@@ -498,7 +512,7 @@ public sealed class PlayerListViewModelTests
         // not. Returns the sound it played.
         public (string? Sound, int VolumePercent)? Update(IReadOnlyList<InSight> players, long totalDamage = 0, bool alive = true, int self = Self, bool located = true,
             bool guessed = false, long now = 0, int[]? stealthStarts = null, bool collecting = true) =>
-            ViewModel.Update([.. players.Select(static player => new PlayerPositions.Seen(player.Player.EntityId, Me + new Vector3((float)(player.East * 100), 0, 0), player.AimedAt))],
+            ViewModel.Update([.. players.Select(static player => new PlayerPositions.Seen(player.Player.EntityId, Me + new Vector3((float)(player.East * 100), 0, 0), player.AimedAt, player.LeftGroup))],
                 [.. players.Select(static player => player.Player)], alive, totalDamage, self, located ? Me : null, guessed, now, stealthStarts, collecting);
 
         public string[] EnemyNames() => [.. ViewModel.Enemies.Select(static row => row.Name)];

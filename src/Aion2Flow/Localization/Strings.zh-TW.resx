@@ -123,6 +123,8 @@
   <data name="Settings_GroupFrame_ShieldAnimationTip" xml:space="preserve"><value>開啟（預設）：每個護盾分開顯示，最後 3 秒閃爍。關閉：所有護盾合成一條，不閃爍。</value></data>
   <data name="Settings_GroupFrame_Deaths" xml:space="preserve"><value>首領戰死亡次數</value></data>
   <data name="Settings_GroupFrame_DeathsTip" xml:space="preserve"><value>在名稱旁顯示每位隊員在目前首領戰中的死亡次數。預設顯示。</value></data>
+  <data name="Settings_GroupFrame_ClassIcons" xml:space="preserve"><value>職業圖示</value></data>
+  <data name="Settings_GroupFrame_ClassIconsTip" xml:space="preserve"><value>在每位隊員的 HP 條最前面顯示職業圖示，得知職業後才會出現；你自己的圖示要在每張地圖施放第一個技能後才會出現。預設顯示。</value></data>
   <data name="Settings_GroupFrame_ArrowSide" xml:space="preserve"><value>方向箭頭</value></data>
   <data name="Settings_GroupFrame_ArrowSideTip" xml:space="preserve"><value>每位隊員方向箭頭的位置：HP 條右側（預設）、左側或不顯示。每點一次換到下一個。</value></data>
   <data name="Settings_GroupFrame_DistanceSide" xml:space="preserve"><value>距離</value></data>
@@ -168,7 +170,7 @@
   <data name="Settings_Minutes" xml:space="preserve"><value>{0} 分鐘</value></data>
   <data name="Map_Title" xml:space="preserve"><value>地圖</value></data>
   <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻在小地圖上有點的怪物周圍顯示白色圓圈（Shadow Spider 等 1 級生物除外），在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。把視窗大致放到小地圖上並調到和小地圖差不多大後，地圖下方的「對齊小地圖」可替你完成其餘步驟。再點一次即可結束。</value></data>
-  <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置，而位置只會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次）：最近 10 秒內沒有。</value></data>
+  <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置。位置會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次），偶爾也會在其他時候傳來：指定目標的技能對你施放時、遊戲讓你停下或移動你時，以及每次換地圖時。最近 10 秒內沒有。</value></data>
   <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺：預設 299 m，測量時在各種大小下都與遊戲的小地圖相符。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時儲存。</value></data>
   <data name="Map_StretchX" xml:space="preserve"><value>X 拉伸</value></data>
   <data name="Map_StretchY" xml:space="preserve"><value>Y 拉伸</value></data>
@@ -180,12 +182,22 @@
   <data name="Map_FitNotFound" xml:space="preserve"><value>視窗下方找不到小地圖：把視窗拖到小地圖上並調到和小地圖差不多大，讓整個小地圖都看得到，再點一次。</value></data>
   <data name="Settings_Map_ShowPets" xml:space="preserve"><value>寵物怪物</value></data>
   <data name="Settings_Map_ShowPetsTip" xml:space="preserve"><value>在視野內每隻活著、且掉落物能為寵物刷怪視窗所列寵物（已滿級的除外）增加計數的怪物周圍顯示金色圓圈；小地圖本身的點會在圓圈內。預設顯示。</value></data>
+  <data name="Settings_Map_PetRingWidth" xml:space="preserve"><value>寵物圓圈粗細</value></data>
+  <data name="Settings_Map_PetRingWidthTip" xml:space="preserve"><value>地圖上圍繞寵物怪物的金色圓圈的粗細：1 至 10 px。圓圈向外變粗，因此小地圖本身的點仍會在圓圈內看得到。預設 2。</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。方塊超出你的範圍（約 120 m）後會變淡，因為從那時起遊戲不再告知是否有人拿走了它。預設顯示。</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>敵方玩家</value></data>
-  <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>以紅色的職業圖示在小小的深色圓盤上顯示視野內的每位敵方玩家；比你高超過 3 m 時，旁邊顯示綠色向上箭頭，比你低超過 3 m 時顯示紅色向下箭頭，與方塊相同。誰是敵人與「視野內玩家」相同：在深淵等 PvP 區域依遊戲傳送的所屬方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
+  <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>以紅色的職業圖示在小小的深色圓盤上顯示視野內的每位敵方玩家；比你高超過 3 m 時，旁邊顯示綠色向上箭頭，比你低超過 3 m 時顯示紅色向下箭頭，與方塊相同。誰是敵人與「視野內玩家」相同：在深淵等 PvP 區域依遊戲傳送的所屬方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。顯示「軍團圓圈」時，其中與你同軍團的玩家（在兩隊可能混合的戰場上可能出現）會像同軍團的友方一樣，圖示周圍有綠色圓圈。最後一個指定目標的技能是對你施放的敵人一定會顯示，並畫在其他所有人上面；其餘的計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>友方玩家</value></data>
-  <data name="Settings_Map_ShowAlliesTip" xml:space="preserve"><value>以綠色的職業圖示顯示視野內你這一方的其他玩家，箭頭相同；不含你的組隊與部隊成員，小地圖本身會標示他們。在遊戲不傳送所屬方、兩隊又可能混有兩族的戰場上，與你同族的敵人在與你或你的隊伍交戰前也會顯示在這裡。隱身中的玩家永遠不會顯示。預設隱藏。</value></data>
+  <data name="Settings_Map_ShowAlliesTip" xml:space="preserve"><value>以綠色的職業圖示顯示視野內你這一方的其他玩家，箭頭相同；你的組隊與部隊成員只在顯示「組隊與部隊」時顯示。顯示「軍團圓圈」時，與你同軍團（且同伺服器）的玩家，在遊戲告知你的軍團與其軍團後，圖示周圍會有綠色圓圈。在遊戲不傳送所屬方、兩隊又可能混有兩族的戰場上，與你同族的敵人在與你或你的隊伍交戰前也會顯示在這裡。與你同軍團的友方一定會顯示，並畫在除你的組隊與部隊成員及瞄準你的敵人以外的所有人上面；其餘的計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設隱藏。</value></data>
+  <data name="Settings_Map_ShowGroup" xml:space="preserve"><value>組隊與部隊</value></data>
+  <data name="Settings_Map_ShowGroupTip" xml:space="preserve"><value>以綠色的職業圖示並在周圍加上藍色圓圈，顯示視野內你的組隊與部隊成員，箭頭相同；即使隱藏「友方玩家」也會顯示。離開你的組隊或部隊的玩家會立即失去藍色圓圈，之後與其他玩家一樣顯示（僅在顯示「友方玩家」時），在之後的地圖上也是如此，直到再次加入。被踢出或隊伍解散時尚未確認。他們一定會顯示，並畫在除瞄準你的敵人以外的所有人上面，不計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
+  <data name="Settings_Map_ShowLegion" xml:space="preserve"><value>軍團圓圈</value></data>
+  <data name="Settings_Map_ShowLegionTip" xml:space="preserve"><value>地圖顯示的每位與你同軍團（且同伺服器）的玩家，不論友方或敵方，在遊戲告知你的軍團與其軍團後，圖示周圍會有綠色圓圈；你的組隊與部隊成員則為藍色圓圈。隱藏時沒有綠色圓圈；顯示哪些玩家仍依「敵方玩家」、「友方玩家」、「組隊與部隊」與「顯示的玩家數」而定，誰畫在誰上面也不變，你的組隊與部隊成員的藍色圓圈也不變。預設顯示。</value></data>
+  <data name="Settings_Map_RingWidth" xml:space="preserve"><value>圓圈粗細</value></data>
+  <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>玩家圖示周圍綠色與藍色圓圈的粗細：1 至 8 px，每個圓圈兩側都有細細的深色邊框；階級和箭頭都與圓圈相距 2 px。寵物的金色圓圈另由「寵物圓圈粗細」設定。預設 2。</value></data>
+  <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>顯示的玩家數</value></data>
+  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面。預設 50。</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>玩家圖示大小</value></data>
   <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>方塊圖示大小</value></data>
@@ -205,6 +217,14 @@
   <data name="Map_Rank_2" xml:space="preserve"><value>司令</value></data>
   <data name="Map_Rank_3" xml:space="preserve"><value>大將</value></data>
   <data name="Map_Rank_4" xml:space="preserve"><value>將軍</value></data>
+  <data name="Settings_Map_FrameRate" xml:space="preserve"><value>地圖幀率</value></data>
+  <data name="Settings_Map_FrameRateTip" xml:space="preserve"><value>地圖視窗多久重新繪製一次：每秒 10 至 60 次。越高越流暢，但更耗 CPU。預設 10。</value></data>
+  <data name="Settings_UseMomentum" xml:space="preserve"><value>使用慣性</value></data>
+  <data name="Settings_UseMomentumTip" xml:space="preserve"><value>在遊戲傳來的位置更新之間繼續移動你自己的位置：依你最後的速度，衝刺後則移到落點。更流暢，但更新之間的位置是推測的：你停下或轉向時，位置可能稍微多跑過頭。關閉時，地圖與所有距離中你的位置只用遊戲傳來的位置。其他玩家有自己的設定「平滑玩家移動」。預設關閉。</value></data>
+  <data name="Settings_SmoothPositionUpdates" xml:space="preserve"><value>平滑位置更新</value></data>
+  <data name="Settings_SmoothPositionUpdatesTip" xml:space="preserve"><value>你的位置更新時，會在 0.3 秒內滑到新位置，而不是直接跳過去；地圖與所有距離都是如此。換地圖與有讀取畫面的傳送仍會直接跳過去。你停下時，你的位置可能會稍微多跑過頭。僅在「使用慣性」開啟時有效。預設開啟。</value></data>
+  <data name="Settings_SmoothPlayerMovement" xml:space="preserve"><value>平滑玩家移動</value></data>
+  <data name="Settings_SmoothPlayerMovementTip" xml:space="preserve"><value>在遊戲傳來的位置之間，依遊戲每秒傳來數次的速度，繼續移動地圖上的其他玩家與他們的距離，讓他們平滑移動，而不是大約每秒跳一次。關閉時只顯示遊戲傳來的位置。預設開啟。</value></data>
   <data name="PvpRecap_Title" xml:space="preserve"><value>PvP 死亡回顧</value></data>
   <data name="PvpRecap_TimeToDeath" xml:space="preserve"><value>在這些攻擊的第一擊後 {0} 秒死亡</value></data>
   <data name="Settings_PvpRecap_Hint" xml:space="preserve"><value>你死亡後，視窗會顯示在你所受傷害中佔比最大的玩家（自你上次生命全滿以來，或依下方設定為你死亡前的最近幾秒；不計入你上次復活之前），並列出每位玩家對你造成最多傷害的技能，以及他們施加在你身上的 Debuff。覆蓋層有焦點或視窗的手開啟時，將滑鼠移到技能或 Debuff 上即可看到其效果。回顧會保留到你復活後下方設定的時間為止。「僅 Boss 戰」開啟時，只在首領戰中運作。</value></data>
@@ -230,7 +250,7 @@
   <data name="PlayerList_ColumnDamage" xml:space="preserve"><value>傷害</value></data>
   <data name="PlayerList_ColumnDamageTip" xml:space="preserve"><value>該玩家在你所受全部傷害（含 NPC 的傷害，即最下方的總和）中的佔比，依「計入的傷害」的設定計算（預設為自你上次生命全滿以來）；行後的長條用來比較玩家，對你造成最多傷害的玩家為滿條。依此排序，最多的在前；再按一次反向排序。</value></data>
   <data name="PlayerList_ColumnDistance" xml:space="preserve"><value>距離</value></data>
-  <data name="PlayerList_ColumnDistanceTip" xml:space="preserve"><value>依距離排序，最近的在前；再按一次反向排序。距離和地圖一樣需要你自己的位置（只會隨你自己的光環傳來）：位置為推測時距離會變淡，沒有位置時則留空。</value></data>
+  <data name="PlayerList_ColumnDistanceTip" xml:space="preserve"><value>依距離排序，最近的在前；再按一次反向排序。距離和地圖一樣需要你自己的位置（會隨你自己的光環傳來，偶爾也會在指定目標的技能對你施放、遊戲讓你停下或移動你，或換地圖時傳來）：位置為推測時距離會變淡，沒有位置時則留空。</value></data>
   <data name="PlayerList_Rank_1" xml:space="preserve"><value>總司令官</value></data>
   <data name="PlayerList_Rank_2" xml:space="preserve"><value>司令官</value></data>
   <data name="PlayerList_Rank_3" xml:space="preserve"><value>大將軍</value></data>
@@ -376,6 +396,7 @@
   <data name="Settings_Hotkeys_Hint" xml:space="preserve"><value>• 要設定或變更快捷鍵，請點選該列，按住 Ctrl、Alt、Shift 或 Win 再按另一個鍵，例如 Ctrl+Shift+R；單按一個鍵不會被採用。按 Esc 則維持原樣。&#10;• 要清除快捷鍵，請點選該列右側的 ×，該列隨即顯示「未設定」。&#10;• 其他列已有的按鍵，請先在那一列清除。若某列一直顯示「請按下按鍵…」，表示這組按鍵沒有傳到該列：其他列或本列已有、Windows 或其他程式正在使用，或不支援該按鍵。&#10;• 覆蓋層執行期間，快捷鍵在所有程式中（包括遊戲）都有效，請選擇其他地方用不到的按鍵。</value></data>
   <data name="SkillMonitor_Title" xml:space="preserve"><value>技能監控</value></data>
   <data name="SkillMonitor_ResizeTip" xml:space="preserve"><value>拖曳以設定技能監控的寬度，也就是一列能放幾個技能。</value></data>
+  <data name="GroupFrame_ResizeTip" xml:space="preserve"><value>拖曳以設定 HP 條的寬度與高度，每一列都相同（不會小於預設大小）。</value></data>
   <data name="GroupFrame_Title" xml:space="preserve"><value>隊伍</value></data>
   <data name="GroupFrame_Dead" xml:space="preserve"><value>死亡</value></data>
   <data name="GroupFrame_ShieldTip" xml:space="preserve"><value>護盾：{0}</value></data>

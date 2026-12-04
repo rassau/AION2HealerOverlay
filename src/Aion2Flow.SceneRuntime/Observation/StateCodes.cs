@@ -38,4 +38,8 @@ public static class StateCodes
     public const int Kill = -112;
     // The game's count of the kills it credits the player with (0x8456, x11100100), Value0 as sent; no entity.
     public const int KillCredit = -113;
+    // One who left your party or force (GroupLeaves): EntityId their entity on this map (0: not on it), Text the name their
+    // spawn gave (empty: not known). The scene keeps counting them on this map and carries them to no later one
+    // (RuntimeMetadataRegistry.MarkPlayerGroupLeft); the group frame drops them.
+    public const int PlayerGroupLeft = -114;
 }

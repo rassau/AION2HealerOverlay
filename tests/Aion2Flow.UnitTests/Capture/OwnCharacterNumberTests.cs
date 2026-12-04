@@ -9,10 +9,12 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 // The player's character number from the own-character packet (Packet3336NicknameParser.ReadCharacterNumber). It has no
 // fixed place, so it's found by the record around it: [current map, 4 bytes, current map again, 4 bytes, a saved place's
 // map, x, y, z][the number][current z][a 1], laid out as in the 128 own-character packets of 38 recordings (1 Dec 2026);
-// name, numbers and places made up.
+// name, numbers and places made up. And the player's legion from the same packet (TryParse), found by its shape too.
 public sealed class OwnCharacterNumberTests
 {
     private const long Number = 0x0900_0000_0003_1234;
+    // [entity][0x5f][0][0x37][name][u16 server 2304][u32][faction], as the game sends it.
+    internal static readonly byte[] Header = [0x2a, 0x5f, 0x00, 0x37, 4, .. Encoding.ASCII.GetBytes("Abcd"), .. BitConverter.GetBytes((ushort)2304), 0, 0, 0, 0, 0x01];
 
     // Found wherever the record sits: in the recordings its place moved by some 550 bytes.
     [Theory]
@@ -32,17 +34,43 @@ public sealed class OwnCharacterNumberTests
     public void Not_Exactly_One_Fitting_Place_Gives_No_Number(string broken) =>
         Assert.Equal(0, Read(Frame(Number, records: broken switch { "none" => 0, "two" => 2, _ => 1 }, broken: broken)));
 
+    // The legion [its number, the server's 2 bytes on top][length]["Qrst"] `at` bytes after the header (some 250 in the
+    // recordings: 271-276 after the opcode, 3 Dec 2026) is read wherever it sits within 512 of them; none past that (where
+    // the recordings had a record with the player's own name, some 2,200 bytes further on), with another server on top or
+    // nothing under it, nor the player's own name ("Abcd").
+    [Theory]
+    [InlineData(250, 2304, 0x123L, "Qrst", "Qrst")]
+    [InlineData(0, 2304, 0x123L, "Qrst", "Qrst")]
+    [InlineData(600, 2304, 0x123L, "Qrst", "")]
+    [InlineData(250, 2303, 0x123L, "Qrst", "")]
+    [InlineData(250, 2304, 0L, "Qrst", "")]
+    [InlineData(250, 2304, 0x123L, "Abcd", "")]
+    public void The_Legion_Is_Read_By_Its_Shape_After_The_Header(int at, int server, long number, string name, string legion)
+    {
+        List<byte> body = [.. Header, .. new byte[at], .. BitConverter.GetBytes((long)server << 48 | number), (byte)name.Length, .. Encoding.ASCII.GetBytes(name)];
+        body.AddRange(new byte[2_200]);
+        Assert.True(Packet3336NicknameParser.TryParse(BuildFrame(0x33, 0x36, [.. body]), out var parsed));
+        Assert.Equal(legion, parsed.LegionName);
+    }
+
+    // No legion in a packet without one: the character number's record (its number has the server on top too) isn't one.
+    [Fact]
+    public void A_Packet_Without_A_Legion_Gives_None()
+    {
+        Assert.True(Packet3336NicknameParser.TryParse(Frame(Number), out var parsed));
+        Assert.Equal("", parsed.LegionName);
+    }
+
     private static long Read(byte[] frame)
     {
         Assert.True(Packet3336NicknameParser.TryParse(frame, out var parsed));
         return Packet3336NicknameParser.ReadCharacterNumber(frame, parsed.TailOffset);
     }
 
-    // The header as the game sends it ([entity][0x5f][0][0x37][name][u16 server][u32][faction]), filler, the records, then
-    // the rest of the packet (some 520 bytes in the recordings).
+    // The header, filler, the records, then the rest of the packet (some 520 bytes in the recordings).
     internal static byte[] Frame(long number, int before = 100, int records = 1, string broken = "")
     {
-        List<byte> body = [0x2a, 0x5f, 0x00, 0x37, 4, .. Encoding.ASCII.GetBytes("Abcd"), .. BitConverter.GetBytes((ushort)2304), 0, 0, 0, 0, 0x01];
+        List<byte> body = [.. Header];
         body.AddRange(new byte[before]);
         for (var i = 0; i < records; i++)
             body.AddRange(Record(number, broken));

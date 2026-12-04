@@ -6,14 +6,17 @@ using Cloris.Aion2Flow.Protocol.Readers;
 namespace Cloris.Aion2Flow.Capture.Streams;
 
 // Where players are, for the group frame; group members' also go into the journal, once a second at most (see
-// PacketParseContext.JournalPosition), for buff ranges and the history. In dungeons party members come every ~2 s from
-// 0x1C92, wherever they are, under their character id; in the open world that doesn't come at all. The party list
-// (0x0092) and the details on entering a map (0x2292) say whose that is, but both only come when the party forms or a map
-// is entered, so a member's spawn (0x4536) does too: it holds their character id. In sight is what we see ourselves: a
-// player's spawn says where they came into sight, their moves (walking, running, gliding, blinking: see ParseMovePacket)
-// come about every 100 ms while they move and none while they stand still, until they leave sight (0x4736). Anyone who
-// opens an aura (0x2A38) tells where they stand, and its renewals (0x2B38) where they stood a moment to some seconds
-// before; that's the only place the server says where we are ourselves.
+// PacketParseContext.JournalPosition), for buff ranges and the history. In a group, the other members of your party come
+// every ~2 s from 0x1C92 wherever they are (dungeons, battlefields, the Abyss and town alike; never you: 0 of 90,201
+// frames in 66 recordings), under their character id. The party list (0x0092) and the members' details (0x2292) say
+// whose that is, but both come when the group changes, not at a map change, so a member's spawn (0x4536) does too: it
+// holds their character id (GroupLeaves makes them a member by it). In sight is what we see ourselves: a player's
+// spawn says where they came into sight, their moves (walking, running, gliding, blinking: see ParseMovePacket) come
+// about once a second on a steady run and every 100-150 ms in fast flight, with their speed in between (Moving), and
+// none while they stand still, until they leave sight (0x4736). Anyone who opens an aura (0x2A38) tells where they
+// stand, and its renewals (0x2B38) where they stood a moment to some seconds before. Where we are ourselves comes from
+// our auras and, now and then, from skills aimed at us, where the server stops or moves us and where a map change puts
+// us (PacketParseContext.FixOwnPosition); our own moves never put us in sight.
 // Stealth doesn't take a player out of what the server sends: their moves and their auras' positions keep coming (19 of
 // 22 enemy stealths in the Abyss recordings had moves), only the game hides them. So the overlay never shows a player in
 // stealth: what shows other players (the list, the map, their damage, whom they aim at) reads them only through
@@ -21,11 +24,15 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // Units are cm; x points east, y south, z up.
 internal static class PlayerPositions
 {
-    // InSight: they're in sight, so they still stand there, however old the position.
-    public readonly record struct Fix(Vector3 Position, long AtMilliseconds, bool InSight = false);
+    // InSight: they're in sight, so they still stand there, however old the position. Loose: a looser fix of your own
+    // position (PacketParseContext.FixOwnPosition), a few metres off at times. Halt: where the server stopped you, so your
+    // position never runs on past it (OwnHeading).
+    public readonly record struct Fix(Vector3 Position, long AtMilliseconds, bool InSight = false, bool Loose = false, bool Halt = false);
 
-    // A player in sight as CopyInSight gives them: where they are, and whom their last aimed skill went at (0: no one).
-    public readonly record struct Seen(int EntityId, Vector3 Position, int AimedAt);
+    // A player in sight as CopyInSight gives them: where they are, whom their last aimed skill went at (0: no one), and for
+    // the map and Players in sight whether they left your party or force (GroupLeaves.Mark sets it; CopyInSight leaves it
+    // false).
+    public readonly record struct Seen(int EntityId, Vector3 Position, int AimedAt, bool LeftGroup = false);
 
     private const int MaxEntities = 512;
     private const int MaxOutOfSight = 1_024;
@@ -38,6 +45,18 @@ internal static class PlayerPositions
     // The aimed skill that ends a stealth comes before its end (0x2C38): 0-36 ms before it in 28 of 28 attacks out of
     // stealth in the recordings. One cast while hidden counts once a stealth's end follows within this long.
     private const long PendingAimMilliseconds = 100;
+    // A looser fix of your own position counts once your last exact one is this old: OwnHeading's "where you are" (the
+    // capture can't see its constant), so it never comes between the points of an exact track (your auras: 93 % of the
+    // fight time).
+    private const long ExactHoldsMilliseconds = 2_000;
+    // A speed frame's unit, and how long a mark moves on past one (Moving), about the time to the next: fitted, adjust as
+    // measured (0.15 s left a mark 0.7 m off at the end of a gap of 0.75 s or more in big Abyss fights, 0.3 s 1.1 m).
+    private const float SpeedCentimetresPerSecondPerUnit = 10;
+    private const long RunOnMilliseconds = 150;
+    // Your dash (Dashed) lands this long after its cast, as fitted on 2,523 dashes; your exact positions up to
+    // DashStartMilliseconds after the cast are where it started (its own auras come in the cast's ms or a little later).
+    private const long DashLandingMilliseconds = 450;
+    private const long DashStartMilliseconds = 50;
     private static readonly Lock Gate = new();
     private static readonly Dictionary<long, Fix> ByCharacter = [];
     private static readonly Dictionary<int, long> CharacterOfEntity = [];
@@ -59,6 +78,43 @@ internal static class PlayerPositions
     private static readonly List<(long Sequence, int EntityId)> StealthStarts = [];
     private static readonly HashSet<int> Hidden = [];
     private static long _stealthSequence;
+    // Players in sight moving on between their positions (Moving): where their mark was at their last speed frame, then,
+    // and that speed (cm/s on the map plane). Their next position ends it.
+    private static readonly Dictionary<int, (Vector2 From, long At, Vector2 Velocity)> Running = [];
+    // The open windows that show players in sight (ShowsSight): speeds are kept only while there is one.
+    private static readonly HashSet<object> SightShownBy = [];
+    // Your last dash (Dashed): whose, where it takes you (cm), its cast, where it started (null until an exact position of
+    // yours says) and whether your first exact position at or after its landing came.
+    private static (int EntityId, Vector3 Offset, long At, Vector3? Start, bool Landed) _dash;
+    private static bool _momentum;
+    private static bool _smoothPlayerMovement = true;
+
+    // Use momentum (Settings → Map and → General; the settings window sets it, also at load; off at first, as the setting),
+    // only about your own position: only while it's on does TryGet predict your dash's landing, and OwnHeading runs your
+    // position on and glides it. Off, every position of yours shown is one the game sent. Other players have their own
+    // switch (SmoothPlayerMovement).
+    public static bool Momentum
+    {
+        get => Volatile.Read(ref _momentum);
+        set => Volatile.Write(ref _momentum, value);
+    }
+
+    // Smooth player movement (Settings → Map and → General; the settings window sets it, also at load; on at first, as the
+    // setting), whatever Use momentum is: only while it's on does Moving keep the speeds of players in sight (turned off,
+    // those kept go), so off, they show only where the game sent them.
+    public static bool SmoothPlayerMovement
+    {
+        get => Volatile.Read(ref _smoothPlayerMovement);
+        set
+        {
+            lock (Gate)
+            {
+                _smoothPlayerMovement = value;
+                if (!value)
+                    Running.Clear();
+            }
+        }
+    }
 
     public static void UpdateCharacter(long characterId, Vector3 position, long atMilliseconds)
     {
@@ -95,6 +151,7 @@ internal static class PlayerPositions
         lock (Gate)
         {
             OutOfSight.Remove(entityId);
+            Running.Remove(entityId);
             if (position is { } standing)
                 InSight[entityId] = new Fix(standing, atMilliseconds, true);
             else
@@ -126,7 +183,8 @@ internal static class PlayerPositions
     }
 
     // Someone in sight moving: kept for the players who came into sight and for party members (whose spawn may have come
-    // before the overlay started); NPCs' moves are left out.
+    // before the overlay started); NPCs' moves are left out. Your own moves don't come here (ParseMovePacket: they're fixes
+    // of your position). A position ends the run of their last speed (Moving).
     public static void UpdateMember(int entityId, Vector3 position, long atMilliseconds)
     {
         lock (Gate)
@@ -135,6 +193,7 @@ internal static class PlayerPositions
                 return;
 
             InSight[entityId] = new Fix(position, atMilliseconds, true);
+            Running.Remove(entityId);
             OutOfSight.Remove(entityId);
         }
     }
@@ -147,6 +206,7 @@ internal static class PlayerPositions
         {
             InSight.Remove(entityId);
             InSightWithoutPosition.Remove(entityId);
+            Running.Remove(entityId);
             if (OutOfSight.Count >= MaxOutOfSight)
                 OutOfSight.Clear();
             OutOfSight.Add(entityId);
@@ -159,8 +219,9 @@ internal static class PlayerPositions
         }
     }
 
-    // Arriving on a map (0x2336), everyone in sight comes into it anew, under new ids. Stealths stay until they end: in
-    // battlefields players stay in the server's sight over an arrival (10-19 per arrival, without a new spawn).
+    // Arriving on a map (0x2336), everyone in sight comes into it anew, under new ids, and your dash is over. Stealths stay
+    // until they end: in battlefields players stay in the server's sight over an arrival (10-19 per arrival, without a new
+    // spawn).
     public static void ClearSight()
     {
         lock (Gate)
@@ -170,6 +231,8 @@ internal static class PlayerPositions
             OutOfSight.Clear();
             Aims.Clear();
             PendingAims.Clear();
+            Running.Clear();
+            _dash = default;
         }
     }
 
@@ -179,13 +242,21 @@ internal static class PlayerPositions
             return OutOfSight.Contains(entityId);
     }
 
-    public static void UpdateEntity(int entityId, Vector3 position, long atMilliseconds)
+    // Where an entity stands: from its own auras (anyone's, PacketStateHandler; exact) or one of your own fixes
+    // (PacketParseContext.FixOwnPosition, loose or exact; halt: where the server stopped you). A loose fix is kept unless
+    // the last one is exact and under ExactHoldsMilliseconds old (or newer: the clock went back), so your auras' track
+    // never gets worse. An exact one places your dash's start or ends its prediction (Dashed). True: kept.
+    public static bool UpdateEntity(int entityId, Vector3 position, long atMilliseconds, bool loose = false, bool halt = false)
     {
         if (entityId <= 0)
-            return;
+            return false;
 
         lock (Gate)
         {
+            if (loose && ByEntity.TryGetValue(entityId, out var last) && !last.Loose &&
+                atMilliseconds - last.AtMilliseconds < ExactHoldsMilliseconds)
+                return false;
+
             if (ByEntity.Count >= MaxEntities)
             {
                 foreach (var (id, fix) in ByEntity)
@@ -195,17 +266,31 @@ internal static class PlayerPositions
                 }
             }
 
-            ByEntity[entityId] = new Fix(position, atMilliseconds);
+            if (!loose && _dash.EntityId == entityId)
+            {
+                if (atMilliseconds <= _dash.At + DashStartMilliseconds)
+                    _dash.Start = position;
+                else if (atMilliseconds >= _dash.At + DashLandingMilliseconds)
+                    _dash.Landed = true;
+            }
+
+            ByEntity[entityId] = new Fix(position, atMilliseconds, Loose: loose, Halt: halt);
+            return true;
         }
     }
 
-    // The newest position known for an entity: where we see it, from its own auras or its character's party update.
-    // While it is in sight, the newest still holds however old: it stands there until it moves or leaves.
+    // The newest position known for an entity: where we see it, from its own auras or its character's party update; for
+    // you while a dash of yours lands (with Use momentum on), where it lands (Dashed), unless a looser position of yours
+    // stamped after the landing came (newer than the guess). While it is in sight, the newest still holds however old: it
+    // stands there until it moves or leaves.
     public static bool TryGet(int entityId, out Fix fix)
     {
         lock (Gate)
         {
             var found = ByEntity.TryGetValue(entityId, out fix);
+            if (_momentum && _dash.EntityId == entityId && !_dash.Landed && _dash.Start is { } start &&
+                !(found && fix.AtMilliseconds > _dash.At + DashLandingMilliseconds))
+                (fix, found) = (new Fix(start + _dash.Offset, _dash.At + DashLandingMilliseconds), true);
             if (CharacterOfEntity.TryGetValue(entityId, out var characterId) && ByCharacter.TryGetValue(characterId, out var party) && (!found || party.AtMilliseconds >= fix.AtMilliseconds))
                 (fix, found) = (party, true);
             if (!InSight.TryGetValue(entityId, out var seen))
@@ -216,9 +301,9 @@ internal static class PlayerPositions
         }
     }
 
-    // The players in sight for what shows other players: where they are and whom they aimed at, without anyone whose
-    // stealth runs at `now` (capture clock, Unix ms), nor those whose spawn had no position the overlay could read, until
-    // their first move.
+    // The players in sight for what shows other players: where they are at `now` (capture clock, Unix ms; moved on by their
+    // speed, see Moving) and whom they aimed at, without anyone whose stealth runs then, nor those whose spawn had no
+    // position the overlay could read, until their first move.
     public static void CopyInSight(long now, List<Seen> into)
     {
         into.Clear();
@@ -234,9 +319,75 @@ internal static class PlayerPositions
             foreach (var (entityId, fix) in InSight)
             {
                 if (!Hidden.Contains(entityId))
-                    into.Add(new Seen(entityId, fix.Position, Aims.GetValueOrDefault(entityId)));
+                    into.Add(new Seen(entityId, new Vector3(Shown(entityId, fix, now), fix.Position.Z), Aims.GetValueOrDefault(entityId)));
             }
         }
+    }
+
+    // A player in sight's speed in the game's units (0x1D37, in flight 0x2A37; Packet1D37Parser). While they move steadily
+    // the server sends their position about once a second and their speed 6-9 times a second between (recordings, 3 Dec
+    // 2026): their mark moves on from where it shows now at that speed, for RunOnMilliseconds at most, until their next
+    // position (big Abyss fights: 3.8 m off at the end of a gap of 0.75 s or more, 0.7 m with it). Kept only with Smooth
+    // player movement on (SmoothPlayerMovement) while a window shows players in sight (ShowsSight), and never while their
+    // stealth runs (Hide drops the one they had): they show again where they last stood or moved to.
+    public static void Moving(int entityId, Vector2 speed, long atMilliseconds)
+    {
+        lock (Gate)
+        {
+            if (_smoothPlayerMovement && SightShownBy.Count > 0 && InSight.TryGetValue(entityId, out var fix) && (Stealth.Count == 0 || !IsHidden(entityId, atMilliseconds)))
+                Running[entityId] = (Shown(entityId, fix, atMilliseconds), atMilliseconds, speed * SpeedCentimetresPerSecondPerUnit);
+        }
+    }
+
+    // A window that shows players in sight opening or closing (the map's and Players in sight's controllers, each passing
+    // itself): with none open their speeds aren't kept (Moving), and those kept go. A speed counts for RunOnMilliseconds
+    // only, so one opening again has nothing to catch up.
+    public static void ShowsSight(object window, bool open)
+    {
+        lock (Gate)
+        {
+            if (open)
+                SightShownBy.Add(window);
+            else if (SightShownBy.Remove(window) && SightShownBy.Count == 0)
+                Running.Clear();
+        }
+    }
+
+    // Under Gate: where a player in sight shows at `now` on the map plane.
+    private static Vector2 Shown(int entityId, Fix fix, long now) =>
+        Running.TryGetValue(entityId, out var run)
+            ? run.From + run.Velocity * (Math.Clamp(now - run.At, 0, RunOnMilliseconds) / 1_000f)
+            : new Vector2(fix.Position.X, fix.Position.Y);
+
+    // You dashed (PacketCombatHandler), `meters` along `direction` (a unit vector; x east, y south), landing
+    // DashLandingMilliseconds after the cast. No frame says where it lands (your next position came a median 0.35 s after,
+    // 6.5 m behind), so until your first exact position stamped at or after the landing TryGet gives the landing (with Use
+    // momentum on), exact, stamped then: from your newest exact position stamped at most DashStartMilliseconds after the
+    // cast, and at most ExactHoldsMilliseconds before it (an older one would show an old place as where you land, fresh:
+    // 2 of 2,523 dashes; the cast's own auras then place its start). Exact positions between neither end it nor move its
+    // start; looser ones never end it. Only for showing: never journaled, no cube check (a guess ahead). Kept, with Use
+    // momentum off too, after it lands until the next dash, an arrival or Clear (DashLandsAt).
+    public static void Dashed(int entityId, Vector2 direction, double meters, long atMilliseconds)
+    {
+        if (entityId <= 0)
+            return;
+
+        lock (Gate)
+        {
+            Vector3? start = ByEntity.TryGetValue(entityId, out var fix) && !fix.Loose && fix.AtMilliseconds <= atMilliseconds + DashStartMilliseconds &&
+                atMilliseconds - fix.AtMilliseconds <= ExactHoldsMilliseconds
+                ? fix.Position
+                : null;
+            _dash = (entityId, new Vector3(direction * (float)(meters * 100), 0), atMilliseconds, start, false);
+        }
+    }
+
+    // When your last dash lands (its cast + DashLandingMilliseconds), also once its prediction is over, until the next
+    // dash, an arrival or Clear: OwnHeading never runs your position on from a fix taken before it.
+    public static long? DashLandsAt(int entityId)
+    {
+        lock (Gate)
+            return entityId > 0 && _dash.EntityId == entityId ? _dash.At + DashLandingMilliseconds : null;
     }
 
     // The stealth auras' records (their head, not their skill): Shadow Walk's 1318xxxx1, Shadowstep's 3 s stealth
@@ -374,9 +525,10 @@ internal static class PlayerPositions
         }
     }
 
-    // Under Gate.
+    // Under Gate. Their speed goes too (Moving).
     private static void Hide(int entityId, int instance, long at, long? durationMilliseconds)
     {
+        Running.Remove(entityId);
         if (Stealth.Count >= MaxStealth)
         {
             foreach (var (key, until) in Stealth)
@@ -404,8 +556,9 @@ internal static class PlayerPositions
     }
 
     // Under Gate.
-    // ponytail: a pass over every stealth running, for each aimed skill of a player in sight; a handful run at a time (92
-    // in 22 minutes of Abyss recordings). Key them by entity if a big fight shows it.
+    // ponytail: a pass over every stealth running, for each aimed skill of a player in sight and, while any runs, each of
+    // their speed frames (Moving); a handful run at a time (92 in 22 minutes of Abyss recordings). Key them by entity if a
+    // big fight shows it.
     private static bool IsHidden(int entityId, long at)
     {
         foreach (var ((entity, _), until) in Stealth)
@@ -427,6 +580,7 @@ internal static class PlayerPositions
         return (Math.Sqrt(east * east + north * north + rise * rise) / 100, bearing < 0 ? bearing + 360 : bearing, rise / 100);
     }
 
+    // Not which windows show players in sight (ShowsSight): they stay open over a replay.
     internal static void Clear()
     {
         lock (Gate)
@@ -441,6 +595,8 @@ internal static class PlayerPositions
             Aims.Clear();
             PendingAims.Clear();
             StealthStarts.Clear();
+            Running.Clear();
+            _dash = default;
         }
     }
 }

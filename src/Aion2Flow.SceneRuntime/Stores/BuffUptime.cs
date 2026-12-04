@@ -30,7 +30,8 @@ public sealed record BuffUptimeReport(long FromMilliseconds, long ToMilliseconds
 public static class BuffUptime
 {
     public const long StepMilliseconds = 250;
-    // Older positions are unknown: in dungeons the others' come every ~2 s, in sight with every move, ours with our auras.
+    // Older positions are unknown: in dungeons the others' come every ~2 s, in sight with every move, ours with our auras
+    // and now and then other frames (the capture's FixOwnPosition).
     public const long FreshPositionMilliseconds = 10_000;
 
     public static BuffUptimeReport Compute(SceneJournalSegment segment, long fromMilliseconds, long toMilliseconds, IReadOnlyCollection<int> memberIds, double rangeMeters, CancellationToken cancellationToken = default)

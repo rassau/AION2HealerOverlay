@@ -358,7 +358,12 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             {
                 registry.TryGetPcMetadata(entityId, out var metadata);
                 _groupFrame.GetHp(entityId, out var currentHp, out var maxHp);
-                members.Add(new GroupFrameMember(entityId, metadata.Nickname ?? string.Empty, entityId == localPlayerEntityId, currentHp, maxHp, _groupFrame.GetShield(entityId), _groupFrameBossTargets.Contains(entityId), owner.CountBossFightDeaths(entityId), metadata.OriginServerId ?? 0));
+                // Their class as the meter has it: from their spawn or their skills (the entity store), else the registry's.
+                // ponytail: yours only after your first skill on each map (your own character's packet sends no class); the
+                // settings' LocalPlayerClass would show it sooner but stays the last character's after a switch.
+                var characterClass = (owner.Entities.TryGet(entityId, out var entity) ? entity.CharacterClass : null) ?? metadata.CharacterClass;
+                members.Add(new GroupFrameMember(entityId, metadata.Nickname ?? string.Empty, entityId == localPlayerEntityId, currentHp, maxHp, _groupFrame.GetShield(entityId), _groupFrameBossTargets.Contains(entityId), owner.CountBossFightDeaths(entityId), metadata.OriginServerId ?? 0,
+                    characterClass));
             }
 
             return _groupFrameNowMilliseconds;

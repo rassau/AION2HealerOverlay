@@ -1,10 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
-using Avalonia.Media;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
-using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
@@ -26,14 +24,15 @@ public enum PlayerListSort
 }
 
 // The Players in sight frame: the players the game shows in sight, enemies first, then allies (your party and force left out
-// at first: the group frame shows them), as many of each as set; each with class, name, Abyss rank and combat power (from
-// their spawn), their share of the damage you took and their distance as a group frame member's. The damage is the PvP death
-// recap's walked hits in its "Damage counted" window, ending now (DeathRecapTracker.ReadLive), a summon's under its owner;
-// the bar behind a line is that player's damage against the top attacker's in sight, as the meter's bars. A red frame round
-// an enemy's line: their last aimed skill went at you (PlayerPositions.Aimed), until they target someone else or no one,
-// leave sight or die; Enemies shown cuts such an enemy off only for another one (Fill). Every player comes from
-// PlayerPositions.CopyInSight, which never has one in stealth: no line, no mark and no bar while hidden. Lines go by
-// position: line i shows the i-th of the sorted players shown, filled anew at each read.
+// at first: the group frame shows them; one who left them is listed again at once), as many of each as set; each with
+// class, name, Abyss rank and combat power (from their spawn), their share of the damage you took and their distance as a
+// group frame member's. The damage is the PvP death recap's walked hits in its "Damage counted" window, ending now
+// (DeathRecapTracker.ReadLive), a summon's under its owner; the bar behind a line is that player's damage against the top
+// attacker's in sight, as the meter's bars. A red frame round an enemy's line: their last aimed skill went at you
+// (PlayerPositions.Aimed), until they target someone else or no one, leave sight or die; Enemies shown cuts such an enemy
+// off only for another one (Fill). Every player comes from PlayerPositions.CopyInSight, which never has one in stealth: no
+// line, no mark and no bar while hidden. Lines go by position: line i shows the i-th of the sorted players shown, filled
+// anew at each read.
 // Two sounds, each with a line at the top of the frame for 6 s: the high-rank alert, when an enemy of the rank set or higher
 // comes into sight (each once per map, one sound every 5 s at most, none while you're dead; their rank in gold), and the
 // stealth note, when an enemy listed in the last read goes into stealth in sight: their class only, never where they are
@@ -138,8 +137,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         }
 
         var self = captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId;
-        var (me, guessed) = _heading.Locate(self, now);
+        var (me, guessed) = _heading.Locate(self, now, settings.SmoothPositionUpdates);
         PlayerPositions.CopyInSight(now, _seen);
+        // Who of them left your party or force: listed again at once, as on the map (GroupLeaves).
+        GroupLeaves.Mark(_seen);
         // After the copy: a stealth starting between the two counts now, while that player still shows; the other way round
         // they'd be gone from this copy, so from the enemies the next read knows, and their note lost.
         PlayerPositions.CopyStealthStarts(ref _stealthSequence, _stealthStarts);
@@ -183,7 +184,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         for (var i = 0; i < players.Count; i++)
         {
             var player = players[i];
-            if (!player.Known || player.InYourGroup && settings.PlayerListHideGroup)
+            if (!player.Known || player.InYourGroup && !seen[i].LeftGroup && settings.PlayerListHideGroup)
                 continue;
 
             // Whole metres, as shown, so two players a few centimetres apart don't swap places at each read; not known last.
@@ -367,9 +368,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
 
         order = left.Meters.CompareTo(right.Meters);
         return order != 0 ? order : left.EntityId.CompareTo(right.EntityId);
-
-        static int RankOrder(int rank) => rank > 0 ? rank : 99;
     }
+
+    // A rank to sort by, the highest first: 1, then on to 19, a rank not known (0) last (the map goes by it too).
+    internal static int RankOrder(int rank) => rank > 0 ? rank : 99;
 
     private void ShowSort()
     {
@@ -425,18 +427,11 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     private readonly record struct Candidate(int Index, int EntityId, int Meters, int Rank, int CombatPower, long Damage, string? Name, bool TargetsYou);
 }
 
-// A line of Players in sight: its distance and arrow as a group frame member's (OwnHeading.Point fills them), with the
-// player's class icon, rank, combat power and share of the damage you took, the bar for it, and the red frame while they
-// target you. Lines go by position, so the base's EntityId stays 0.
+// A line of Players in sight: its distance, arrow and class icon as a group frame member's (OwnHeading.Point fills the
+// first two), with the player's rank, combat power and share of the damage you took, the bar for it, and the red frame while
+// they target you. Lines go by position, so the base's EntityId stays 0.
 public sealed partial class PlayerListRow() : GroupFrameMemberRow(0)
 {
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ClassIcon))]
-    public partial CharacterClass? Class { get; set; }
-
-    // A sprite sheet (the icon over its alternate): the window shows its top half.
-    public IImage? ClassIcon => DisplayIconCache.ResolveClassIcon(Class);
-
     // "5★ Officer"; on hover, the grade it stands for (none while not known); in gold for an enemy of the rank the alert is
     // from or higher.
     [ObservableProperty]

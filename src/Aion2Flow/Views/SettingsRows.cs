@@ -52,7 +52,19 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         return item;
     }
 
-    public MenuItem OnOff(string labelKey, Func<bool> get, Action<bool> set) => Toggle(labelKey, () => set(!get()), () => OnOffText(get()), get);
+    // enabled: whether it takes clicks, where another setting decides; faded otherwise, as a frame's settings while the
+    // frame is off, its hover text still showing.
+    public MenuItem OnOff(string labelKey, Func<bool> get, Action<bool> set, Func<bool>? enabled = null)
+    {
+        var item = Toggle(labelKey, () => set(!get()), () => OnOffText(get()), get);
+        if (enabled is not null)
+        {
+            ToolTip.SetShowOnDisabled(item, true);
+            _refreshes.Add(() => (item.IsEnabled, item.Opacity) = enabled() ? (true, 1d) : (false, 0.4));
+        }
+
+        return item;
+    }
 
     public MenuItem ShowHide(string labelKey, Func<bool> get, Action<bool> set) => Toggle(labelKey, () => set(!get()), () => ShowHideText(get()), get);
 

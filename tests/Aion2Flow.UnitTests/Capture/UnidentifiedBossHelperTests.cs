@@ -7,11 +7,13 @@ using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Tests.Protocol;
+using Cloris.Aion2Flow.Tests.Support;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
 // Frames recorded on 2026-11-06 in Vakron's fight: Vakron's spawn (2320812, 27,918,000 HP), and a nameless helper (2920355,
 // not in the game data) that carries his HP pool: its spawn, battle on, then the HP update after Vakron's Surging Thorn hit it.
+[Collection(CaptureStoresCollection.Name)]
 public sealed class UnidentifiedBossHelperTests
 {
     private const string VakronSpawn = "E5014136CFB5020C3000AC69230000020A3A18C75EC6B8C600D958470098B24300FE01B0FDA70DB0FDA70D640000006400000000000000000000000000000000000000A8DE0000A8DE000001000000000000000000000000000000000000000603110181969800FFFFFFFFFFFFFFFF8075D52ABB030000CFB50201080A3A18C75EC6B8C600D95847110284969800FFFFFFFFFFFFFFFF8075D52ABB030000CFB502010A3A18C75EC6B8C600D958471103E11CB700FFFFFFFFFFFFFFFF8075D52ABB030000CFB502010A3A18C75EC6B8C600D95847060046000000FF4D0F00FFE84F1F00";

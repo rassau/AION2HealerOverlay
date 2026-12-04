@@ -124,11 +124,12 @@ public sealed class MapWindowTests
                 map.UpdateMarks(Me, false, 2_000);
                 window.Draw();
                 Assert.Equal([new MapMark(MapMarkKind.Monster, 10, 0)], window.View.Marks);
-                Assert.Equal((new MapScale(299, 100, 100), false, true, new MapLook(22, 12, 12, MapRankPlacement.Below)), window.View.Drawn);
+                Assert.Equal((new MapScale(299, 100, 100), false, true, new MapLook(22, 12, 12, MapRankPlacement.Below, 2, 2)), window.View.Drawn);
                 // The marks' look as Settings → Map has it, as it's set.
-                (services.Settings.MapCubeIconSize, services.Settings.MapArrowSize, services.Settings.MapRankPlacement) = (20, 24, MapRankPlacement.OnTop);
+                (services.Settings.MapCubeIconSize, services.Settings.MapArrowSize, services.Settings.MapRankPlacement, services.Settings.MapPetRingWidth,
+                    services.Settings.MapRingWidth) = (20, 24, MapRankPlacement.OnTop, 6, 5);
                 window.Draw();
-                Assert.Equal(new MapLook(22, 20, 24, MapRankPlacement.OnTop), window.View.Drawn.Look);
+                Assert.Equal(new MapLook(22, 20, 24, MapRankPlacement.OnTop, 6, 5), window.View.Drawn.Look);
 
                 // The marks follow the zoom as the slider moves; it's kept once let go.
                 window.ZoomSlider.Value = 450;

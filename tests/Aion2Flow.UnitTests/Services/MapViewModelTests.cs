@@ -187,13 +187,15 @@ public sealed class MapViewModelTests
 
     // The players in sight as Players in sight has them (made-up players; see PlayerListViewModelTests): an enemy as their
     // class's icon (EnemyPlayer), with an arrow when more than 3 m above or below you; an ally of your side (AllyPlayer) only
-    // once shown, and before the enemies, which are drawn over them; never your party or force (the minimap marks them) nor
-    // one the scene doesn't know (you among them); none without your position.
+    // once shown, drawn among the enemies by rank and distance, the nearer over the farther (see
+    // The_More_Important_Players_Are_Drawn_Over_The_Others); not your party or force while they're hidden (here; shown at
+    // first: see below), never one the scene doesn't know (you among them); none without your position.
     [Fact]
     public void Players_In_Sight_Are_Marked_By_Side_And_Class_With_Their_Level()
     {
         using var frame = new MapFrame();
         var map = frame.ViewModel;
+        frame.Settings.MapShowGroup = false;
         PlayerPositions.Seen[] seen =
         [
             new(11, Me + new Vector3(1_000, 0, 400), 0),
@@ -216,8 +218,8 @@ public sealed class MapViewModelTests
 
         frame.Settings.MapShowAllies = true;
         map.UpdateMarks(Me, false, 2_000, seen, players);
-        Assert.Equal([MapMarkKind.AllyPlayer, MapMarkKind.EnemyPlayer, MapMarkKind.EnemyPlayer], map.Marks.Select(static mark => mark.Kind));
-        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, 0, -5, Class: CharacterClass.Cleric), map.Marks[0]);
+        Assert.Equal([MapMarkKind.EnemyPlayer, MapMarkKind.EnemyPlayer, MapMarkKind.AllyPlayer], map.Marks.Select(static mark => mark.Kind));
+        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, 0, -5, Class: CharacterClass.Cleric), map.Marks[2]);
 
         frame.Settings.MapShowEnemies = false;
         map.UpdateMarks(Me, false, 2_000, seen, players);
@@ -227,10 +229,120 @@ public sealed class MapViewModelTests
         Assert.Empty(map.Marks);
     }
 
+    // Party and force (the user's wishes, 3 Dec 2026; shown at first): your party and force members in sight drawn as allies
+    // (green) with a blue ring, over everyone but enemies aiming at you, then your legion's allies, then the rest, the nearer
+    // over the farther; the players of your legion (InYourLegion, which the scene works out: see DeathRecapTests) with a green
+    // ring, enemies too, while Legion rings are shown (at first); the blue ring wins for a member of both and stays with
+    // Legion rings hidden. Each kind only as shown; the players are read while any of the three is shown, also your party
+    // and force alone.
+    [Fact]
+    public void Your_Party_And_Force_Show_With_A_Blue_Ring_And_Your_Legion_With_A_Green_One()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen =
+        [
+            new(11, Me + new Vector3(1_000, 0, 0), 0),
+            new(12, Me + new Vector3(2_000, 0, 0), 0),
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(22, Me + new Vector3(-2_000, 0, 0), 0),
+            new(23, Me + new Vector3(-3_000, 0, 0), 0),
+            new(24, Me + new Vector3(-4_000, 0, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true, InYourLegion: true),
+            new(12, Known: true, "Efgh", CharacterClass.Sorcerer, IsEnemy: true),
+            new(21, Known: true, "Ijkl", CharacterClass.Cleric),
+            new(22, Known: true, "Mnop", CharacterClass.Templar, InYourGroup: true),
+            new(23, Known: true, "Qrst", CharacterClass.Chanter, InYourGroup: true, InYourLegion: true),
+            new(24, Known: true, Class: CharacterClass.Gladiator, InYourLegion: true),
+        ];
+
+        // At first enemies and your party and force: your legion's enemy in a green ring, Qrst (of both) in the blue one.
+        Assert.Equal((true, true, true, false), (frame.Settings.MapShowGroup, frame.Settings.MapShowLegion, frame.Settings.MapShowEnemies, frame.Settings.MapShowAllies));
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(MapMarkKind, float, MapRing)>([(MapMarkKind.EnemyPlayer, 20, MapRing.None), (MapMarkKind.EnemyPlayer, 10, MapRing.Legion),
+            (MapMarkKind.AllyPlayer, -30, MapRing.Group), (MapMarkKind.AllyPlayer, -20, MapRing.Group)], map.Marks.Select(static mark => (mark.Kind, mark.East, mark.Ring)));
+        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, -20, 0, Class: CharacterClass.Templar, Ring: MapRing.Group), map.Marks[3]);
+
+        // With the allies: your legion's ally (-40) over the rest, Abcd (10 m) over Ijkl (10 m too) by the lower id.
+        frame.Settings.MapShowAllies = true;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(float, MapRing)>([(20, MapRing.None), (-10, MapRing.None), (10, MapRing.Legion), (-40, MapRing.Legion), (-30, MapRing.Group), (-20, MapRing.Group)],
+            map.Marks.Select(static mark => (mark.East, mark.Ring)));
+
+        // Legion rings hidden: the same players in the same order, none in a green ring, your party and force still in the
+        // blue one; kept.
+        frame.Settings.MapShowLegion = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(float, MapRing)>([(20, MapRing.None), (-10, MapRing.None), (10, MapRing.None), (-40, MapRing.None), (-30, MapRing.Group), (-20, MapRing.Group)],
+            map.Marks.Select(static mark => (mark.East, mark.Ring)));
+        Assert.False(new SettingsService(frame.SettingsService.FilePath).Current.MapShowLegion);
+
+        // Party and force hidden: the allies without them.
+        frame.Settings.MapShowGroup = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([20f, -10f, 10f, -40f], map.Marks.Select(static mark => mark.East));
+
+        (frame.Settings.MapShowEnemies, frame.Settings.MapShowAllies) = (false, false);
+        Assert.False(map.ReadsPlayers);
+        frame.Settings.MapShowGroup = true;
+        Assert.True(map.ReadsPlayers);
+        Assert.True(new SettingsService(frame.SettingsService.FilePath).Current.MapShowGroup);
+
+        // As saved at the next start (party and force and the legion rings hidden), the pets' creatures' rings' width and the
+        // players' rings' too.
+        using var next = new MapFrame(static saved => (saved.MapShowGroup, saved.MapShowLegion, saved.MapPetRingWidth, saved.MapRingWidth) = (false, false, 6, 5));
+        Assert.Equal((false, false, 6, 5), (next.Settings.MapShowGroup, next.Settings.MapShowLegion, next.Settings.MapPetRingWidth, next.Settings.MapRingWidth));
+    }
+
+    // One who left your party or force (LeftGroup, as GroupLeaves.Mark sets it; the scene still has them in your group) shows
+    // as anyone else: only with Allied players shown, without the blue ring, in the green one if of your legion (and drawn
+    // as your legion's ally); Party and force no longer covers them. Efgh, still in your group, keeps the blue ring.
+    [Fact]
+    public void A_Player_Who_Left_Your_Group_Shows_As_Anyone_Else()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen =
+        [
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(22, Me + new Vector3(-2_000, 0, 0), 0, LeftGroup: true),
+            new(23, Me + new Vector3(-3_000, 0, 0), 0, LeftGroup: true),
+            new(24, Me + new Vector3(-4_000, 0, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(21, Known: true, "Ijkl", CharacterClass.Cleric),
+            new(22, Known: true, "Mnop", CharacterClass.Templar, InYourGroup: true),
+            new(23, Known: true, "Qrst", CharacterClass.Chanter, InYourGroup: true, InYourLegion: true),
+            new(24, Known: true, "Efgh", CharacterClass.Sorcerer, InYourGroup: true),
+        ];
+
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([new MapMark(MapMarkKind.AllyPlayer, -40, 0, Class: CharacterClass.Sorcerer, Ring: MapRing.Group)], map.Marks);
+
+        frame.Settings.MapShowAllies = true;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(float, MapRing)>([(-20, MapRing.None), (-10, MapRing.None), (-30, MapRing.Legion), (-40, MapRing.Group)],
+            map.Marks.Select(static mark => (mark.East, mark.Ring)));
+
+        frame.Settings.MapShowLegion = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal<(float, MapRing)>([(-20, MapRing.None), (-10, MapRing.None), (-30, MapRing.None), (-40, MapRing.Group)],
+            map.Marks.Select(static mark => (mark.East, mark.Ring)));
+
+        frame.Settings.MapShowGroup = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([-20f, -10f, -30f], map.Marks.Select(static mark => mark.East));
+    }
+
     // With Ranks on player icons each player's mark has their rank in short (made-up players, the grades as the spawn
     // carries them): a Commander (2) "C", a General (4) "G", a 3★ Officer (7) "3★", a Soldier 6 (15) "6", none for a trainee
     // (19) or a rank not known (0); gold (HighRank) for an enemy of the rank Players in sight alerts from (7 at first) or
     // higher, never for an ally. Off (at first): no ranks at all. Every grade in short, the four highest in English here.
+    // The higher rank is drawn over the lower, the ally's too (none of them is of your group or legion).
     [Fact]
     public void Ranks_Go_Into_The_Players_Marks_When_Shown()
     {
@@ -262,16 +374,117 @@ public sealed class MapViewModelTests
 
         frame.Settings.MapShowRanks = true;
         map.UpdateMarks(Me, false, 2_000, seen, players);
-        Assert.Equal<(string?, bool)>([("C", false), ("G", true), ("3★", true), ("6", false), (null, false), (null, false)], map.Marks.Select(static mark => (mark.Rank, mark.HighRank)));
-        Assert.Equal(new MapMark(MapMarkKind.EnemyPlayer, 20, 0, Class: CharacterClass.Sorcerer, Rank: "3★", HighRank: true), map.Marks[2]);
+        Assert.Equal<(string?, bool)>([(null, false), (null, false), ("6", false), ("3★", true), ("G", true), ("C", false)], map.Marks.Select(static mark => (mark.Rank, mark.HighRank)));
+        Assert.Equal(new MapMark(MapMarkKind.EnemyPlayer, 20, 0, Class: CharacterClass.Sorcerer, Rank: "3★", HighRank: true), map.Marks[3]);
 
         // Players in sight alerting from General up: the 3★ Officer is no longer gold.
         frame.Settings.PlayerListAlertRank = 4;
         map.UpdateMarks(Me, false, 2_000, seen, players);
-        Assert.Equal([false, true, false, false, false, false], map.Marks.Select(static mark => mark.HighRank));
+        Assert.Equal([false, false, false, false, true, false], map.Marks.Select(static mark => mark.HighRank));
 
         Assert.Equal<string?>([null, "SC", "C", "M", "G", "5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9", null],
             Enumerable.Range(0, 20).Select(rank => MapViewModel.RankLabel(rank, frame.Settings.Localization)));
+    }
+
+    // Who's drawn over whom (the user's wish, 3 Dec 2026; MapView paints the marks in their order, so the most important
+    // come last): an enemy whose last aimed skill went at you over everyone, then your party and force, then your legion's
+    // allies, then everyone else, enemies and allies alike: your legion's enemy among them (keeping its green ring) and an
+    // ally whose aimed skill went at you (a heal or a buff). Within each the higher rank over the lower, a rank not known
+    // lowest; at equal rank the nearer over the farther.
+    [Fact]
+    public void The_More_Important_Players_Are_Drawn_Over_The_Others()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        frame.Settings.MapShowAllies = true;
+        const int self = 7_001;
+        PlayerPositions.Seen[] seen =
+        [
+            new(31, Me + new Vector3(-2_000, 0, 0), self),
+            new(41, Me + new Vector3(-3_000, 0, 0), 0),
+            new(51, Me + new Vector3(-4_000, 0, 0), 0),
+            new(61, Me + new Vector3(0, 5_000, 0), 0),
+            new(11, Me + new Vector3(1_000, 0, 0), 0),
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(16, Me + new Vector3(6_000, 0, 0), 0),
+            new(17, Me + new Vector3(1_500, 0, 0), 0),
+            new(22, Me + new Vector3(0, -2_500, 0), self),
+        ];
+        SightPlayer[] players =
+        [
+            new(31, Known: true, "Abcd", CharacterClass.Assassin, IsEnemy: true),
+            new(41, Known: true, "Efgh", CharacterClass.Templar, InYourGroup: true),
+            new(51, Known: true, "Ijkl", CharacterClass.Chanter, InYourLegion: true),
+            new(61, Known: true, "Mnop", CharacterClass.Ranger, IsEnemy: true, InYourLegion: true),
+            new(11, Known: true, "Qrst", CharacterClass.Sorcerer, IsEnemy: true, Rank: 4),
+            new(21, Known: true, Class: CharacterClass.Cleric, Rank: 2),
+            new(16, Known: true, Class: CharacterClass.Gladiator, IsEnemy: true, Rank: 10),
+            new(17, Known: true, Class: CharacterClass.Ranger, IsEnemy: true, Rank: 10),
+            new(22, Known: true, Class: CharacterClass.Chanter, Rank: 19),
+        ];
+
+        map.UpdateMarks(Me, false, 2_000, seen, players, self);
+        Assert.Equal<(MapMarkKind, float, float, MapRing)>([(MapMarkKind.EnemyPlayer, 0, 50, MapRing.Legion), (MapMarkKind.AllyPlayer, 0, -25, MapRing.None),
+                (MapMarkKind.EnemyPlayer, 60, 0, MapRing.None), (MapMarkKind.EnemyPlayer, 15, 0, MapRing.None), (MapMarkKind.EnemyPlayer, 10, 0, MapRing.None),
+                (MapMarkKind.AllyPlayer, -10, 0, MapRing.None), (MapMarkKind.AllyPlayer, -40, 0, MapRing.Legion), (MapMarkKind.AllyPlayer, -30, 0, MapRing.Group),
+                (MapMarkKind.EnemyPlayer, -20, 0, MapRing.None)],
+            map.Marks.Select(static mark => (mark.Kind, mark.East, mark.South, mark.Ring)));
+    }
+
+    // Players shown (50 at first; the user's wish, 3 Dec 2026): with more players around than that, only that many of the
+    // highest rank stay (a rank not known last; at equal rank the nearer, then the lower id); an enemy aiming at you, your
+    // party and force and your legion's allies always stay and don't count. Who stays and the order are worked out as the
+    // players are read (readAnew), not at every frame between; kept once let go.
+    [Fact]
+    public void Over_Players_Shown_Only_The_Highest_Ranked_Stay()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        frame.Settings.MapShowAllies = true;
+        const int self = 7_001;
+        PlayerPositions.Seen[] seen =
+        [
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(11, Me + new Vector3(1_000, 0, 0), 0),
+            new(12, Me + new Vector3(2_000, 0, 0), 0),
+            new(17, Me + new Vector3(1_500, 0, 0), 0),
+            new(18, Me + new Vector3(0, 1_500, 0), 0),
+            new(16, Me + new Vector3(6_000, 0, 0), 0),
+            new(13, Me + new Vector3(3_000, 0, 0), 0),
+            new(15, Me + new Vector3(5_000, 0, 0), 0),
+            new(31, Me + new Vector3(-2_000, 0, 0), self),
+            new(41, Me + new Vector3(-3_000, 0, 0), 0),
+            new(51, Me + new Vector3(-4_000, 0, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(21, Known: true, "Abcd", CharacterClass.Cleric, Rank: 2),
+            new(11, Known: true, "Efgh", CharacterClass.Ranger, IsEnemy: true, Rank: 4),
+            new(12, Known: true, "Ijkl", CharacterClass.Sorcerer, IsEnemy: true, Rank: 7),
+            new(17, Known: true, "Mnop", CharacterClass.Templar, IsEnemy: true, Rank: 10),
+            new(18, Known: true, "Qrst", CharacterClass.Gladiator, IsEnemy: true, Rank: 10),
+            new(16, Known: true, Class: CharacterClass.Chanter, IsEnemy: true, Rank: 10),
+            new(13, Known: true, Class: CharacterClass.Assassin, IsEnemy: true, Rank: 15),
+            new(15, Known: true, Class: CharacterClass.Ranger, IsEnemy: true),
+            new(31, Known: true, Class: CharacterClass.Sorcerer, IsEnemy: true),
+            new(41, Known: true, Class: CharacterClass.Templar, InYourGroup: true),
+            new(51, Known: true, Class: CharacterClass.Cleric, InYourLegion: true),
+        ];
+
+        Assert.Equal(50, frame.Settings.MapMaxPlayers);
+        map.UpdateMarks(Me, false, 2_000, seen, players, self);
+        Assert.Equal(11, map.Marks.Count);
+
+        // 5: the rank 10 farther off, the rank 15 and the one not known go; 17 and 18 are both 15 m off: by id.
+        frame.Settings.MapMaxPlayers = 5;
+        map.UpdateMarks(Me, false, 2_000, seen, players, self, readAnew: false);
+        Assert.Equal(11, map.Marks.Count);
+        map.UpdateMarks(Me, false, 2_000, seen, players, self);
+        Assert.Equal<(float, float)>([(0, 15), (15, 0), (20, 0), (10, 0), (-10, 0), (-40, 0), (-30, 0), (-20, 0)],
+            map.Marks.Select(static mark => (mark.East, mark.South)));
+
+        frame.Settings.SaveOverlayOpacity();
+        Assert.Equal(5, new SettingsService(frame.SettingsService.FilePath).Current.MapMaxPlayers);
     }
 
     // Where MapView draws a mark: from the middle, east to the right and south down, at the body's width over the metres
@@ -316,9 +529,92 @@ public sealed class MapViewModelTests
         Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(50, 60)), (settings.MapEnabled, frame.SettingsService.Current.MapPosition));
     }
 
+    // The map reads your position once in each of its frames (Map frame rate, 10 a second at first) and keeps it in
+    // between: you (7915, made up) run on east at 5 m/s from B (Use momentum on), so a cube 10 m east of B comes nearer as
+    // the frames go. The frames start at whole multiples of their length on the capture clock (1000 / the rate, in whole
+    // ms). At 10 a second two reads 80 ms apart in one tenth show the same and the next tenth 0.5 m on; at 60 a second the
+    // frames are 16 ms long, so reads 20 ms apart differ (at t + 1,104 and t + 1,120); at 15 a second 66 ms (t + 1,160 to
+    // t + 1,225 one frame), at 30 a second 33 ms (t + 1,226 to t + 1,258). With Use momentum off, B as the game sent it.
+    [Fact]
+    public void The_Map_Reads_Your_Position_Once_In_Each_Of_Its_Frames()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        // A whole number of tenths and of 16 ms frames.
+        const long t = 1_600_000;
+        var b = Me + new Vector3(500, 0, 0);
+        HiddenCubes.Saw(60_011, Cube, b + new Vector3(1_000, 0, 0), t);
+        PlayerPositions.Momentum = true;
+        try
+        {
+            PlayerPositions.UpdateEntity(7_915, Me, t);
+            map.ProcessUiFrame(t, 7_915);
+            PlayerPositions.UpdateEntity(7_915, b, t + 1_000);
+            Assert.Equal(10, East(t + 1_010), 3);
+            Assert.Equal(10, East(t + 1_090), 3);
+            Assert.Equal(9.5, East(t + 1_100), 3);
+
+            frame.Settings.MapFramesPerSecond = 60;
+            Assert.Equal(9.48, East(t + 1_110), 3);
+            Assert.Equal(9.4, East(t + 1_130), 3);
+
+            frame.Settings.MapFramesPerSecond = 15;
+            Assert.Equal(9.2, East(t + 1_160), 3);
+            Assert.Equal(9.2, East(t + 1_225), 3);
+            Assert.Equal(8.87, East(t + 1_226), 3);
+
+            frame.Settings.MapFramesPerSecond = 30;
+            Assert.Equal(8.87, East(t + 1_258), 3);
+            Assert.Equal(8.705, East(t + 1_259), 3);
+
+            PlayerPositions.Momentum = false;
+            Assert.Equal(10, East(t + 1_300), 3);
+        }
+        finally
+        {
+            PlayerPositions.Momentum = false;
+        }
+
+        // The cube's mark, metres east of where the map shows you, as of a read at `now`.
+        float East(long now)
+        {
+            map.ProcessUiFrame(now, 7_915);
+            return map.Marks.Single(static mark => mark.Kind == MapMarkKind.Cube).East;
+        }
+    }
+
+    // Use momentum (off at first, your own position) and Smooth player movement (on at first, the other players') each reach
+    // the capture as they're set, kept, and as settings that have them otherwise load.
+    [Fact]
+    public void Use_Momentum_And_Smooth_Player_Movement_Reach_The_Capture()
+    {
+        try
+        {
+            using (var frame = new MapFrame())
+            {
+                Assert.Equal((false, true), (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+                frame.Settings.SmoothPlayerMovement = false;
+                Assert.Equal((false, false), (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+                frame.Settings.UseMomentum = true;
+                Assert.Equal((true, false), (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+                var saved = new SettingsService(frame.SettingsService.FilePath).Current;
+                Assert.Equal((true, false), (saved.UseMomentum, saved.SmoothPlayerMovement));
+            }
+
+            (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement) = (false, true);
+            using (new MapFrame(static saved => (saved.UseMomentum, saved.SmoothPlayerMovement) = (true, false)))
+                Assert.Equal((true, false), (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+        }
+        finally
+        {
+            (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement) = (false, true);
+        }
+    }
+
     private static MapMark[] Sorted(MapViewModel map) => [.. map.Marks.OrderBy(static mark => mark.East).ThenBy(static mark => mark.South)];
 
-    // The frame's view model with settings of its own and English texts; the capture's stores emptied before and after.
+    // The frame's view model with settings of its own (saved: as a settings file had them) and English texts; the capture's
+    // stores emptied before and after.
     private sealed class MapFrame : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), $"aion2flow-map-{Guid.NewGuid():N}");
@@ -328,12 +624,14 @@ public sealed class MapViewModelTests
         private readonly ProcessForegroundWatcher _watcher = new();
         private int _corpse = 30_000;
 
-        public MapFrame()
+        public MapFrame(Action<AppSettings>? saved = null)
         {
             Clear();
             _language.SetLanguage(LanguageService.English);
             _localization = new LocalizationService(_language);
             SettingsService = new SettingsService(Path.Combine(_folder, "settings.json"));
+            if (saved is not null)
+                SettingsService.Update(saved);
             _uiScale = new UiScaleService(SettingsService);
             Settings = new SettingsFlyoutViewModel(_localization, _language, SettingsService, new PlayerNameDisplayService(SettingsService, _localization), _uiScale,
                 new AppUpdateService(), _watcher, new GlobalHotkeyService()) { MapEnabled = true };

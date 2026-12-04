@@ -5,6 +5,150 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 4 Dec 2026 · build 116
+
+### In short
+
+- New setting **Use momentum**, off at first, under **Settings → Map** and **Settings → General**. It's only about your own position: until you turn it on, the map and the distances show your position just where the game sends it, so it steps from one update to the next instead of moving on in between.
+- With **Use momentum** on, your position moves on between the game's updates as before: at your last speed, and after a dash to where it lands. **Smooth position updates** works only with it and is greyed out while it's off.
+- New setting **Smooth player movement**, on at first, in the same places: other players keep moving smoothly on the map and in the distances, by the speeds the game sends. Turned off, they show only where the game sends them.
+- New slider **Map frame rate** under **Settings → Map**: how often the map is drawn, from 10 to 60 times a second (10 at first).
+
+### In detail
+
+**Your position**
+- New setting **Use momentum**, off at first: one setting, with a row under **Settings → Map** and one under **Settings → General**, each right before **Smooth position updates**. It covers only your own position, everything that moves it on between the updates the game sends: its run-on at your last speed (new in build 114, slowing to a stop since build 115), its glide to each update (**Smooth position updates**, build 115) and your dash's predicted landing (build 114). Off, the map, **Players in sight**, the group frame's distances and arrows and the Hidden Cubes and pet farming frames show your position only as the game sent it; on, all of it works as in build 115. Because it's off at first, your position now steps from update to update until you turn it on. Either way every source of your position that build 114 added stays (skills aimed at you, where the game stops or moves you, where a map change puts you), your position counts as fresh and fades by the age of the last one the game sent, as before, and buff ranges, the history and the check for cubes go by the positions the game sent. Other players' marks don't depend on it: see **Smooth player movement** below. [116]
+- **Smooth position updates** now needs **Use momentum**: while momentum is off its rows are faded and take no clicks (the hover text still shows), and it has no effect. It keeps its own setting, on at first, so it works again as soon as momentum is turned on. [116]
+- The hover texts of **Use momentum** and **Smooth position updates** say so, in all four languages. [116]
+
+**Map**
+- New setting **Smooth player movement**, on at first: one setting, with a row under **Settings → Map** and one under **Settings → General**, each right after **Smooth position updates**. It doesn't depend on **Use momentum** and isn't greyed out while momentum is off. On, other players' marks on the map and their distances in **Players in sight** move on between the positions the game sends by the speeds it sends several times a second, as since build 114. Off, they show only the positions the game sent, and their speed messages are read but not kept, even while the map or **Players in sight** is open; turned on again, the next speed message moves them on. Its hover text says so, in all four languages. [116]
+- New slider **Map frame rate** under **Settings → Map**, right after **Rank placement**: how often the map reads your position and the players in sight and is drawn anew, from 10 to 60 times a second in steps of 5; 10 at first, as before. More is smoother, most of all with **Use momentum** or **Smooth player movement** on, and costs more CPU. The map follows the slider as you move it, and it's kept once let go. **Players in sight** still reads ten times a second. Its hover text says so, in all four languages. [116]
+
+## 4 Dec 2026 · build 115
+
+### In short
+
+- The pet ring slider now makes the pets' gold rings on the map thicker instead of larger (**Pet ring width**).
+- While you run, the map, the distances in **Players in sight** and the Hidden Cubes frame no longer stand still for a moment once a second: your own position keeps moving between the updates the game sends.
+- When you stop or turn, your position can run a little further past you before it settles back.
+- **Smooth position updates**, on at first, under **Settings → Map** and **Settings → General**, lets your position glide to each update instead of jumping.
+
+### In detail
+
+**Map**
+- **Pet ring size** (new in build 111) under **Settings → Map** is now **Pet ring width**: how wide the gold line of the rings round the pets' creatures is, from 1 to 10 px; 2 at first, as before. The rings keep their hole: at every width the line starts 6 px from the creature's middle, with a dark edge 1 px either side, and grows outward, so the minimap's dot stays visible inside. The map follows the slider as you move it, and it's kept once let go. A size set earlier with **Pet ring size** is not carried over: the width starts at 2 px. [115]
+
+**Your position**
+- Your own position no longer stands still between the updates the game sends (about one a second while you run). Until now (new in build 114) it ran on from each update at your last speed for half a second and then stood until the next one, so while you ran, the map, the distances in **Players in sight**, the group frame's distances and arrows and the Hidden Cubes and pet farming frames moved for half a second, stood still for about half a second and then jumped, once a second. Now it keeps full speed for half a second and then slows evenly to a stop a second later, so it is still moving, at about half speed, when the next update comes. In a recording of running in the open world your position stood still 10 % of the running time instead of 44 %, most of what is left in the 2 seconds after a dash (unchanged), and it jumped 2.3 m instead of 4.8 m at the median when the next update came. The price: when you stop or turn it can run up to twice as far past you before it settles back (a second of your speed at most, instead of half a second's), so it runs more than 2 m past you at about twice as many stops in fights and a third more out of fights, checked on the positions from your auras in 66 recordings of a Cleric. As before it runs on only on screen; buff ranges, the history and the check for cubes go by the positions the game sent. [115]
+- New setting **Smooth position updates**, on at first: one setting, with a row under **Settings → Map** (after the players' rows) and one under **Settings → General**. When an update of your position comes, your position glides there over 0.3 s from where it showed instead of jumping, on the map and in every distance and arrow (**Players in sight**, the group frame and the Hidden Cubes and pet farming frames). It never glides across a jump faster than anyone moves (60 m/s) or after more than 2 s without an update, so a map change or a teleport with a loading screen still jumps. Checked on the positions from your auras in 66 recordings of a Cleric, your position stood still 27 % of the moving time instead of 42 %, as it also smooths the updates after a dash and below 3 m/s, where it doesn't run on; in the recording of running in the open world 6.5 % instead of 10 %. The price: it lies further off the straight line between the updates (1.4 m instead of 0.85 m at the median in that recording), and when you stop it runs further past you before it settles back: more than 2 m at 28 % of the stops in the 66 recordings instead of 20 %, and 4.3 m or more at one stop in ten instead of 3.3 m. Turned off, your position moves as described above. Like the run-on it is only shown; buff ranges, the history and the check for cubes go by the positions the game sent. [115]
+
+## 3 Dec 2026 · build 114
+
+### In short
+
+- The overlay now knows where you are more often: besides your own buffs, it reads your position when monsters or other players aim skills at you, when the game stops or moves you, and as you arrive on a map.
+- With a Cleric's Light of Protection your position comes about as often as before; other classes now get it more often: the map, the distances and the direction arrows some of the time in fights (most of all in PvP) and for a few seconds after each map change.
+- While you move, your own position now moves on with you for half a second after each update the game sends (about one a second), and after a dash it shows where the dash lands at once, so the map and the distances jump less.
+- Other players on the map and the distances in **Players in sight** move smoothly instead of in one-second steps.
+- The map can show only the highest-ranked players when many are around (**Players shown**, 50 at first); enemies targeting you, your party and force and your legion's allies are never left out.
+- On the map, enemies targeting you are drawn over everyone, then your party and force, then your legion's allies, then everyone else, the higher rank on top.
+
+### In detail
+
+**Your position**
+- Your own position, which the map, the group frame's arrows and distances, **Players in sight**, the Hidden Cubes frame, the pet farming frame, the check for cubes taken out of your range and the group uptime in the **Buffs** tab need, now also comes from what the game sends when a monster or another player aims a skill at you, when a monster's skill effect lands on you, where the game stops you (as when Salvation breaks a knock-back) and where a map change puts you (the spot the game announces for it, sent again with your character), so the map shows right after you arrive, not only after your first buff there. Until now only your own auras gave it. [114]
+- Some of these say where you are only to within a few metres: the most common message of a skill aimed at you, one kind of skill effect, and the game's messages when it pushes you around (now also outside a party). They count only while nothing exact came in the last 2 seconds, so they never replace a fresher position from your auras. Three monster skills that aim a few metres beside you are left out. [114]
+- What your own skills target, hits, heals and damage ticks on you hold no position of yours and still give none. Where a teleport of yours lands no longer counts as where you are: the game sends it before you get there (a dungeon's teleport device: 25 m ahead); until now it counted while you were in a party. [114]
+- Checked on 66 recordings of a Cleric: the positions from a monster's skill aimed at you lay within 2 m of where your auras put you 89 % of the time, those from another player's skill 87 %. With your auras your position is as fresh as before, a little fresher even: at most 2 seconds old 93.0 % of the fight time (92.6 % before) and 72.0 % out of fights (71.9 %). Without auras, at a healer's exposure, it would be that fresh 13 % of the fight time and at most 10 seconds old 35 % (out of fights 5 % and 19 %), where there was nothing before; in PvP, where players aim at you a lot, up to 81 % fresh. [114]
+- After a dash of yours, the map, the distances and the arrows put you where it lands right away. The game sends no position for the landing, so until your next one the map showed you where the dash started. Now the overlay takes the dash's direction from the game and its usual length (7 m, 8.8 m for the longer one) from where it started (never from a position of yours more than 2 seconds old), until the first position the game sends at or after the landing (0.45 s after the dash). At that position the map now jumps 1.8 m instead of 6.4 m at the median and 5.6 m instead of 9.9 m in one dash in ten (within 2 m 55 % of the time instead of 11 %), checked on the 1,950 of 2,523 dashes followed by a position of yours. Only the two dashes of a Cleric are known so far; the predicted spot is only shown, never kept for buff ranges, the history or the check for cubes. [114]
+- While you move, your own position now runs on after each one the game sends (about one a second): for up to half a second, at the speed and in the direction between it and the one before (not up or down); on the map in tenths of a second, as the other players' marks. So the map, the distances in **Players in sight**, the group frame's distances and arrows and the Hidden Cubes and pet farming frames jump less when the next one comes: by 2.3 m instead of 2.7 m at the median while you move, and by 8.5 m instead of 10 m in one step in ten (in the Abyss 2.5 m instead of 3.8 m at the median). It doesn't run on below 3 m/s (often a stop), above 60 m/s (a teleport), right after a dash of yours (its landing is predicted instead), past where the game stops you or from the looser positions. When you stop or turn it can run a little past you and settle back: 0.1 m at the median, more than 2 m one stop in seven. Your position still counts as fresh by the age of the last one the game sent, and it runs on only on screen: buff ranges, the history and the check for cubes go by the positions the game sent. Checked by replaying 66 recordings of a Cleric. [114]
+- The hover texts of the map without a position and of the distance column in **Players in sight** now say where your position comes from, in all four languages. [114]
+
+**Map**
+- Other players' marks now move on between the positions the game sends. While a player moves steadily the game sends their position about once a second and their speed 6 to 9 times a second in between, which the overlay didn't use until now; each mark now moves on by that speed for up to 0.15 s after each (about until the next), and a new position always puts it right. At the end of a gap of 0.75 s or more, a moving player's mark was 3.8 m off their next position in big Abyss fights and is now 0.7 m off (within 2 m 94 % of the time instead of 16 %); in dungeons 0.5 m instead of 4.9 m, in battlefields 0.7 m instead of 6.4 m, in the quiet Abyss 0.5 m instead of 6.1 m and in towns 0.6 m instead of 4.4 m (medians). The marks move in tenths of a second, as the map reads the players ten times a second. The distances in **Players in sight** follow them the same way. Players in stealth still never show, and their speeds aren't kept while their stealth runs: they show again where they last stood or moved to. [114]
+- One more kind of move message is now read, the one around take-offs and in flight, which the game sends almost only in the Abyss and in towns: 41,360 of them from players in sight in the Abyss recordings, 8 % of the positions there. The map's marks, the distances in **Players in sight** and the group frame follow it, and monsters' moves of this kind count for the pet farming frame and the map's gold rings too. [114]
+- New slider **Players shown** under **Settings → Map**, right after **Ring width**: how many players the map draws at most, from 5 to 300; 50 at first. With more players around, only that many of the highest Abyss rank are drawn, a rank not known counting lowest and, at equal rank, the nearer first. Never left out and not counted: enemies whose last aimed skill went at you (the ones **Players in sight** frames in red), your party and force, and your legion's allies (drawn with **Allied players** shown). The map follows it as you move it, and it's kept once let go. **Players in sight** keeps its own **Enemies shown** and **Allies shown**. [114]
+- Who is drawn over whom: an enemy whose last aimed skill went at you over everyone, then your party and force, then your legion's allies, then everyone else, enemies and allies alike. A player of your legion on the other side counts as an enemy here and keeps the green ring. Within each, a higher rank is drawn over a lower one and, at equal rank, the nearer player over the farther. Until now allies and your party and force were drawn first and every enemy over them. [114]
+- While the map is closed none of it runs, and the other players' speeds are kept only while the map or **Players in sight** is open: with both closed the speed messages are read as before but not kept. Who is drawn, and in which order, is worked out only as the map reads the players, ten times a second; your own position moves on in the same tenths of a second there, so the map is drawn anew for it at most ten times a second, not at every frame of the screen. Replaying the longest dungeon recording (118 minutes) and the biggest Abyss crowd took as long as with build 113 (12.5–12.8 s and about 65.8 s, within the spread of one session), with 4–20 MB less memory allocated. [114]
+- The hover texts of **Players shown**, **Enemy players**, **Allied players**, **Party and force** and **Legion rings** say so, in all four languages. [114]
+
+## 3 Dec 2026 · build 113
+
+### In short
+
+- Members of your party and force are now known the moment they come into sight, also when the overlay starts in the middle of a run and for the other party of a force: the map's blue rings, the DPS meter's **Party** and **Force** views and **Leave out party and force** in **Players in sight** know them at once.
+- Someone who leaves your party or force stays in the DPS meter for the map where they were with you, boss fights included, but no longer comes along to later maps; on the map and in **Players in sight** they show as anyone else at once.
+- The group frame drops someone who leaves at once, and no longer drops members from another server.
+- Started in the middle of a run, the overlay can take longer to notice that someone already in sight then has left.
+- The group frame can show each member's class icon at the start of their HP bar (**Class icons**, shown at first).
+- A grip under the group frame's HP bars makes them wider and taller.
+- A second click on the twin library's button in the meter's title bar now closes the library.
+
+### In detail
+
+**DPS meter**
+- Party and force members are recognised the moment they come into sight. Every 2 seconds the game sends where each other member of your party and force is, under their character number, and a player coming into sight carries the same number, so the overlay matches the two (only to know who belongs to your group: nothing new is drawn, and nobody out of sight shows anywhere new). Until now a member counted only once the game named them in a party list or a join, which come only when the group changes, or in a status update, which comes only once their HP changes; so with the overlay started in the middle of a run, and for the force's other party, members could count only seconds to minutes after they came into sight. This counts for **Party** and **Force** under **Statistics scope**, the map's blue rings and **Leave out party and force** in **Players in sight**. Checked on the 22 recordings with a party or force (6–29 Nov 2026): 717 of 718 times a member came into sight they counted at once; without the matching 697 of them did, and the others counted 7 s later in the middle case, up to about 7.5 minutes later, or not on that map at all. [113]
+- Someone who leaves your party or force stays counted under **Party** and **Force** for the map where they were with you: that map's fights, the boss fights already over included, and the fights saved from it. On later maps they're no longer carried along as a member (until now the overlay counted them there until you switched characters or restarted it), unless they join your group again. [113]
+- Members from another server were left out of the party list and of the join and roster rows the overlay reads; they're read now. So are the rows of each party member's details, and a force roster the game sends with fewer rows than it announces. [113]
+- Not checked yet: no group message has been recorded since the game update of 2 Dec 2026, so whether it renamed them is open; a party or force that ends without the game saying so (never recorded) is still counted on later maps, as before. [113]
+
+**Group frame**
+- Someone who leaves your party is gone from the frame the moment the game says so; until now one could stay up to two minutes. With the overlay started in the middle of a run, one already in sight then can take up to 5 seconds after the party list without them, or up to two minutes when you are the one who leaves the party. A member from another server is no longer dropped when a new party list comes. [113]
+- New row **Class icons** under **Settings → Group frame**, right after **Deaths per boss fight**, shown at first: each member's class icon at the start of their HP bar, yours too, once the class is known (from their coming into sight or their skills; yours after your first skill on each map). While a class isn't known its square stays empty, so the names stay in line; the HP fill, the shields and the texts take the rest of the bar. [113]
+- A grip under the HP bars, at their right end (their left end with the buffs and debuffs on the left), shown while the overlay has focus: drag it to set how wide and how tall the HP bars are, every row alike, the title line as wide. At least the size they had (180 × 24), at most three times it; the frame's **Scale** under **Settings → Visuals** still scales the whole frame on top. Kept once let go. The texts keep their size; the class icons and the distance boxes grow with the bars, the buffs and arrows don't. [113]
+
+**Map**
+- Your party's and force's blue rings now show the moment a member comes into sight, also for the force's other party (see **DPS meter**). Someone who leaves still loses the ring at once, as since build 112; with the overlay started in the middle of a run, one already in sight then may keep it until they come into sight again, also as before. [113]
+
+**Players in sight**
+- With **Leave out party and force** on, someone who leaves your party or force is listed again at once, as on the map (and, as there, with the overlay started in the middle of a run, one already in sight then may stay left out until they come into sight again). [113]
+
+**Digital twin library**
+- Its button in the meter's title bar (the two people) now closes the library again on a second click, as the rotation explorer's tree does; until now a second click only brought the open library to the front. [113]
+
+## 3 Dec 2026 · build 112
+
+### In short
+
+- On the map, someone who leaves your party or force now loses the blue ring at once and shows like any other player (only with **Allied players** on, which is off at first), also on later maps until they join your group again.
+- For now only the map changes: the DPS meter's **Statistics scope** (**Party**, **Force**), **Leave out party and force** in **Players in sight** and the group frame still count someone who left, as before.
+
+### In detail
+
+**Map**
+- The overlay now reads when someone leaves your party or force, from four messages of the game: a member leaving the force (from your party or the force's other party), your party's list sent again without whoever left, you leaving your party or being moved to another one, and your force ending. Whoever left loses the blue ring at once, also while still in sight, and from then on is drawn like any other player of your side: only with **Allied players** shown (hidden at first), with the green ring if they're of your legion and **Legion rings** are shown. When your force ends, the members of your own party keep their ring; when you leave your party or are moved to another one, those still in your force keep theirs. [112]
+- This holds on later maps too, also where the overlay still remembers them as a member: met again, they have no blue ring until the game names them a member of your party or force once more (in the party list, a join, a status update or the force's roster), which brings the ring back at once. A switch to another of your characters forgets who left, as it forgets your group. [112]
+- Checked on the 22 recordings with a party or force (6–29 Nov 2026): all 56 leaves were caught the moment they came, the 38 leavers then on the map lost the ring at once (one more, in stealth just then, showed without it once out of stealth), and no one still in your group lost it. Never recorded, so not covered yet: a kick, a leader disbanding the party, a member logging out, you leaving a force while others stay, and whether the game update of 2 Dec renamed these messages; unless the game sends one of the four messages then, the ring stays, as before. [112]
+- For now only the map changes. The DPS meter's **Statistics scope** (**Party**, **Force**), **Leave out party and force** in **Players in sight**, the group frame and saved fights still count someone who left as a member, as before. [112]
+- The hover text of **Party and force** under **Settings → Map** says so, in all four languages. [112]
+
+## 3 Dec 2026 · build 111
+
+### In short
+
+- The map now shows your party and force too, as green class icons with a blue ring round them (**Party and force** under **Settings → Map**, on at first).
+- Players of your legion get a green ring round their icon on the map (allies are drawn there with **Allied players** shown); **Legion rings** under **Settings → Map** switches those rings off.
+- New slider **Ring width** under **Settings → Map** for how wide the blue and green rings are.
+- New slider **Pet ring size** under **Settings → Map** for the gold rings round the pets' creatures.
+- **Pets tracked** and **Time in the frame** are now only under **Settings → Pet farming**, no longer repeated under **Settings → Map**, and can be set there with the pet farming frame off too.
+
+### In detail
+
+**Map**
+- New row **Party and force** under **Settings → Map**, right after **Allied players**, shown at first. Your party and force members in sight are drawn as allies, their class icon in green on the dark disc, with a blue ring round the disc, also while **Allied players** is hidden; they get the same arrows up and down and, if shown, their ranks. Allies and your party and force are drawn first, enemies over them. Someone who left your party or force keeps the blue ring until you switch characters or restart the overlay, as the overlay doesn't learn yet that they left. As for everyone on the map, a player in stealth never shows. [111]
+- A player of your legion now has a green ring round the disc, in the allies' green, whoever the map draws: allies (with **Allied players** shown), and one among the enemies too (possible in battlefields, where teams can mix). They count as your legion when the game has named both your legion and theirs and the names are exactly alike, and, where both servers are known, they're of your server, as servers can have legions of the same name and the Abyss mixes servers. Your own legion is now read from what the game sends about your character at log-in and on each map change; it was left out until now, so the overlay knew it only after one of your own kills on that map. Started in the middle of a map, the overlay knows it from your next map change on. A member of your party or force keeps the blue ring. Each ring has a 1 px dark edge either side, as the pets' gold rings have, so it reads on light and dark ground, and an arrow or a rank beside a ringed icon keeps its 2 px off the ring. The Players in sight frame stays as it was (no rings there). [111]
+- New row **Legion rings** under **Settings → Map**, right after **Party and force**, shown at first. Hidden, no player gets a green ring; who's drawn still goes by **Enemy players**, **Allied players** and **Party and force**, and your party and force keep their blue rings. [111]
+- New slider **Ring width** under **Settings → Map**, right after **Legion rings**: how wide the green and blue rings round the players' icons are, from 1 to 8 px; 2 at first. Their dark edge stays 1 px either side, and an arrow or a rank beside a ringed icon keeps its 2 px off the ring at every width. The map follows it as you move it, and it's kept once let go. The pets' gold rings and Calibrate's white rings stay as they were. [111]
+- New slider **Pet ring size** under **Settings → Map**, right after **Pet creatures**: how large the gold rings round the pets' creatures are, across, from 8 to 40 px; 14 at first, as large as before. The map follows it as you move it, and it's kept once let go. Calibrate's white rings stay as they were. [111]
+- The new rows explain themselves on hover, and the hover texts of **Enemy players** and **Allied players** tell of the rings, in all four languages. [111]
+
+**Pet farming**
+- **Pets tracked** and **Time in the frame** are now only under **Settings → Pet farming**; their copies under **Settings → Map** are gone. They now sit right under the frame's on/off row, so they can be set with the frame off too, as they decide which pets' creatures the map rings and for how long. They work as before. [111]
+
+**DPS meter**
+- With **Legion name** shown (**Settings → DPS meter → Player names**), your own name now has your legion after it too, as the other players' names have theirs, from your log-in or next map change on; until now only after one of your own kills on that map. [111]
+
 ## 2 Dec 2026 · build 110
 
 ### In short

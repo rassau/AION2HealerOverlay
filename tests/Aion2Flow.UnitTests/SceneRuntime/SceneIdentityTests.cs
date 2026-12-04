@@ -357,6 +357,100 @@ public sealed class SceneIdentityTests
         Assert.True(local.IsLocalPlayer);
     }
 
+    // One who left your party (a PlayerGroupLeft entry, through the applier) stays a member of the map they left, for its
+    // meter and fights, but their server and name aren't carried on, nor written back by a later identity packet of theirs
+    // on that map. On the next map they are no member at their spawn, the one who stayed is; a group packet naming them a
+    // member makes them one again, carried on from then. Made-up players of server 1001.
+    [Fact]
+    public void A_Leaver_Stays_A_Member_Of_Their_Map_But_Is_Carried_To_No_Later_One()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        var applier = new DomainEventApplier(new EntityStore(), new SceneBoundaryStore(), registry, new CombatStore());
+        registry.UpsertPcMetadata(7601, "Efgh", originServerId: 1001);
+        registry.UpsertPcMetadata(7602, "Ijkl", originServerId: 1001);
+        registry.UpsertPlayerGroupMembership(7601, PlayerGroupMembership.Party(1));
+        registry.UpsertPlayerGroupMembership(7602, PlayerGroupMembership.Party(2));
+
+        ApplyState(applier, 7601, new StateObservation(7601, StateCodes.PlayerGroupLeft, 0, 0, 0, "Efgh"));
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7601));
+        registry.UpsertPcMetadata(7601, "Efgh", originServerId: 1001, legionName: "Qrst");
+        Assert.Equal(["Ijkl"], Carried(registry));
+
+        var next = new RuntimeMetadataRegistry(registry.CreateContinuity());
+        next.UpsertPcMetadata(7701, "Efgh", originServerId: 1001);
+        next.UpsertPcMetadata(7702, "Ijkl", originServerId: 1001);
+        Assert.Equal((PlayerGroupRelation.Unknown, PlayerGroupRelation.PartyMember), (RelationOf(next, 7701), RelationOf(next, 7702)));
+
+        next.UpsertPlayerGroupMembership(7701, PlayerGroupMembership.Party(1));
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(next, 7701));
+        var after = new RuntimeMetadataRegistry(next.CreateContinuity());
+        after.UpsertPcMetadata(7801, "Efgh", originServerId: 1001);
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(after, 7801));
+    }
+
+    // A leaver met on a later map is marked before their name comes (their spawn's PlayerGroupLeft comes first): the carried
+    // membership of their server and name isn't applied to them, and goes.
+    [Fact]
+    public void A_Leaver_Marked_Before_Their_Name_Gets_No_Carried_Membership()
+    {
+        var map = new RuntimeMetadataRegistry();
+        map.UpsertPlayerGroupProfile(1001, "Efgh", PlayerGroupMembership.Party(2));
+        var registry = new RuntimeMetadataRegistry(map.CreateContinuity());
+
+        registry.MarkPlayerGroupLeft(7611, "");
+        registry.UpsertPcMetadata(7611, "Efgh", originServerId: 1001);
+
+        Assert.Equal(PlayerGroupRelation.Unknown, RelationOf(registry, 7611));
+        Assert.Empty(Carried(registry));
+    }
+
+    // A leave by name alone (no entity on this map the capture knew) drops that name on every server: a spawn can give
+    // another server than the rows did. Whoever goes by it here (Efgh, 7622) stays a member of this map, but a later identity
+    // packet of theirs here (their legion's) writes it back no more. You (Abcd) are never one who left, though rows read
+    // before your own-character packet can say so.
+    [Fact]
+    public void A_Leave_By_Name_Drops_That_Name_On_Every_Server()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(7621, "Abcd", isLocalPlayer: true, originServerId: 1001);
+        registry.UpsertPcMetadata(7622, "Efgh", originServerId: 1001);
+        registry.UpsertPlayerGroupMembership(7622, PlayerGroupMembership.Party(1));
+        registry.UpsertPlayerGroupProfile(1001, "Abcd", PlayerGroupMembership.Party(3));
+        registry.UpsertPlayerGroupProfile(1001, "Efgh", PlayerGroupMembership.Party(1));
+        registry.UpsertPlayerGroupProfile(2001, "Efgh", PlayerGroupMembership.Party(1));
+        registry.UpsertPlayerGroupProfile(1001, "Ijkl", PlayerGroupMembership.Party(2));
+
+        registry.MarkPlayerGroupLeft(0, "Efgh");
+        registry.MarkPlayerGroupLeft(7621, "");
+        registry.UpsertPcMetadata(7622, "Efgh", originServerId: 1001, legionName: "Mnop");
+
+        Assert.Equal(["Abcd", "Ijkl"], Carried(registry));
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7622));
+    }
+
+    // A force roster row's group and sub-party stay over force status and a spawn's tie (group 0, build 113): one of your
+    // own sub-party stays of your party. Made-up names: Abcd is you.
+    [Fact]
+    public void A_Force_Rows_Sub_Party_Stays_Over_Force_Status()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(7631, "Abcd", isLocalPlayer: true);
+        registry.UpsertPcMetadata(7632, "Efgh");
+        registry.UpsertPlayerGroupMembership(7631, PlayerGroupMembership.Force(7, 2, 1));
+        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(7, 2, 2));
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7632));
+
+        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(0, 0, 0));
+        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7632));
+    }
+
+    private static PlayerGroupRelation RelationOf(RuntimeMetadataRegistry registry, int entityId) =>
+        registry.TryGetPcMetadata(entityId, out var metadata) ? metadata.GroupRelation : PlayerGroupRelation.Unknown;
+
+    // The names whose group membership the registry would carry to the next map.
+    private static string[] Carried(RuntimeMetadataRegistry registry) =>
+        [.. registry.CreateContinuity().GroupProfiles.ToArray().Select(static profile => profile.Identity.Nickname).Order(StringComparer.Ordinal)];
+
     [Fact]
     public void DomainEventApplier_RecordsMapInstanceCodeInRuntimeMetadataRegistry()
     {

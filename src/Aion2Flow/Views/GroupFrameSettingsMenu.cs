@@ -10,7 +10,7 @@ namespace Cloris.Aion2Flow.Views;
 internal enum GroupFrameRows
 {
     Enable = 1,
-    // Shields, deaths, the arrow's and the distance's sides and the distance marks.
+    // Shields, deaths, the class icons, the arrow's and the distance's sides and the distance marks.
     Display = 2,
     // Buffs and debuffs: where they go and which show.
     Auras = 4,
@@ -39,6 +39,7 @@ internal sealed class GroupFrameSettingsMenu : SettingsRows
                 () => SideText(vm.GroupFrameShieldOnRight ? GroupFrameSide.Right : GroupFrameSide.Left), static () => false);
             OnOff("Settings_GroupFrame_ShieldAnimation", () => vm.GroupFrameShieldAnimation, on => vm.GroupFrameShieldAnimation = on);
             ShowHide("Settings_GroupFrame_Deaths", () => vm.GroupFrameShowDeaths, on => vm.GroupFrameShowDeaths = on);
+            ShowHide("Settings_GroupFrame_ClassIcons", () => vm.GroupFrameShowClassIcons, on => vm.GroupFrameShowClassIcons = on);
             SideToggle("Settings_GroupFrame_ArrowSide", () => vm.GroupFrameArrowSide, side => vm.GroupFrameArrowSide = side);
             SideToggle("Settings_GroupFrame_DistanceSide", () => vm.GroupFrameDistanceSide, side => vm.GroupFrameDistanceSide = side);
             Meters("Settings_GroupFrame_DistanceGreen", meters => vm.GroupFrameGreenMeters = meters, () => vm.GroupFrameGreenMeters);

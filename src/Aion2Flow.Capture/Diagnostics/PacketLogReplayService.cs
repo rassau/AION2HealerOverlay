@@ -161,6 +161,7 @@ public sealed class PacketLogReplayService
         PetProgress.Clear();
         OdyleEnergy.Clear();
         OwnStats.Clear();
+        GroupLeaves.Clear();
         var sceneStarted = DateTimeOffset.UtcNow;
         var replayTimeProvider = new ReplayTimeProvider(sceneStarted);
         var scene = new SceneLiveReadModel(
@@ -1352,10 +1353,19 @@ public sealed class PacketLogReplayService
                 connection,
                 timestampMilliseconds));
             _probeProcessor ??= CreateProbeProcessor(_framing, _transportPrefixLength);
-            return _probeProcessor.AppendAndProcess(
-                bufferedPayload,
-                connection,
-                timestampMilliseconds);
+            // Activate parses these again into the scene: what GroupLeaves journals counts there only.
+            GroupLeaves.Probing = true;
+            try
+            {
+                return _probeProcessor.AppendAndProcess(
+                    bufferedPayload,
+                    connection,
+                    timestampMilliseconds);
+            }
+            finally
+            {
+                GroupLeaves.Probing = false;
+            }
         }
 
         public bool Activate(

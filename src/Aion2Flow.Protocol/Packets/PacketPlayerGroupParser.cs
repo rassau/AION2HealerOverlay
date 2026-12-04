@@ -27,7 +27,7 @@ internal static class PacketPlayerGroupParser
     private const int ForceRowFixedNamePrefixLength = 100;
     private const int PartyRowFixedNamePrefixLength = 110;
     private const int ExpectedUuidLength = 36;
-    private const int MaxForceMemberRows = 32;
+    internal const int MaxForceMemberRows = 32;
     private const int MaxPartyMemberRows = 6;
     private const int ProfileListOffset = 25;
     private const int ProfileListExtendedOffset = 34;
@@ -51,11 +51,19 @@ internal static class PacketPlayerGroupParser
         return TryReadDirectPartyMemberRow(body, 0, out member, out _);
     }
 
-    // 0x2292, one per party member on entering a map: the same row as 0x0D92.
+    // 0x2292, a party member's row as in 0x0D92, sent when the party forms or changes (23 of 27 in 22 recordings, 6-29 Nov
+    // 2026), not on each map entry.
     public static bool TryParsePartyMemberDetail(ReadOnlySpan<byte> packet, out PacketPlayerGroupMember member)
     {
         member = default;
         return TryReadPayload(packet, 0x22, 0x92, out var body) && TryReadDirectPartyMemberRow(body, 0, out member, out _);
+    }
+
+    // 0x2292 of a member not on your map (entity 0): their server and name, as 0x0D92's profile row.
+    public static bool TryParsePartyMemberDetailProfile(ReadOnlySpan<byte> packet, out PacketPlayerGroupProfile profile)
+    {
+        profile = default;
+        return TryReadPayload(packet, 0x22, 0x92, out var body) && TryReadPartyProfileRow(body, 0, out profile, out _);
     }
 
     public static bool TryParsePartyStatusMember(ReadOnlySpan<byte> packet, out PacketPlayerGroupMember member, out PacketNpcHpPair hp)
@@ -166,9 +174,9 @@ internal static class PacketPlayerGroupParser
             offset = Math.Max(rowTailOffset, offset + 1);
         }
 
-        return profileCount == declaredProfileCount
-            ? new PacketPlayerGroupRosterParseResult(memberCount, profileCount)
-            : default;
+        // A snapshot can come with fewer rows than it declares (2 of 4 snapshot frames in 22 recordings, 6-29 Nov 2026): the
+        // rows it has count.
+        return profileCount > 0 ? new PacketPlayerGroupRosterParseResult(memberCount, profileCount) : default;
     }
 
     public static int ParsePartyMemberList(ReadOnlySpan<byte> packet, Span<PacketPlayerGroupMember> destination)
@@ -247,6 +255,46 @@ internal static class PacketPlayerGroupParser
         }
 
         return count;
+    }
+
+    // Every member row of a group packet by its core, [i32 entity][u16 server][u16][u8 36][uuid text][u64 character id]: the
+    // same in 0x0092, 0x0D92, 0x2292, 0x0296, 0x0A96, 0x1B96, 0x1D96 and 0x1E96, also for a member from another server, whom
+    // the readers above skipped until build 113 (14 of 132 list rows, 6-29 Nov 2026), or not on your map (entity 0). As many
+    // as fit.
+    public static int ReadMemberRows(ReadOnlySpan<byte> packet, Span<(int EntityId, long CharacterId)> into)
+    {
+        var reader = new PacketSpanReader(packet);
+        if (!reader.TryReadVarInt(out _) || !reader.TryAdvance(2))
+            return 0;
+
+        var body = reader.RemainingSpan;
+        var count = 0;
+        for (var at = 8; at + 1 + ExpectedUuidLength + sizeof(long) <= body.Length && count < into.Length; at++)
+        {
+            if (body[at] != ExpectedUuidLength || !IsUuidText(body.Slice(at + 1, ExpectedUuidLength)))
+                continue;
+
+            into[count++] = (BinaryPrimitives.ReadInt32LittleEndian(body[(at - 8)..]), BinaryPrimitives.ReadInt64LittleEndian(body[(at + 1 + ExpectedUuidLength)..]));
+            at += ExpectedUuidLength + sizeof(long);
+        }
+
+        return count;
+    }
+
+    // 0x0092: [u8 flags][u64 party][u64 leader][8 bytes], 9 more with flags bit 0 and 121 more with bit 3, then the count of
+    // rows; the last byte says why it came (3: someone left, the rows are those who stay). 42 of 42 lists, 6-29 Nov 2026.
+    public static bool TryReadPartyListHeader(ReadOnlySpan<byte> packet, out long party, out int count, out byte reason)
+    {
+        (party, count, reason) = (0, 0, 0);
+        if (!TryReadPayload(packet, 0x00, 0x92, out var body) || body.Length <= ProfileListOffset)
+            return false;
+
+        var at = ProfileListOffset + ((body[0] & 1) != 0 ? 9 : 0) + ((body[0] & 8) != 0 ? 121 : 0);
+        if (at >= body.Length)
+            return false;
+
+        (party, count, reason) = (BinaryPrimitives.ReadInt64LittleEndian(body[1..]), body[at], body[^1]);
+        return true;
     }
 
     private static bool TryReadPayload(ReadOnlySpan<byte> packet, byte opcode0, byte opcode1, out ReadOnlySpan<byte> body)
@@ -346,12 +394,15 @@ internal static class PacketPlayerGroupParser
         if (entityId <= 0 || !IsKnownServerId(originServerId))
             return false;
 
+        // The server inside the character id is the member's home server: another than the row's for a member from another
+        // server (21 rows in 22 recordings, 6-29 Nov 2026, skipped until build 113). The same in every row reader below.
         var uuidLength = body[rowOffset + 10];
         var repeatedServerOffset = rowOffset + 11 + uuidLength + 6;
         var nameLengthOffset = repeatedServerOffset + sizeof(ushort);
         if (uuidLength != ExpectedUuidLength ||
             nameLengthOffset >= body.Length ||
-            BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..]) != originServerId)
+            !IsUuidText(body.Slice(rowOffset + 11, uuidLength)) ||
+            !IsKnownServerId(BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..])))
             return false;
 
         var nameLength = body[nameLengthOffset];
@@ -392,7 +443,7 @@ internal static class PacketPlayerGroupParser
         if (uuidLength != ExpectedUuidLength ||
             !IsUuidText(body.Slice(rowOffset + 11, uuidLength)) ||
             nameLengthOffset >= body.Length ||
-            BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..]) != originServerId)
+            !IsKnownServerId(BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..])))
         {
             return false;
         }
@@ -428,7 +479,7 @@ internal static class PacketPlayerGroupParser
         var nameLengthOffset = rowOffset + ForceRosterNameLengthOffset;
         if (body[rowOffset + ForceRosterUuidMarkerOffset] != (byte)'$' ||
             !IsUuidText(body.Slice(uuidTextOffset, ExpectedUuidLength)) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..]) != originServerId)
+            !IsKnownServerId(BinaryPrimitives.ReadUInt16LittleEndian(body[repeatedServerOffset..])))
         {
             return false;
         }
@@ -464,7 +515,7 @@ internal static class PacketPlayerGroupParser
             !IsKnownServerId(originServerId) ||
             body[rowOffset + 11] != ExpectedUuidLength ||
             !IsUuidText(body.Slice(rowOffset + 12, ExpectedUuidLength)) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 54)..]) != originServerId)
+            !IsKnownServerId(BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 54)..])))
         {
             return false;
         }
@@ -506,7 +557,7 @@ internal static class PacketPlayerGroupParser
             !IsKnownServerId(originServerId) ||
             body[rowOffset + 10] != ExpectedUuidLength ||
             !IsUuidText(body.Slice(rowOffset + 11, ExpectedUuidLength)) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 53)..]) != originServerId)
+            !IsKnownServerId(BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 53)..])))
         {
             return false;
         }

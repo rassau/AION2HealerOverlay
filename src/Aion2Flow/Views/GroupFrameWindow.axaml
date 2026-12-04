@@ -45,8 +45,9 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
 
-        <!-- Like the title: only while the overlay has focus, as the frame lets clicks through to the game otherwise. -->
-        <Style Selector="Border.GroupFrameRoot:not(.interactive) Button.GroupFrameChrome">
+        <!-- Like the title: only while the overlay has focus, as the frame lets clicks through to the game otherwise. The grip
+             keeps its room meanwhile, so the frame doesn't jump as the focus changes. -->
+        <Style Selector="Border.GroupFrameRoot:not(.interactive) Button.GroupFrameChrome, Border.GroupFrameRoot:not(.interactive) Border.GroupFrameGrip">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
@@ -303,6 +304,10 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
+        <!-- Class icons off (Settings → Group frame): the bars as they were before the icons. -->
+        <Style Selector="Border.GroupFrameRoot.classIconsOff Viewbox.GroupFrameClassIcon">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
 
         <!-- Your own position is a few seconds old: where they are from you is a guess. -->
         <Style Selector="Panel.GroupFrameDistanceSlot.guessed, Panel.GroupFrameArrowSlot.guessed">
@@ -319,6 +324,25 @@
              edge: the HP bars line up whatever number of auras each row has. -->
         <Style Selector="Border.GroupFrameRoot.aurasLeft Grid.GroupFrameRow, Border.GroupFrameRoot.aurasLeft TextBlock.GroupFrameTitle">
             <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+
+        <!-- The grip under the bars' bottom right corner; under their bottom left one, mirrored, while the frame grows to the
+             left. Its cursor is set here only, so the one for the left side wins. -->
+        <Style Selector="Border.GroupFrameGrip">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Cursor" Value="BottomRightCorner" />
+        </Style>
+
+        <Style Selector="Border.GroupFrameRoot.aurasLeft Border.GroupFrameGrip">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="BottomLeftCorner" />
+        </Style>
+
+        <Style Selector="Border.GroupFrameRoot.aurasLeft Border.GroupFrameGrip Path">
+            <Setter Property="RenderTransform" Value="scaleX(-1)" />
         </Style>
     </Window.Styles>
 
@@ -352,13 +376,13 @@
             Classes="GroupFrameRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- The title line, laid out like a member row so that its middle lines up with the HP bars below: there the title
-                 (or the boss alert over it) and, at the bars' right end, the loot bag. The gear, the hand, the eye and the
-                 cross (FrameChrome) take room only while the overlay has focus. A click on the line folds the frame like the
-                 eye. -->
+            <!-- The title line, laid out like a member row so that its middle lines up with the HP bars below (as wide as
+                 they are, see the grip): there the title (or the boss alert over it) and, at the bars' right end, the loot
+                 bag. The gear, the hand, the eye and the cross (FrameChrome) take room only while the overlay has focus. A
+                 click on the line folds the frame like the eye. -->
             <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto" Background="Transparent">
                 <Grid Classes="GroupFrameRow" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                    <Grid Grid.Column="3" Width="180" MinHeight="24" ColumnDefinitions="*,Auto">
+                    <Grid Grid.Column="3" Width="{DynamicResource GroupFrameBarWidth}" MinHeight="24" ColumnDefinitions="*,Auto">
                         <Panel VerticalAlignment="Center">
                             <TextBlock x:Name="FrameTitle" Classes="GroupFrameTitle" />
                             <Panel Classes="FrameBody">
@@ -423,8 +447,8 @@
                               ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                               Margin="0,0,0,3">
                             <Panel Grid.Column="3"
-                                   Width="180"
-                                   Height="24"
+                                   Width="{DynamicResource GroupFrameBarWidth}"
+                                   Height="{DynamicResource GroupFrameBarHeight}"
                                    ToolTip.Tip="{Binding HpToolTip}"
                                    ToolTip.Placement="Top"
                                    Classes.dead="{Binding IsDead}"
@@ -434,37 +458,50 @@
                                      further (far). -->
                                 <Panel Opacity="{DynamicResource GroupFrameHpOpacity}">
                                     <Border Classes="GroupFrameHpTrack" />
-                                    <controls:SlantedProgressBar Classes="GroupFrameHpBar" Segment="{Binding HpBar}" />
-                                    <controls:SegmentedBar Classes="GroupFrameShieldBar" Segments="{Binding ShieldSegments}" />
-                                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="6,0">
-                                        <!-- The name, then a grave cross with their deaths in the current boss fight; the
-                                             name gives way first when space runs out. -->
-                                        <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
-                                            <TextBlock Classes="GroupFrameName" Text="{Binding Name}" />
-                                            <StackPanel Grid.Column="1" Classes="GroupFrameDeaths" IsVisible="{Binding HasDeaths}">
-                                                <Path Classes="GroupFrameGrave" Data="M 3,0 H 5 V 3 H 8 V 5 H 5 V 12 H 3 V 5 H 0 V 3 H 3 Z" />
-                                                <TextBlock Text="{Binding Deaths}" />
-                                            </StackPanel>
-                                        </Grid>
-                                        <ItemsControl Grid.Column="1"
-                                                      Margin="6,0,0,0"
-                                                      VerticalAlignment="Center"
-                                                      ItemsSource="{Binding ShieldParts}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ShieldTextPart">
-                                                    <TextBlock Classes="GroupFrameShield" Text="{Binding Text}" Opacity="{Binding Opacity}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Grid.Column="2"
-                                                   Classes="GroupFrameHp"
-                                                   Text="{Binding HpText}" />
-                                    </Grid>
+                                    <!-- The class icon at the bar's start (Settings → Group frame → Class icons): as tall as the
+                                         bar inside its edge, the top half of its sprite sheet as in Players in sight; its
+                                         square stays while the class isn't known, so the names line up. The fill, the
+                                         shields and the texts take the rest of the bar. -->
+                                    <DockPanel>
+                                        <Viewbox DockPanel.Dock="Left" Classes="GroupFrameClassIcon" Margin="1,1,0,1">
+                                            <Border Width="18" Height="18" ClipToBounds="True">
+                                                <Image Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                            </Border>
+                                        </Viewbox>
+                                        <Panel>
+                                            <controls:SlantedProgressBar Classes="GroupFrameHpBar" Segment="{Binding HpBar}" />
+                                            <controls:SegmentedBar Classes="GroupFrameShieldBar" Segments="{Binding ShieldSegments}" />
+                                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="6,0">
+                                                <!-- The name, then a grave cross with their deaths in the current boss fight;
+                                                     the name gives way first when space runs out. -->
+                                                <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                                    <TextBlock Classes="GroupFrameName" Text="{Binding Name}" />
+                                                    <StackPanel Grid.Column="1" Classes="GroupFrameDeaths" IsVisible="{Binding HasDeaths}">
+                                                        <Path Classes="GroupFrameGrave" Data="M 3,0 H 5 V 3 H 8 V 5 H 5 V 12 H 3 V 5 H 0 V 3 H 3 Z" />
+                                                        <TextBlock Text="{Binding Deaths}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <ItemsControl Grid.Column="1"
+                                                              Margin="6,0,0,0"
+                                                              VerticalAlignment="Center"
+                                                              ItemsSource="{Binding ShieldParts}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ShieldTextPart">
+                                                            <TextBlock Classes="GroupFrameShield" Text="{Binding Text}" Opacity="{Binding Opacity}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Grid.Column="2"
+                                                           Classes="GroupFrameHp"
+                                                           Text="{Binding HpText}" />
+                                            </Grid>
+                                        </Panel>
+                                    </DockPanel>
                                     <Border Classes="GroupFrameDebuffFrame" IsVisible="{Binding HasDebuff}" />
                                     <Border Classes="GroupFrameAggroFrame" IsVisible="{Binding IsBossTarget}" />
                                 </Panel>
@@ -512,6 +549,26 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- The grip (GroupFrameWindow.GripPressed): drags how wide and how tall the HP bars are, every row's with them, the
+                 title line's middle as wide; under the bars' bottom right corner, or their bottom left one while the frame grows
+                 to the left (auras on the left). Laid out like a member row, as the title line. Seen and hit only while the
+                 overlay has focus, keeping its room meanwhile; gone while the frame is folded. -->
+            <Grid Classes="GroupFrameRow FrameBody" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <Panel Grid.Column="3" Width="{DynamicResource GroupFrameBarWidth}">
+                    <Border x:Name="Grip"
+                            Classes="GroupFrameGrip"
+                            ToolTip.Tip="{markups:Translate GroupFrame_ResizeTip}"
+                            PointerPressed="GripPressed"
+                            PointerMoved="GripMoved"
+                            PointerReleased="GripReleased"
+                            PointerCaptureLost="GripCaptureLost">
+                        <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                    </Border>
+                </Panel>
+                <Panel Classes="GroupFrameDistanceSlot" MinWidth="48" />
+                <Panel Classes="GroupFrameArrowSlot" Width="28" />
+                <ReversibleStackPanel Classes="GroupFrameAuras" />
+            </Grid>
         </StackPanel>
     </Border>
 </Window>

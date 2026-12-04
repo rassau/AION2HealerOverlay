@@ -3,9 +3,11 @@ using System.Reflection;
 using System.Text;
 using Cloris.Aion2Flow.Capture.Diagnostics;
 using Cloris.Aion2Flow.Capture.Streams;
+using Cloris.Aion2Flow.Tests.Support;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PacketRecordingTests
 {
     [Fact]

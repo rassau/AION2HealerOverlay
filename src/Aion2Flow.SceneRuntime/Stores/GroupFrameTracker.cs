@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.Resources.Catalog;
 using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Stores;
@@ -17,8 +18,9 @@ public enum GroupFrameAuraKind : byte
 }
 
 // IsBossTarget: the boss is after them (see CopyBossTargetsTo). Deaths: in the current boss fight. ServerId: their home
-// server (0 when not known).
-public readonly record struct GroupFrameMember(int EntityId, string Nickname, bool IsLocalPlayer, long? CurrentHp, long? MaxHp, long Shield = 0, bool IsBossTarget = false, int Deaths = 0, int ServerId = 0);
+// server (0 when not known). Class: from their spawn or their skills (yours from your skills only), null until known.
+public readonly record struct GroupFrameMember(int EntityId, string Nickname, bool IsLocalPlayer, long? CurrentHp, long? MaxHp, long Shield = 0, bool IsBossTarget = false, int Deaths = 0, int ServerId = 0,
+    CharacterClass? Class = null);
 
 // SkillId is the effect's raw id when the game data doesn't know it. CasterEntityId: the player who put it on (for a
 // summon's, its owner), 0 for an NPC's or one the overlay doesn't know as a player. FromItem: a scroll's, food's, potion's or
@@ -37,12 +39,15 @@ public sealed class GroupFrameTracker
     // Party status (0x1B92; force status 0x2B96) re-sends HP about once a second and often still shows it from before
     // a heal, while 0x008D comes on every change as long as the member is in sight. So status HP waits this long.
     internal const long StatusHpHoldMilliseconds = 2_000;
-    // The party list (0x0092) comes when the party changes (in the open world also every ~20 s), but the parser misses a
-    // member or two, who still get party status. A member counts while in the newest list, or given party status since
-    // (or up to this long before it). An older list doesn't count: entering a dungeon, the world server's list with
-    // everyone's old ids can come seconds before the dungeon's with the new ones, and everyone showed twice.
+    // The party list (0x0092) comes only when the party changes (42 lists in 22 recordings, 6-29 Nov 2026, none on a timer
+    // or at a plain map entry). A member counts while in the newest list, or given party status since; status up to this
+    // long before it keeps them for this long after it. An older list doesn't count: a list can name everyone under the
+    // next map's ids 3-5 s before that map's arrival (5 lists in 4 recordings), and entering a dungeon everyone once showed
+    // twice. One who left goes at once (StateCodes.PlayerGroupLeft); one whose leave named no entity of this map (an
+    // overlay started mid-run) goes this long after the list without them.
     internal const long RosterGraceMilliseconds = 5_000;
-    // Party status pauses for up to ~50 s on idle members, and nothing is sent when someone leaves without a new list.
+    // Party status pauses for up to ~50 s on idle members; a leave the game doesn't announce (never recorded) goes by the
+    // newest list or this timeout.
     internal const long MemberTimeoutMilliseconds = 120_000;
     private const long AuraPruneMilliseconds = 30_000;
     // Shields come as pools (0x0438 periodic mode 9 grant, 11 what's left, 10 close). The pool's chain id is the instance
@@ -87,6 +92,10 @@ public sealed class GroupFrameTracker
                 break;
             case ObservedEventDomain.State when entry.State.StateCode == StateCodes.PlayerGroupMembership:
                 ApplyPartyList(in entry.State, entry.Raw, atMilliseconds);
+                break;
+            case ObservedEventDomain.State when entry.State.StateCode == StateCodes.PlayerGroupLeft:
+                // One who left goes at once (GroupLeaves), not at the next list or the timeout.
+                _party.Remove(entry.State.EntityId);
                 break;
             case ObservedEventDomain.State when entry.State.StateCode == StateCodes.BossTarget:
                 _bossTarget = entry.State.EntityId;
@@ -142,7 +151,8 @@ public sealed class GroupFrameTracker
         foreach (var (entityId, sighting) in _party)
         {
             if (entityId != localPlayerEntityId &&
-                (_rosterAt is not long rosterAt || sighting.ListSequence == _rosterSequence || sighting.StatusAt >= rosterAt - RosterGraceMilliseconds) &&
+                (_rosterAt is not long rosterAt || sighting.ListSequence == _rosterSequence || sighting.StatusAt > rosterAt ||
+                 sighting.StatusAt >= rosterAt - RosterGraceMilliseconds && nowMilliseconds - rosterAt <= RosterGraceMilliseconds) &&
                 nowMilliseconds - sighting.LastSeenAt <= MemberTimeoutMilliseconds)
             {
                 destination.Add(entityId);

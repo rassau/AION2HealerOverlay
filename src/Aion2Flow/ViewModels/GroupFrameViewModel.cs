@@ -6,8 +6,10 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
+using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
@@ -110,7 +112,7 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
             _iconsStale = true;
         }
 
-        var (me, guessed) = _heading.Locate(_members.Find(static member => member.IsLocalPlayer).EntityId, now);
+        var (me, guessed) = _heading.Locate(_members.Find(static member => member.IsLocalPlayer).EntityId, now, settings.SmoothPositionUpdates);
         IsBossTargetingMe = _members.Exists(static member => member.IsLocalPlayer && member.IsBossTarget);
         // ponytail: minimized, only what goes on unseen runs: the scene's read (it feeds the frame's tracker), the heading
         // (it sees only the newest own position) and the boss alert. The rows (and icons a twin made stale) catch up as
@@ -131,6 +133,7 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
             var row = Members[i];
             UpdatePlacement(row, in member, me, guessed, now);
             row.Name = member.Nickname.Length > 0 ? member.Nickname : "?";
+            row.Class = member.Class;
             row.IsDead = member.CurrentHp == 0;
             row.IsBossTarget = member.IsBossTarget;
             row.Deaths = settings.GroupFrameShowDeaths ? member.Deaths : 0;
@@ -392,9 +395,9 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
         Math.Max(1, (int)Math.Round(Math.Min(1, part) * 100)).ToString(CultureInfo.InvariantCulture);
 
     // Where a member is from you: the arrow (see OwnHeading.Point), the distance in whole metres coloured by the marks in the
-    // settings, and dimmed past the range (the last mark). Yours comes from the auras you cast: for 2 s after
-    // the last it's where you are, then for up to 10 s a guess, the arrow and distance faded. Out of your sight without a
-    // position, they're farther than ~45 m: dimmed, as the game does.
+    // settings, and dimmed past the range (the last mark). Yours comes from the auras you cast and the other frames that
+    // say where you stand (OwnHeading): for 2 s after the last it's where you are, then for up to 10 s a guess, the arrow
+    // and distance faded. Out of your sight without a position, they're farther than ~45 m: dimmed, as the game does.
     private void UpdatePlacement(GroupFrameMemberRow row, in GroupFrameMember member, Vector3? me, bool guessed, long now)
     {
         if (member.IsLocalPlayer || me is not { } mine || OwnHeading.Fresh(member.EntityId, now, MemberPositionStaleMilliseconds, holdInSight: true) is not { } theirs)
@@ -445,13 +448,21 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
                 : RemainingSeconds[Math.Max(0, (milliseconds + 999) / 1_000)];
 }
 
-// Not sealed: a line of Players in sight is one too (PlayerListRow), for its distance and arrow (OwnHeading.Point).
+// Not sealed: a line of Players in sight is one too (PlayerListRow), for its distance and arrow (OwnHeading.Point) and its
+// class icon.
 public partial class GroupFrameMemberRow(int entityId) : ObservableObject
 {
     public int EntityId { get; } = entityId;
 
     [ObservableProperty]
     public partial string Name { get; set; } = string.Empty;
+
+    // Their class (null: not known yet) and its icon, a sprite sheet (the icon over its alternate) whose top half shows.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClassIcon))]
+    public partial CharacterClass? Class { get; set; }
+
+    public IImage? ClassIcon => DisplayIconCache.ResolveClassIcon(Class);
 
     [ObservableProperty]
     public partial ProgressSegment? HpBar { get; set; }

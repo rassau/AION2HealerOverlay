@@ -5,11 +5,13 @@ using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
+using Cloris.Aion2Flow.Tests.Support;
 
 using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PacketTransportStreamDeframerTests
 {
     private static readonly TcpConnection Connection = new(1, 2, 3, 4);

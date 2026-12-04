@@ -55,6 +55,10 @@ public sealed class RuntimeMetadataRegistry
     private readonly Dictionary<int, PlayerGroupMembership> _partyMembershipByEntityId = [];
     private readonly Dictionary<int, PlayerGroupMembership> _forceMembershipByEntityId = [];
     private readonly Dictionary<PlayerIdentityProfileKey, PlayerGroupMembership> _profileMembershipByKey = [];
+    // Who left your party or force on this map (StateCodes.PlayerGroupLeft): still members here, for this map's fights and
+    // the meter (the user's wish, 3 Dec 2026); their server and name are carried to no later map, nor applied to them or
+    // written back from them here, until a group packet names them a member again (UpsertPlayerGroupMembershipCore).
+    private readonly HashSet<int> _leftGroupEntityIds = [];
     private readonly Dictionary<int, int> _npcCodesByInstanceId = [];
     private readonly Dictionary<uint, uint> _mapCodesByInstanceId = [];
     // Whom each player fought (ObserveFight). The registry is the map's (a new map gets a new one, ids change), so it holds
@@ -255,8 +259,15 @@ public sealed class RuntimeMetadataRegistry
 
         if (hasIdentityProfile)
         {
-            changed |= ApplyProfileGroupMembership(entityId, identityProfile);
-            changed |= PersistEntityGroupProfile(entityId, identityProfile);
+            // One who left your group on this map: their server and name aren't applied to them nor carried on from them
+            // (MarkPlayerGroupLeft).
+            if (_leftGroupEntityIds.Contains(entityId))
+                _profileMembershipByKey.Remove(identityProfile);
+            else
+            {
+                changed |= ApplyProfileGroupMembership(entityId, identityProfile);
+                changed |= PersistEntityGroupProfile(entityId, identityProfile);
+            }
         }
 
         if (recalculateGroupRelations)
@@ -315,6 +326,40 @@ public sealed class RuntimeMetadataRegistry
         return changed;
     }
 
+    // One who left your party or force, entity 0 for one the capture didn't know on this map: still a member here, but their
+    // server and name go from the memory carried to later maps, every server's (a spawn can give another server than the rows
+    // did: 5 of 103 players, 6-29 Nov 2026), and whoever goes by that name here is marked too, so a later identity packet of
+    // theirs here writes it back no more. The name as their spawn gave it, else this entity's. One of that name on another
+    // server who's still a member is tied again at their next spawn (GroupLeaves, by character id) or status row.
+    public void MarkPlayerGroupLeft(int entityId, string nickname)
+    {
+        // Never you: before your own-character packet, your party's rows can take you for one of them (GroupLeaves).
+        if (entityId > 0 && entityId == _localPlayerEntityId)
+            return;
+
+        if (entityId > 0)
+        {
+            _leftGroupEntityIds.Add(entityId);
+            if (string.IsNullOrWhiteSpace(nickname) && _pcMetadataByEntityId.TryGetValue(entityId, out var metadata))
+                nickname = metadata.Nickname;
+        }
+
+        if (string.IsNullOrWhiteSpace(nickname))
+            return;
+
+        foreach (var (id, metadata) in _pcMetadataByEntityId)
+        {
+            if (id != _localPlayerEntityId && metadata.Nickname == nickname)
+                _leftGroupEntityIds.Add(id);
+        }
+
+        foreach (var key in _profileMembershipByKey.Keys)
+        {
+            if (key.Nickname == nickname)
+                _profileMembershipByKey.Remove(key);
+        }
+    }
+
     public bool UpsertNpcCode(int instanceId, int npcCode)
     {
         if (instanceId <= 0 || npcCode <= 0)
@@ -367,7 +412,8 @@ public sealed class RuntimeMetadataRegistry
 
     // A player, not you and not of your party or force, who fought you or one of them on this map (ObserveFight): the other
     // side whatever their faction (in battlefields the other side carries yours). Party and force as the registry has them
-    // when asked: one who joins counts from then on, one who left still counts (the registry never drops a member).
+    // when asked: one who joins counts from then on, one who left still counts on the map they left (the registry never
+    // drops a member there).
     public bool IsHostile(int playerEntityId)
     {
         if (playerEntityId == _localPlayerEntityId || !_pcMetadataByEntityId.TryGetValue(playerEntityId, out var player) || player.HasGroupRelation ||
@@ -439,8 +485,9 @@ public sealed class RuntimeMetadataRegistry
             }
         }
 
-        // The next map's id gets the name, server and faction, which that map's 0x3336 sends again; not the class or legion,
-        // which it never sends: after a character switch the id is another character's.
+        // The next map's id gets the name, server and faction, which that map's 0x3336 sends again; not the class, which it
+        // never sends, nor the legion, which it sends only when there is one (a packet without one keeps the old): after a
+        // character switch the id is another character's.
         if (localPlayer is { } player && _nextLocalPlayerEntityId > 0)
             localPlayer = player with { EntityId = _nextLocalPlayerEntityId, CharacterClass = null, LegionName = string.Empty };
 
@@ -458,6 +505,7 @@ public sealed class RuntimeMetadataRegistry
             _partyMembershipByEntityId.Count == 0 &&
             _forceMembershipByEntityId.Count == 0 &&
             _profileMembershipByKey.Count == 0 &&
+            _leftGroupEntityIds.Count == 0 &&
             _npcCodesByInstanceId.Count == 0 &&
             _mapCodesByInstanceId.Count == 0 &&
             _fights.Count == 0 &&
@@ -468,6 +516,7 @@ public sealed class RuntimeMetadataRegistry
         _partyMembershipByEntityId.Clear();
         _forceMembershipByEntityId.Clear();
         _profileMembershipByKey.Clear();
+        _leftGroupEntityIds.Clear();
         _npcCodesByInstanceId.Clear();
         _mapCodesByInstanceId.Clear();
         _fights.Clear();
@@ -564,9 +613,13 @@ public sealed class RuntimeMetadataRegistry
         if (entityId <= 0 || !membership.IsKnown)
             return false;
 
+        // A group packet naming them a member (a row, a profile, status, a tie): back in your group (MarkPlayerGroupLeft).
+        _leftGroupEntityIds.Remove(entityId);
         var changed = membership.Kind switch
         {
             PlayerGroupKind.Party => UpsertMembership(_partyMembershipByEntityId, entityId, membership),
+            // A force row's group and sub-party stay: status and a tie (group 0) say no more than "of your force".
+            PlayerGroupKind.Force when membership.GroupId == 0 && _forceMembershipByEntityId.TryGetValue(entityId, out var known) && known.GroupId != 0 => false,
             PlayerGroupKind.Force => UpsertMembership(_forceMembershipByEntityId, entityId, membership),
             _ => false
         };

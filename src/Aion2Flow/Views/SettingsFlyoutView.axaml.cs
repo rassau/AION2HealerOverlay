@@ -111,7 +111,7 @@ public partial class SettingsFlyoutView : UserControl
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
             MeterGrowthMenu, MeterSortMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
-            VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, TrainingDummyMenu,
+            VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu,
@@ -201,8 +201,7 @@ public partial class SettingsFlyoutView : UserControl
             () => vm.PvpRecapOpacityPercent, percent => vm.PvpRecapOpacityPercent = percent);
 
         // The PvP death recap's damage counted, the choices in a submenu of their own (as the training dummy's pulls); Players
-        // in sight counts by it too, so its tab has the row again, at hand with the recap off (as the map tab has Pets
-        // tracked).
+        // in sight counts by it too, so its tab has the row again, at hand with the recap off.
         void DamageCounted(SettingsRows rows)
         {
             var counted = SettingsRows.Row();
@@ -251,6 +250,18 @@ public partial class SettingsFlyoutView : UserControl
 
         void RotationExplorerVisuals(Menu menu) => Rows(menu).Visuals(() => vm.RotationExplorerScalePercent, percent => vm.RotationExplorerScalePercent = percent,
             () => vm.RotationExplorerOpacityPercent, percent => vm.RotationExplorerOpacityPercent = percent);
+
+        // Use momentum, then Smooth position updates, which needs it (faded while it's off: the user's wish, 4 Dec 2026), for
+        // every frame that shows where you are; then Smooth player movement for the other players, never faded (their wish of
+        // the same day); the map's tab has them too (one setting each).
+        void Movement(SettingsRows rows)
+        {
+            rows.OnOff("Settings_UseMomentum", () => vm.UseMomentum, on => vm.UseMomentum = on);
+            rows.OnOff("Settings_SmoothPositionUpdates", () => vm.SmoothPositionUpdates, on => vm.SmoothPositionUpdates = on, enabled: () => vm.UseMomentum);
+            rows.OnOff("Settings_SmoothPlayerMovement", () => vm.SmoothPlayerMovement, on => vm.SmoothPlayerMovement = on);
+        }
+
+        Movement(Rows(GeneralPositionMenu));
 
         // Training dummy pulls: how long one runs (a fixed length makes them comparable, and only full ones are bests),
         // the choices in a submenu of their own; and the pause that ends one.
@@ -360,15 +371,18 @@ public partial class SettingsFlyoutView : UserControl
         Rows(HiddenCubesMenu).Clickable(SettingsFlyoutViewModel.HiddenCubesKey);
         HiddenCubesVisuals(HiddenCubesVisualsMenu);
 
-        // The pet farming frame's tab: on or off; how many pets it lists at most and for how long; where each line's arrow and
-        // distance go (the group frame's labels, its own hover texts), its sound, where it takes clicks; then its Visuals.
-        Rows(PetFarmingEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PetFarmingEnabled, on => vm.PetFarmingEnabled = on);
-        var pets = Rows(PetFarmingMenu);
-        pets.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
+        // The pet farming frame's tab: on or off; how many pets it lists at most and for how long (beside the on/off, so they
+        // can be set with the frame off: the map rings only those pets' creatures, and only on this tab since build 111);
+        // where each line's arrow and distance go (the group frame's labels, its own hover texts), its sound, where it takes
+        // clicks; then its Visuals.
+        var petsOn = Rows(PetFarmingEnableMenu);
+        petsOn.OnOff("Settings_SkillMonitor_Enable", () => vm.PetFarmingEnabled, on => vm.PetFarmingEnabled = on);
+        petsOn.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
         // How long, in the language's own unit ("5분" in Korean).
         string Minutes(int minutes) => string.Format(System.Globalization.CultureInfo.CurrentCulture, vm.Localization["Settings_Minutes"], minutes);
-        pets.Slider("Settings_PetFarming_ListedMinutes", () => vm.PetFarmingListedMinutes, minutes => vm.PetFarmingListedMinutes = minutes, min: 1, max: 60, step: 1,
+        petsOn.Slider("Settings_PetFarming_ListedMinutes", () => vm.PetFarmingListedMinutes, minutes => vm.PetFarmingListedMinutes = minutes, min: 1, max: 60, step: 1,
             text: Minutes);
+        var pets = Rows(PetFarmingMenu);
         pets.SideToggle("Settings_GroupFrame_ArrowSide", () => vm.PetFarmingArrowSide, side => vm.PetFarmingArrowSide = side, tip: "Settings_PetFarming_ArrowSideTip");
         pets.SideToggle("Settings_GroupFrame_DistanceSide", () => vm.PetFarmingDistanceSide, side => vm.PetFarmingDistanceSide = side,
             tip: "Settings_PetFarming_DistanceSideTip");
@@ -376,21 +390,25 @@ public partial class SettingsFlyoutView : UserControl
         pets.Clickable(SettingsFlyoutViewModel.PetFarmingKey);
         PetFarmingVisuals(PetFarmingVisualsMenu);
 
-        // The map frame's tab: on or off, what it shows, where it takes clicks; then its opacity.
+        // The map frame's tab: on or off, what it shows, where it takes clicks; then its opacity. The pets' creatures and how
+        // wide their rings' gold line is (which pets, and for how long, the pet farming tab sets: the user's wish, 3 Dec 2026;
+        // the width rather than the size across: their wish of 4 Dec 2026).
         Rows(MapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.MapEnabled, on => vm.MapEnabled = on);
         var map = Rows(MapMenu);
         map.ShowHide("Settings_Map_ShowPets", () => vm.MapShowPets, on => vm.MapShowPets = on);
-        // The pet farming tab's Pets tracked and how long again, at hand with that frame off: the map rings only those pets'
-        // creatures.
-        map.Slider("Settings_PetFarming_TrackedPets", () => vm.PetFarmingTrackedPets, count => vm.PetFarmingTrackedPets = count, min: 1, max: 16, step: 1, unit: "");
-        map.Slider("Settings_PetFarming_ListedMinutes", () => vm.PetFarmingListedMinutes, minutes => vm.PetFarmingListedMinutes = minutes, min: 1, max: 60, step: 1,
-            text: Minutes);
+        map.Slider("Settings_Map_PetRingWidth", () => vm.MapPetRingWidth, width => vm.MapPetRingWidth = width, min: 1, max: 10, step: 1, unit: " px");
         map.ShowHide("Settings_Map_ShowCubes", () => vm.MapShowCubes, on => vm.MapShowCubes = on);
-        // The players Players in sight lists (never your party and force, never one in stealth) as their class icons, enemy
-        // and allied ones each shown or not, and how large; how large the cubes' diamonds are and the arrows (cubes' and
-        // players' alike); each player's rank on their icon or not, and where (the choices in a submenu, as the odyle's).
+        // The players Players in sight lists (never one in stealth) as their class icons, enemy and allied ones and your
+        // party and force each shown or not, your legion's green rings shown or not and how wide those and the blue ones are
+        // (one slider for both: the user's wish, 3 Dec 2026), how many players at most (Players shown, the user's wish of the
+        // same day), and how large the icons are; how large the cubes' diamonds are and the arrows (cubes' and players'
+        // alike); each player's rank on their icon or not, and where (the choices in a submenu, as the odyle's).
         map.ShowHide("Settings_Map_ShowEnemies", () => vm.MapShowEnemies, on => vm.MapShowEnemies = on);
         map.ShowHide("Settings_Map_ShowAllies", () => vm.MapShowAllies, on => vm.MapShowAllies = on);
+        map.ShowHide("Settings_Map_ShowGroup", () => vm.MapShowGroup, on => vm.MapShowGroup = on);
+        map.ShowHide("Settings_Map_ShowLegion", () => vm.MapShowLegion, on => vm.MapShowLegion = on);
+        map.Slider("Settings_Map_RingWidth", () => vm.MapRingWidth, width => vm.MapRingWidth = width, min: 1, max: 8, step: 1, unit: " px");
+        map.Slider("Settings_Map_MaxPlayers", () => vm.MapMaxPlayers, count => vm.MapMaxPlayers = count, min: 5, max: 300, step: 5, unit: "");
         map.Slider("Settings_Map_PlayerIconSize", () => vm.MapPlayerIconSize, size => vm.MapPlayerIconSize = size, min: 12, max: 40, step: 2, unit: " px");
         map.Slider("Settings_Map_CubeIconSize", () => vm.MapCubeIconSize, size => vm.MapCubeIconSize = size, min: 8, max: 40, step: 2, unit: " px");
         map.Slider("Settings_Map_ArrowSize", () => vm.MapArrowSize, size => vm.MapArrowSize = size, min: 8, max: 32, step: 2, unit: " px");
@@ -408,6 +426,10 @@ public partial class SettingsFlyoutView : UserControl
             SetRowHeader(placement, vm.Localization["Settings_Map_RankPlacement"], vm.Localization[$"Settings_Map_RankPlacement_{vm.MapRankPlacement}"]);
             RefreshTaggedMenuCheckmarks<MapRankPlacement>(placement, where => where == vm.MapRankPlacement);
         });
+        // After the players' rows, how often the map is drawn anew (10-60 a second: the user's wish, 4 Dec 2026), then Use
+        // momentum, Smooth position updates and Smooth player movement (General's rows too).
+        map.Slider("Settings_Map_FrameRate", () => vm.MapFramesPerSecond, fps => vm.MapFramesPerSecond = fps, min: 10, max: 60, step: 5, unit: " fps");
+        Movement(map);
         map.Clickable(SettingsFlyoutViewModel.MapKey);
         MapVisuals(MapVisualsMenu);
 

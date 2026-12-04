@@ -42,7 +42,7 @@ public sealed partial class PetFarmingViewModel(WinDivertCaptureService captureS
 
         // The capture clock's, which stamps the pets' points and the NPCs' places.
         var now = captureService.CaptureNow.ToUnixTimeMilliseconds();
-        var (me, guessed) = _heading.Locate(captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId, now);
+        var (me, guessed) = _heading.Locate(captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId, now, settings.SmoothPositionUpdates);
         UpdatePets(me, guessed, now);
     }
 

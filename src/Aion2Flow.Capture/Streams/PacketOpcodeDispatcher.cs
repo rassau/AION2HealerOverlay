@@ -18,9 +18,13 @@ internal static class PacketOpcodeDispatcher
 
         var opcode0 = packet[reader.Offset];
         var opcode1 = packet[reader.Offset + 1];
-        // The odyle energy and the own stat table, read on the way (see OdyleEnergy, OwnStats); the frame goes on as before.
+        // The odyle energy, the own stat table and who is or was of your party or force, read on the way (see OdyleEnergy,
+        // OwnStats, GroupLeaves, which journals what the scene must know of it); the frame goes on as before. Group frames
+        // only as the stream brings them: a slice the parser tries out could look like a leave.
         OdyleEnergy.Observe(opcode0, opcode1, packet);
         OwnStats.Observe(opcode0, opcode1, packet);
+        if (opcode1 is (0x92 or 0x93 or 0x96) && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+            GroupLeaves.Observe(opcode0, opcode1, packet, context.Sink, context.CreateObservationSource((ushort)(opcode0 << 8 | opcode1), packet.Length));
         return (opcode0, opcode1) switch
         {
             (0x03, 0x36) => PacketTelemetryHandler.ParseRoundTripEcho0336Packet(packet, ref context),
@@ -53,7 +57,7 @@ internal static class PacketOpcodeDispatcher
             (0x0d, 0x92) => PacketIdentityHandler.ParsePartyProfilePacket(packet, ref context),
             (0x1b, 0x92) => PacketIdentityHandler.ParsePartyStatusPacket(packet, ref context),
             (0x1c, 0x92) => PacketIdentityHandler.ParsePartyMemberPositionPacket(packet, ref context),
-            (0x1a or 0x1b or 0x1c or 0x1e or 0x1f or 0x23 or 0x24 or 0x29 or 0x2e or 0x2f or 0x34 or 0x3c, 0x37) => PacketIdentityHandler.ParseMovePacket(packet, ref context),
+            (0x1a or 0x1b or 0x1c or 0x1e or 0x1f or 0x23 or 0x24 or 0x28 or 0x29 or 0x2e or 0x2f or 0x34 or 0x3c, 0x37) => PacketIdentityHandler.ParseMovePacket(packet, ref context),
             (0x47, 0x36) => PacketIdentityHandler.ParseLeftSightPacket(packet, ref context),
             (0x20, 0x92) => PacketStateHandler.ParseBossTarget2092Packet(packet, ref context),
             (0x32, 0x38) => PacketStateHandler.ParseTarget3238Packet(packet, ref context),
@@ -62,7 +66,7 @@ internal static class PacketOpcodeDispatcher
             (0x1d, 0x96) => PacketIdentityHandler.ParseForceMemberPacket(packet, ref context),
             (0x1e, 0x96) => PacketIdentityHandler.ParseForceMemberListPacket(packet, ref context),
             (0x2b, 0x96) => PacketIdentityHandler.ParseForceStatusPacket(packet, ref context),
-            (0x1d, 0x37) => PacketStateHandler.ParseState1D37Packet(packet, ref context),
+            (0x1d or 0x2a, 0x37) => PacketStateHandler.ParseState1D37Packet(packet, ref context),
             (0x33, 0x36) => PacketIdentityHandler.ParseOwnNicknamePacket(packet, ref context),
             (0x4a, 0x36) => PacketIdentityHandler.ParseOwnEntity4A36Packet(packet, ref context),
             (0x01, 0x38) => PacketIdentityHandler.PeekOwnSkill0138Packet(packet, ref context),
@@ -90,7 +94,10 @@ internal static class PacketOpcodeDispatcher
             (0x00, 0x8d) => PacketStateHandler.ParseRemainHpPacket(packet, ref context),
             (0x21, 0x8d) => PacketStateHandler.ParseBattleTogglePacket(packet, ref context),
             (0x05, 0xe0) => PacketStateHandler.ParseStaggerGauge05E0Packet(packet, ref context),
-            // A force's status, not read: it can hold where a member lands, so it's kept from the arrival's backup below.
+            // Frames that may say where you stand, read for that (ParseOwnPositionPacket); they go on to the arrival's backup.
+            (0x03 or 0x09 or 0x0e or 0x16 or 0x1c, 0x38) or (0x3e or 0x3f, 0x37) => PacketIdentityHandler.ParseOwnPositionPacket(packet, reader.Offset, ref context),
+            // A force member's position: only GroupLeaves reads it, on the way above (whose it is); it can hold where a member
+            // lands, so it's kept from the arrival's backup below.
             (0x2c, 0x96) => false,
             // While a map change waits for its arrival, an unread frame may be the arrival under a new name.
             _ => PacketStateHandler.ParseMapArrivalByPosition(packet, reader.Offset, ref context)

@@ -154,7 +154,8 @@ public partial class MapWindow : Window
         var map = DataContext;
         var settings = map.Settings;
         View.Show(map.Marks, _scale, map.IsFaded, map.IsCalibrating,
-            new MapLook(settings.MapPlayerIconSize, settings.MapCubeIconSize, settings.MapArrowSize, settings.MapRankPlacement));
+            new MapLook(settings.MapPlayerIconSize, settings.MapCubeIconSize, settings.MapArrowSize, settings.MapRankPlacement, settings.MapPetRingWidth,
+                settings.MapRingWidth));
         NoPositionHint.IsVisible = !map.HasPosition && (map.IsCalibrating || FrameRoot.Classes.Contains("interactive"));
     }
 

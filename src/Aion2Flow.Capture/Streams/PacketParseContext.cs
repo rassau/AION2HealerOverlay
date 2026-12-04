@@ -1,3 +1,4 @@
+using Cloris.Aion2Flow.Protocol.Packets;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 
 namespace Cloris.Aion2Flow.Capture.Streams;
@@ -26,7 +27,13 @@ internal ref struct PacketParseContext(
 
     public readonly bool TryRegisterForceStatusMember(int entityId) => playerGroupState.TryRegisterForceStatusMember(entityId);
 
-    public readonly void ResetPlayerGroupStatus() => playerGroupState.Reset();
+    // A new map scope (the scene's new map): the status's first rows per map start over, and GroupLeaves' ties to this map's
+    // entities.
+    public readonly void ResetPlayerGroupStatus()
+    {
+        playerGroupState.Reset();
+        GroupLeaves.MapChanged();
+    }
 
     public readonly void RememberStatMaxHp(int entityId, long maxHp) => playerGroupState.RememberStatMaxHp(entityId, maxHp);
 
@@ -46,12 +53,31 @@ internal ref struct PacketParseContext(
 
     public readonly bool MatchArrivalBackup(ReadOnlySpan<byte> body) => playerGroupState.MatchArrivalBackup(body, TimestampMilliseconds);
 
+    // The spot the last map-change announcement gave, if `body` holds it (PacketPlayerGroupState.TryGetAnnouncedSpot).
+    public readonly bool TryGetAnnouncedSpot(ReadOnlySpan<byte> body, out System.Numerics.Vector3 spot) =>
+        playerGroupState.TryGetAnnouncedSpot(body, TimestampMilliseconds, out spot);
+
     // A group member's position, as this packet gives it, into the journal at most once a second: buff ranges read it, and
     // it goes into the history with the rest.
     public readonly void JournalPosition(ushort opcode, int payloadLength, int entityId, System.Numerics.Vector3 position)
     {
         if (playerGroupState.IsGroupMember(entityId) && playerGroupState.TryTakePositionSlot(entityId, TimestampMilliseconds))
             Sink.AppendPosition(CreateObservationSource(opcode, payloadLength), entityId, position);
+    }
+
+    // Where you stand, from a frame of yours other than your auras (those count as anyone's, PacketStateHandler): kept
+    // as PlayerPositions.UpdateEntity keeps it (a loose fix only while no exact one is under 2 s old), then, if kept,
+    // into the journal (buff ranges, the history) and the cube check, as your auras' are. Only frames as the stream
+    // brings them: a slice the parser tries out could hold anything. Where the server stops you (0x1638, 0x3E37, 0x3F37)
+    // is a halt: your position never runs on past it.
+    public readonly void FixOwnPosition(ushort opcode, int payloadLength, System.Numerics.Vector3 position, bool loose = false)
+    {
+        if (LocalPlayerId <= 0 || !MapPosition.IsOnMap(position) || !PacketStateHandler.IsStreamFrame(CurrentStructurePath) ||
+            !PlayerPositions.UpdateEntity(LocalPlayerId, position, TimestampMilliseconds, loose, halt: opcode is 0x1638 or 0x3E37 or 0x3F37))
+            return;
+
+        JournalPosition(opcode, payloadLength, LocalPlayerId, position);
+        HiddenCubes.Approached(position, TimestampMilliseconds);
     }
 
     public readonly void JournalCharacterPosition(ushort opcode, int payloadLength, long characterId, System.Numerics.Vector3 position)

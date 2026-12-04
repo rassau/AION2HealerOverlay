@@ -1,15 +1,19 @@
 using System.Numerics;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
+using Cloris.Aion2Flow.Protocol.Packets;
 using Cloris.Aion2Flow.SceneRuntime;
+using Cloris.Aion2Flow.Tests.Support;
 
 using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
 // The players in sight as what shows other players gets them (PlayerPositions.CopyInSight): never while their stealth
-// runs, with whom their last aimed skill went at. Other classes share the store (and clear sight at their map arrivals),
-// so these use ids 7101-7199 of their own and look at nothing else.
+// runs, with whom their last aimed skill went at, moved on by their speed. Other classes share the store (and clear
+// sight at their map arrivals), so these use ids 7101-7199 of their own and look at nothing else, and run apart from
+// those that parse arrivals. The speeds need Smooth player movement, on at first, and never Use momentum (your own).
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PlayerSightTests
 {
     private static readonly Vector3 P = new(5_000, 5_000, 100);
@@ -343,6 +347,158 @@ public sealed class PlayerSightTests
         Assert.Null(Seen(at + 1_410, 7131));
         Assert.True(processor.AppendAndProcess(Envelope("0C2C38DB3701002A07"), in connection, at + 1_420));
         Assert.Equal(7133, Seen(at + 1_420, 7131)?.AimedAt);
+    }
+
+    // A speed frame (0x1D37; in flight 0x2A37) gives a player's speed (7171, count 1) by its mask: 0x02 a signed byte for x
+    // after the count, then 0x04 one for y, a part left out being 0; with neither, or no byte for it, none.
+    [Theory]
+    [InlineData(0x1d, 39, "0AF6", "10,-10")]
+    [InlineData(0x1d, 47, "0AF6", "10,-10")]
+    [InlineData(0x1d, 35, "F605", "-10,0")]
+    [InlineData(0x1d, 37, "0500", "0,5")]
+    [InlineData(0x1d, 5, "05", "0,5")]
+    [InlineData(0x1d, 1, "0AF6", "none")]
+    [InlineData(0x1d, 33, "0AF6", "none")]
+    [InlineData(0x1d, 39, "", "none")]
+    [InlineData(0x2a, 31, "2030", "32,48")]
+    public void A_Speed_Frame_Gives_The_Speed_Its_Mask_Says(int opcode0, int mask, string tailHex, string speed)
+    {
+        Assert.True(Packet1D37Parser.TryParse(BuildFrame((byte)opcode0, 0x37, [.. Varint(7_171), (byte)mask, 1, .. Convert.FromHexString(tailHex)]), out var parsed));
+        Assert.Equal(7_171, parsed.SourceId);
+        Assert.Equal(speed, parsed.Speed is { } units ? FormattableString.Invariant($"{units.X},{units.Y}") : "none");
+    }
+
+    // The mask and the count are a byte each: a count of 0x80 or more (NPCs' frames) leaves the speed bytes where they are.
+    [Fact]
+    public void A_Speed_Frames_Count_Is_One_Byte()
+    {
+        Assert.True(Packet1D37Parser.TryParse(BuildFrame(0x2a, 0x37, [.. Varint(7_171), 39, 0x85, 0x0A, 0xF6]), out var parsed));
+        Assert.Equal<(int, int, Vector2?)>((39, 0x85, new Vector2(10, -10)), (parsed.GroupCode, parsed.StateCode, parsed.Speed));
+    }
+
+    // While a window shows players in sight, one in sight (7172) moves on by their speed from where their mark is: 10 cm/s
+    // a unit, for 0.15 s past each speed frame, the height held (a frame later moves it on from there). Their next position
+    // ends it, also one in the same ms right after a speed frame.
+    [Fact]
+    public void A_Player_In_Sight_Moves_On_By_Their_Speed_Until_Their_Next_Position()
+    {
+        var window = new object();
+        PlayerPositions.ShowsSight(window, true);
+        try
+        {
+            PlayerPositions.LinkSpawn(7172, [], P, 1_000);
+            PlayerPositions.Moving(7172, new Vector2(10, -5), 1_100);
+            Assert.Equal(P, Seen(1_100, 7172)?.Position);
+            Assert.Equal(P + new Vector3(10, -5, 0), Seen(1_200, 7172)?.Position);
+            Assert.Equal(P + new Vector3(15, -7.5f, 0), Seen(1_250, 7172)?.Position);
+            Assert.Equal(P + new Vector3(15, -7.5f, 0), Seen(9_000, 7172)?.Position);
+
+            PlayerPositions.Moving(7172, new Vector2(0, 20), 1_300);
+            Assert.Equal(P + new Vector3(15, 12.5f, 0), Seen(1_400, 7172)?.Position);
+
+            PlayerPositions.UpdateMember(7172, P2, 1_500);
+            Assert.Equal(P2, Seen(1_600, 7172)?.Position);
+            PlayerPositions.Moving(7172, new Vector2(10, 0), 1_700);
+            PlayerPositions.UpdateMember(7172, P, 1_700);
+            Assert.Equal(P, Seen(1_800, 7172)?.Position);
+        }
+        finally
+        {
+            PlayerPositions.ShowsSight(window, false);
+        }
+    }
+
+    // Speeds are kept only while a window shows players in sight (the map, Players in sight; 7173): none before one opens,
+    // kept while one of two is open, gone as the last one closes.
+    [Fact]
+    public void Speeds_Count_Only_While_A_Window_Shows_Players_In_Sight()
+    {
+        var (map, list) = (new object(), new object());
+        PlayerPositions.LinkSpawn(7173, [], P, 1_000);
+        PlayerPositions.Moving(7173, new Vector2(10, 0), 1_000);
+        Assert.Equal(P, Seen(1_100, 7173)?.Position);
+        try
+        {
+            PlayerPositions.ShowsSight(map, true);
+            PlayerPositions.ShowsSight(list, true);
+            PlayerPositions.Moving(7173, new Vector2(10, 0), 1_000);
+            PlayerPositions.ShowsSight(map, false);
+            Assert.Equal(P + new Vector3(10, 0, 0), Seen(1_100, 7173)?.Position);
+            PlayerPositions.ShowsSight(list, false);
+            Assert.Equal(P, Seen(1_100, 7173)?.Position);
+        }
+        finally
+        {
+            PlayerPositions.ShowsSight(map, false);
+            PlayerPositions.ShowsSight(list, false);
+        }
+    }
+
+    // A speed never shows or moves a player in stealth (7174): the one they had as it started goes, those while it runs
+    // count for nothing, so they show again where they last stood; the next moves them on. A spawn, after leaving sight
+    // (7175) or not (7176), stands where it says; a speed before one coming into sight (7177) is none.
+    [Fact]
+    public void Speeds_Leave_Stealth_Spawns_And_Sight_As_They_Were()
+    {
+        var window = new object();
+        PlayerPositions.ShowsSight(window, true);
+        try
+        {
+            PlayerPositions.LinkSpawn(7174, [], P, 1_000);
+            PlayerPositions.Moving(7174, new Vector2(10, 0), 1_000);
+            PlayerPositions.StealthStarted(7174, 44, 1_000, 20_000);
+            for (var at = 1_100; at <= 2_000; at += 100)
+                PlayerPositions.Moving(7174, new Vector2(10, 0), at);
+            Assert.Null(Seen(2_000, 7174));
+            PlayerPositions.AuraEnded(7174, 44, 2_000);
+            Assert.Equal(P, Seen(2_100, 7174)?.Position);
+            PlayerPositions.Moving(7174, new Vector2(10, 0), 2_100);
+            Assert.Equal(P + new Vector3(10, 0, 0), Seen(2_200, 7174)?.Position);
+
+            PlayerPositions.LinkSpawn(7175, [], P, 1_000);
+            PlayerPositions.Moving(7175, new Vector2(10, 0), 1_100);
+            PlayerPositions.LeftSight(7175);
+            PlayerPositions.LinkSpawn(7175, [], P2, 1_200);
+            Assert.Equal(P2, Seen(1_250, 7175)?.Position);
+
+            PlayerPositions.LinkSpawn(7176, [], P, 1_000);
+            PlayerPositions.Moving(7176, new Vector2(10, 0), 1_100);
+            PlayerPositions.LinkSpawn(7176, [], P2, 1_200);
+            Assert.Equal(P2, Seen(1_250, 7176)?.Position);
+
+            PlayerPositions.Moving(7177, new Vector2(10, 0), 1_100);
+            PlayerPositions.LinkSpawn(7177, [], P, 1_150);
+            Assert.Equal(P, Seen(1_200, 7177)?.Position);
+        }
+        finally
+        {
+            PlayerPositions.ShowsSight(window, false);
+        }
+    }
+
+    // Through the stream (made-up frames): 0x2A37 (mask 31) and 0x1D37 (mask 39) move a player in sight (7178) on.
+    [Fact]
+    public void Speed_Frames_Come_Through_The_Stream()
+    {
+        const long at = 1_794_800_000_000;
+        var window = new object();
+        PlayerPositions.ShowsSight(window, true);
+        try
+        {
+            using var processor = new PacketStreamProcessor(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null);
+            var connection = new TcpConnection(1, 2, 3, 4);
+            Assert.True(processor.AppendAndProcess(Envelope("14008D93A101020100" + "76EEA20000000000"), in connection, at));
+            PlayerPositions.LinkSpawn(7178, [], P, at);
+
+            Assert.True(processor.AppendAndProcess(BuildLengthPrefixedEnvelope(BuildFrame(0x2a, 0x37, [.. Varint(7178), 31, 1, 10, 0, .. new byte[8]])), in connection, at + 100));
+            Assert.Equal(P + new Vector3(15, 0, 0), Seen(at + 300, 7178)?.Position);
+            Assert.True(processor.AppendAndProcess(BuildLengthPrefixedEnvelope(BuildFrame(0x1d, 0x37, [.. Varint(7178), 39, 1, 0, 10])), in connection, at + 400));
+            Assert.Equal(P + new Vector3(15, 15, 0), Seen(at + 600, 7178)?.Position);
+        }
+        finally
+        {
+            PlayerPositions.ShowsSight(window, false);
+        }
     }
 
     private static PlayerPositions.Seen? Seen(long now, int entityId)

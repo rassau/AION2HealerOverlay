@@ -452,7 +452,7 @@ public sealed class HiddenFrameWorkTests
             text.Append(frame.IsBossTargetingMe).Append('\n');
         foreach (var row in frame.Members)
         {
-            text.AppendJoin(';', row.EntityId, row.Name, row.HpBar?.Ratio, Color(row.HpBar?.Brush), row.HpText, row.HpToolTip, row.IsDead, row.HasDebuff,
+            text.AppendJoin(';', row.EntityId, row.Name, row.Class, row.HpBar?.Ratio, Color(row.HpBar?.Brush), row.HpText, row.HpToolTip, row.IsDead, row.HasDebuff,
                 row.IsBossTarget, row.Deaths, row.HasArrow, row.IsOutOfRange);
             if (row.HasArrow)
                 text.AppendJoin(';', row.DistanceText, Color(row.DistanceBrush), row.IsPlacementGuessed, row.ArrowYaw, row.ArrowPitch, Color(row.ArrowBrush));

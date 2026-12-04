@@ -128,13 +128,18 @@ internal sealed class PacketStateHandler
         return context.MarkParsed();
     }
 
+    // 0x1D37, and 0x2A37 in flight: a player's speed, which moves their mark on between their positions
+    // (PlayerPositions.Moving). Only frames as the stream brings them, as for 0x3238: such short frames turn up in slices
+    // of other packets too.
     public static bool ParseState1D37Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
-        if (!Packet1D37Parser.TryParse(packet, out _))
+        if (!Packet1D37Parser.TryParse(packet, out var parsed))
         {
             return false;
         }
 
+        if (parsed.Speed is { } speed && IsStreamFrame(context.CurrentStructurePath))
+            PlayerPositions.Moving(parsed.SourceId, speed, context.TimestampMilliseconds);
         return context.MarkParsed();
     }
 
@@ -279,10 +284,10 @@ internal sealed class PacketStateHandler
     // x, y, z the 0x2136 just announced, byte for byte. Replaying 24 recordings with the arrival cases of 19 Nov
     // (0x2336, 0x5196, 0xf84e) taken out, this found all 47 of their arrivals on the very frame the cases read, under
     // all three names, and nothing else; of the 58 arrivals since 25 Nov, before 0x9ed7 had its case, it found 56 on
-    // the 0x9ed7 itself and 2 on a force's status (0x2c96), 50 and 400 ms early, which the dispatcher keeps away from it
-    // since; of the 2 since 2 Dec, before 0xc836 had its case, both on the 0xc836. Frames read here hold the spot too
-    // (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s before, 0x3336 right
-    // after), so they don't count.
+    // the 0x9ed7 itself and 2 on a force member's position (0x2c96), 50 and 400 ms early, which the dispatcher keeps
+    // away from it since; of the 2 since 2 Dec, before 0xc836 had its case, both on the 0xc836. Frames read here hold
+    // the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to 3.1 s before,
+    // 0x3336 right after), so they don't count.
     // ponytail: an unread packet repeating the spot before the arrival would switch early, by up to the time between
     // announcement and arrival (0.55-5.5 s, once 33 s), and old-map hits still coming in that gap would count for the new
     // map. Not covered: an arrival more than 60 s late, a renamed arrival without the coordinates, a renamed 0x2136.
@@ -304,7 +309,7 @@ internal sealed class PacketStateHandler
     // recordings, 5 came in one). PacketFrameParser also tries slices out (container candidates, bodies of frames it
     // couldn't read, recovered and embedded frames), and such a slice of a packet read here, a 0x2a38 say, could hold
     // the spot before the arrival comes.
-    private static bool IsStreamFrame(in PacketStructurePath path) =>
+    internal static bool IsStreamFrame(in PacketStructurePath path) =>
         path.Leaf.Kind == PacketStructureKind.FrameBatchEntry &&
         (path.Depth == 2 || (path.Depth == 3 && path.Level1.Kind == PacketStructureKind.CompressedPayload));
 
@@ -318,6 +323,8 @@ internal sealed class PacketStateHandler
         {
             context.ResetPlayerGroupStatus();
         }
+
+        GroupLeaves.Arrived();
     }
 
     public static bool ParseMap2E92Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
@@ -393,9 +400,14 @@ internal sealed class PacketStateHandler
         if (Packet4536PcMetadataParser.TryParse(packet, out var pcMetadata))
         {
             PlayerPositions.LinkSpawn(pcMetadata.EntityId, packet, pcMetadata.Position, context.TimestampMilliseconds);
+            // Whose character they are (GroupLeaves): of your party or force a member from now, by the ids the group's packets
+            // name (the heartbeats' too); one who left, no member here. Journaled before their name, so the scene's carried
+            // memory of server and name is written for a member and never applied to one who left.
+            var tie = GroupLeaves.Spawned(pcMetadata.EntityId, packet, pcMetadata.Nickname);
             if (pcMetadata.Position is { } standing)
                 context.JournalPosition(0x4536, packet.Length, pcMetadata.EntityId, standing);
             var source = context.CreateObservationSource(0x4536, packet.Length);
+            GroupLeaves.Journal(context.Sink, in source, pcMetadata.EntityId, tie, pcMetadata.Nickname);
             // The rank at the spawn's end: `packet` ends where the 0x4536 does (the embedded scanner's payloads don't).
             var (rank, combatPower) = Packet4536PcMetadataParser.ReadRank(packet);
             context.Sink.AppendNickname(

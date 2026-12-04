@@ -410,7 +410,7 @@ internal static class PetProgress
     // 58 recordings, 1 Dec 2026). A group's top 32 bits are a time in ms, one per server run (top 16 bits 0x47fe, 0x0019,
     // 0x2420, 0x48f8 in Nov 2026), so its top can come to 1000-2999 too (a run starting 18-55 hours after a reset); its
     // bits 32-47 were never zero (138 of 138).
-    private static bool IsCharacter(long number) => (ulong)number >> 48 is >= 1000 and <= 2999 && (number >> 32 & 0xFFFF) == 0;
+    internal static bool IsCharacter(long number) => (ulong)number >> 48 is >= 1000 and <= 2999 && (number >> 32 & 0xFFFF) == 0;
 
     // The latest point first (CopyListed takes the first ones); of one moment, by pet.
     private static void Publish() =>

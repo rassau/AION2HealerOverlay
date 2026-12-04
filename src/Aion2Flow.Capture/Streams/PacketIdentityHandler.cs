@@ -18,8 +18,15 @@ internal static class PacketIdentityHandler
 
         context.Sink.AppendNickname(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), isLocalPlayer: true, originServerId: parsed.OriginServerId, legionName: parsed.LegionName);
         context.SetLocalPlayer(parsed.PlayerId);
-        // The character's number: whose loot is the player's (PetProgress), 0 until the next map change when not found.
-        PetProgress.SetOwnCharacter(Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset));
+        // The character's number: whose loot is the player's (PetProgress) and who the player is among a group's rows
+        // (GroupLeaves); 0 until the next map change when not found.
+        var character = Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset);
+        PetProgress.SetOwnCharacter(character);
+        GroupLeaves.SetOwnCharacter(character);
+        // Where the map change put you: the spot its announcement (0x2136) gave, which this packet repeats at no fixed
+        // place. Not the x, y, z before the character number: a saved place, on another map in all 135 recorded.
+        if (context.TryGetAnnouncedSpot(packet, out var spot))
+            context.FixOwnPosition(0x3336, packet.Length, spot);
         return context.MarkParsed();
     }
 
@@ -213,13 +220,23 @@ internal static class PacketIdentityHandler
         return context.MarkParsed();
     }
 
-    // 0x2292, one per party member on entering a map; only used to know whose 0x1C92 positions are whose.
+    // 0x2292, a party member's row as in 0x0D92, sent when the party forms or changes (23 of 27 in 22 recordings, 6-29 Nov
+    // 2026), not on each map entry: a member of your party like a join, also one not on your map (entity 0, by server and
+    // name); its character id ties their 0x1C92 positions. Until build 113 only that tie was read.
     public static bool ParsePartyMemberDetailPacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
-        if (!PacketPlayerGroupParser.TryParsePartyMemberDetail(packet, out var member))
+        var source = context.CreateObservationSource(0x2292, packet.Length);
+        if (PacketPlayerGroupParser.TryParsePartyMemberDetail(packet, out var member))
+        {
+            AppendPlayerGroupMember(context, in source, in member);
+            PlayerPositions.LinkCharacter(member.CharacterId, member.EntityId);
+            return context.MarkParsed();
+        }
+
+        if (!PacketPlayerGroupParser.TryParsePartyMemberDetailProfile(packet, out var profile))
             return false;
 
-        PlayerPositions.LinkCharacter(member.CharacterId, member.EntityId);
+        AppendPlayerGroupProfile(context, in source, in profile);
         return context.MarkParsed();
     }
 
@@ -246,11 +263,13 @@ internal static class PacketIdentityHandler
     }
 
     // Someone in sight moving (0x..37): entity, a few bytes, then x, y, z as floats; kept for players only. The bytes between
-    // depend on the kind of move: 0x1A37 a flags byte and one more; 0x1B37, 0x1C37, 0x1E37 and 0x2937 a flags byte; both
-    // with one more when the flags' lowest bit is set (0x1A37: 224 of about 180,000 in 25 recordings up to 19 Nov 2026, 215
-    // of them more than 100 km off when read without it); 0x2E37 six; 0x3437 (gliding, ~36 m/s) none; 0x1F37, 0x2337, 0x2437, 0x2F37 and 0x3C37 (where a
-    // blink lands) one. Running and gliding come only as the latter, about every 100 ms; each kind agrees with 0x1C92 to a
-    // metre or three.
+    // depend on the kind of move: 0x1A37 a flags byte and one more; 0x1B37, 0x1C37, 0x1E37, 0x2837 and 0x2937 (flight) a
+    // flags byte; both with one more when the flags' lowest bit is set (0x1A37: 224 of about 180,000 in 25 recordings up to
+    // 19 Nov 2026, 215 of them more than 100 km off when read without it; 0x2837: players' flags 7, 5, 3 and 1, 95 % within
+    // 2 m of their auras, NPCs' 4); 0x2E37 six; 0x3437 (gliding, ~36 m/s) none; 0x1F37, 0x2337, 0x2437, 0x2F37 and 0x3C37
+    // (where a blink lands) one. Running and gliding come only as the latter, about once a second on a steady run and
+    // every 100-150 ms in fast flight, with their speed in between (PlayerPositions.Moving); each kind agrees with 0x1C92
+    // to a metre or three.
     public static bool ParseMovePacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
         var reader = new PacketSpanReader(packet);
@@ -264,7 +283,7 @@ internal static class PacketIdentityHandler
         var skip = kind switch
         {
             0x1a => 2 + (reader.RemainingSpan[0] & 1),
-            0x1b or 0x1c or 0x1e or 0x29 => 1 + (reader.RemainingSpan[0] & 1),
+            0x1b or 0x1c or 0x1e or 0x28 or 0x29 => 1 + (reader.RemainingSpan[0] & 1),
             0x2e => 6,
             0x34 => 0,
             _ => 1,
@@ -280,11 +299,32 @@ internal static class PacketIdentityHandler
         if (!MapPosition.IsOnMap(position))
             return false;
 
+        // Yours come only now and then (mostly as the server moves you), so they're fixes of your position, never a player
+        // in sight: 0x1E37 exact (10 of 10 within 0.1 s of an aura), the other kinds loose (0x1A37: 79 % within 2 m, 98 %
+        // within 5 m). Not 0x3C37: where a teleport or blink lands, up to a second ahead (a dungeon device's: 25 m).
+        if (entityId == context.LocalPlayerId && entityId > 0)
+        {
+            if (kind != 0x3c)
+                context.FixOwnPosition((ushort)(kind << 8 | 0x37), packet.Length, position, loose: kind != 0x1e);
+            return context.MarkParsed();
+        }
+
         PlayerPositions.UpdateMember(entityId, position, context.TimestampMilliseconds);
-        // NPCs move on 0x1A37, 0x1B37, 0x1C37 and 0x2937, read right by the skips above (24,664 of 24,664, 1 Dec 2026).
+        // NPCs move on 0x1A37, 0x1B37, 0x1C37, 0x2837 and 0x2937, read right by the skips above (24,664 of 24,664, 1 Dec
+        // 2026; 0x2837's flags 4 at +1: 53 of 53 within 3 m of their other moves, 3 Dec 2026).
         NpcSight.Moved(entityId, position, context.TimestampMilliseconds);
         context.JournalPosition((ushort)(kind << 8 | 0x37), packet.Length, entityId, position);
         return context.MarkParsed();
+    }
+
+    // Frames that may say where you stand (PacketOwnPositionParser), read for that only: like every frame without a
+    // case they then go on to the arrival's backup and count as not parsed unless it takes them, so the parser still
+    // searches their bodies as before.
+    public static bool ParseOwnPositionPacket(ReadOnlySpan<byte> packet, int opcodeOffset, ref PacketParseContext context)
+    {
+        if (PacketOwnPositionParser.TryRead(packet, context.LocalPlayerId, out var position, out var loose))
+            context.FixOwnPosition((ushort)(packet[opcodeOffset] << 8 | packet[opcodeOffset + 1]), packet.Length, position, loose);
+        return PacketStateHandler.ParseMapArrivalByPosition(packet, opcodeOffset, ref context);
     }
 
     // 0x4736, a player left our sight: entity, then why (1 too far, 2 map change or teleport, 4 released after dying,

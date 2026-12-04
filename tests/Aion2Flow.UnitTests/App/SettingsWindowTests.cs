@@ -14,6 +14,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime.Twins;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
@@ -115,6 +116,102 @@ public sealed class SettingsWindowTests
             }
             finally
             {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // Use momentum (build 116), then Smooth position updates (build 115), then Smooth player movement (build 116): one
+    // setting each, with a row in General, under its first rows, and one in the map's tab after the players' rows and Map
+    // frame rate (before its clickable rows), each with its label and hover text. Use momentum is off at first, Smooth
+    // position updates on, but faded and taking no clicks (its hover text still showing) while Use momentum is off, and
+    // Smooth player movement on and never faded. A click on either row of a setting turns both rows round, kept; Use
+    // momentum and Smooth player movement reach the capture (PlayerPositions.Momentum and .SmoothPlayerMovement), each
+    // leaving the other alone, and Smooth position updates keeps its own setting while it's faded again. The map is on, so
+    // its tab takes clicks.
+    [Fact]
+    public void Use_Momentum_Smooth_Position_Updates_And_Smooth_Player_Movement_Have_A_Row_Each_In_General_And_In_The_Map_Tab()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService()) { MapEnabled = true };
+                window = SettingsWindow.Open(settings, SettingsTab.General, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var general = view.FindControl<Menu>("GeneralPositionMenu")!.Items.Cast<MenuItem>().ToArray();
+                var map = view.FindControl<Menu>("MapMenu")!.Items.Cast<MenuItem>().ToArray()[^5..^2];
+                Assert.Equal(3, general.Length);
+                MenuItem[] momentum = [general[0], map[0]], smooth = [general[1], map[1]], players = [general[2], map[2]];
+                Assert.True(general[0].IsEffectivelyVisible);
+                settings.Tab = SettingsTab.Map;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(map[0].IsEffectivelyVisible);
+                foreach (var (rows, key) in new[] { (momentum, "Settings_UseMomentum"), (smooth, "Settings_SmoothPositionUpdates"), (players, "Settings_SmoothPlayerMovement") })
+                    Assert.All(rows, row => Assert.Equal((localization[key], (object?)localization[key + "Tip"]), (Header(row)[0], ToolTip.GetTip(row))));
+                var (on, off) = (localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]);
+                Assert.Equal([off, off, on, on, on, on], momentum.Concat(smooth).Concat(players).Select(static row => Header(row)[1]));
+                Assert.Equal((false, true, true), (settings.UseMomentum, settings.SmoothPositionUpdates, settings.SmoothPlayerMovement));
+                Assert.Equal((false, true), (PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+                Assert.All(smooth, static row => Assert.Equal((false, 0.4, true), (row.IsEffectivelyEnabled, row.Opacity, ToolTip.GetShowOnDisabled(row))));
+                Assert.All(momentum.Concat(players), static row => Assert.Equal((true, 1d), (row.IsEffectivelyEnabled, row.Opacity)));
+
+                // Use momentum on in the map's tab: both its rows say so, kept, the capture follows (the other players'
+                // switch left alone), and Smooth position updates takes clicks.
+                momentum[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, true, true, true),
+                    (settings.UseMomentum, new SettingsService(settingsService.FilePath).Current.UseMomentum, PlayerPositions.Momentum, PlayerPositions.SmoothPlayerMovement));
+                Assert.Equal([on, on], momentum.Select(static row => Header(row)[1]));
+                Assert.All(smooth, static row => Assert.Equal((true, 1d), (row.IsEffectivelyEnabled, row.Opacity)));
+
+                // Smooth position updates off in the map's tab, then on again in General.
+                foreach (var (row, glides) in new[] { (smooth[1], false), (smooth[0], true) })
+                {
+                    row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal((glides, glides), (settings.SmoothPositionUpdates, new SettingsService(settingsService.FilePath).Current.SmoothPositionUpdates));
+                    Assert.Equal([glides ? on : off, glides ? on : off], smooth.Select(static each => Header(each)[1]));
+                }
+
+                // Smooth player movement off in General, then on again in the map's tab: kept, the capture follows, Use
+                // momentum stays on, and its rows never fade.
+                foreach (var (row, moves) in new[] { (players[0], false), (players[1], true) })
+                {
+                    row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal((moves, moves, moves, true), (settings.SmoothPlayerMovement, new SettingsService(settingsService.FilePath).Current.SmoothPlayerMovement,
+                        PlayerPositions.SmoothPlayerMovement, PlayerPositions.Momentum));
+                    Assert.Equal([moves ? on : off, moves ? on : off], players.Select(static each => Header(each)[1]));
+                    Assert.All(players, static each => Assert.Equal((true, 1d), (each.IsEffectivelyEnabled, each.Opacity)));
+                }
+
+                // Use momentum off again in General: Smooth position updates fades, its setting kept; Smooth player movement
+                // stays on, not faded.
+                momentum[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, false, false), (settings.UseMomentum, new SettingsService(settingsService.FilePath).Current.UseMomentum, PlayerPositions.Momentum));
+                Assert.All(smooth, row => Assert.Equal((false, 0.4, on), (row.IsEffectivelyEnabled, row.Opacity, Header(row)[1])));
+                Assert.All(players, row => Assert.Equal((true, 1d, on), (row.IsEffectivelyEnabled, row.Opacity, Header(row)[1])));
+                Assert.Equal((true, true, true), (settings.SmoothPositionUpdates, settings.SmoothPlayerMovement, PlayerPositions.SmoothPlayerMovement));
+            }
+            finally
+            {
+                PlayerPositions.Momentum = false;
+                PlayerPositions.SmoothPlayerMovement = true;
                 window?.Close();
                 Dispatcher.UIThread.RunJobs();
                 Application.Current.Resources.MergedDictionaries.Remove(icons);
@@ -933,9 +1030,15 @@ public sealed class SettingsWindowTests
     // Players in sight's sounds, in its tab (after Damage counted) and in the Audio tab's Players in sight section alike: the
     // high-rank alert on or off, from which rank (the choices in a submenu, 3★ Officer and up at first), which sound (the
     // clean sonar), how loud and a try; then the stealth note's (the knock); each row with its label and hover text, and a
-    // rank picked is kept. The map tab has the players too: enemies shown, allies hidden, 22 px icons, then the cubes'
-    // diamonds and the arrows 12 px each and the ranks on the icons hidden and below, each row with its label and hover
-    // text, before its clickable rows; the ranks shown and a placement picked are kept.
+    // rank picked is kept. The map tab has the players too, after the pets' creatures, their rings' width (2 px, 1-10 since
+    // build 115) and the cubes (no Pets tracked or Time in the frame there since build 111: the pet farming tab has them):
+    // enemies shown, allies hidden, your party and force and your legion's rings shown, the rings 2 px wide, 50 players shown
+    // (build 114), 22 px icons, then the cubes' diamonds and the arrows 12 px each, the ranks on the icons hidden and below,
+    // the map drawn 10 times a second, Use momentum off (build 116), Smooth position updates on (build 115) and Smooth player
+    // movement on (build 116), each row with its label and hover text, before its clickable rows. The pets' rings' width,
+    // the players' rings' width, the players shown and the map frame rate (10-60 in steps of 5, build 116) follow their
+    // sliders as they move and are kept once let go; your party and force and your legion's rings hidden, the ranks shown
+    // and a placement picked are kept.
     [Fact]
     public void The_Player_List_Sounds_Are_In_Its_Tab_And_In_Audio()
     {
@@ -979,18 +1082,61 @@ public sealed class SettingsWindowTests
                 Assert.Equal((19, 19), (settings.PlayerListAlertRank, new SettingsService(settingsService.FilePath).Current.PlayerListAlertRank));
                 Assert.Equal([localization["Settings_PlayerList_AlertRank_19"], localization["Settings_PlayerList_AlertRank_19"]], sections.Select(static rows => Header(rows[1])[1]));
 
-                var map = view.FindControl<Menu>("MapMenu")!.Items.Cast<MenuItem>().ToArray()[^9..^2];
-                Assert.Equal(new[] { "Settings_Map_ShowEnemies", "Settings_Map_ShowAllies", "Settings_Map_PlayerIconSize", "Settings_Map_CubeIconSize", "Settings_Map_ArrowSize",
-                    "Settings_Map_ShowRanks", "Settings_Map_RankPlacement" }.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"),
+                var map = view.FindControl<Menu>("MapMenu")!.Items.Cast<MenuItem>().ToArray()[..^2];
+                Assert.Equal(new[] { "Settings_Map_ShowPets", "Settings_Map_PetRingWidth", "Settings_Map_ShowCubes", "Settings_Map_ShowEnemies", "Settings_Map_ShowAllies",
+                    "Settings_Map_ShowGroup", "Settings_Map_ShowLegion", "Settings_Map_RingWidth", "Settings_Map_MaxPlayers", "Settings_Map_PlayerIconSize",
+                    "Settings_Map_CubeIconSize", "Settings_Map_ArrowSize", "Settings_Map_ShowRanks", "Settings_Map_RankPlacement", "Settings_Map_FrameRate",
+                    "Settings_UseMomentum", "Settings_SmoothPositionUpdates", "Settings_SmoothPlayerMovement" }
+                        .Select(key => $"{localization[key]}: {localization[key + "Tip"]}"),
                     map.Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
                 var (show, hide) = (localization["Settings_MainMetricVisibility_Show"], localization["Settings_MainMetricVisibility_Hide"]);
-                Assert.Equal([show, hide, "22 px", "12 px", "12 px", hide, localization["Settings_Map_RankPlacement_Below"]], map.Select(static row => Header(row)[1]));
+                Assert.Equal([show, "2 px", show, show, hide, show, show, "2 px", "50", "22 px", "12 px", "12 px", hide, localization["Settings_Map_RankPlacement_Below"],
+                    "10 fps", localization["Settings_SkillMonitor_Off"], localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_On"]],
+                    map.Select(static row => Header(row)[1]));
+
+                // The pets' rings' width (1-10 px) follows its slider as it moves, kept once let go; so does the players'
+                // rings' width.
+                var petRing = map[1].GetLogicalDescendants().OfType<Slider>().Single();
+                Assert.Equal((1d, 10d, 1d), (petRing.Minimum, petRing.Maximum, petRing.TickFrequency));
+                petRing.Value = 6;
+                Assert.Equal((6, 2, "6 px"), (settings.MapPetRingWidth, new SettingsService(settingsService.FilePath).Current.MapPetRingWidth, Header(map[1])[1]));
+                petRing.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(6, new SettingsService(settingsService.FilePath).Current.MapPetRingWidth);
+                var ringWidth = map[7].GetLogicalDescendants().OfType<Slider>().Single();
+                ringWidth.Value = 5;
+                Assert.Equal((5, 2, "5 px"), (settings.MapRingWidth, new SettingsService(settingsService.FilePath).Current.MapRingWidth, Header(map[7])[1]));
+                ringWidth.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(5, new SettingsService(settingsService.FilePath).Current.MapRingWidth);
+                var playersShown = map[8].GetLogicalDescendants().OfType<Slider>().Single();
+                Assert.Equal((5d, 300d, 5d), (playersShown.Minimum, playersShown.Maximum, playersShown.TickFrequency));
+                playersShown.Value = 120;
+                Assert.Equal((120, 50, "120"), (settings.MapMaxPlayers, new SettingsService(settingsService.FilePath).Current.MapMaxPlayers, Header(map[8])[1]));
+                playersShown.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(120, new SettingsService(settingsService.FilePath).Current.MapMaxPlayers);
+                var frameRate = map[14].GetLogicalDescendants().OfType<Slider>().Single();
+                Assert.Equal((10d, 60d, 5d), (frameRate.Minimum, frameRate.Maximum, frameRate.TickFrequency));
+                frameRate.Value = 45;
+                Assert.Equal((45, 10, "45 fps"), (settings.MapFramesPerSecond, new SettingsService(settingsService.FilePath).Current.MapFramesPerSecond, Header(map[14])[1]));
+                frameRate.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(45, new SettingsService(settingsService.FilePath).Current.MapFramesPerSecond);
+
+                // Your party and force and your legion's rings hidden with a click each, kept.
+                map[5].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                map[6].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                var saved = new SettingsService(settingsService.FilePath).Current;
+                Assert.Equal((false, false, false, false, hide, hide),
+                    (settings.MapShowGroup, settings.MapShowLegion, saved.MapShowGroup, saved.MapShowLegion, Header(map[5])[1], Header(map[6])[1]));
 
                 // The ranks shown with a click; where they go picked from below, above, left, right and on top: each kept.
-                map[5].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                map[12].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal((true, true, show), (settings.MapShowRanks, new SettingsService(settingsService.FilePath).Current.MapShowRanks, Header(map[5])[1]));
-                var placement = map[6];
+                Assert.Equal((true, true, show), (settings.MapShowRanks, new SettingsService(settingsService.FilePath).Current.MapShowRanks, Header(map[12])[1]));
+                var placement = map[13];
                 Assert.Equal(Enum.GetValues<MapRankPlacement>().Select(where => localization[$"Settings_Map_RankPlacement_{where}"]),
                     placement.Items.Cast<MenuItem>().Select(static option => (string)option.Header!));
                 placement.Items.Cast<MenuItem>().Single(static option => option.Tag is MapRankPlacement.OnTop).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -1009,8 +1155,9 @@ public sealed class SettingsWindowTests
         });
     }
 
-    // The pet farming frame's "Time in the frame" reads in the language's own unit, in its tab and in the map's: "5분" in
-    // Korean (5 minutes at first).
+    // The pet farming frame's "Time in the frame" reads in the language's own unit: "5분" in Korean (5 minutes at first). Only
+    // in its tab: the map's has neither it nor Pets tracked since build 111 (the user's wish, 3 Dec 2026). Both stay at hand
+    // with the frame off (as it is at first), beside its on/off, as the map rings only those pets' creatures.
     [Fact]
     public void Time_In_The_Pet_Frame_Reads_In_The_Languages_Unit()
     {
@@ -1036,8 +1183,13 @@ public sealed class SettingsWindowTests
                 Dispatcher.UIThread.RunJobs();
                 var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
 
-                foreach (var menu in (string[])["PetFarmingMenu", "MapMenu"])
-                    Assert.Equal("5분", Header(view.FindControl<Menu>(menu)!.Items.Single(row => Header(row)[0] == localization["Settings_PetFarming_ListedMinutes"]))[1]);
+                var pets = view.FindControl<Menu>("PetFarmingEnableMenu")!.Items;
+                Assert.Equal("5분", Header(pets.Single(row => Header(row)[0] == localization["Settings_PetFarming_ListedMinutes"]))[1]);
+                Assert.False(settings.PetFarmingEnabled);
+                Assert.All(new[] { "Settings_PetFarming_TrackedPets", "Settings_PetFarming_ListedMinutes" },
+                    key => Assert.True(((MenuItem)pets.Single(row => Header(row)[0] == localization[key])!).IsEffectivelyEnabled, key));
+                Assert.DoesNotContain(view.FindControl<Menu>("MapMenu")!.Items, row => Header(row)[0] is { } label &&
+                    (label == localization["Settings_PetFarming_ListedMinutes"] || label == localization["Settings_PetFarming_TrackedPets"]));
             }
             finally
             {

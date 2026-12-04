@@ -203,6 +203,105 @@ public sealed class GroupFrameTests
         Assert.Equal([Me, Tank, Dps], members.Select(member => member.EntityId));
     }
 
+    // One who left the party goes from the frame at their leave (StateCodes.PlayerGroupLeft, build 113), not at the next
+    // list or two minutes later: here their status came 1 s before a list without them, inside the grace that keeps a
+    // member the list missed. A leave of no one on the map (entity 0) or of someone not shown changes nothing. Made-up
+    // names: Abcd is you.
+    [Fact]
+    public void A_Member_Who_Leaves_Goes_From_The_Frame_At_Once()
+    {
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(11) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendNickname(Source(0, 0x048D), Tank, "Efgh");
+        sink.AppendNickname(Source(0, 0x048D), Dps, "Ijkl");
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Tank, PlayerGroupMembership.Party(2));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Dps, PlayerGroupMembership.Party(1));
+        sink.AppendNpcHp(Source(9, 0x1B92), Tank, 9_000, 10_000);
+        sink.AppendPlayerGroupMember(Source(10, 0x0092, sequence: 2), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(10, 0x0092, sequence: 2), Dps, PlayerGroupMembership.Party(1));
+        Assert.Equal([Me, Dps, Tank], Shown());
+
+        sink.AppendPlayerGroupLeft(Source(11, 0x2296), Tank, "Efgh");
+        Assert.Equal([Me, Dps], Shown());
+        sink.AppendPlayerGroupLeft(Source(11, 0x2296), 0, "Qrst");
+        sink.AppendPlayerGroupLeft(Source(11, 0x2296), Unlisted, "Mnop");
+        Assert.Equal([Me, Dps], Shown());
+
+        int[] Shown()
+        {
+            scene.CopyGroupFrameTo(members, auras);
+            return [.. members.Select(static member => member.EntityId)];
+        }
+    }
+
+    // One the newest list misses, whose status came just before it, stays only 5 s after it unless their status comes since:
+    // a leaver whose leave named no entity on this map (an overlay started mid-run) is gone then, not two minutes later. One
+    // whose status keeps coming after the list (someone it missed) stays. Made-up names: Abcd is you.
+    [Fact]
+    public void One_The_Newest_List_Misses_Stays_Only_While_Their_Status_Comes()
+    {
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(15) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Tank, PlayerGroupMembership.Party(2));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Dps, PlayerGroupMembership.Party(1));
+        sink.AppendNpcHp(Source(9, 0x1B92), Tank, 9_000, 10_000);
+        sink.AppendPlayerGroupMember(Source(10, 0x0092, sequence: 2), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(10, 0x0092, sequence: 2), Dps, PlayerGroupMembership.Party(1));
+        sink.AppendNpcHp(Source(12, 0x1B92), Unlisted, 7_000, 8_000);
+        Assert.Equal([Me, Dps, Tank, Unlisted], Shown());
+
+        clock.Now = Started.AddSeconds(15.5);
+        Assert.Equal([Me, Dps, Unlisted], Shown());
+
+        int[] Shown()
+        {
+            scene.CopyGroupFrameTo(members, auras);
+            return [.. members.Select(static member => member.EntityId)];
+        }
+    }
+
+    // Each member's class, for their icon (build 113), as the meter has it: from their spawn, or, once they use a skill, from
+    // their skills (which reach the entity store only; a spawn's class is in the registry too); yours from your skills only,
+    // as your own character's packet names no class. Made-up names: Abcd is you.
+    [Fact]
+    public void Each_Member_Has_Their_Class_Once_Known()
+    {
+        CombatResourceRegistry.LoadSkillMap("en-US");
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(5) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendNickname(Source(0, 0x4536), Tank, "Efgh", characterClass: CharacterClass.Templar);
+        sink.AppendNickname(Source(0, 0x4536), Dps, "Ijkl");
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Tank, PlayerGroupMembership.Party(1));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Dps, PlayerGroupMembership.Party(2));
+        Assert.Equal(new CharacterClass?[] { null, CharacterClass.Templar, null }, Classes());
+
+        // A Ranger's skill (as in CharacterClassInferenceSceneTests) of yours.
+        sink.AppendCombatWireObservation(Source(2, 0x0438), Me, Boss, new CombatWireObservation { SkillCode = 14_342_350, Damage = 2_450, HitCount = 1, AttemptCount = 1 });
+        Assert.Equal(new CharacterClass?[] { CharacterClass.Ranger, CharacterClass.Templar, null }, Classes());
+
+        CharacterClass?[] Classes()
+        {
+            scene.CopyGroupFrameTo(members, auras);
+            Assert.Equal([Me, Tank, Dps], members.Select(static member => member.EntityId));
+            return [.. members.Select(static member => member.Class)];
+        }
+    }
+
     // Started in the middle of a session the game hadn't said who the player is (its own-character packet comes only on a
     // map change), but it names everyone in sight, the player too: the remembered character is the player, and alone the
     // frame shows just them (11 Nov 2026, the frame stayed empty and the meter had no "you").

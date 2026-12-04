@@ -652,7 +652,14 @@ public partial class MainWindow : Window
 
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 
-    private void TwinLibraryClicked(object? sender, RoutedEventArgs e) => OpenTwinLibrary();
+    // The title bar's people: opens the library, a second click closes it again (like the explorer's tree).
+    private void TwinLibraryClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DigitalTwinLibraryWindow.IsOpen)
+            DigitalTwinLibraryWindow.CloseOpen();
+        else
+            OpenTwinLibrary();
+    }
 
     // A scene that has the twin library open or closed.
     private void OnTwinLibraryWanted(bool open)

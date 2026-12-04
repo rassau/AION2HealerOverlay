@@ -18,9 +18,18 @@ internal enum MapMarkKind
     Cube,
     // A Large Hidden Cube (HiddenCubes.IsLarge): the same diamond, a bit larger.
     LargeCube,
-    // A player in sight of your side, not of your party or force, as their class icon in green; an enemy one in red.
+    // A player in sight of your side (your party and force too) as their class icon in green; an enemy one in red.
     AllyPlayer,
     EnemyPlayer,
+}
+
+// The ring round a player's icon (the user's wish, 3 Dec 2026): green for one of your legion (with Legion rings shown), blue
+// for your party or force (blue wins; not for one who left them: GroupLeaves), none for the others.
+internal enum MapRing
+{
+    None,
+    Legion,
+    Group,
 }
 
 // Where a player's rank goes on the map (Settings → Map → Rank placement): under the icon (at first), over it, left or
@@ -38,22 +47,22 @@ public enum MapRankPlacement
 // than 3 m below, else 0 (the arrows' rule, OwnHeading.SameLevelMeters), a cube's Faded while out of your range (it may be
 // taken unseen then, see HiddenCubes), and a player's Class their icon (null: not known); with Ranks on player icons, a
 // player's Rank in short (RankLabel; null: none) and HighRank for an enemy of the rank Alert from is set to or higher,
-// whose rank goes gold as in Players in sight.
+// whose rank goes gold as in Players in sight; a player's Ring round their icon.
 internal readonly record struct MapMark(MapMarkKind Kind, float East, float South, int Level = 0, bool Faded = false, CharacterClass? Class = null,
-    string? Rank = null, bool HighRank = false);
+    string? Rank = null, bool HighRank = false, MapRing Ring = MapRing.None);
 
 // The map frame laid over the game's minimap (MapWindow, drawn by MapView): from where you are (OwnHeading: as it is up to
-// 2 s old, a guess up to 10 s, then none), the living creatures in sight whose loot feeds a pet the pet farming frame lists
-// (not at max), the Hidden Cubes, the players in sight as Players in sight has them (enemies, and allies if set, with their
-// ranks if set; never your party or force, which the minimap marks, nor anyone in stealth: PlayerPositions.CopyInSight
-// never has them) and, while calibrating, every living monster in sight that the minimap shows a dot for (not level 1), to
-// line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight, HiddenCubes,
-// PlayerPositions), whatever frames are open.
+// 2 s old, run on while you move with Use momentum on, a guess up to 10 s, then none), the living creatures in sight whose
+// loot feeds a pet the pet farming frame lists (not at max), the Hidden Cubes, the players in sight as Players in sight
+// has them (enemies, allies and your party and force each if set, with their ranks if set, your legion's in a green ring
+// if set and your party's and force's in a blue one, not one who left them, who shows as anyone else (GroupLeaves); never
+// anyone in stealth: PlayerPositions.CopyInSight never has them; as many as Players shown, the more important drawn over
+// the others: Order) and, while calibrating, every living monster in sight that the minimap shows a dot for (not level
+// 1), to line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight,
+// HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open; the players' speeds only while this or Players in
+// sight is (PlayerPositions.ShowsSight) and Smooth player movement is on.
 public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings) : ObservableObject
 {
-    // ponytail: the players are read every 100 ms at most, kept in between (critic gap 3): a zerg's 400+ are copied and
-    // read from the scene each time, and they move about every 100 ms; the marks follow your own position every frame.
-    private const long ReadPlayersEveryMilliseconds = 100;
     // The ranks in short of grades 5-18 (RankLabel), the same in every language.
     private static readonly string[] ShortRanks = ["5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
     private readonly OwnHeading _heading = new();
@@ -63,9 +72,13 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     private readonly List<PlayerPositions.Seen> _seen = [];
     private readonly List<int> _ids = [];
     private readonly List<SightPlayer> _players = [];
+    // The players drawn, the most important first (Order), and whether that's of the players read last.
+    private readonly List<Drawn> _drawn = [];
+    private bool _ordered;
     private long? _playersReadAt;
 
-    // As of the last frame, in the order they're drawn: the monsters under the pets' creatures (those are monsters too).
+    // As of the last frame, in the order they're drawn: the monsters under the pets' creatures (those are monsters too),
+    // the players last (Order).
     internal List<MapMark> Marks { get; } = [];
 
     // Your position is 2-10 s old: all of it a guess (faded).
@@ -81,6 +94,9 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
     public SettingsFlyoutViewModel Settings => settings;
 
+    // Any players to draw: the players in sight are read only then.
+    internal bool ReadsPlayers => settings.MapShowEnemies || settings.MapShowAllies || settings.MapShowGroup;
+
     public void ProcessUiFrame()
     {
         if (!captureService.IsDriverActive)
@@ -90,31 +106,53 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         }
 
         // The capture clock's, which stamps the positions and the pets' points.
-        var now = captureService.CaptureNow.ToUnixTimeMilliseconds();
-        var (me, guessed) = _heading.Locate(captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId, now);
-        if (!settings.MapShowEnemies && !settings.MapShowAllies)
+        ProcessUiFrame(captureService.CaptureNow.ToUnixTimeMilliseconds(), captureService.Scene.Owner.MetadataRegistry.LocalPlayerEntityId);
+    }
+
+    // now: the capture clock's; self: your entity.
+    // ponytail: the players are read once in each of the map's frames on the capture clock (1000 / Map frame rate ms: 100
+    // at 10 a second, at first; 16 at 60), kept in between (critic gap 3): a zerg's 400+ are copied, read from the scene
+    // and ordered (Order) each time, and they move about every 100 ms. Your position runs on in the same frames
+    // (OwnHeading.RunOn), so the marks change, and the map is drawn anew (MapView.Show), that often at most, not at every
+    // frame of the screen.
+    internal void ProcessUiFrame(long now, int self)
+    {
+        var frame = now - now % (1_000 / settings.MapFramesPerSecond);
+        var (me, guessed) = _heading.Locate(self, frame, settings.SmoothPositionUpdates);
+        var readAnew = true;
+        if (!ReadsPlayers)
         {
             _seen.Clear();
             _players.Clear();
             _playersReadAt = null;
         }
-        else if (_playersReadAt is not { } last || now - last is < 0 or >= ReadPlayersEveryMilliseconds)
+        else if (_playersReadAt != frame)
         {
-            _playersReadAt = now;
+            _playersReadAt = frame;
             PlayerPositions.CopyInSight(now, _seen);
+            GroupLeaves.Mark(_seen);
             _ids.Clear();
             foreach (var seen in _seen)
                 _ids.Add(seen.EntityId);
             captureService.Scene.CopySightPlayersTo(_ids, 0, _players, out _);
         }
+        else
+        {
+            readAnew = false;
+        }
 
-        UpdateMarks(me, guessed, now, _seen, _players);
+        UpdateMarks(me, guessed, now, _seen, _players, self, readAnew);
     }
 
-    // seen and players: the same players in the same order (CopyInSight's, and the scene's for their ids), or none.
-    internal void UpdateMarks(Vector3? me, bool guessed, long now, IReadOnlyList<PlayerPositions.Seen>? seen = null, IReadOnlyList<SightPlayer>? players = null)
+    // seen and players: the same players in the same order (CopyInSight's, and the scene's for their ids), or none; self:
+    // your entity (0: not known); readAnew: whether they're new since the last call (who's drawn, and in which order, is
+    // worked out only then: Order).
+    internal void UpdateMarks(Vector3? me, bool guessed, long now, IReadOnlyList<PlayerPositions.Seen>? seen = null, IReadOnlyList<SightPlayer>? players = null,
+        int self = 0, bool readAnew = true)
     {
         Marks.Clear();
+        if (readAnew)
+            _ordered = false;
         (HasPosition, IsFaded) = (me is not null, me is not null && guessed);
         if (me is not { } mine)
             return;
@@ -153,32 +191,67 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
         if (seen is not null && players is not null)
         {
-            // Allies first, so enemies are drawn over them; each as set. Never your party or force (the minimap marks them)
-            // nor one the scene doesn't know (you among them).
-            foreach (var enemies in (bool[])[false, true])
+            if (!_ordered)
             {
-                if (!(enemies ? settings.MapShowEnemies : settings.MapShowAllies))
-                    continue;
+                Order(mine, seen, players, self);
+                _ordered = true;
+            }
 
-                for (var i = 0; i < players.Count; i++)
-                {
-                    var player = players[i];
-                    if (!player.Known || player.InYourGroup || player.IsEnemy != enemies)
-                        continue;
-
-                    var (_, _, rise) = PlayerPositions.Between(mine, seen[i].Position);
-                    var rank = settings.MapShowRanks ? RankLabel(player.Rank, settings.Localization) : null;
-                    Add(enemies ? MapMarkKind.EnemyPlayer : MapMarkKind.AllyPlayer, seen[i].Position, Level(rise), characterClass: player.Class, rank: rank,
-                        highRank: rank is not null && enemies && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank));
-                }
+            // The least important first, so the more important are drawn over them.
+            for (var at = _drawn.Count - 1; at >= 0; at--)
+            {
+                var i = _drawn[at].Index;
+                var player = players[i];
+                var (_, _, rise) = PlayerPositions.Between(mine, seen[i].Position);
+                var rank = settings.MapShowRanks ? RankLabel(player.Rank, settings.Localization) : null;
+                Add(player.IsEnemy ? MapMarkKind.EnemyPlayer : MapMarkKind.AllyPlayer, seen[i].Position, Level(rise), characterClass: player.Class, rank: rank,
+                    highRank: rank is not null && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank),
+                    ring: player.InYourGroup && !seen[i].LeftGroup ? MapRing.Group : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None);
             }
         }
 
         // From cm: x points east, y south (PlayerPositions).
-        void Add(MapMarkKind kind, Vector3 at, int level = 0, bool faded = false, CharacterClass? characterClass = null, string? rank = null, bool highRank = false) =>
-            Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded, characterClass, rank, highRank));
+        void Add(MapMarkKind kind, Vector3 at, int level = 0, bool faded = false, CharacterClass? characterClass = null, string? rank = null, bool highRank = false,
+            MapRing ring = MapRing.None) =>
+            Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded, characterClass, rank, highRank, ring));
 
         static int Level(double rise) => rise > OwnHeading.SameLevelMeters ? 1 : rise < -OwnHeading.SameLevelMeters ? -1 : 0;
+    }
+
+    // Who of the players read the map draws, the most important first (the user's wishes, 3 Dec 2026): (1) enemies whose
+    // last aimed skill went at you (Players in sight's red frame), (2) your party and force, (3) your legion's allies, (4)
+    // everyone else, enemies and allies alike (your legion's enemies too); within each the higher rank (RankOrder), then the
+    // nearer (whole metres), then the lower id, so it holds from read to read. Of (4) only as many as Players shown stay;
+    // (1)-(3) always do and don't count. Each kind as set (your party and force are never enemies: IsOnYourSide); never one
+    // the scene doesn't know (you among them).
+    private void Order(Vector3 mine, IReadOnlyList<PlayerPositions.Seen> seen, IReadOnlyList<SightPlayer> players, int self)
+    {
+        _drawn.Clear();
+        var always = 0;
+        for (var i = 0; i < players.Count; i++)
+        {
+            var player = players[i];
+            // One who left your party or force shows as anyone else here, at once and on later maps until they join again
+            // (GroupLeaves); the scene keeps them only for the meter on the map they left.
+            // ponytail: on that map their side still goes by the scene's relation (IsOnYourSide): an ex-member who turns on
+            // you there is drawn as an ally.
+            var inGroup = player.InYourGroup && !seen[i].LeftGroup;
+            if (!player.Known || !(player.IsEnemy ? settings.MapShowEnemies : inGroup ? settings.MapShowGroup : settings.MapShowAllies))
+                continue;
+
+            var level = player.IsEnemy ? (self > 0 && seen[i].AimedAt == self ? 1 : 4)
+                : inGroup ? 2
+                : player.InYourLegion ? 3
+                : 4;
+            always += level < 4 ? 1 : 0;
+            _drawn.Add(new Drawn(i, level, PlayerListViewModel.RankOrder(player.Rank), (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters),
+                player.EntityId));
+        }
+
+        _drawn.Sort();
+        var kept = always + settings.MapMaxPlayers;
+        if (_drawn.Count > kept)
+            _drawn.RemoveRange(kept, _drawn.Count - kept);
     }
 
     // A player's rank in short on the map, from the grade their spawn carries (as PlayerListViewModel.RankName reads it, not
@@ -194,4 +267,10 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     // Monsters and bosses by the game data's kind; friendly NPCs, summons and objects get no ring.
     private static bool IsMonster(int code) =>
         CombatResourceRegistry.TryResolveNpcCatalogEntry(code, out var entry) && CombatResourceRegistry.ResolveNpcKind(entry.Kind) is NpcKind.Monster or NpcKind.Boss;
+
+    // A player the map draws (Order): where in the lists read, and what orders them.
+    private readonly record struct Drawn(int Index, int Level, int Rank, int Meters, int EntityId) : IComparable<Drawn>
+    {
+        public int CompareTo(Drawn other) => (Level, Rank, Meters, EntityId).CompareTo((other.Level, other.Rank, other.Meters, other.EntityId));
+    }
 }

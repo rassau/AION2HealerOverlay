@@ -1,13 +1,17 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Protocol.Packets;
 using Cloris.Aion2Flow.SceneRuntime;
+using Cloris.Aion2Flow.Tests.Support;
 
 using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
+// Arrivals clear the capture's stores (GroupLeaves' ties among them), so this runs apart from the others that fill them.
+[Collection(CaptureStoresCollection.Name)]
 public sealed class MapArrivalTests
 {
     // Arriving where 0x2136 sent the player: 0x2336 until the game update of 11 Nov 2026, 0x5196 since (back in the open
@@ -32,7 +36,7 @@ public sealed class MapArrivalTests
     // x, y, z a 0x2136 announced, at most 60 s after it. The spot is map 1010's from the replay fixture of 29 Jul 2026.
     private const long Announced = 1_794_600_000_000;
     private const uint X = 0xc7581d0a, Y = 0xc7b48eeb, Z = 0x46d7ce00;
-    private static readonly byte[] Spot = Convert.FromHexString("0A1D58C7EB8EB4C700CED746");
+    internal static readonly byte[] Spot = Convert.FromHexString("0A1D58C7EB8EB4C700CED746");
 
     [Theory]
     [InlineData(0, true)]
@@ -104,7 +108,7 @@ public sealed class MapArrivalTests
 
         Assert.True(Parse(parser, Announcement()));
         Assert.True(group.MatchArrivalBackup(Spot, Announced));
-        Assert.True(Parse(parser, BuildFrame(0x23, 0x36, [0, 0, 0, 0, 0, 0, .. Spot, 1, 0, 0, 0, 0, 0])));
+        Assert.True(Parse(parser, Arrival()));
         Assert.False(group.MatchArrivalBackup(Spot, Announced));
     }
 
@@ -186,6 +190,88 @@ public sealed class MapArrivalTests
         Assert.True(group.MatchArrivalBackup(Spot, Announced));
     }
 
+    // A force member's position (0x2c96) can hold where they land: it came 50 and 400 ms before 2 arrivals. GroupLeaves reads
+    // it on the way (whose it is; these first 8 bytes are no character's), and still it's no arrival.
+    [Fact]
+    public void A_Force_Position_Holding_The_Spot_Is_Still_No_Arrival()
+    {
+        var group = new PacketPlayerGroupState();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, group);
+
+        Assert.True(Parse(parser, Announcement()));
+        Assert.False(Parse(parser, BuildFrame(0x2c, 0x96, [.. Spot, .. new byte[24]])));
+        Assert.True(group.MatchArrivalBackup(Spot, Announced));
+    }
+
+    // The frames read for where you stand (PacketOwnPositionParser; no "you" here) go on to the backup as before: one
+    // holding the spot is the arrival, its code in the warning; without the announcement it's nothing.
+    [Theory]
+    [InlineData(0x03, 0x38)]
+    [InlineData(0x09, 0x38)]
+    [InlineData(0x0e, 0x38)]
+    [InlineData(0x16, 0x38)]
+    [InlineData(0x1c, 0x38)]
+    [InlineData(0x3e, 0x37)]
+    [InlineData(0x3f, 0x37)]
+    public void A_Frame_Read_For_Your_Position_Holding_The_Spot_Is_Still_The_Arrival(int opcode0, int opcode1)
+    {
+        var frame = BuildFrame((byte)opcode0, (byte)opcode1, [0, 0, 0, 0, 0, 0, .. Spot, 1, 0, 0, 0, 0, 0]);
+        var group = new PacketPlayerGroupState();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, group);
+        var logged = Logged($"0x{opcode0:x2}{opcode1:x2}", () =>
+        {
+            Assert.True(Parse(parser, Announcement()));
+            Assert.True(Parse(parser, frame));
+        });
+
+        Assert.False(group.MatchArrivalBackup(Spot, Announced));
+        Assert.Single(logged);
+        using var fresh = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, new PacketPlayerGroupState());
+        Assert.False(Parse(fresh, frame));
+    }
+
+    // An NPC's aimed skill at you (7861) whose place is the spot: where you stand, exact, and still the arrival.
+    [Fact]
+    public void An_Aimed_Skill_At_You_Holding_The_Spot_Is_Your_Position_And_Still_The_Arrival()
+    {
+        var group = new PacketPlayerGroupState { LocalPlayerId = 7_861 };
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, group);
+        // [30001][0][skill 1803315][1][2][7861][bearing][the spot][the cooldown part: 0, 1, 0, 1,500 ms]
+        var aimed = BuildFrame(0x09, 0x38, [0xb1, 0xea, 0x01, 0, .. BitConverter.GetBytes(1_803_315), 1, 2, 0xb5, 0x3d, .. BitConverter.GetBytes(1.5f), .. Spot, 0, 1, 0, 0xdc, 0x0b]);
+        var logged = Logged("0x0938", () =>
+        {
+            Assert.True(Parse(parser, Announcement()));
+            Assert.True(Parse(parser, aimed));
+        });
+
+        Assert.Single(logged);
+        Assert.False(group.MatchArrivalBackup(Spot, Announced));
+        Assert.True(PlayerPositions.TryGet(7_861, out var fix));
+        Assert.Equal(new PlayerPositions.Fix(new Vector3(BitConverter.ToSingle(Spot, 0), BitConverter.ToSingle(Spot, 4), BitConverter.ToSingle(Spot, 8)), Announced), fix);
+    }
+
+    // The log lines naming `code` while `act` runs.
+    private static List<string> Logged(string code, Action act)
+    {
+        List<string> logged = [];
+        var sink = CaptureLog.Sink;
+        CaptureLog.Sink = (level, message) =>
+        {
+            if (message.Contains(code, StringComparison.Ordinal))
+                logged.Add($"{level}: {message}");
+        };
+        try
+        {
+            act();
+        }
+        finally
+        {
+            CaptureLog.Sink = sink;
+        }
+
+        return logged;
+    }
+
     private static PacketPlayerGroupState Armed()
     {
         var state = new PacketPlayerGroupState();
@@ -193,16 +279,19 @@ public sealed class MapArrivalTests
         return state;
     }
 
-    // A teleport (2) to map 1010, to the spot.
-    private static byte[] Announcement()
+    // A teleport (2) to the map (1010 at first), to the spot.
+    internal static byte[] Announcement(uint map = 1_010)
     {
         var body = new byte[38];
         body[0] = 1;
-        BinaryPrimitives.WriteUInt32LittleEndian(body.AsSpan(4), 1_010);
+        BinaryPrimitives.WriteUInt32LittleEndian(body.AsSpan(4), map);
         Spot.CopyTo(body, 16);
         body[32] = 2;
         return BuildFrame(0x21, 0x36, body);
     }
+
+    // The known arrival (0x2336) at the spot: after an announcement, the arrival there.
+    internal static byte[] Arrival() => BuildFrame(0x23, 0x36, [0, 0, 0, 0, 0, 0, .. Spot, 1, 0, 0, 0, 0, 0]);
 
     private static bool Parse(PacketFrameParser parser, byte[] frame) =>
         parser.ParsePacketEntry(frame, new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(Announced, 0), 1);

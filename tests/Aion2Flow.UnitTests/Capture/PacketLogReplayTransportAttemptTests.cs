@@ -4,11 +4,13 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Diagnostics;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
+using Cloris.Aion2Flow.Tests.Support;
 
 using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 
 namespace Cloris.Aion2Flow.Tests.Capture;
 
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PacketLogReplayTransportAttemptTests
 {
     [Fact]
