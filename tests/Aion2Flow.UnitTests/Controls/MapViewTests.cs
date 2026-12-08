@@ -439,6 +439,67 @@ public sealed class MapViewTests
         });
     }
 
+    // The name of the player under the cursor (the user's wish, 7 Dec 2026). A player's disc reaches half the icon and 1 px
+    // of disc from the middle, 12 px for the 22 px icon: 13 px off is nothing, but a 2 px ring reaches 3 px further; a cube
+    // is no player. The name's box in the map's dark (#C0101418) sits 2 px over the disc (wholly above y 37, the disc
+    // reaching up to 38), under it at the map's top edge (from y 19: 5 + 12 + 2), as wide at the map's left edge as in the
+    // middle (kept inside rather than cut off), none for a player not drawn, and gone with Hover(0, null).
+    [Fact]
+    public void A_Hovered_Players_Name_Shows_Over_Their_Icon()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var mark = new MapMark(MapMarkKind.EnemyPlayer, 0, 0, Class: CharacterClass.Ranger, EntityId: 11);
+            var view = Shown(mark);
+            Assert.Equal(mark, view.PlayerAt(new Point(50, 50)));
+            Assert.Null(view.PlayerAt(new Point(63, 50)));
+            Assert.Equal(11, Shown(mark with { Ring = MapRing.Group }).PlayerAt(new Point(63, 50))?.EntityId);
+            Assert.Null(Shown(new MapMark(MapMarkKind.Cube, 0, 0)).PlayerAt(new Point(50, 50)));
+
+            view.Hover(11, "Abcd");
+            Assert.Equal((11, "Abcd"), view.Hovered);
+            (int Left, int Right, int Top, int Bottom) middle;
+            using (var named = Snapshot(view))
+            {
+                middle = Box([.. Pixels(named, MapDark).Where(static p => p.Y <= 37)]);
+                Assert.True(middle.Bottom <= 36 && middle.Right - middle.Left >= 20, $"the name's box {middle}");
+            }
+
+            view.Hover(0, null);
+            Assert.Null(view.Hovered);
+            using (var plain = Snapshot(view))
+                Assert.DoesNotContain(Pixels(plain, MapDark), static p => p.Y <= 37);
+
+            var top = Shown(mark with { South = -45 });
+            top.Hover(11, "Abcd");
+            using (var below = Snapshot(top))
+            {
+                var box = Box([.. Pixels(below, MapDark).Where(static p => p.Y >= 18)]);
+                Assert.True(box.Top >= 19 && box.Right - box.Left >= 20, $"the name's box at the top {box}");
+            }
+
+            var left = Shown(mark with { East = -45 });
+            left.Hover(11, "Abcd");
+            using (var kept = Snapshot(left))
+            {
+                var box = Box([.. Pixels(kept, MapDark).Where(static p => p.Y <= 37)]);
+                Assert.InRange(box.Right - box.Left, middle.Right - middle.Left - 1, middle.Right - middle.Left + 1);
+            }
+
+            var other = Shown(mark);
+            other.Hover(12, "Efgh");
+            using var none = Snapshot(other);
+            Assert.DoesNotContain(Pixels(none, MapDark), static p => p.Y <= 37);
+        });
+
+        static MapView Shown(MapMark mark)
+        {
+            var view = View();
+            view.Show([mark], new MapScale(100, 100, 100), faded: false, calibrating: false, Look);
+            return view;
+        }
+    }
+
     private static SKBitmap Render(MapMark mark) => Render(mark, Look);
 
     private static SKBitmap Render(MapMark mark, MapLook look)

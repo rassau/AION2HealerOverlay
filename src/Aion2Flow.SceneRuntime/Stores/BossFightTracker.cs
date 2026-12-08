@@ -38,7 +38,8 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
     private readonly List<Fight> _fights = [];
     private readonly List<int> _bossOrder = [];
     private readonly MechanicStore _noMechanics = new();
-    // Who died how often (HP down to 0) while a fight was on, since the pull that started the current run of fights.
+    // Who died how often (DomainEventApplier.Died) while a fight was on, since the pull that started the current run of
+    // fights.
     private readonly Dictionary<int, int> _deaths = [];
     private readonly ResourceStore _noResources = new();
     // Whom the boss frame (0x2092) names, since when (credited up to there); ByCast: filled in from aimed casts.
@@ -193,8 +194,9 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         }
     }
 
-    // Kills, last hits and credits count in each pull on at that moment, in one whose boss just died up to a second after
-    // its kill (the kill message and the credit come ~50 ms after the 0 HP update). Not in dummy pulls.
+    // Kills, last hits, credits and deaths count in each pull on at that moment, in one whose boss just died up to a second
+    // after its kill (the kill message and the credit come ~50 ms after the 0 HP update; a player's 0 HP can trail the blow
+    // that killed them and the boss alike). Not in dummy pulls.
     public void ObserveKillCounts(int combatantId, KillCounts counts, long observedAtMilliseconds)
     {
         foreach (var fight in _fights)
@@ -221,13 +223,15 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         }
     }
 
-    // hpBefore: long.MaxValue while the entity's HP wasn't known.
-    public void ObserveVital(in EntityVitalState vital, long hpBefore)
+    // hpBefore: long.MaxValue while the entity's HP wasn't known. died: a player's death by the meter's rule
+    // (DomainEventApplier.Died), counted here while any fight is on (until build 119 party and force status still showing
+    // the HP from before made deaths of its own here: 3 in 69 recordings).
+    public void ObserveVital(in EntityVitalState vital, long hpBefore, bool died)
     {
         // HP comes in while nobody fights too (a party's ~500 ms beat), so it ends the pulls of bosses left by now; a left
         // boss seen again (back at full HP) then finds its pull over at its last action, not ended at this late update.
         EndAbandonedPulls(vital.ObservedAtMilliseconds);
-        if (vital.CurrentHp == 0 && hpBefore is > 0 and < long.MaxValue && !IsBoss(vital.EntityId) && AnyFightActive(vital.ObservedAtMilliseconds))
+        if (died && !IsBoss(vital.EntityId) && AnyFightActive(vital.ObservedAtMilliseconds))
             CollectionsMarshal.GetValueRefOrAddDefault(_deaths, vital.EntityId, out _)++;
 
         // A dummy's HP means nothing: it drops to 1 and is full again a moment later.
@@ -433,8 +437,10 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
 
     // What reached a pull after its end (a dummy's while it waited for the cut-off: others' hits on the dummy, the user's
     // heals; a left boss's while it waited to be seen as left: its hits, the kills) leaves it again: its store is made anew
-    // from the events and kills up to its end. The boss's aimed casts all come before; the boss frame's time can't be told
-    // apart by when, so it stays.
+    // from the events and kills up to its end. A pull whose boss the game sent anew keeps the deaths up to his return: a
+    // wipe's last ones can come after his last action (a helper's mechanic, a 0 HP trailing the blow), nothing else happens
+    // in between, and the group frame counted them. The boss's aimed casts all come before; the boss frame's time can't be
+    // told apart by when, so it stays.
     private static void TrimAfterEnd(Fight fight)
     {
         var events = fight.Combat.Events;
@@ -452,10 +458,12 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
                 trimmed.CreditEffectiveHealing(kept[i], e.EffectiveHealing);
         }
 
-        if (Array.IndexOf(kept, -1) < 0 && fight.Kills.TrueForAll(kill => kill.At <= fight.EndedAt))
+        var deathsUntil = fight.SentAnewAt > 0 ? fight.SentAnewAt : fight.EndedAt;
+        bool Late((long At, int CombatantId, KillCounts Counts) kill) => kill.At > (kill.Counts.Deaths > 0 ? deathsUntil : fight.EndedAt);
+        if (Array.IndexOf(kept, -1) < 0 && !fight.Kills.Exists(Late))
             return;
 
-        fight.Kills.RemoveAll(kill => kill.At > fight.EndedAt);
+        fight.Kills.RemoveAll(Late);
         foreach (var (_, combatantId, counts) in fight.Kills)
             trimmed.AddKillCounts(combatantId, counts);
         foreach (var (sourceId, points) in fight.Combat.StaggerPoints)

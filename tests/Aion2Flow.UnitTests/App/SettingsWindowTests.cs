@@ -261,6 +261,114 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // DPS meter (build 119): "Deaths beside the name" right before "Add boss sum row", shown at first, says on hover what it
+    // shows, and a click hides it (kept). The columns' submenu has a Deaths row right after Credited, hidden at first, with
+    // its hover text; a click shows the column (kept).
+    [Fact]
+    public void The_Meter_Tab_Shows_Deaths_Beside_The_Name_And_Has_A_Deaths_Column()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var menu = view.FindControl<Menu>("MeterDeathsMenu")!;
+                var panel = (StackPanel)menu.Parent!;
+                Assert.Equal(panel.Children.IndexOf(view.FindControl<Menu>("MeterBossSumMenu")!) - 1, panel.Children.IndexOf(menu));
+                var row = menu.Items.Cast<MenuItem>().Single();
+                Assert.True(row.IsEffectivelyVisible);
+                Assert.True(settings.MeterShowDeaths);
+                Assert.Equal([localization["Settings_MeterDeaths"], localization["Settings_MainMetricVisibility_Show"]], Header(row));
+                Assert.Equal(localization["Settings_MeterDeathsTip"], ToolTip.GetTip(row));
+
+                row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.MeterShowDeaths);
+                Assert.False(new SettingsService(settingsService.FilePath).Current.MeterShowDeaths);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Hide"], Header(row)[1]);
+
+                var columns = view.FindControl<MenuItem>("MainMetricVisibilityMenuItem")!.Items.Cast<MenuItem>().ToArray();
+                var credited = Array.FindIndex(columns, item => Equals(ToolTip.GetTip(item), localization["Settings_MainMetricVisibility_CreditedTip"]));
+                var deaths = columns[credited + 1];
+                Assert.Equal(localization["Settings_MainMetricVisibility_DeathsTip"], ToolTip.GetTip(deaths));
+                Assert.Equal([localization["Settings_MainMetricVisibility_Deaths"], localization["Settings_MainMetricVisibility_Hide"]], Header(deaths));
+                Assert.False(settings.ShowDeathsColumn);
+
+                deaths.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.ShowDeathsColumn);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.ShowDeathsColumn);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(deaths)[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // DPS meter (build 120): the columns' submenu has a Time alive row right after Deaths, hidden at first, with its hover
+    // text, counted among the columns (n/16); a click shows the column (kept).
+    [Fact]
+    public void The_Meter_Tab_Has_A_Time_Alive_Column_Right_After_Deaths()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+
+                var columns = view.FindControl<MenuItem>("MainMetricVisibilityMenuItem")!.Items.Cast<MenuItem>().ToArray();
+                var deaths = Array.FindIndex(columns, item => Equals(ToolTip.GetTip(item), localization["Settings_MainMetricVisibility_DeathsTip"]));
+                var timeAlive = columns[deaths + 1];
+                Assert.Equal(localization["Settings_MainMetricVisibility_TimeAliveTip"], ToolTip.GetTip(timeAlive));
+                Assert.Equal([localization["Settings_MainMetricVisibility_TimeAlive"], localization["Settings_MainMetricVisibility_Hide"]], Header(timeAlive));
+                Assert.False(settings.ShowTimeAliveColumn);
+                Assert.EndsWith("/16", settings.MainMetricVisibilityDisplay);
+
+                timeAlive.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.ShowTimeAliveColumn);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.ShowTimeAliveColumn);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(timeAlive)[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     // DPS meter: first of all whether the meter shows (on at first; its hover text says how it comes back): a click hides
     // it, another shows it, and a scene showing it turns the row on as well.
     [Fact]
@@ -735,6 +843,9 @@ public sealed class SettingsWindowTests
                 Assert.Contains(rows, static row => row is ToggleButton && row.DataContext is SceneFrameViewModel);
                 Assert.Contains(rows, static row => row.Parent is MenuItem { Name: "MainMetricVisibilityMenuItem" });
                 Assert.Empty(rows.Where(static row => ToolTip.GetTip(row) is not string { Length: > 0 }).Select(Describe));
+                // The meter's deaths (build 119): beside the name, and the column among the columns; Time alive's (build 120).
+                Assert.All(["Settings_MeterDeathsTip", "Settings_MainMetricVisibility_DeathsTip", "Settings_MainMetricVisibility_TimeAliveTip"], key =>
+                    Assert.Single(rows, row => Equals(ToolTip.GetTip(row), localization[key])));
                 Assert.Equal(localization["Settings_MainMetricsCompactTip"], ToolTip.GetTip(view.FindControl<MenuItem>("CompactMainMetricsMenuItem")!));
                 Assert.Equal(localization["Settings_FocusStatusBarTip"], ToolTip.GetTip(view.FindControl<MenuItem>("FocusStatusBarMenuItem")!));
                 // Saving packets (off until a recording exists) and adding a workflow (off until a scene exists) explain
@@ -1552,14 +1663,18 @@ public sealed class SettingsWindowTests
                 var (pull, none) = (Header(dummies.Items[0])[0], minimizeAll.Text);
                 var auras = view.FindControl<Menu>("GroupFrameAuraMenu")!;
                 Assert.Equal(7, auras.Items.Count);
+                var deaths = view.FindControl<Menu>("MeterDeathsMenu")!;
+                Assert.Single(deaths.Items);
 
                 languages.Items.Cast<MenuItem>().Single(static option => option.Tag is LanguageService.German).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Equal(LanguageService.German, language.CurrentLanguage);
-                // The group frame's "Buffs and debuffs" rows are built anew in German, not added a second time.
+                // The group frame's "Buffs and debuffs" rows and the meter's "Deaths beside the name" are built anew in German,
+                // not added a second time.
                 Assert.Equal(7, auras.Items.Count);
                 Assert.Equal(localization["Settings_GroupFrame_ItemBuffs"], Header(auras.Items[4])[0]);
+                Assert.Equal(localization["Settings_MeterDeaths"], Header(Assert.Single(deaths.Items))[0]);
                 Assert.NotEqual(pull, Header(dummies.Items[0])[0]);
                 Assert.Equal(localization["Settings_DummyPull"], Header(dummies.Items[0])[0]);
                 Assert.NotEqual(none, minimizeAll.Text);

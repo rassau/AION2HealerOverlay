@@ -46,7 +46,8 @@ internal sealed class IconGeometries : ResourceDictionary
         Add("eye-off", Geometry("M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"));
         // The meter's navigation: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
         // frame (Lucide's paw-print), the map frame (Lucide's map; its Calibrate is Lucide's crosshair), the PvP death recap
-        // (Lucide's tombstone) and Players in sight (Lucide's radio, above: a dot between two pairs of arcs).
+        // (Lucide's tombstone), Players in sight (Lucide's radio, above: a dot between two pairs of arcs) and the MVP frame
+        // (Lucide's trophy).
         Add("heart-pulse", Geometry("M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7ZM3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"));
         Add("timer", Geometry("M10 2h4M12 14l3-3M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"));
         Add("chart-line", Geometry("M3 3v16a2 2 0 0 0 2 2h16M19 9l-5 5-4-4-3 3"));
@@ -55,6 +56,7 @@ internal sealed class IconGeometries : ResourceDictionary
         Add("map", Geometry("M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21"));
         Add("crosshair", Geometry("M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M22 12h-4 M6 12H2 M12 6V2 M12 22v-4"));
         Add("tombstone", Geometry("M11 10h2M19 21V10a7 7 0 0 0-14 0v11M2 21h20M9 14h6"));
+        Add("trophy", Geometry("M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"));
         // The rotation explorer (the meter's navigation): a shared opener, a root and one cast, then two branches, read left
         // to right like its plane.
         Add("rotation-tree", Geometry("M1 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM8 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM5 12h3M12 12C15.5 12 15.5 5 19 5M12 12C15.5 12 15.5 19 19 19M19 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM19 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"));

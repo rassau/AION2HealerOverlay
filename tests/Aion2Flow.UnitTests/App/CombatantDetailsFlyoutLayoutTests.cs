@@ -324,6 +324,67 @@ public sealed class CombatantDetailsFlyoutLayoutTests
         });
     }
 
+    // The details' head: Time alive beside the name on every tab, hidden without a time; the scope's text after it still
+    // trims before the tabs. Both share the room the tabs leave, so in a narrow frame they give way rather than the tabs.
+    [Fact]
+    public void The_Head_Shows_Time_Alive_Beside_The_Name()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, frameBatch) = CreateViewServices();
+            var viewModel = new CombatantDetailsFlyoutViewModel(localization, frameBatch)
+            {
+                SelectedCombatantId = 100,
+                ScopeText = string.Concat(Enumerable.Repeat("Boss #1 failed attempt 1 ", 20)),
+            };
+            var view = new CombatantDetailsView { DataContext = viewModel };
+            var window = new Window { Width = 920, Height = 400, Content = view };
+            window.Styles.Add(new StyleInclude(new Uri("avares://Aion2Heal/")) { Source = new Uri("avares://Aion2Heal/Styles/OverlayTheme.axaml") });
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                var timeAlive = view.FindControl<StackPanel>("TimeAlivePanel")!;
+                Assert.False(timeAlive.IsVisible);
+
+                viewModel.ShowTimeAlive(60_000, 200_000);
+                Dispatcher.UIThread.RunJobs();
+                view.UpdateLayout();
+                Assert.True(timeAlive.IsVisible);
+                Assert.Equal([localization["Detail_TimeAlive"], viewModel.TimeAliveText], timeAlive.Children.OfType<TextBlock>().Select(static text => text.Text));
+                var room = Assert.IsType<DockPanel>(timeAlive.Parent);
+                var head = Assert.IsType<Grid>(room.Parent);
+                var scope = room.Children.OfType<TextBlock>().Single(text => text.Text == viewModel.ScopeText);
+                var tabs = head.Children.OfType<StackPanel>().Single(static panel => panel.Classes.Contains("DetailDirectionTabs"));
+                Assert.Equal((1, 2), (Grid.GetColumn(room), Grid.GetColumn(tabs)));
+                Assert.True(timeAlive.Bounds.Right <= scope.Bounds.Left, $"{timeAlive.Bounds} {scope.Bounds}");
+                Assert.True(scope.Bounds.Right <= room.Bounds.Width && room.Bounds.Right <= tabs.Bounds.Left, $"{scope.Bounds} {room.Bounds} {tabs.Bounds}");
+                Assert.Equal(TextTrimming.CharacterEllipsis, scope.TextTrimming);
+
+                // As narrow as a details frame may have been: the tabs stay whole, Time alive is cut off at their side.
+                window.Width = 480;
+                Dispatcher.UIThread.RunJobs();
+                view.UpdateLayout();
+                Assert.True(room.Bounds.Right <= tabs.Bounds.Left && tabs.Bounds.Right <= head.Bounds.Width, $"{room.Bounds} {tabs.Bounds} {head.Bounds}");
+                Assert.True(room.ClipToBounds);
+                window.Width = 920;
+                Dispatcher.UIThread.RunJobs();
+
+                viewModel.IsBuffsSelected = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(timeAlive.IsVisible);
+                viewModel.ShowTimeAlive(null, 0);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(timeAlive.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
     private static void AssertSkillListsUseAnimatedVirtualizationAndContextualSelection()
     {
         var (localization, frameBatch) = CreateViewServices();

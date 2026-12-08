@@ -138,7 +138,8 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
     internal void RefreshSum()
     {
         HasSum = Rows.Count >= 2;
-        double dps = 0, damage = 0, hps = 0, healing = 0, taken = 0, unhealed = 0, takenWithUhs = 0, aggro = 0, stagger = 0, kills = 0, lastHits = 0, credited = 0, boss = 0;
+        double dps = 0, damage = 0, hps = 0, healing = 0, taken = 0, unhealed = 0, takenWithUhs = 0, aggro = 0, stagger = 0, kills = 0, lastHits = 0, credited = 0, deaths = 0,
+            boss = 0;
         foreach (var row in Rows)
         {
             dps += row.DamagePerSecond;
@@ -154,6 +155,7 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
             kills += row.Kills;
             lastHits += row.LastHits;
             credited += row.Credited;
+            deaths += row.Deaths;
             boss += row.BossShareRatio;
         }
 
@@ -169,6 +171,7 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
         Sum.Kills = kills;
         Sum.LastHits = lastHits;
         Sum.Credited = credited;
+        Sum.Deaths = deaths;
         Sum.UpdateBossShare(boss);
     }
 

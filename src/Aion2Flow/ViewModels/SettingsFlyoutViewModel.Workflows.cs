@@ -44,15 +44,17 @@ public sealed partial class SettingsFlyoutViewModel
         SaveWorkflows();
     }
 
-    // Each workflow that's on and has the trigger applies its scene, in the order they're listed.
-    public void RunWorkflows(WorkflowTrigger trigger)
+    // Each workflow that's on and has the trigger applies its scene, in the order they're listed; for a boss fight in a PvP
+    // area (inPvpArea, WorkflowTriggerTracker.FightInPvpArea) not those with Not in PvP areas ticked.
+    public void RunWorkflows(WorkflowTrigger trigger, bool inPvpArea = false)
     {
         if (TutorialRunning)
             return;
 
         foreach (var workflow in Workflows.ToArray())
         {
-            if (workflow.Enabled && workflow.Trigger == trigger && workflow.Scene is { } scene && Scenes.Contains(scene))
+            if (workflow.Enabled && workflow.Trigger == trigger && workflow.Scene is { } scene && Scenes.Contains(scene) &&
+                !(inPvpArea && workflow.IsBossTrigger && workflow.NotInPvpAreas))
                 ApplyScene(scene);
         }
     }
@@ -64,7 +66,7 @@ public sealed partial class SettingsFlyoutViewModel
         foreach (var workflow in persisted.Workflows)
         {
             if (Enum.IsDefined(workflow.Trigger))
-                Workflows.Add(new WorkflowViewModel(this, workflow.Trigger, FindScene(workflow.SceneId), workflow.Enabled));
+                Workflows.Add(new WorkflowViewModel(this, workflow.Trigger, FindScene(workflow.SceneId), workflow.Enabled, workflow.NotInPvpAreas));
         }
     }
 

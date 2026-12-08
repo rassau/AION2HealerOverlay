@@ -45,12 +45,12 @@ public sealed class MeterGeometryTests
     public void A_Width_Set_With_The_Grip_Stays_Within_The_Title_Line_And_The_Columns()
     {
         var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 464 };
-        // The first count of the twelve columns, compact; the boss column, which shows only while a boss bar is up and
+        // The first count of the fourteen columns, compact; the boss column, which shows only while a boss bar is up and
         // isn't counted, on.
         void Show(int count)
         {
             bool On(int column) => column < count;
-            columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11),
+            columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11), On(12), On(13),
                 showBossShareColumn: true, showTotalDamagePerSecond: true, useCompactMainMetrics: true);
         }
 

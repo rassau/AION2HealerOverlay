@@ -427,20 +427,30 @@ public sealed class GroupFrameTracker
         if (observation.CurrentHp <= 0)
             _aims.Remove(observation.EntityId);
 
-        var isStatus = opcode is 0x1B92 or 0x2B96;
         if (opcode == 0x1B92)
             SightPartyMember(observation.EntityId, atMilliseconds, slot: null, listSequence: null);
 
         ref var vital = ref CollectionsMarshal.GetValueRefOrAddDefault(_vitals, observation.EntityId, out _);
         if (observation.MaxHp is > 0)
             vital.MaxHp = observation.MaxHp;
-        if (isStatus && vital.DirectAt is long directAt && atMilliseconds - directAt < StatusHpHoldMilliseconds)
+        if (!CountsHp(opcode, atMilliseconds, ref vital.DirectAt))
             return;
 
         vital.Hp = Math.Max(0, observation.CurrentHp);
         vital.PeakHp = Math.Max(vital.PeakHp ?? 0, vital.Hp);
-        if (!isStatus)
-            vital.DirectAt = atMilliseconds;
+    }
+
+    // Whether an HP update counts: party and force status within StatusHpHoldMilliseconds of a direct update is passed over,
+    // as it can still show the HP from before. directAt: the entity's last direct update, which a direct one moves up. The
+    // one rule for the group frame, Time alive, the meter's deaths and a boss pull's seed (RuntimeNpcState.CountedHp).
+    internal static bool CountsHp(ushort opcode, long atMilliseconds, ref long? directAt)
+    {
+        if (opcode is not (0x1B92 or 0x2B96))
+            directAt = atMilliseconds;
+        else if (directAt is long direct && atMilliseconds - direct < StatusHpHoldMilliseconds)
+            return false;
+
+        return true;
     }
 
     private void ApplyPartyList(in StateObservation state, in RawPacketReference raw, long atMilliseconds)

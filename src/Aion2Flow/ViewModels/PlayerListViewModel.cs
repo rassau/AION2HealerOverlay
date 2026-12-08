@@ -192,7 +192,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             // The red frame, enemies only: an ally's aimed skill at you is a heal or a buff.
             var targetsYou = player.IsEnemy && self > 0 && seen[i].AimedAt == self;
             (player.IsEnemy ? _enemies : _allies).Add(new Candidate(i, player.EntityId, meters, player.Rank, player.CombatPower, player.Damage,
-                byName ? NameOf(player) : null, targetsYou));
+                byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou));
             topDamage = Math.Max(topDamage, player.Damage);
         }
 
@@ -239,7 +239,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                 var candidate = _shown[i];
                 var player = players[candidate.Index];
                 var row = rows[i];
-                row.Name = candidate.Name ?? NameOf(player);
+                row.Name = candidate.Name ?? NameOf(player, names, resources, _ordinals, _lastOrdinal);
                 row.Class = player.Class;
                 row.RankText = RankName(player.Rank, localization);
                 row.RankTip = player.Rank > 0 ? string.Format(culture, localization["PlayerList_RankTip"], row.RankText, player.Rank) : null;
@@ -321,7 +321,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             if (alert || !stealth)
             {
                 var player = players[named.Index];
-                var text = string.Format(culture, localization["PlayerList_AlertNote"], $"{NameOf(player)} ({RankName(named.Rank, localization)})");
+                var text = string.Format(culture, localization["PlayerList_AlertNote"],
+                    $"{NameOf(player, names, resources, _ordinals, _lastOrdinal)} ({RankName(named.Rank, localization)})");
                 ShowNote(named.Meters == int.MaxValue ? text : string.Create(CultureInfo.InvariantCulture, $"{text} · {named.Meters} m"), now);
             }
         }
@@ -384,18 +385,20 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         (column is PlayerListSort.Rank or PlayerListSort.CombatPower or PlayerListSort.Damage) != reversed ? " ▾" : " ▴";
 
     // As the meter names players: by name, with the server where it shows that ("Show player names"); else by class and a
-    // number of their own on this map ("Ranger 2"), given as each is first named.
-    private string NameOf(in SightPlayer player)
+    // number of their own on this map ("Ranger 2"), given as each is first named (ordinals: each player's; lastOrdinal: the
+    // last given per class). The map's hover names them so too, with numbers of its own (MapViewModel.NameOf).
+    internal static string NameOf(in SightPlayer player, PlayerNameDisplayService names, GameResourceService resources, Dictionary<int, int> ordinals,
+        Dictionary<CharacterClass, int> lastOrdinal)
     {
         if (names.ShowPlayerNames && player.Nickname.Length > 0)
             return names.ShowShortServerName && resources.ResolveShortServerName(player.OriginServerId) is { Length: > 0 } server
                 ? $"{player.Nickname}[{server}]"
                 : player.Nickname;
 
-        if (!_ordinals.TryGetValue(player.EntityId, out var ordinal))
+        if (!ordinals.TryGetValue(player.EntityId, out var ordinal))
         {
             var characterClass = player.Class ?? CharacterClass.None;
-            _ordinals[player.EntityId] = ordinal = _lastOrdinal[characterClass] = _lastOrdinal.GetValueOrDefault(characterClass) + 1;
+            ordinals[player.EntityId] = ordinal = lastOrdinal[characterClass] = lastOrdinal.GetValueOrDefault(characterClass) + 1;
         }
 
         return names.FormatAnonymousName(player.Class, ordinal);

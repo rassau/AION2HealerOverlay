@@ -80,6 +80,58 @@ public sealed class MeterShownTests
         Assert.False(next.MeterShown);
     }
 
+    // The Minimize all frames shortcut (the user's wish, 7 Dec 2026): a press hides the meter and minimizes every frame, the
+    // meter's key too, so a meter shown meanwhile (its settings row, another start) shows folded; the next press brings them
+    // all back and shows the meter, also one hidden before the first press. During the tour a press does nothing.
+    [Fact]
+    public void Minimize_All_Hides_The_Meter_And_Brings_It_Back()
+    {
+        using var overlay = new Overlay();
+        var settings = overlay.Start();
+
+        settings.ToggleMinimizeAll();
+        Assert.False(settings.MeterShown);
+        Assert.True(SettingsFlyoutViewModel.Frames.All(settings.IsMinimized));
+        Assert.Equal(SettingsFlyoutViewModel.Frames, new SettingsService(overlay.SettingsPath).Current.MinimizedFrames);
+
+        settings.MeterShown = true;
+        Assert.True(settings.IsMinimized(SettingsFlyoutViewModel.MeterKey));
+        settings.ToggleMinimizeAll();
+        Assert.Equal((true, 0), (settings.MeterShown, settings.MinimizedFrames.Count));
+
+        settings.MeterShown = false;
+        settings.ToggleMinimizeAll();
+        settings.ToggleMinimizeAll();
+        Assert.Equal((true, 0), (settings.MeterShown, settings.MinimizedFrames.Count));
+
+        settings.ToggleMinimizeAll();
+        var next = overlay.Start();
+        Assert.Equal((true, true), (next.MeterShown, next.IsMinimized(SettingsFlyoutViewModel.MeterKey)));
+        next.TutorialRunning = true;
+        next.ToggleMinimizeAll();
+        Assert.True(SettingsFlyoutViewModel.Frames.All(next.IsMinimized));
+        next.TutorialRunning = false;
+        next.ToggleMinimizeAll();
+        next.TutorialRunning = true;
+        next.ToggleMinimizeAll();
+        Assert.Equal((true, 0), (next.MeterShown, next.MinimizedFrames.Count));
+    }
+
+    // A frame that's off counts as minimized: with every frame minimized by an older version (its list without the MVP frame,
+    // new in build 118), the first press brings them back rather than hiding the meter.
+    [Fact]
+    public void Minimize_All_Brings_Back_What_An_Older_Version_Minimized()
+    {
+        using var overlay = new Overlay();
+        overlay.Start().MinimizedFrames = [.. SettingsFlyoutViewModel.Frames.Where(static frame => frame != SettingsFlyoutViewModel.MvpKey)];
+        var settings = overlay.Start();
+        Assert.Equal((true, true, false), (settings.MeterShown, settings.IsMinimized(SettingsFlyoutViewModel.MeterKey), settings.MvpEnabled));
+
+        settings.ToggleMinimizeAll();
+
+        Assert.Equal((true, 0), (settings.MeterShown, settings.MinimizedFrames.Count));
+    }
+
     // Another start of the overlay while one runs: the running one shows its meter (Program.ShowMeterOnSecondStart), so with
     // every frame closed, the meter too, starting the overlay again brings it back. The knock comes on a pool thread and is
     // posted to the UI thread (here the test's); the first start doesn't knock on itself, and every later start knocks anew.

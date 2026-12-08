@@ -315,6 +315,48 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal(0, new SettingsService(fixture.SettingsPath).Current.Workflows.Single().SceneId);
     }
 
+    // Not in PvP areas (the user's wish, 7 Dec 2026), ticked at first: a boss fight's workflow doesn't run for a fight in a
+    // PvP area; unticked it does. A dungeon's workflow shows no box and runs whatever. Kept at the next start.
+    [Fact]
+    public void Workflows_Can_Stay_Out_Of_PvP_Areas()
+    {
+        string saved;
+        using (var fixture = new SettingsViewModelFixture(static settings => settings.GroupFrameEnabled = true))
+        {
+            var vm = fixture.ViewModel;
+            vm.AddScene("Raid");
+            var workflow = vm.AddWorkflow()!;
+            var raised = new List<string?>();
+            workflow.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+            Assert.Equal((true, true), (workflow.NotInPvpAreas, workflow.IsBossTrigger));
+
+            vm.GroupFrameEnabled = false;
+            vm.RunWorkflows(WorkflowTrigger.BossFightStarted, inPvpArea: true);
+            Assert.False(vm.GroupFrameEnabled);
+            workflow.NotInPvpAreas = false;
+            vm.RunWorkflows(WorkflowTrigger.BossFightStarted, inPvpArea: true);
+            Assert.True(vm.GroupFrameEnabled);
+
+            workflow.NotInPvpAreas = true;
+            workflow.TriggerIndex = Array.IndexOf(Enum.GetValues<WorkflowTrigger>(), WorkflowTrigger.EnteredDungeon);
+            Assert.False(workflow.IsBossTrigger);
+            Assert.Contains(nameof(WorkflowViewModel.IsBossTrigger), raised);
+            vm.GroupFrameEnabled = false;
+            vm.RunWorkflows(WorkflowTrigger.EnteredDungeon, inPvpArea: true);
+            Assert.True(vm.GroupFrameEnabled);
+
+            workflow.TriggerIndex = Array.IndexOf(Enum.GetValues<WorkflowTrigger>(), WorkflowTrigger.BossFightEnded);
+            Assert.True(workflow.IsBossTrigger);
+            workflow.NotInPvpAreas = false;
+            Assert.False(new SettingsService(fixture.SettingsPath).Current.Workflows.Single().NotInPvpAreas);
+            saved = File.ReadAllText(fixture.SettingsPath);
+        }
+
+        using var nextStart = new SettingsViewModelFixture(json: saved);
+        var loaded = Assert.Single(nextStart.ViewModel.Workflows);
+        Assert.Equal((WorkflowTrigger.BossFightEnded, false), (loaded.Trigger, loaded.NotInPvpAreas));
+    }
+
     // A scene's keys taken by a named action already, or by an earlier scene, are dropped as the settings are read.
     [Fact]
     public void Scene_Shortcuts_Taken_Elsewhere_Are_Dropped_On_Load()
@@ -540,6 +582,34 @@ public sealed class SettingsFlyoutViewModelTests
         vm.ToggleTitleClickable(SettingsFlyoutViewModel.GroupFrameKey);
         vm.ApplyScene(scene);
         Assert.False(vm.IsTitleClickable(SettingsFlyoutViewModel.GroupFrameKey));
+    }
+
+    // The MVP frame (build 118) is closed in a scene saved before it: applying that scene leaves it off (on, it closes it), and
+    // no scene shows it (MvpViewModel works only while the frame is on or a scene shows it). Set to Open or Folded there, the
+    // scene opens it, folded as set, and shows it; its row is named.
+    [Fact]
+    public void A_Scene_From_Before_Has_The_Mvp_Frame_Closed()
+    {
+        using var fixture = new SettingsViewModelFixture(json: """
+            {"NextSceneId":2,"Scenes":[{"Id":1,"Name":"Boss","Frames":{"Meter":{"State":"Open"},"PvpRecap":{"State":"Folded"}}}]}
+            """);
+        var vm = fixture.ViewModel;
+        var scene = Assert.Single(vm.Scenes);
+        var mvp = scene.Frames.Single(static frame => frame.Frame == SettingsFlyoutViewModel.MvpKey);
+        Assert.Equal((SceneFrameState.Closed, "MVP"), (mvp.State, mvp.Label));
+        Assert.False(vm.SceneShows(SettingsFlyoutViewModel.MvpKey));
+
+        vm.ApplyScene(scene);
+        Assert.False(vm.MvpEnabled);
+        vm.MvpEnabled = true;
+        vm.ApplyScene(scene);
+        Assert.False(vm.MvpEnabled);
+
+        mvp.IsFolded = true;
+        Assert.True(vm.SceneShows(SettingsFlyoutViewModel.MvpKey));
+        Assert.Equal(SceneFrameState.Folded, new SettingsService(fixture.SettingsPath).Current.Scenes.Single().Frames[SettingsFlyoutViewModel.MvpKey].State);
+        vm.ApplyScene(scene);
+        Assert.Equal((true, true), (vm.MvpEnabled, vm.IsMinimized(SettingsFlyoutViewModel.MvpKey)));
     }
 
     // A scene's Overwrite: the first click asks (and takes back another scene's question), the second keeps the frames as
@@ -828,11 +898,12 @@ public sealed class SettingsFlyoutViewModelTests
         vm.RecoveryTimeColumn = AggroColumnMode.Hide;
         Assert.False(vm.ShowRecoveryTimeColumn);
         Assert.Equal(AggroColumnMode.Hide, new SettingsService(fixture.SettingsPath).Current.RecoveryTimeColumn);
-        Assert.EndsWith("/14", vm.MainMetricVisibilityDisplay);
+        Assert.EndsWith("/16", vm.MainMetricVisibilityDisplay);
     }
 
     // A frame's eye minimizes it, again brings it back; the shortcut minimizes every frame, or with all of them minimized
-    // brings them all back. The meter's fold (a click on its title) is one of them, kept for older versions too.
+    // brings them all back. The meter's fold (a click on its title) is one of them, kept for older versions too. The shortcut
+    // hides the meter as well, and brings it back (since build 118).
     [Fact]
     public void Frames_Minimize_One_By_One_Or_All_At_Once()
     {
@@ -845,12 +916,14 @@ public sealed class SettingsFlyoutViewModelTests
 
         vm.ToggleMinimizeAll();
         Assert.All(SettingsFlyoutViewModel.Frames, frame => Assert.True(vm.IsMinimized(frame)));
+        Assert.False(vm.MeterShown);
         var saved = new SettingsService(fixture.SettingsPath).Current;
         Assert.Equal(SettingsFlyoutViewModel.Frames, saved.MinimizedFrames);
         Assert.True(saved.MeterFolded);
 
         vm.ToggleMinimizeAll();
         Assert.Empty(vm.MinimizedFrames);
+        Assert.True(vm.MeterShown);
         Assert.False(new SettingsService(fixture.SettingsPath).Current.MeterFolded);
     }
 

@@ -49,8 +49,11 @@ public partial class MainWindow : Window
     private readonly MapWindowController _mapWindowController;
     private readonly PvpRecapWindowController _pvpRecapWindowController;
     private readonly PlayerListWindowController _playerListWindowController;
+    private readonly MvpWindowController _mvpWindowController;
     private readonly ProcessForegroundWatcher _foregroundWatcher;
     private readonly PlaybackWindowController _playbackWindowController = new();
+    // Open details in own frame: the frames of a row's details.
+    private readonly DetailsPopOutWindowController _detailsPopOuts;
     private readonly Control? _overlayRoot;
     // Where the meter takes clicks while the game has focus: all of it, its title line or none.
     private readonly FrameClickThrough _clickThrough;
@@ -89,7 +92,9 @@ public partial class MainWindow : Window
         _mapWindowController = Ioc.Default.GetRequiredService<MapWindowController>();
         _pvpRecapWindowController = Ioc.Default.GetRequiredService<PvpRecapWindowController>();
         _playerListWindowController = Ioc.Default.GetRequiredService<PlayerListWindowController>();
+        _mvpWindowController = Ioc.Default.GetRequiredService<MvpWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
+        _detailsPopOuts = new DetailsPopOutWindowController(DataContext, _uiScale);
         DataContext.InitializeAsync().ConfigureAwait(false);
         InitializeComponent();
         ApplyGraphsScale();
@@ -181,6 +186,7 @@ public partial class MainWindow : Window
         _mapWindowController.ShowOrActivate(this);
         _pvpRecapWindowController.ShowOrActivate(this);
         _playerListWindowController.ShowOrActivate(this);
+        _mvpWindowController.ShowOrActivate(this);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -366,6 +372,8 @@ public partial class MainWindow : Window
         _mapWindowController.Close();
         _pvpRecapWindowController.Close();
         _playerListWindowController.Close();
+        _mvpWindowController.Close();
+        _detailsPopOuts.CloseAll();
         base.OnClosing(e);
     }
 
@@ -467,7 +475,7 @@ public partial class MainWindow : Window
     // While the overlay has focus, or the meter is clickable without focus, the meter takes clicks. Otherwise the mouse goes
     // through it to the game, except over its title line while "Title line always clickable" is on (a click there gives the
     // overlay focus; FrameClickThrough), and through the ping graph and the details. Its hand shows only while the overlay
-    // has focus, like the frames' eye and cross.
+    // has focus, like the frames' eye and cross. The details frames go along (on top again, as the frames raise themselves).
     private void ApplyFocusClickThrough()
     {
         if (PlatformImpl is null)
@@ -481,6 +489,7 @@ public partial class MainWindow : Window
         GraphsPresenter.Classes.Set("interactive", focused);
         _clickThrough.SetAppFocused(focused);
         ApplyPopupClickThrough();
+        _detailsPopOuts.Synchronize(focused, DataContext.SettingsFlyout.IsAlwaysOnTop);
     }
 
     private bool SynchronizeOverlayTopmostBand()
@@ -496,6 +505,7 @@ public partial class MainWindow : Window
             return false;
         }
 
+        _detailsPopOuts.Synchronize(NativeOverlayWindowStyles.IsCurrentProcessForeground() || IsActive, isTopmost);
         // The open ping graph goes along, after the frames (its window is its own: the game or a frame would cover it).
         if (PingPopupHost is not null)
             Dispatcher.UIThread.Post(RaisePingPopup, DispatcherPriority.Background);
@@ -523,7 +533,7 @@ public partial class MainWindow : Window
 
         // Off (Settings → DPS meter, a scene): hidden by Windows alone, so its frames, the frame clock, the shortcuts (sent to
         // this window) and the workflows run on (NativeOverlayWindowStyles.SetShown); the ping graph and the details, windows
-        // of their own, close with it.
+        // of their own, close with it. The details frames hide with it and come back with it.
         if (e.PropertyName == nameof(SettingsFlyoutViewModel.MeterShown))
         {
             var shown = DataContext.SettingsFlyout.MeterShown;
@@ -534,6 +544,7 @@ public partial class MainWindow : Window
             }
 
             NativeOverlayWindowStyles.SetShown(this, shown);
+            _detailsPopOuts.SetShown(shown);
             return;
         }
 
@@ -582,10 +593,10 @@ public partial class MainWindow : Window
     {
         var settings = DataContext.SettingsFlyout;
         MainHudShell.Opacity = settings.OverlayContentOpacity;
-        FillBackdrop(HeaderBackdrop, "OverlayBrush.MainHudBackdrop", settings.OverlayBackdropFill);
-        FillBackdrop(ContentBackdrop, "OverlayBrush.MainHudContentBackdrop", settings.OverlayBackdropFill);
+        FrameLook.FillBackdrop(this, HeaderBackdrop, "OverlayBrush.MainHudBackdrop", settings.OverlayBackdropFill);
+        FrameLook.FillBackdrop(this, ContentBackdrop, "OverlayBrush.MainHudContentBackdrop", settings.OverlayBackdropFill);
         GraphsPresenter.Opacity = settings.FooterGraphsContentOpacity;
-        FillBackdrop(PingBackdrop, "OverlayBrush.MainHudContentBackdrop", settings.FooterGraphsBackdropFill);
+        FrameLook.FillBackdrop(this, PingBackdrop, "OverlayBrush.MainHudContentBackdrop", settings.FooterGraphsBackdropFill);
     }
 
     // The ping and FPS graphs' own size: at 100 % both side by side are as wide as the meter, the card's padding and border
@@ -598,19 +609,12 @@ public partial class MainWindow : Window
         GraphsScale.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
-    private void FillBackdrop(Border backdrop, string brushKey, double fill)
-    {
-        if (this.TryFindResource(brushKey, out var value) && value is ISolidColorBrush { Color: var color })
-            backdrop.Background = new SolidColorBrush(Color.FromArgb((byte)Math.Round(color.A + (255 - color.A) * fill), color.R, color.G, color.B));
-    }
-
-    // The details opacity slider works the same way on the details panel's card.
+    // The details opacity slider works the same way on the details panel's card (its brush from the meter's theme: the
+    // flyout isn't shown yet).
     private void ApplyDetailOpacity(CombatantDetailsFlyoutView flyoutView)
     {
-        var settings = DataContext.SettingsFlyout;
-        flyoutView.Opacity = settings.DetailContentOpacity;
         if (flyoutView.Content is Border card)
-            FillBackdrop(card, "OverlayBrush.DetailBackdrop", settings.DetailBackdropFill);
+            FrameLook.ApplyDetailOpacity(flyoutView, card, DataContext.SettingsFlyout, this);
     }
 
     private void OnCombatantColumnsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -665,6 +669,8 @@ public partial class MainWindow : Window
     private void NavPvpRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PvpRecapEnabled ^= true;
 
     private void NavPlayerListClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerListEnabled ^= true;
+
+    private void NavMvpClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MvpEnabled ^= true;
 
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 
@@ -1112,6 +1118,33 @@ public partial class MainWindow : Window
     {
         if (sender is Control { DataContext: CombatantRowViewModel combatant })
             ShowCombatantDetails(combatant);
+    }
+
+    // A right-click on such a row: its menu (OfferRowMenu), for what the meter shows at the right-click (it can go live or on
+    // to the next fight while the menu is open).
+    private void CombatantRowContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not Control { DataContext: CombatantRowViewModel row })
+            return;
+
+        var target = DataContext.DetailsTargetOf(row);
+        OfferRowMenu(sender, e, DataContext.Localization, _ => _detailsPopOuts.Open(target, this));
+    }
+
+    // A row's menu at the pointer, one entry for now: Open details in own frame (the user's wish, 7 Dec 2026). The menu
+    // shown, for the tests.
+    internal static MenuFlyout? OfferRowMenu(object? sender, ContextRequestedEventArgs e, LocalizationService localization, Action<CombatantRowViewModel> openInFrame)
+    {
+        if (sender is not Control { DataContext: CombatantRowViewModel row } anchor)
+            return null;
+
+        e.Handled = true;
+        var item = new MenuItem { Header = localization["Detail_OpenInFrame"], Classes = { "FlyoutMenuItem", "FlyoutPanelRow" } };
+        item.Click += (_, _) => openInFrame(row);
+        var menu = new MenuFlyout { FlyoutPresenterClasses = { "EncounterHistoryMenuFlyout" } };
+        menu.Items.Add(item);
+        menu.ShowAt(anchor, showAtPointer: true);
+        return menu;
     }
 
     private void ShowCombatantDetails(CombatantRowViewModel combatant)

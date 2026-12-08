@@ -22,5 +22,9 @@ public sealed class SceneWorkflow
 
     public bool Enabled { get; set; } = true;
 
-    public SceneWorkflow Clone() => new() { Trigger = Trigger, SceneId = SceneId, Enabled = Enabled };
+    // A boss fight's trigger passes over fights in PvP areas (WorkflowTriggerTracker.IsPvpArea). On at first, also for a
+    // workflow saved before build 118: a missing key reads as on.
+    public bool NotInPvpAreas { get; set; } = true;
+
+    public SceneWorkflow Clone() => new() { Trigger = Trigger, SceneId = SceneId, Enabled = Enabled, NotInPvpAreas = NotInPvpAreas };
 }

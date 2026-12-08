@@ -5,6 +5,71 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 8 Dec 2026 · build 120
+
+### In short
+
+- A new **Time alive** column shows how many seconds each player was alive. It's off at first: turn it on under **Settings → DPS meter → Main window metrics**, and click its heading to sort the meter by it.
+- With **Boss battles only**, a death by the first hit someone takes in a boss fight now counts, and UHS and **Time alive** count from the fight's first moment.
+
+### In detail
+
+**DPS meter**
+- New column **Time alive**, off at first (**Settings → DPS meter → Main window metrics**), right after **Deaths**: each player's seconds alive, the same number as **Time alive** in their details (without the share), in the table for what it counts (from the last reset or map change on, the boss fight with **Boss battles only**, or the history entry shown) and in a boss fight's rows for that fight. A dash: no HP of theirs came, or the row covers no time. Its heading sorts the meter and every boss fight by it, the most seconds alive first and dashes last; a boss fight's **Sum** row leaves it empty. It's worked out only while it shows or the meter goes by it, for everyone at once and in the background: live at most every 2 s, for a history entry once, also for entries saved before this version. Its texts come in all four languages. [120]
+- With **Boss battles only**, each boss fight now starts with every player's HP as last seen before it (party and force status still showing the HP from before passed over, as for the deaths): someone killed by the first hit they take in it counts as a death there (2 of the 3 such deaths in the recordings; the third was someone the overlay didn't know as a player yet when the fight started), someone already dead when it starts stays dead without a new death, and UHS and **Time alive** count from the fight's first moment; so does effective healing where that HP was a direct update, otherwise from their first direct update in the fight. Someone who dies after the boss died still isn't counted there. The group frame goes on as before, and the PvP death recap no longer takes your HP of 0 at a fight's start for a new death. [120]
+
+## 7 Dec 2026 · build 119
+
+### In short
+
+- The DPS meter shows how often each player died: a grave cross and the count beside their name, as in the group frame. Turn it off under **Settings → DPS meter → Deaths beside the name**.
+- A new **Deaths** column, off at first (**Settings → DPS meter → Main window metrics**), shows the same count; a click on its heading sorts the meter by it, the most deaths first.
+
+### In detail
+
+**DPS meter**
+- Each player's deaths show beside their name in the meter's rows, a grave cross and the count as in the group frame: in the table for what it counts (from the last reset or map change on, the boss fight with **Boss battles only**, or the history entry shown), in a boss fight's rows for that fight. Only players who died get them, and the name gives way first where room runs out. **Deaths beside the name**, on at first, is under **Settings → DPS meter** right after **Player names**; pointing at the cross says what it counts. [119]
+- New column **Deaths**, off at first (**Settings → DPS meter → Main window metrics**), right after **Credited**: its heading sorts the meter and every boss fight by it, the most deaths first, and each boss fight's **Sum** row adds it up. [119]
+- A death is a player's HP going down to 0 after it was seen above 0: yours and anyone's in sight with every change, your party's and force's about once a second wherever they are. Party and force status still showing the HP from before (within 2 s of a direct update) is passed over, as for **Time alive**; someone already at 0 when first seen isn't counted, and HP above 0 again makes the next 0 count. NPCs, bosses, training dummies and summons never count, nor does a player the overlay doesn't know yet when they die (right after it starts in the middle of a fight). A death counts in the whole entry and in every boss fight on at that moment (up to a second after its boss died), never in a training dummy pull. With **Boss battles only**, someone who dies after the boss died isn't counted there. [119]
+- History entries keep the deaths; entries saved before this version show none. The new texts come in all four languages. [119]
+
+**Group frame, fight graphs and MVP frame**
+- The deaths beside each group frame member's name, the fight graphs' death marks and who died in a fight for the MVP frame (last on **Took the least damage**) go by the same rule as the meter's deaths: party and force status still showing the HP from before no longer makes a death of its own. [119]
+
+## 7 Dec 2026 · build 118
+
+### In short
+
+- New **MVP** frame (the trophy in the meter's bar): after each boss fight, who of you, your party and your force took the least damage, dealt the most, dodged the most attacks and traveled the farthest, with their pictures from the official website.
+- Scenes saved before keep the new frame closed: open it and save your scenes again (**Overwrite**).
+- A player's details now show **Time alive**: how long they were alive in the fight or entry shown, in seconds and as a share of its time.
+- Right-click a player in the DPS meter for **Open details in own frame**: their details stay open in a frame of their own, also while the meter shows another entry, and several can be open at once.
+- Point at a player's icon on the map to see their name.
+- Workflows for boss fights (**Settings → Workflows**) get **Not in PvP areas**, on at first: a boss fight in the Abyss or on a battlefield no longer applies their scene.
+- The **Minimize all frames** shortcut now hides the DPS meter instead of folding it; pressed again, it brings the meter back with every frame.
+
+### In detail
+
+**MVP frame**
+- New frame **MVP**, off at first: the trophy in the meter's title bar turns it on and off, as does its switch under **Settings → MVP**. After each boss fight that ends (a kill, a wipe or a boss left; never a training dummy) with you or your party or force in it, it shows that fight's title and four cards: **Took the least damage**, **Dealt the most damage**, **Dodged the most attacks** and **Traveled the farthest**. Each card shows first place large with their picture, name and number (e.g. 76.3k), second and third smaller below, and a dash where no one places. Only you and your party and force count, also someone who left your group on that map; strangers hitting the same boss never show, and a boss fight of strangers alone leaves the frame as it was. It shows live fights only: the meter's history doesn't change it, and after a restart it's empty until the next fight of yours ends. [118]
+- The numbers are the meter's for that boss fight: damage on the boss, summons included, and all damage taken while the fight ran, shortened to three digits (76.3k) as the meter does with **Compact main numbers** on; for the least damage taken, whoever died in the fight comes after everyone who didn't. Dodges are the attacks on a player the game marked as evaded (immune hits don't count). The distance comes from the positions the game sends of you and your group: your party's about every second or two, your force's while they're in sight, yours with your own auras and now and then otherwise, so it reads short for classes with few auras; steps under 3 m, jumps faster than 40 m/s (teleports) and moves around a death don't count. Each card's title says on hover what it counts. [118]
+- The pictures come from the game's official website, by the character number the game sends: asked once per session for you and each party and force member as they join, one at a time with the pause of the twin library (**Settings → Digital twin library**), only for global servers' characters. Without one, the class icon shows. **Pictures from the official website** (on at first, and at hand while the frame is off too) turns them off at once, also those still waiting to be asked. The log never holds names, numbers or addresses. [118]
+- The frame has its own tab (**Settings → MVP**), **Scale** and **Opacity** under **Visuals**, its hand, eye and cross like the other frames, a row in every scene, and **Minimize all frames** folds it. Scenes saved before keep it closed. While it's off it reads nothing and asks for no picture, unless one of your scenes shows it: then it still works out every fight, so a workflow on **a boss fight ends** that applies a scene with the frame open shows it after every boss fight (in PvP areas only with its **Not in PvP areas** unticked). Its texts come in all four languages. [118]
+
+**DPS meter**
+- A player's details (a click on their row) show **Time alive** in their head, beside the name and on every tab: how long they were alive in what the details cover, the whole entry or one boss fight, live and in the history, in seconds and as a share of that time, e.g. 140 s (70%) for a minute dead in a 200 s fight. HP at 0 counts as dead until it's above 0 again. The game sends the HP of you and anyone in sight with every change, and your party's and force's about once a second wherever they are, so someone outside your group revived out of your sight counts as dead until their HP changes again. A dash: no HP of theirs came. [118]
+- A right-click on a player's row (also in a boss fight section) offers **Open details in own frame**: what a left click shows, Time alive and all four tabs, in a frame of their own for the entry the meter shows (live or a history entry) and for the row's boss fight or the whole entry. The frame stays on that entry and player while the meter switches to another entry, goes live or opens another player's details. A live one keeps updating, at most twice a second, and once its scene is over (a reset, a map change, a boss scene archived) it shows the history entry made from it. Several can be open at once, the same row again brings its frame to the front, its cross closes only that frame, and none are kept after a restart. [118]
+- The details frames hide and come back with the meter (**DPS meter shown**, a scene, **Minimize all frames**); the meter's eye leaves them alone. They take the mouse as the meter does (its hand and **Title line always clickable**), follow the details' opacity slider, open beside the meter, each a little further out and down, and can be sized by their corner grip while the overlay has focus. The menu entry and the cross's hover text come in all four languages. [118]
+
+**Map**
+- Pointing at a player's icon on the map shows their name over it (under it at the map's top edge), as **Players in sight** names them: with **Name visibility** on **Hide**, their class and a number. It works while the game has focus too: the overlay looks where the cursor is, so the map still lets your clicks through to the minimap. Only players the map draws get a name, so never one in stealth. The hover text of **Player icon size** says so, in all four languages. [118]
+
+**Workflows**
+- Each workflow for **a boss fight starts** or **a boss fight ends** has a new check box **Not in PvP areas**, ticked at first, also for the workflows you saved before. Ticked, a boss fight in a PvP area doesn't set it off: a map where the game gives the players a side (the Abyss and its boss fights) or a battlefield. A fight's end counts where the fight started. In the recordings the Abyss was known 0.05 s after arriving, long before any boss was hit; an overlay started there knows it within about 2.5 s. A workflow for **you enter a dungeon** has no such box. Its hover text says so, in all four languages. [118]
+
+**Shortcuts**
+- **Minimize all frames** hides the DPS meter (as **DPS meter shown** off does) instead of folding it, and folds every other frame as before; pressed again while all are folded, every frame comes back and the meter shows again, also one hidden before the first press. A meter shown in between, by its settings row or at the next start, shows folded, so the next press still brings everything back. The shortcut does nothing while the tutorial runs. Its hover text and that of **DPS meter shown** say so, in all four languages. [118]
+
 ## 4 Dec 2026 · build 117
 
 ### In short

@@ -40,12 +40,29 @@
                                         EntityId="{Binding SelectedCombatantId}"
                                         VerticalAlignment="Center" />
 
-            <TextBlock Grid.Column="1"
-                       Classes="OverlayMutedText"
-                       Text="{Binding ScopeText}"
-                       IsVisible="{Binding ScopeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                       TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center" />
+            <!-- Time alive (CombatantDetailsFlyoutViewModel.ShowTimeAlive) beside the name on every tab, then what the details
+                 cover; both in the room the tabs leave, so in a narrow frame they give way (cut off) rather than the tabs, and
+                 a hidden Time alive leaves no gap. -->
+            <DockPanel Grid.Column="1" ClipToBounds="True">
+                <StackPanel x:Name="TimeAlivePanel"
+                            DockPanel.Dock="Left"
+                            Margin="0,0,16,0"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            ToolTip.Tip="{markups:Translate Detail_TimeAliveTip}"
+                            IsVisible="{Binding TimeAliveText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="OverlayMutedText" Text="{markups:Translate Detail_TimeAlive}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TimeAliveText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Classes="OverlayMutedText"
+                           Text="{Binding ScopeText}"
+                           IsVisible="{Binding ScopeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+            </DockPanel>
 
             <StackPanel Grid.Column="2"
                         Classes="DetailDirectionTabs"

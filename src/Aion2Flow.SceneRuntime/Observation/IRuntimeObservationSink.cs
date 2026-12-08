@@ -29,7 +29,8 @@ public interface IRuntimeObservationSink
     // of battle, and its HP changed in the 10 s before this capture time.
     bool IsFallbackBossFought(long capturedAtMilliseconds);
 
-    void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state);
+    // hpRaw: the packet the HP came in (null: the entity's last HP update's).
+    void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state, RawPacketReference? hpRaw = null);
 
     int ResolveNpcObservationSource();
 

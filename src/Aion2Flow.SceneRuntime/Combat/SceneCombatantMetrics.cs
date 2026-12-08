@@ -65,6 +65,10 @@ public readonly record struct SceneCombatantMetrics
     // Kills the game credited this one with (the player only: the game sends no one else's).
     public int Credited { get; init; }
 
+    // How often this player's HP went down to 0 (DomainEventApplier.Died); 0 in history entries saved before build 119.
+    // ponytail: such entries aren't counted again; count from their saved journal on load (as TimeAlive reads it) if wanted.
+    public int Deaths { get; init; }
+
     public long PeriodicHealingAmount { get; init; }
 
     public long DrainDamageAmount { get; init; }
@@ -101,6 +105,7 @@ internal struct SceneCombatantMetricsAccumulator
     public int Kills;
     public int LastHits;
     public int Credited;
+    public int Deaths;
     public long PeriodicHealingAmount;
     public long DrainDamageAmount;
     public long DrainHealingAmount;
@@ -137,7 +142,8 @@ internal struct SceneCombatantMetricsAccumulator
         {
             Kills = Kills,
             LastHits = LastHits,
-            Credited = Credited
+            Credited = Credited,
+            Deaths = Deaths
         };
     }
 }

@@ -152,6 +152,10 @@ internal static class Program
         services.AddSingleton<MapWindowController>();
         services.AddSingleton<PvpRecapWindowController>();
         services.AddSingleton<PlayerListWindowController>();
+        // The MVP frame's pictures with the twin library's pause, read at each request.
+        services.AddSingleton(provider => new ProfilePictures(() => TimeSpan.FromSeconds(provider.GetRequiredService<SettingsFlyoutViewModel>().TwinLookupPauseSeconds)));
+        services.AddSingleton<MvpViewModel>();
+        services.AddSingleton<MvpWindowController>();
         services.AddSingleton<SettingsFlyoutViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainAppWindow>();

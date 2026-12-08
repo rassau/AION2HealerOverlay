@@ -38,7 +38,8 @@ public sealed class CombatStore(int eventCapacity = 0, int combatantCapacity = 0
     public IReadOnlyDictionary<int, long> AggroMilliseconds => _aggroMilliseconds;
     // Stagger gauge points each source wore down, as StaggerAttributor credits them.
     public IReadOnlyDictionary<int, double> StaggerPoints => _staggerPoints;
-    // Kills, last hits and credited kills, a summon's under its own id while its owner isn't known (the snapshot folds it).
+    // Kills, last hits, credited kills and deaths, a summon's under its own id while its owner isn't known (the snapshot
+    // folds it).
     public IReadOnlyDictionary<int, KillCounts> Kills => _kills;
     public IReadOnlyDictionary<int, CombatantRecord> Combatants => _combatants;
     public IReadOnlyList<CombatEventRecord> Events => _events;
@@ -430,11 +431,12 @@ public sealed class CombatStore(int eventCapacity = 0, int combatantCapacity = 0
 
 }
 
-// Kills (most damage, KillTracker), last hits (the game's kill messages) and credited kills (the game's count, the player's).
-public readonly record struct KillCounts(int Kills = 0, int LastHits = 0, int Credited = 0)
+// Kills (most damage, KillTracker), last hits (the game's kill messages), credited kills (the game's count, the player's)
+// and deaths (a player's HP down to 0, DomainEventApplier.Died).
+public readonly record struct KillCounts(int Kills = 0, int LastHits = 0, int Credited = 0, int Deaths = 0)
 {
     public static KillCounts operator +(KillCounts left, KillCounts right) =>
-        new(left.Kills + right.Kills, left.LastHits + right.LastHits, left.Credited + right.Credited);
+        new(left.Kills + right.Kills, left.LastHits + right.LastHits, left.Credited + right.Credited, left.Deaths + right.Deaths);
 }
 
 public sealed class CombatPairRecord

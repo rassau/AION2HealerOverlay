@@ -122,6 +122,7 @@
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
+            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
             <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
@@ -357,8 +358,10 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:WorkflowViewModel">
                                 <Border Classes="SettingsUpdatePanel" Margin="0,0,0,10">
-                                    <!-- When [trigger], apply [scene]; on or off; delete (asks once). -->
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                    <!-- When [trigger], apply [scene]; on or off; delete (asks once); a boss fight's trigger
+                                         also Not in PvP areas. The rows keep 6 apart by their top margins, not RowSpacing, so
+                                         the third row adds nothing while hidden. -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
                                         <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate Workflows_When}" />
                                         <ComboBox Grid.Column="1"
                                                   ItemsSource="{Binding Triggers}"
@@ -388,9 +391,10 @@
                                                 <TextBlock Text="{markups:Translate TwinLibrary_Delete}" Foreground="#F07C82" FontWeight="SemiBold" IsVisible="{Binding IsDeleteArmed}" />
                                             </Panel>
                                         </Button>
-                                        <TextBlock Grid.Row="1" Classes="SettingsRowLabel" Text="{markups:Translate Workflows_Apply}" />
+                                        <TextBlock Grid.Row="1" Margin="0,6,0,0" Classes="SettingsRowLabel" Text="{markups:Translate Workflows_Apply}" />
                                         <ComboBox Grid.Row="1"
                                                   Grid.Column="1"
+                                                  Margin="0,6,0,0"
                                                   ItemsSource="{Binding Scenes}"
                                                   SelectedItem="{Binding Scene, Mode=TwoWay}"
                                                   HorizontalAlignment="Stretch"
@@ -402,6 +406,14 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
+                                        <CheckBox Grid.Row="2"
+                                                  Grid.Column="1"
+                                                  Grid.ColumnSpan="3"
+                                                  Margin="0,6,0,0"
+                                                  IsVisible="{Binding IsBossTrigger}"
+                                                  IsChecked="{Binding NotInPvpAreas, Mode=TwoWay}"
+                                                  Content="{markups:Translate Workflows_NotInPvp}"
+                                                  ToolTip.Tip="{markups:Translate Workflows_NotInPvpTip}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -612,6 +624,10 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerList_Title}" />
                         <Menu x:Name="VisualsPlayerListMenu" Classes="SettingsMenu" />
                     </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MvpEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Mvp_Title}" />
+                        <Menu x:Name="VisualsMvpMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
                     <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
@@ -695,6 +711,7 @@
                                   Loaded="PlayerNameSettingsMenuItemLoaded"
                                   ToolTip.Tip="{markups:Translate Settings_PlayerNameSettingsTip}" />
                     </Menu>
+                    <Menu x:Name="MeterDeathsMenu" Classes="SettingsMenu" />
                     <Menu x:Name="MeterBossSumMenu" Classes="SettingsMenu" />
                     <Menu x:Name="MeterClickableMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate PingGraph_Ping}" />
@@ -798,6 +815,17 @@
                         <Menu x:Name="PlayerListMenu" Classes="SettingsMenu" />
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                         <Menu x:Name="PlayerListVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- The MVP frame: what it shows, on or off, the pictures from the official website, where it takes clicks,
+                     then its Visuals. -->
+                <StackPanel IsVisible="{Binding IsMvpTab}">
+                    <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_Mvp_Hint}" />
+                    <Menu x:Name="MvpEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MvpEnabled}">
+                        <Menu x:Name="MvpMenu" Classes="SettingsMenu" />
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="MvpVisualsMenu" Classes="SettingsMenu" />
                     </StackPanel>
                 </StackPanel>
                 <!-- The library opens with lookups off too, so nothing here fades. The lookups come first, the pause between

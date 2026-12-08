@@ -199,7 +199,7 @@
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>Players shown</value></data>
   <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>At most this many players on the map, from 5 to 300: with more around, those of the highest Abyss rank (a rank not known last), at equal rank the nearer. Never left out for it and not counted: enemies whose last aimed skill went at you, your party and force, and your legion's allies. Who is drawn over whom, from the top: enemies aiming at you, your party and force, your legion's allies, everyone else; within each a higher rank over a lower one and, at equal rank, the nearer over the farther. 50 at first.</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>Player icon size</value></data>
-  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>How large the players' class icons are on the map, from 12 to 40 px. 22 at first.</value></data>
+  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>How large the players' class icons are on the map, from 12 to 40 px. 22 at first. Point at an icon to see the player's name.</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>Cube icon size</value></data>
   <data name="Settings_Map_CubeIconSizeTip" xml:space="preserve"><value>How large the Hidden Cubes' gold diamonds are on the map, corner to corner, from 8 to 40 px; a Large Hidden Cube's is 1.4 times as large. 12 at first.</value></data>
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>Arrow size</value></data>
@@ -357,7 +357,7 @@
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Set by the meter's grip now: the meter shows as many rows as fit in the height you dragged. A double-click on the grip brings this setting back (and makes a width set with the grip automatic again).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Grip</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>DPS meter shown</value></data>
-  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Off hides the meter; the overlay keeps running with its other frames, shortcuts and workflows. A scene can hide and show it too. It comes back with a scene that shows it, with this setting (reach it through any other frame's gear) and whenever the overlay starts; starting the overlay again while it runs shows it too. On at first.</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Off hides the meter; the overlay keeps running with its other frames, shortcuts and workflows. A scene or the Minimize all frames shortcut can hide and show it too. It comes back with a scene that shows it, with this setting (reach it through any other frame's gear) and whenever the overlay starts; starting the overlay again while it runs shows it too. On at first.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>Direction</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Downward (at first): the meter's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for a meter in a screen's bottom right corner, and it grows and shrinks at the top, its grip at the top left of its title bar; it never grows taller than the room above it, so its title bar stays on the screen (it shows fewer rows then). The rows keep their order either way.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Grows downward</value></data>
@@ -377,11 +377,11 @@
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>The look of the meter: at 60 % (at first) a see-through panel with text at full strength; above, the panel fills in until it's solid at 100 %; below, the whole meter fades, down to barely visible at 20 %.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>How see-through the whole frame is: 100 % (at first) is its own look, lower fades it, down to 20 %.</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>Detailed view opacity</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Like Opacity, for the player details (a click on a player's row). 60 % at first.</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Like Opacity, for the player details (a click on a player's row) and their own frames (Open details in own frame). 60 % at first.</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>Battle reset hotkey</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>Like the meter's reset button: the current fight goes into the history and the meter starts empty.</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>Minimize all frames</value></data>
-  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Folds the meter and every frame like their eye; pressed again while all are folded, they all come back.</value></data>
+  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Folds every frame like their eye and hides the DPS meter; pressed again while all are folded, they all come back and the meter shows again.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>Minimize: only the title line stays; click again to show everything</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>Minimize: only the title bar and the bottom bar stay; click again to show everything</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>Drag to set how wide the meter is and how tall it may grow (it shows as many rows as fit): sideways the width, up or down the height. Never narrower than its title bar's buttons or its columns need. Double-click: both automatic again.</value></data>
@@ -455,6 +455,11 @@
   <data name="Status_LatencyUnavailable" xml:space="preserve"><value>No latency sample yet</value></data>
 
   <!-- Direction (Outgoing/Incoming and their counterpart aliases) -->
+  <data name="Detail_TimeAlive" xml:space="preserve"><value>Time alive</value></data>
+  <data name="Detail_TimeAliveValue" xml:space="preserve"><value>{0:N0} s ({1:P0})</value></data>
+  <data name="Detail_TimeAliveTip" xml:space="preserve"><value>How long they were alive in what these details cover, and its share of that time: HP at 0 counts as dead until it's above 0 again. The game sends the HP of you and anyone in sight with every change, and of your party and force about once a second wherever they are; someone outside your group revived out of your sight counts as dead until their HP changes again. –: no HP of theirs came.</value></data>
+  <data name="Detail_OpenInFrame" xml:space="preserve"><value>Open details in own frame</value></data>
+  <data name="Detail_FrameCloseTip" xml:space="preserve"><value>Close this frame</value></data>
   <data name="Direction_Outgoing" xml:space="preserve"><value>Outgoing</value></data>
   <data name="Direction_Incoming" xml:space="preserve"><value>Incoming</value></data>
   <data name="Direction_Buffs" xml:space="preserve"><value>Buffs</value></data>
@@ -767,6 +772,8 @@
   <data name="Settings_CombatantSortMetric_Kills" xml:space="preserve"><value>Kills</value></data>
   <data name="Settings_CombatantSortMetric_LastHits" xml:space="preserve"><value>Last Hits</value></data>
   <data name="Settings_CombatantSortMetric_Credited" xml:space="preserve"><value>Credited</value></data>
+  <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>Deaths</value></data>
+  <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>Time alive</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>Boss Share</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>Sort Order</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>Highest first (at first) or lowest first; a click on the sorted column's heading turns it round too.</value></data>
@@ -791,8 +798,12 @@
   <data name="BossFight_List" xml:space="preserve"><value>Boss fights ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>Sum</value></data>
   <data name="BossFight_SumTip" xml:space="preserve"><value>The players above, added up for this fight. Recovery time: as in the bottom bar, only for players whose missing HP the overlay knows (your group)</value></data>
+  <data name="BossFight_DeathsTip" xml:space="preserve"><value>How often they died in this boss fight</value></data>
+  <data name="Meter_DeathsTip" xml:space="preserve"><value>How often they died in what the table counts: from the last reset or map change on, the boss fight with "Boss battles only", or the history entry shown</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>Add boss sum row</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>A Sum row under the players of each boss fight (from two players on), live, for earlier pulls and in history entries: every column shown added up over the fight, the aggro, stagger and boss columns as the group's share, and the recovery time as in the bottom bar (your group only).</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>A Sum row under the players of each boss fight (from two players on), live, for earlier pulls and in history entries: every column shown added up over the fight (Time alive left empty), the aggro, stagger and boss columns as the group's share, and the recovery time as in the bottom bar (your group only).</value></data>
+  <data name="Settings_MeterDeaths" xml:space="preserve"><value>Deaths beside the name</value></data>
+  <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>Beside each player's name, a grave cross and how often they died, as in the group frame: in the table for what it counts, in a boss fight's rows for that fight; only for players who died. A death is their HP going down to 0, counted for you and anyone in sight, and for your party and force wherever they are. With "Boss battles only", someone who dies after the boss died isn't counted in that pull. History entries saved before this version show none. Shown at first.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>Stagger (share of the boss stagger gauge, credited by timing)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>Each player's share of the boss's stagger gauge, credited to their hits by timing (an estimate). Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>Kills (enemies that died, by most damage)</value></data>
@@ -801,6 +812,10 @@
   <data name="Settings_MainMetricVisibility_LastHitsTip" xml:space="preserve"><value>How many enemies each player landed the killing blow on, as the game's kill message names them (a summon's for its owner). Only enemies that die in sight; where the game names no killer, it stays at 0. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_Credited" xml:space="preserve"><value>Credited (your kills as the game counts them)</value></data>
   <data name="Settings_MainMetricVisibility_CreditedTip" xml:space="preserve"><value>Your kills as the game counts them for you: every enemy you or your party hit before it died, also out of your sight. Only yours, as the game sends no one else's; where it sends none, it stays at 0. Hidden at first.</value></data>
+  <data name="Settings_MainMetricVisibility_Deaths" xml:space="preserve"><value>Deaths (HP down to 0)</value></data>
+  <data name="Settings_MainMetricVisibility_DeathsTip" xml:space="preserve"><value>How often each player died: their HP went down to 0 after it was seen above 0. The game sends the HP of you and anyone in sight with every change, and of your party and force about once a second wherever they are. With "Boss battles only", someone who dies after the boss died isn't counted in that pull. History entries saved before this version show none. Hidden at first.</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAlive" xml:space="preserve"><value>Time alive (seconds not at 0 HP)</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>How long each player was alive, in seconds, as their details' Time alive shows it: in the table for what it counts, in a boss fight's rows for that fight. HP at 0 counts as dead until it's above 0 again; party and force status still showing the HP from before (within 2 s of a direct update) is passed over. The game sends the HP of you and anyone in sight with every change, and of your party and force about once a second wherever they are; someone outside your group revived out of your sight counts as dead until their HP changes again. –: no HP of theirs came, or the row covers no time. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>Boss (share of the boss's HP the player took off)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>Each player's share of the boss's HP they took off; shown while a boss is up, and after a kill until the next boss. Shown at first.</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>staggered {0}×</value></data>
@@ -832,6 +847,10 @@
   <data name="ColumnHeader_LastHitsTip" xml:space="preserve"><value>Last hits: killing blows on enemies, as the game's kill message names them</value></data>
   <data name="ColumnHeader_Credited" xml:space="preserve"><value>Credited</value></data>
   <data name="ColumnHeader_CreditedTip" xml:space="preserve"><value>Credited: your kills as the game counts them (enemies you or your party hit); yours only</value></data>
+  <data name="ColumnHeader_Deaths" xml:space="preserve"><value>Deaths</value></data>
+  <data name="ColumnHeader_DeathsTip" xml:space="preserve"><value>Deaths: how often this player's HP went down to 0</value></data>
+  <data name="ColumnHeader_TimeAlive" xml:space="preserve"><value>Time alive</value></data>
+  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>Time alive: how long this player was alive, in seconds; –: no HP of theirs came, or the row covers no time</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Share of the boss's HP this player took off</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>Show or hide the players' stats in this fight</value></data>
@@ -1004,6 +1023,8 @@
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>a boss fight ends</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>you enter a dungeon</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons are the maps with ids 600000-699999 (Krao Cave to Vakron Sky Island, hard modes, Ludra) and the tiered instances 910000-919999. Towns, fields, the Legion airships and the Shugo Festival's maps are not.</value></data>
+  <data name="Workflows_NotInPvp" xml:space="preserve"><value>Not in PvP areas</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Ticked (at first): a boss fight in a PvP area doesn't set this workflow off: the Abyss and its boss fights, where the game gives every player a side, and battlefields. A fight's end counts where the fight started. Unticked: every boss fight does.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>Boss participation (loot)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>Warn for too low boss participation</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>On (at first): in a boss fight the group frame shows a loot bag with your share of the boss against what its loot needs: red while you'd end under it at this pace, yellow while you're on course, green once it's reached. Needs the group frame on.</value></data>
@@ -1043,7 +1064,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like every frame, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Frames</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight and the twin library. Gold means on.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame and the twin library. Gold means on.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Group frame</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>Your group's HP and shields, a red frame around whom the boss targets, violet for a debuff, a cross for deaths, and your HoTs and buffs with their time left. Here the group at the end of the fight.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Loot bag</value></data>
@@ -1248,4 +1269,17 @@
   <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>Adds a small node with a dashed red border right behind each node whose cast puts a debuff on the target, on every path from there: the debuff starts here.</value></data>
   <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>Debuff ending nodes</value></data>
   <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>Adds a small node with a dashed red border and the debuff's icon crossed out where a debuff on the target ends on each path, yours and those other players give. One still on after a path's last node stands right after it, with the time left.</value></data>
+  <data name="Mvp_Title" xml:space="preserve"><value>MVP</value></data>
+  <data name="Mvp_Empty" xml:space="preserve"><value>Your group's best players of the last boss fight show here once one ends.</value></data>
+  <data name="Mvp_LeastTaken" xml:space="preserve"><value>Took the least damage</value></data>
+  <data name="Mvp_LeastTakenTip" xml:space="preserve"><value>The least damage taken in the fight, as the meter counts it. Who died in it comes after everyone who didn't.</value></data>
+  <data name="Mvp_MostDamage" xml:space="preserve"><value>Dealt the most damage</value></data>
+  <data name="Mvp_MostDamageTip" xml:space="preserve"><value>The most damage on the boss in the fight, summons included, as the meter's boss fight shows it.</value></data>
+  <data name="Mvp_MostDodged" xml:space="preserve"><value>Dodged the most attacks</value></data>
+  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>The most attacks on them the game marked as evaded in the fight.</value></data>
+  <data name="Mvp_Farthest" xml:space="preserve"><value>Traveled the farthest</value></data>
+  <data name="Mvp_FarthestTip" xml:space="preserve"><value>How far they moved in the fight, from the positions the game sent: your party's about every second or two, your force's while they're in sight, and yours with your own auras and now and then otherwise, so it reads short for classes with few auras. Steps under 3 m, teleports and moves around a death are left out.</value></data>
+  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>The MVP frame shows the best players of you, your party and your force in the last boss fight that ended (not training dummies): who took the least damage, dealt the most, dodged the most attacks and traveled the farthest; first place large, second and third below. A workflow on "a boss fight ends" that applies a scene with this frame open shows it after every boss fight, in PvP areas only with its "Not in PvP areas" unticked.</value></data>
+  <data name="Settings_Mvp_Pictures" xml:space="preserve"><value>Pictures from the official website</value></data>
+  <data name="Settings_Mvp_PicturesTip" xml:space="preserve"><value>Each player's character picture from the game's official website, asked once per session as soon as they're in your party or force (only while this frame is on or one of your scenes shows it), one at a time with the twin library's pause; without one, their class icon. On at first.</value></data>
 </root>

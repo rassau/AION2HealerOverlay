@@ -658,6 +658,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             metrics.Kills += counts.Kills;
             metrics.LastHits += counts.LastHits;
             metrics.Credited += counts.Credited;
+            metrics.Deaths += counts.Deaths;
         }
     }
 

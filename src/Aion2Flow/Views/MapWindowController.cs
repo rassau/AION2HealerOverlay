@@ -16,13 +16,19 @@ internal sealed class MapWindowController
 {
     private readonly WinDivertCaptureService _captureService;
     private readonly SettingsFlyoutViewModel _settings;
+    // For the names shown while the cursor is on a player's icon (MapViewModel.NameOf).
+    private readonly PlayerNameDisplayService _names;
+    private readonly GameResourceService _resources;
     private MapWindow? _window;
     private Window? _owner;
 
-    public MapWindowController(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings, ProcessForegroundWatcher foregroundWatcher)
+    public MapWindowController(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings, ProcessForegroundWatcher foregroundWatcher,
+        PlayerNameDisplayService names, GameResourceService resources)
     {
         _captureService = captureService;
         _settings = settings;
+        _names = names;
+        _resources = resources;
         _settings.PropertyChanged += OnSettingsPropertyChanged;
         foregroundWatcher.ForegroundChanged += () => Dispatcher.UIThread.Post(SynchronizeWindowState);
     }
@@ -46,7 +52,7 @@ internal sealed class MapWindowController
         if (_window is { IsVisible: true })
             return;
 
-        var window = new MapWindow { DataContext = new MapViewModel(_captureService, _settings) };
+        var window = new MapWindow { DataContext = new MapViewModel(_captureService, _settings, _names, _resources) };
         _window = window;
         window.Closed += WindowClosed;
         window.Activated += WindowFocusChanged;

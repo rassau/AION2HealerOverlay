@@ -47,9 +47,10 @@ public enum MapRankPlacement
 // than 3 m below, else 0 (the arrows' rule, OwnHeading.SameLevelMeters), a cube's Faded while out of your range (it may be
 // taken unseen then, see HiddenCubes), and a player's Class their icon (null: not known); with Ranks on player icons, a
 // player's Rank in short (RankLabel; null: none) and HighRank for an enemy of the rank Alert from is set to or higher,
-// whose rank goes gold as in Players in sight; a player's Ring round their icon.
+// whose rank goes gold as in Players in sight; a player's Ring round their icon, and their EntityId for the name shown
+// while the cursor is on their icon (0 for the other marks).
 internal readonly record struct MapMark(MapMarkKind Kind, float East, float South, int Level = 0, bool Faded = false, CharacterClass? Class = null,
-    string? Rank = null, bool HighRank = false, MapRing Ring = MapRing.None);
+    string? Rank = null, bool HighRank = false, MapRing Ring = MapRing.None, int EntityId = 0);
 
 // The map frame laid over the game's minimap (MapWindow, drawn by MapView): from where you are (OwnHeading: as it is up to
 // 2 s old, run on while you move with Use momentum on, a guess up to 10 s, then none), the living creatures in sight whose
@@ -60,8 +61,10 @@ internal readonly record struct MapMark(MapMarkKind Kind, float East, float Sout
 // the others: Order) and, while calibrating, every living monster in sight that the minimap shows a dot for (not level
 // 1), to line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight,
 // HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open; the players' speeds only while this or Players in
-// sight is (PlayerPositions.ShowsSight) and Smooth player movement is on.
-public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings) : ObservableObject
+// sight is (PlayerPositions.ShowsSight) and Smooth player movement is on. A drawn player's name, for the cursor on their
+// icon, as Players in sight names them (NameOf; names and resources, none in tests that need no names).
+public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings, PlayerNameDisplayService? names = null,
+    GameResourceService? resources = null) : ObservableObject
 {
     // The ranks in short of grades 5-18 (RankLabel), the same in every language.
     private static readonly string[] ShortRanks = ["5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -76,6 +79,12 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     private readonly List<Drawn> _drawn = [];
     private bool _ordered;
     private long? _playersReadAt;
+    // The players the marks were made from (NameOf), and with names hidden each one's number as first named on this map and
+    // the last number given per class, as Players in sight keeps them; new with your entity (another map).
+    private IReadOnlyList<SightPlayer>? _read;
+    private readonly Dictionary<int, int> _ordinals = [];
+    private readonly Dictionary<CharacterClass, int> _lastOrdinal = [];
+    private int _self;
 
     // As of the last frame, in the order they're drawn: the monsters under the pets' creatures (those are monsters too),
     // the players last (Order).
@@ -153,6 +162,14 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         Marks.Clear();
         if (readAnew)
             _ordered = false;
+        _read = players;
+        if (self != _self)
+        {
+            _self = self;
+            _ordinals.Clear();
+            _lastOrdinal.Clear();
+        }
+
         (HasPosition, IsFaded) = (me is not null, me is not null && guessed);
         if (me is not { } mine)
             return;
@@ -206,14 +223,15 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
                 var rank = settings.MapShowRanks ? RankLabel(player.Rank, settings.Localization) : null;
                 Add(player.IsEnemy ? MapMarkKind.EnemyPlayer : MapMarkKind.AllyPlayer, seen[i].Position, Level(rise), characterClass: player.Class, rank: rank,
                     highRank: rank is not null && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank),
-                    ring: player.InYourGroup && !seen[i].LeftGroup ? MapRing.Group : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None);
+                    ring: player.InYourGroup && !seen[i].LeftGroup ? MapRing.Group : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None,
+                    entityId: player.EntityId);
             }
         }
 
         // From cm: x points east, y south (PlayerPositions).
         void Add(MapMarkKind kind, Vector3 at, int level = 0, bool faded = false, CharacterClass? characterClass = null, string? rank = null, bool highRank = false,
-            MapRing ring = MapRing.None) =>
-            Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded, characterClass, rank, highRank, ring));
+            MapRing ring = MapRing.None, int entityId = 0) =>
+            Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded, characterClass, rank, highRank, ring, entityId));
 
         static int Level(double rise) => rise > OwnHeading.SameLevelMeters ? 1 : rise < -OwnHeading.SameLevelMeters ? -1 : 0;
     }
@@ -252,6 +270,25 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         var kept = always + settings.MapMaxPlayers;
         if (_drawn.Count > kept)
             _drawn.RemoveRange(kept, _drawn.Count - kept);
+    }
+
+    // The name shown while the cursor is on a drawn player's icon (the user's wish, 7 Dec 2026), exactly as Players in sight
+    // names them (PlayerListViewModel.NameOf); null for one not in the last read (gone from sight, in stealth) or without
+    // the naming services.
+    // ponytail: with names hidden the map numbers the players in its own order ("Ranger 1"), as the PvP recap does, so the
+    // numbers can differ from Players in sight's; share theirs if that ever matters.
+    internal string? NameOf(int entityId)
+    {
+        if (names is null || resources is null || _read is null)
+            return null;
+
+        foreach (var player in _read)
+        {
+            if (player.EntityId == entityId)
+                return PlayerListViewModel.NameOf(player, names, resources, _ordinals, _lastOrdinal);
+        }
+
+        return null;
     }
 
     // A player's rank in short on the map, from the grade their spawn carries (as PlayerListViewModel.RankName reads it, not

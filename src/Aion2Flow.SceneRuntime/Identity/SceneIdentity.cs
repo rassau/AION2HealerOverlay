@@ -125,6 +125,13 @@ public sealed class RuntimeMetadataRegistry
         _localPlayerIdentity is { } identity ? (identity.OriginServerId, identity.Nickname) : null;
     public long Revision => _revision;
 
+    // A player's spawn on this map carried a side (PcMetadata.Side), so it is a PvP area (WorkflowTriggerTracker.IsPvpArea);
+    // your own character never carries one. The registry is the map's, so the next map starts without. Only ever turns on:
+    // a bool written where the journal is applied and read on the UI thread, no lock needed.
+    // ponytail: an overlay started inside a PvP area that saw no combat there keeps this registry on the next map
+    // (SceneSinkFactory's StartMapContext), so the flag too, for that one map; keep the map id with it if that ever bites.
+    public bool SidesSeen { get; private set; }
+
     public bool UpsertPcMetadata(int entityId, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
         int side = 0, int rank = 0, int combatPower = 0)
     {
@@ -253,6 +260,9 @@ public sealed class RuntimeMetadataRegistry
             current = next;
             changed = true;
         }
+
+        if (side > 0)
+            SidesSeen = true;
 
         if (!existed)
             Volatile.Write(ref _pcEntityIds, [.. _pcEntityIds, entityId]);
@@ -526,6 +536,7 @@ public sealed class RuntimeMetadataRegistry
         _idClaimedPlayerEntityId = 0;
         _ownPacketPlayerEntityId = 0;
         _localPlayerIdentity = null;
+        SidesSeen = false;
         _revision++;
     }
 

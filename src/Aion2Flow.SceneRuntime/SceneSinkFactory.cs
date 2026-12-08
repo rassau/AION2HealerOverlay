@@ -60,6 +60,10 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     private readonly Queue<SceneArchivePayload> _pendingArchives = [];
     private readonly Queue<SceneArchivePayload?> _pendingMapTransitions = [];
     private readonly HashSet<int> _seededBossSceneRuntimeStates = [];
+    // The players' HP each boss scene started with (SeedPlayersHp), [From, To) in the journal, oldest first: the group frame
+    // passes them over (it took those readings as they came, or none while the scene waited, and a party status one would
+    // make someone who left the party a member again).
+    private readonly Queue<(long From, long To)> _seededPlayersHp = [];
     private readonly MapRuntimeObservationContext _mapRuntime = new();
     private readonly TimeProvider _timeProvider;
     private readonly ICombatOccurrenceObserver? _combatOccurrenceObserver;
@@ -393,11 +397,22 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
+            if (IsSeededPlayerHp(entry.Stamp.ObservationOrdinal))
+                continue;
+
             var atMilliseconds = _sessionStartedMilliseconds.TryGetValue(entry.SceneSessionId, out var startedMilliseconds)
                 ? startedMilliseconds + entry.ObservedAtMilliseconds
                 : _groupFrameNowMilliseconds;
             _groupFrame!.Apply(entry, atMilliseconds, _groupFramePlayerOf ??= entityId => PlayerOf(_owner, entityId));
         }
+    }
+
+    // One of the players' HP a boss scene started with; the group frame reads in journal order, so the ranges it passed go.
+    private bool IsSeededPlayerHp(long ordinal)
+    {
+        while (_seededPlayersHp.TryPeek(out var seeded) && seeded.To <= ordinal)
+            _seededPlayersHp.Dequeue();
+        return _seededPlayersHp.TryPeek(out var next) && ordinal >= next.From;
     }
 
     private static int PlayerOf(SceneReadModelOwner owner, int entityId) =>
@@ -650,6 +665,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         ResetCore(started, SceneKind.Boss);
         _bossState = BossSceneState.Recording;
         SeedBossSceneRuntimeState(in packet, focusTargetId, sink);
+        SeedPlayersHp(in packet, sink);
         Owner.SetBossFocusTracking(true);
         Owner.ObserveBossCombatTrigger(focusTargetId, activitySourceId, 0);
         return true;
@@ -666,6 +682,41 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
 
         _seededBossSceneRuntimeStates.Add(instanceId);
         sink.SeedNpcRuntimeState(in packet, instanceId, in state);
+    }
+
+    // A pull's scene starts with every player's last HP as last seen (the user's wish, 8 Dec 2026), as the boss's state is
+    // seeded: none is journaled while the scene waits, so a death by the first hit someone took in the pull went uncounted
+    // (DomainEventApplier.Died), and effective healing, UHS and Time alive counted from their first update in it. Players as
+    // the applier tells them (DomainEventApplier.IsPlayerCharacter; the registry and the entity store outlive the reset), HP
+    // and max HP only, at the pull's first moment: the last update the death rule takes (GroupFrameTracker.CountsHp), under
+    // its own packet, so party or force status still showing the HP from before a death or a revive just before the pull is
+    // passed over as in All fights, and a direct update keeps the hold; someone at 0 stays dead and isn't counted again. An
+    // id whose lifecycle moved on to a new creature (ObserveSpawn) is left out.
+    // ponytail: one entry per player whose HP the map saw: a median 7 per pull in 69 recordings, 1,440 at a crowded open-world
+    // boss; only those seen lately if that ever weighs. One whose HP came before the overlay knew them as a player isn't
+    // seeded (1 death of 3 in the recordings still missed that way).
+    // ponytail: a seeded direct update takes the pull's first moment as its time, so party or force status in the pull's
+    // first 2 s is passed over even when that update came long before (All fights takes it): a death or revive only status
+    // tells there counts from the first status update after those 2 s. Journal the update's own time if that ever shows.
+    // ponytail: effective healing takes no party or force status (DomainEventApplier), so a player seeded from status has no
+    // HP for it until their first direct update in the pull, as before; hand it their last direct one if that shows.
+    // ponytail: the player test reads the registry and the entity store outside the owner's lock, as IsFocusTarget does;
+    // meanwhile a UI-side refresh can apply only this pull's seeds, which add no player. Lock it if more is journaled first.
+    private void SeedPlayersHp(in PacketObservationSource packet, IRuntimeObservationSink sink)
+    {
+        var from = Clock.NextObservationOrdinal;
+        var (entities, owner) = (_mapRuntime.Entities, Owner);
+        foreach (var (id, state) in entities.NpcStates)
+        {
+            if (state.CountedHp is { } counted && entities.Lifecycle.Resolve(id) == id &&
+                (owner.MetadataRegistry.TryGetPcMetadata(id, out _) || owner.Entities.TryGet(id, out var entity) && entity.IsPlayer))
+                sink.SeedNpcRuntimeState(in packet, id, state.ToSnapshot() with { NpcCode = null, Kind = null, Hp = counted.Hp }, counted.Raw);
+        }
+
+        // A group frame opened later starts at this scene's start.
+        if (_groupFrame is null)
+            _seededPlayersHp.Clear();
+        _seededPlayersHp.Enqueue((from, Clock.NextObservationOrdinal));
     }
 
     bool ILiveSceneCollectionPolicy.ShouldAppendExtendedObservation() =>
@@ -755,6 +806,9 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         return Owner.EntityVitals.TryGet(focusTargetId, out var vital) && vital.CurrentHp == 0;
     }
 
+    // ponytail: a resumed scene isn't seeded (SeedPlayersHp): it goes on with its own applier and the HP it had at the freeze,
+    // so a death while it was frozen goes uncounted, as one after its boss died (DomainEventApplier.Died). Seed the players
+    // whose HP changed since the freeze if that matters.
     private void ResumeFrozenBoss(in PacketObservationSource packet, int focusTargetId, int activitySourceId, IRuntimeObservationSink sink)
     {
         _bossState = BossSceneState.Recording;

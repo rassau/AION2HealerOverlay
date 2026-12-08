@@ -153,6 +153,27 @@ public sealed class SceneIdentityTests
         Assert.Equal(1, registry.LocalPlayerSide());
     }
 
+    // A spawn that carried a side marks the map a PvP area (WorkflowTriggerTracker.IsPvpArea): not one without, nor your own
+    // character's; the registry's Clear forgets it.
+    [Fact]
+    public void A_Side_Spawn_Marks_The_Map_A_PvP_Area()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        var applier = new DomainEventApplier(new EntityStore(), new SceneBoundaryStore(), registry, new CombatStore());
+        Assert.False(registry.SidesSeen);
+
+        registry.UpsertPcMetadata(100, "Abcd", isLocalPlayer: true, originServerId: 2304);
+        ApplyState(applier, 200, new StateObservation(200, StateCodes.PlayerIdentity, 0, 0, 0, "Efgh"));
+        Assert.False(registry.SidesSeen);
+        ApplyState(applier, 300, new StateObservation(300, StateCodes.PlayerIdentity, 1, 5, 192_378, "Ijkl"));
+        Assert.True(registry.SidesSeen);
+        ApplyState(applier, 300, new StateObservation(300, StateCodes.PlayerIdentity, 0, 0, 0, "Ijkl"));
+        Assert.True(registry.SidesSeen);
+
+        registry.Clear();
+        Assert.False(registry.SidesSeen);
+    }
+
     [Fact]
     public void RuntimeMetadataRegistry_PlayerGroupMembership_ComputesLocalRelations()
     {

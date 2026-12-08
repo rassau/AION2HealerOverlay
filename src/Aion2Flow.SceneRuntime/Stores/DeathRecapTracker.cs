@@ -187,7 +187,9 @@ internal sealed class DeathRecapTracker
         }
 
         var hp = entry.Amount;
-        if (hp == 0 && !_dead)
+        // A 0 with nothing walked before it, no HP update and no hit, is no death: a boss pull started while the player lay
+        // dead begins with their 0 (SceneLiveReadModel.SeedPlayersHp). A burst's one HP update, the 0 after its hits, is.
+        if (hp == 0 && !_dead && (_left is not null || _hits.Count > 0))
         {
             // What any window can take: the last minute since the player came back. The max from before: the death's own
             // updates take the buffs' share off it (27,122 to 25,276).

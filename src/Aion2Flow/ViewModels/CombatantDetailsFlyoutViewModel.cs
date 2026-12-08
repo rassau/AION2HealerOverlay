@@ -169,6 +169,33 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
     [ObservableProperty]
     public partial string? ScopeText { get; set; }
 
+    // A details frame's title line (Open details in own frame): "Live", or the history entry's title and time.
+    [ObservableProperty]
+    public partial string? FrameTitle { get; set; }
+
+    // "Time alive" in the head (MainViewModel.RefreshTimeAlive): the seconds alive of the time the details cover and their
+    // share, "–" when no HP of theirs came, null (hidden) without a time.
+    [ObservableProperty]
+    public partial string? TimeAliveText { get; set; }
+
+    public void ShowTimeAlive(long? deadMilliseconds, long totalMilliseconds)
+    {
+        if (totalMilliseconds <= 0)
+            TimeAliveText = null;
+        else if (deadMilliseconds is not { } dead)
+            TimeAliveText = "–";
+        else
+        {
+            var alive = totalMilliseconds - Math.Clamp(dead, 0, totalMilliseconds);
+            TimeAliveText = string.Format(System.Globalization.CultureInfo.CurrentCulture, _localization["Detail_TimeAliveValue"],
+                AliveSeconds(dead, totalMilliseconds), (double)alive / totalMilliseconds);
+        }
+    }
+
+    // The whole seconds alive of a time with that much of it dead, as the details and the meter's Time alive column show them.
+    internal static double AliveSeconds(long deadMilliseconds, long totalMilliseconds) =>
+        Math.Round((totalMilliseconds - Math.Clamp(deadMilliseconds, 0, totalMilliseconds)) / 1000d, MidpointRounding.AwayFromZero);
+
     [ObservableProperty]
     public partial int SelectedDirectionIndex { get; set; }
 
@@ -471,6 +498,7 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         _detailRevision = -1;
         SelectedCombatantId = 0;
         SelectedDirectionIndex = 0;
+        TimeAliveText = null;
         OutgoingDetail.Clear();
         IncomingDetail.Clear();
         ClearBuffUptime();

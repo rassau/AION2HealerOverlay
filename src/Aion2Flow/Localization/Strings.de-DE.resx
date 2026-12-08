@@ -199,7 +199,7 @@
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>Angezeigte Spieler</value></data>
   <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>Höchstens so viele Spieler auf der Karte, 5 bis 300: Sind mehr in der Nähe, die mit dem höchsten Abyss-Rang (ein unbekannter Rang zuletzt), bei gleichem Rang die näheren. Nie deswegen weggelassen und nicht mitgezählt: Feinde, deren letzte gezielte Fähigkeit dir galt, deine Gruppe und dein Korps und die Verbündeten deiner Legion. Wer über wem gezeichnet wird, von oben: Feinde, die auf dich zielen, deine Gruppe und dein Korps, die Verbündeten deiner Legion, alle anderen; innerhalb davon ein höherer Rang über einem niedrigeren und bei gleichem Rang der nähere über dem ferneren. Anfangs 50.</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>Größe der Spielersymbole</value></data>
-  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>Wie groß die Klassensymbole der Spieler auf der Karte sind: 12 bis 40 px. Anfangs 22.</value></data>
+  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>Wie groß die Klassensymbole der Spieler auf der Karte sind: 12 bis 40 px. Anfangs 22. Zeig mit der Maus auf ein Symbol, um den Namen des Spielers zu sehen.</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>Größe der Würfelsymbole</value></data>
   <data name="Settings_Map_CubeIconSizeTip" xml:space="preserve"><value>Wie groß die goldenen Rauten der versteckten Würfel auf der Karte sind, von Ecke zu Ecke: 8 bis 40 px; die eines großen versteckten Würfels ist 1,4-mal so groß. Anfangs 12.</value></data>
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>Größe der Pfeile</value></data>
@@ -357,7 +357,7 @@
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Jetzt vom Ziehpunkt des DPS-Meters bestimmt: Es zeigt so viele Zeilen, wie in die gezogene Höhe passen. Ein Doppelklick auf den Ziehpunkt stellt diese Einstellung wieder her (und macht eine mit dem Ziehpunkt eingestellte Breite wieder automatisch).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Ziehpunkt</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>DPS-Meter anzeigen</value></data>
-  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Aus: Das DPS-Meter wird ausgeblendet; das Overlay läuft mit seinen anderen Fenstern, Tastenkürzeln und Workflows weiter. Auch eine Szene kann es aus- und wieder einblenden. Zurück kommt es mit einer Szene, die es zeigt, mit dieser Einstellung (erreichbar über das Zahnrad jedes anderen Fensters) und bei jedem Start des Overlays; ein erneuter Start, während das Overlay läuft, zeigt es ebenfalls. Anfangs ein.</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>Aus: Das DPS-Meter wird ausgeblendet; das Overlay läuft mit seinen anderen Fenstern, Tastenkürzeln und Workflows weiter. Auch eine Szene oder das Tastenkürzel „Alle Fenster minimieren“ kann es aus- und wieder einblenden. Zurück kommt es mit einer Szene, die es zeigt, mit dieser Einstellung (erreichbar über das Zahnrad jedes anderen Fensters) und bei jedem Start des Overlays; ein erneuter Start, während das Overlay läuft, zeigt es ebenfalls. Anfangs ein.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>Richtung</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>Nach unten (anfangs): Die Oberkante des DPS-Meters bleibt, wo sie ist, und es wächst und schrumpft unten, sein Ziehpunkt unten rechts. Nach oben: Seine untere rechte Ecke bleibt, wo sie ist (für ein DPS-Meter in der unteren rechten Bildschirmecke), und es wächst und schrumpft oben, sein Ziehpunkt oben links in der Titelleiste; es wird nie höher als der Platz darüber, sodass seine Titelleiste auf dem Bildschirm bleibt (es zeigt dann weniger Zeilen). Die Zeilen behalten in beiden Fällen ihre Reihenfolge.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>Wächst nach unten</value></data>
@@ -377,11 +377,11 @@
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>Das Aussehen des DPS-Meters: bei 60 % (anfangs) ein durchscheinendes Feld mit voll deckender Schrift; darüber füllt sich das Feld, bis es bei 100 % deckend ist; darunter verblasst das ganze DPS-Meter, bis es bei 20 % kaum noch zu sehen ist.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>Wie durchscheinend das ganze Fenster ist: 100 % (anfangs) ist sein eigenes Aussehen, weniger lässt es verblassen, bis 20 %.</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>Deckkraft der Detailansicht</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Wie Deckkraft, für die Spielerdetails (ein Klick auf die Zeile eines Spielers). Anfangs 60 %.</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Wie Deckkraft, für die Spielerdetails (ein Klick auf die Zeile eines Spielers) und ihre eigenen Fenster (Details in eigenem Fenster öffnen). Anfangs 60 %.</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>Tastenkürzel zum Zurücksetzen</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>Wie der Reset-Knopf des DPS-Meters: Der laufende Kampf kommt in den Verlauf, und das DPS-Meter beginnt leer.</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>Alle Fenster minimieren</value></data>
-  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Klappt das DPS-Meter und jedes Fenster ein wie ihr Auge; erneut gedrückt, während alle eingeklappt sind, kommen alle zurück.</value></data>
+  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>Klappt jedes Fenster ein wie sein Auge und blendet das DPS-Meter aus; erneut gedrückt, während alle eingeklappt sind, kommen alle zurück und das DPS-Meter wird wieder angezeigt.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>Minimieren: nur die Titelzeile bleibt; erneut klicken zeigt wieder alles</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>Minimieren: nur die Titelleiste und die untere Leiste bleiben; erneut klicken zeigt wieder alles</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>Ziehen legt fest, wie breit das DPS-Meter ist und wie hoch es höchstens wird (es zeigt so viele Zeilen, wie hineinpassen): seitwärts die Breite, nach oben oder unten die Höhe. Nie schmaler, als die Knöpfe seiner Titelleiste oder seine Spalten brauchen. Doppelklick: beides wieder automatisch.</value></data>
@@ -455,6 +455,11 @@
   <data name="Status_LatencyUnavailable" xml:space="preserve"><value>Noch kein Latenzmesswert</value></data>
 
   <!-- Direction -->
+  <data name="Detail_TimeAlive" xml:space="preserve"><value>Zeit am Leben</value></data>
+  <data name="Detail_TimeAliveValue" xml:space="preserve"><value>{0:N0} s ({1:P0})</value></data>
+  <data name="Detail_TimeAliveTip" xml:space="preserve"><value>Wie lange der Spieler in dem, was diese Details abdecken, am Leben war, und der Anteil an dieser Zeit: LP auf 0 zählen als tot, bis sie wieder über 0 liegen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind; wer nicht zu deiner Gruppe gehört und außer deiner Sicht wiederbelebt wird, zählt als tot, bis sich seine LP wieder ändern. –: Für ihn kamen keine LP.</value></data>
+  <data name="Detail_OpenInFrame" xml:space="preserve"><value>Details in eigenem Fenster öffnen</value></data>
+  <data name="Detail_FrameCloseTip" xml:space="preserve"><value>Dieses Fenster schließen</value></data>
   <data name="Direction_Outgoing" xml:space="preserve"><value>Ausgehend</value></data>
   <data name="Direction_Incoming" xml:space="preserve"><value>Eingehend</value></data>
   <data name="Direction_Buffs" xml:space="preserve"><value>Buffs</value></data>
@@ -767,6 +772,8 @@
   <data name="Settings_CombatantSortMetric_Kills" xml:space="preserve"><value>Kills</value></data>
   <data name="Settings_CombatantSortMetric_LastHits" xml:space="preserve"><value>Todesstöße</value></data>
   <data name="Settings_CombatantSortMetric_Credited" xml:space="preserve"><value>Angerechnete Kills</value></data>
+  <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>Tode</value></data>
+  <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>Zeit am Leben</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>Boss-Anteil</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>Sortierreihenfolge</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>Höchste zuerst (anfangs) oder niedrigste zuerst; ein Klick auf die Überschrift der sortierten Spalte dreht es ebenfalls um.</value></data>
@@ -791,8 +798,12 @@
   <data name="BossFight_List" xml:space="preserve"><value>Bosskämpfe ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>Summe</value></data>
   <data name="BossFight_SumTip" xml:space="preserve"><value>Die Spieler oben, für diesen Kampf zusammengezählt. Erholungszeit: wie in der unteren Leiste, nur für Spieler, deren fehlende LP das Overlay kennt (deine Gruppe)</value></data>
+  <data name="BossFight_DeathsTip" xml:space="preserve"><value>Wie oft der Spieler in diesem Bosskampf gestorben ist</value></data>
+  <data name="Meter_DeathsTip" xml:space="preserve"><value>Wie oft der Spieler in dem Zeitraum gestorben ist, den die Tabelle zählt: seit dem letzten Reset oder Kartenwechsel, bei „Nur Bosskämpfe“ im Bosskampf oder im angezeigten Verlaufseintrag</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>Summenzeile für Bosskämpfe</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jedes Bosskampfs (ab zwei Spielern), live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte über den Kampf zusammengezählt, Aggro, Stagger und Boss als Anteil der Gruppe und die Erholungszeit wie in der unteren Leiste (nur deine Gruppe).</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jedes Bosskampfs (ab zwei Spielern), live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte über den Kampf zusammengezählt (Zeit am Leben bleibt leer), Aggro, Stagger und Boss als Anteil der Gruppe und die Erholungszeit wie in der unteren Leiste (nur deine Gruppe).</value></data>
+  <data name="Settings_MeterDeaths" xml:space="preserve"><value>Tode neben dem Namen</value></data>
+  <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>Neben dem Namen jedes Spielers ein Grabkreuz und wie oft er gestorben ist, wie im Gruppenfenster: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf; nur bei Spielern, die gestorben sind. Als Tod zählt, wenn die LP auf 0 fallen: für dich und alle in Sicht sowie für deine Gruppe und dein Korps, wo sie auch sind. Bei „Nur Bosskämpfe“ zählt in einem Bosskampf nicht, wer erst nach dem Boss stirbt. Verlaufseinträge, die vor dieser Version gespeichert wurden, zeigen keine. Anfangs angezeigt.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>Stagger (Anteil an der Stagger-Leiste des Bosses, nach Timing zugeordnet)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>Anteil jedes Spielers an der Stagger-Leiste des Bosses, nach dem Timing seiner Treffer zugeordnet (geschätzt). Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>Kills (gestorbene Gegner, nach dem meisten Schaden)</value></data>
@@ -801,6 +812,10 @@
   <data name="Settings_MainMetricVisibility_LastHitsTip" xml:space="preserve"><value>Bei wie vielen Gegnern jeder Spieler den Todesstoß gesetzt hat, wie die Kill-Meldung des Spiels ihn nennt (der einer Beschwörung zählt für ihren Besitzer). Nur Gegner, die in Sicht sterben; wo das Spiel keinen nennt, bleibt es bei 0. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_Credited" xml:space="preserve"><value>Angerechnet (deine Kills, wie das Spiel sie zählt)</value></data>
   <data name="Settings_MainMetricVisibility_CreditedTip" xml:space="preserve"><value>Deine Kills, wie das Spiel sie dir anrechnet: jeder Gegner, den du oder jemand aus deiner Gruppe vor seinem Tod getroffen hat, auch außer Sicht. Nur deine, denn das Spiel schickt keine fremden; wo es keine schickt, bleibt es bei 0. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_Deaths" xml:space="preserve"><value>Tode (LP auf 0)</value></data>
+  <data name="Settings_MainMetricVisibility_DeathsTip" xml:space="preserve"><value>Wie oft jeder Spieler gestorben ist: Seine LP sind auf 0 gefallen, nachdem sie über 0 lagen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind. Bei „Nur Bosskämpfe“ zählt in einem Bosskampf nicht, wer erst nach dem Boss stirbt. Verlaufseinträge, die vor dieser Version gespeichert wurden, zeigen keine. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAlive" xml:space="preserve"><value>Zeit am Leben (Sekunden nicht bei 0 LP)</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>Wie lange jeder Spieler am Leben war, in Sekunden, wie die Zeit am Leben in seinen Details: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf. LP auf 0 zählen als tot, bis sie wieder über 0 liegen; Gruppen- und Korpsstatus, der noch die LP von vorher zeigt (innerhalb von 2 s nach einer direkten Meldung), wird übergangen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind; wer nicht zu deiner Gruppe gehört und außer deiner Sicht wiederbelebt wird, zählt als tot, bis sich seine LP wieder ändern. –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>Boss (Anteil der LP des Bosses, den der Spieler abgezogen hat)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>Anteil jedes Spielers an den LP des Bosses, den er abgezogen hat; angezeigt, solange ein Boss da ist, und nach einem Kill bis zum nächsten Boss. Anfangs angezeigt.</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>{0}× gestaggert</value></data>
@@ -832,6 +847,10 @@
   <data name="ColumnHeader_LastHitsTip" xml:space="preserve"><value>Todesstöße an Gegnern, wie die Kill-Meldung des Spiels sie nennt</value></data>
   <data name="ColumnHeader_Credited" xml:space="preserve"><value>Angerechnet</value></data>
   <data name="ColumnHeader_CreditedTip" xml:space="preserve"><value>Angerechnet: deine Kills, wie das Spiel sie zählt (Gegner, die du oder jemand aus deiner Gruppe getroffen hat); nur deine</value></data>
+  <data name="ColumnHeader_Deaths" xml:space="preserve"><value>Tode</value></data>
+  <data name="ColumnHeader_DeathsTip" xml:space="preserve"><value>Tode: wie oft die LP dieses Spielers auf 0 gefallen sind</value></data>
+  <data name="ColumnHeader_TimeAlive" xml:space="preserve"><value>Zeit am Leben</value></data>
+  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>Zeit am Leben: wie lange dieser Spieler am Leben war, in Sekunden; –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Anteil der LP des Bosses, den dieser Spieler abgezogen hat</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>Werte der Spieler in diesem Kampf ein- oder ausblenden</value></data>
@@ -1003,6 +1022,8 @@
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>ein Bosskampf endet</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>du einen Dungeon betrittst</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons sind die Karten mit den Nummern 600000-699999 (Kraohöhle bis Vakrons Luftinsel, Schwer-Modi, Ludra) und die gestuften Instanzen 910000-919999. Städte, Gebiete, die Legions-Luftschiffe und die Karten des Shugo-Festivals nicht.</value></data>
+  <data name="Workflows_NotInPvp" xml:space="preserve"><value>Nicht in PvP-Gebieten</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Angekreuzt (anfangs): Ein Bosskampf in einem PvP-Gebiet löst diesen Workflow nicht aus. PvP-Gebiete sind der Abyss mit seinen Bosskämpfen, wo das Spiel sagt, auf welcher Seite jeder Spieler steht, und die Schlachtfelder. Das Ende eines Kampfes zählt dort, wo der Kampf begonnen hat. Nicht angekreuzt: Jeder Bosskampf löst ihn aus.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>Bossbeteiligung (Beute)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>Bei zu geringer Bossbeteiligung warnen</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>Ein (anfangs): In einem Bosskampf zeigt das Gruppenfenster einen Beutebeutel mit deinem Anteil am Boss gegen das, was seine Beute verlangt: rot, solange du in diesem Tempo darunter bliebest, gelb, solange du auf Kurs bist, grün, sobald er erreicht ist. Braucht das eingeschaltete Gruppenfenster.</value></data>
@@ -1042,7 +1063,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie jedes Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Fenster</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht und die Zwillingsbibliothek. Gold heißt an.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht, MVP-Fenster und die Zwillingsbibliothek. Gold heißt an.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Gruppenfenster</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>HP und Schilde deiner Gruppe, ein roter Rahmen um den, den der Boss anvisiert, violett für einen Debuff, ein Kreuz für Tode, und deine HoTs und Buffs mit ihrer Restzeit. Hier die Gruppe am Ende des Kampfes.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Beutebeutel</value></data>
@@ -1247,4 +1268,17 @@
   <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>Fügt direkt hinter jedem Knoten, dessen Einsatz einen Debuff auf das Ziel legt, auf jedem Pfad von dort aus einen kleinen Knoten mit gestricheltem rotem Rand ein: Hier beginnt der Debuff.</value></data>
   <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>Debuff-Endknoten</value></data>
   <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>Fügt auf jedem Pfad einen kleinen Knoten mit gestricheltem rotem Rand und dem durchgestrichenen Symbol des Debuffs dort ein, wo ein Debuff auf dem Ziel endet, für deine Debuffs und die, die andere Spieler geben. Einer, der nach dem letzten Knoten eines Pfads noch wirkt, steht direkt dahinter, mit der Restzeit.</value></data>
+  <data name="Mvp_Title" xml:space="preserve"><value>MVP</value></data>
+  <data name="Mvp_Empty" xml:space="preserve"><value>Die besten Spieler deiner Gruppe im letzten Bosskampf erscheinen hier, sobald einer endet.</value></data>
+  <data name="Mvp_LeastTaken" xml:space="preserve"><value>Am wenigsten Schaden erlitten</value></data>
+  <data name="Mvp_LeastTakenTip" xml:space="preserve"><value>Der geringste im Kampf erlittene Schaden, so wie das DPS-Meter ihn zählt. Wer im Kampf gestorben ist, kommt nach allen, die nicht gestorben sind.</value></data>
+  <data name="Mvp_MostDamage" xml:space="preserve"><value>Am meisten Schaden verursacht</value></data>
+  <data name="Mvp_MostDamageTip" xml:space="preserve"><value>Der meiste Schaden am Boss im Kampf, Beschwörungen eingeschlossen, so wie ihn der Bosskampf im DPS-Meter zeigt.</value></data>
+  <data name="Mvp_MostDodged" xml:space="preserve"><value>Am häufigsten ausgewichen</value></data>
+  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>Die meisten Angriffe auf den Spieler, die das Spiel im Kampf als ausgewichen markiert hat.</value></data>
+  <data name="Mvp_Farthest" xml:space="preserve"><value>Den weitesten Weg zurückgelegt</value></data>
+  <data name="Mvp_FarthestTip" xml:space="preserve"><value>Wie weit sich jemand im Kampf bewegt hat, nach den Positionen, die das Spiel geschickt hat: die deiner Gruppe etwa alle ein bis zwei Sekunden, die deines Korps, solange sie in Sicht sind, und deine mit deinen eigenen Auren und ab und zu auch sonst; bei Klassen mit wenigen Auren fällt der Weg daher zu kurz aus. Schritte unter 3 m, Teleports und Bewegungen rund um einen Tod zählen nicht.</value></data>
+  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>Das MVP-Fenster zeigt die besten Spieler von dir, deiner Gruppe und deinem Korps im letzten beendeten Bosskampf (ohne Trainingspuppen): wer am wenigsten Schaden erlitten und am meisten verursacht hat, wer am häufigsten ausgewichen ist und wer den weitesten Weg zurückgelegt hat; der erste Platz groß, der zweite und dritte darunter. Ein Workflow auf „ein Bosskampf endet“, der eine Szene mit offenem MVP-Fenster anwendet, zeigt es nach jedem Bosskampf, in PvP-Gebieten nur ohne Haken bei „Nicht in PvP-Gebieten“.</value></data>
+  <data name="Settings_Mvp_Pictures" xml:space="preserve"><value>Bilder von der offiziellen Website</value></data>
+  <data name="Settings_Mvp_PicturesTip" xml:space="preserve"><value>Die Charakterbilder von dir, deiner Gruppe und deinem Korps von der offiziellen Website des Spiels: jedes einmal pro Sitzung abgerufen, sobald der Charakter dazugehört (nur solange dieses Fenster an ist oder eine deiner Szenen es zeigt), eines nach dem anderen mit der Pause der Zwillingsbibliothek; ohne Bild das Klassensymbol. Anfangs an.</value></data>
 </root>

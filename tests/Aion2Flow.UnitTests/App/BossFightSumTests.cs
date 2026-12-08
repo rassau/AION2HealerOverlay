@@ -15,9 +15,9 @@ public sealed class BossFightSumTests
     public void The_Sum_Adds_The_Rows_Up_With_The_Recovery_Time_Of_The_Rows_With_Uhs()
     {
         var fight = Fight(
-            Row(300, dps: 1_000, damage: 30_000, taken: 400, uhs: 600, aggro: 0.6, stagger: 0.5, boss: 0.3, kills: 3, lastHits: 2),
+            Row(300, dps: 1_000, damage: 30_000, taken: 400, uhs: 600, aggro: 0.6, stagger: 0.5, boss: 0.3, kills: 3, lastHits: 2, deaths: 1),
             Row(301, dps: 500, damage: 15_000, taken: 700, aggro: 0.3, stagger: 0.25, boss: 0.15, kills: 1, credited: 5),
-            Row(302, dps: 100, damage: 3_000, hps: 2_000, healing: 60_000, taken: 100, uhs: 200, aggro: 0.1, boss: 0.03, lastHits: 1));
+            Row(302, dps: 100, damage: 3_000, hps: 2_000, healing: 60_000, taken: 100, uhs: 200, aggro: 0.1, boss: 0.03, lastHits: 1, deaths: 2));
 
         fight.RefreshSum();
 
@@ -29,7 +29,7 @@ public sealed class BossFightSumTests
         Assert.Equal(1, sum.AggroShare, 6);
         Assert.Equal(0.75, sum.StaggerShare, 6);
         Assert.Equal(0.48, sum.BossShareRatio, 6);
-        Assert.Equal((4d, 3d, 5d), (sum.Kills, sum.LastHits, sum.Credited));
+        Assert.Equal((4d, 3d, 5d, 3d), (sum.Kills, sum.LastHits, sum.Credited, sum.Deaths));
 
         var strangers = Fight(Row(400, taken: 500), Row(401, taken: 300));
         strangers.RefreshSum();
@@ -167,7 +167,7 @@ public sealed class BossFightSumTests
     }
 
     private CombatantRowViewModel Row(int id, double dps = 0, double damage = 0, double hps = 0, double healing = 0, double taken = 0, double uhs = 0,
-        double aggro = 0, double stagger = 0, double boss = 0, double kills = 0, double lastHits = 0, double credited = 0)
+        double aggro = 0, double stagger = 0, double boss = 0, double kills = 0, double lastHits = 0, double credited = 0, double deaths = 0)
     {
         var row = new CombatantRowViewModel(_frameBatch, new CombatantColumnLayoutViewModel(_frameBatch), id, null, dps, hps, damage, healing, taken, uhs)
         {
@@ -176,6 +176,7 @@ public sealed class BossFightSumTests
             Kills = kills,
             LastHits = lastHits,
             Credited = credited,
+            Deaths = deaths,
         };
         row.UpdateBossShare(boss);
         return row;

@@ -65,9 +65,9 @@ public sealed class SynchronizedRuntimeObservationSink(IRuntimeObservationSink i
         lock (gate) return inner.IsFallbackBossFought(capturedAtMilliseconds);
     }
 
-    public void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state)
+    public void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state, RawPacketReference? hpRaw = null)
     {
-        lock (gate) inner.SeedNpcRuntimeState(in packet, instanceId, in state);
+        lock (gate) inner.SeedNpcRuntimeState(in packet, instanceId, in state, hpRaw);
     }
 
     public int ResolveNpcObservationSource()

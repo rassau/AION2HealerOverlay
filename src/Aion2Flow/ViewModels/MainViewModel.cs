@@ -75,20 +75,26 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // A row of a boss fight section opens the detail of that fight (by its index in the encounter) instead of the
     // whole encounter.
     private int _detailFightIndex = -1;
-    private (Guid Encounter, long From, long To, int Combatant)? _buffUptimeShown;
-    private long _buffUptimeComputedAt;
-    private CancellationTokenSource? _buffUptimeCancellation;
-    // Digital twins (null in tests without them); the player the details' twin tab shows (server id, name).
+    // The details flyout and what its tabs worked out; each frame of Open details in own frame has a panel of its own.
+    private readonly DetailsPanel _flyoutPanel;
+    private readonly List<DetailsPanel> _popOuts = [];
+    // The Time alive column (RefreshTimeAliveColumn): everyone's dead stretches in the entry the meter shows, which its rows
+    // and its boss fights' share; that entry (its id, and the history entry or null live), when its last read started, the
+    // read under way, and a count of the reads that came in (a boss fight of the list fills again with each).
+    private AllDeadStretches? _timeAliveRead;
+    private (Guid Encounter, ArchivedEncounterRecord? Record)? _timeAliveShown;
+    private long _timeAliveReadAt;
+    private Task? _timeAliveTask;
+    private CancellationTokenSource? _timeAliveCancellation;
+    private int _timeAliveVersion;
+    // Digital twins (null in tests without them).
     private readonly DigitalTwinService? _digitalTwins;
     private readonly BestRunRecorder? _bestRuns;
+    // The MVP frame's (null in tests without it).
+    private readonly MvpViewModel? _mvp;
     // The live frames as the workflows' triggers (Settings → Workflows).
     private readonly WorkflowTriggerTracker _workflowTriggers = new();
     private readonly List<Cloris.Aion2Flow.Services.Settings.WorkflowTrigger> _firedWorkflows = [];
-    private (int ServerId, string Name)? _twinShown;
-    // The specializations the twin tab shows: for which stretch and player (like _buffUptimeShown).
-    private (Guid Encounter, long From, long To, int Combatant)? _specializationsShown;
-    private long _specializationsComputedAt;
-    private CancellationTokenSource? _specializationsCancellation;
     private Guid _detailFightEncounterId;
     private SceneBossFight? _detailFightShown;
     private CombatDetailDelta _detailFightDelta = new();
@@ -349,11 +355,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         SettingsFlyoutViewModel settingsFlyout,
         UiFrameBatchService frameBatchService,
         DigitalTwinService? digitalTwins = null,
-        BestRunRecorder? bestRuns = null)
+        BestRunRecorder? bestRuns = null,
+        MvpViewModel? mvp = null)
         : base(frameBatchService)
     {
         _digitalTwins = digitalTwins;
         _bestRuns = bestRuns;
+        _mvp = mvp;
         _captureService = captureService;
         _processPortDiscoveryService = processPortDiscoveryService;
         _languageService = languageService;
@@ -363,49 +371,27 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         _frameBatchService = frameBatchService;
         Localization = localization;
         SettingsFlyout = settingsFlyout;
-        _combatantDetails.EncounterTimeDisplayFormat = SettingsFlyout.EncounterTimeDisplayFormat;
-        _combatantDetails.IncludeOverhealing = SettingsFlyout.IncludeOverhealing;
-        _combatantDetails.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
-        // Opening the details' Buffs or Digital twin tab works out what it shows (see RefreshBuffUptime,
-        // RefreshSeenSpecializations and RefreshDigitalTwin). The twin tab's "Use last battle's skill levels" is the setting.
-        _combatantDetails.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.IsBuffsSelected) && _combatantDetails.IsBuffsSelected)
-            {
-                _buffUptimeShown = null;
-                RefreshCombatantDetails();
-            }
-            else if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.IsTwinSelected) && _combatantDetails.IsTwinSelected)
-            {
-                _specializationsShown = null;
-                RefreshCombatantDetails();
-            }
-            else if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.UseSeenSkillLevels))
-                SettingsFlyout.UseSeenSkillLevels = _combatantDetails.UseSeenSkillLevels;
-        };
-        _combatantDetails.TwinLookUpRequested += () =>
-        {
-            if (_twinShown is { } shown)
-                _digitalTwins?.Request(shown.ServerId, shown.Name, again: true);
-        };
+        _flyoutPanel = new DetailsPanel(combatantDetails);
+        Wire(_flyoutPanel);
         if (_digitalTwins is not null)
         {
             _digitalTwins.AutoLookup = SettingsFlyout.LookUpDigitalTwins;
             _digitalTwins.RequestGap = TimeSpan.FromSeconds(SettingsFlyout.TwinLookupPauseSeconds);
-            // The hover texts of the player's skills in the details take their levels from the player's twin.
-            CombatantDetails.SkillLevels = CasterSkillLevel;
             _digitalTwins.Changed += (serverId, name) => Dispatcher.UIThread.Post(() =>
             {
-                if (_twinShown is { } shown && shown.ServerId == serverId && string.Equals(shown.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
-                    RefreshDigitalTwin();
-                if (_digitalTwins.Get(serverId, name).State != DigitalTwinState.Ready)
-                    return;
-                CombatantDetails.RefreshSkillTips();
-                // The Buffs tab's hover texts take the casters' levels from their twins.
-                if (CombatantDetails.IsBuffsSelected)
+                foreach (var panel in Panels)
                 {
-                    _buffUptimeShown = default;
-                    RefreshCombatantDetails(false);
+                    if (panel.TwinShown is { } shown && shown.ServerId == serverId && string.Equals(shown.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+                        RefreshDigitalTwin(panel);
+                    if (_digitalTwins.Get(serverId, name).State != DigitalTwinState.Ready)
+                        continue;
+                    panel.View.RefreshSkillTips();
+                    // The Buffs tab's hover texts take the casters' levels from their twins.
+                    if (panel.View.IsBuffsSelected)
+                    {
+                        panel.BuffUptimeShown = default;
+                        Refresh(panel);
+                    }
                 }
             });
         }
@@ -526,6 +512,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             ApplyLocalizedUiText();
             RefreshCaptureIndicators();
             RefreshDisplayedSnapshot(forceDetailRefresh: true);
+            RefreshDetailsPopOuts(force: true);
         });
     }
 
@@ -536,6 +523,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _displayContextVersion++;
             RebuildEncounterHistory();
             RefreshDisplayedSnapshot(forceDetailRefresh: true);
+            RefreshDetailsPopOuts(force: true);
         });
     }
 
@@ -564,14 +552,28 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.TwinLookupPauseSeconds) && _digitalTwins is not null)
             _digitalTwins.RequestGap = TimeSpan.FromSeconds(SettingsFlyout.TwinLookupPauseSeconds);
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.UseSeenSkillLevels))
-            _combatantDetails.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
+        {
+            foreach (var panel in Panels)
+                panel.View.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
+        }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.IncludeOverhealing))
         {
-            _combatantDetails.IncludeOverhealing = SettingsFlyout.IncludeOverhealing;
-            Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot(forceDetailRefresh: true));
+            foreach (var panel in Panels)
+                panel.View.IncludeOverhealing = SettingsFlyout.IncludeOverhealing;
+            Dispatcher.UIThread.Post(() =>
+            {
+                RefreshDisplayedSnapshot(forceDetailRefresh: true);
+                RefreshDetailsPopOuts(force: true);
+            });
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.SceneKind))
             Dispatcher.UIThread.Post(ChangeSceneKind);
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn))
+        {
+            ApplyCombatantMetricDisplaySettings();
+            // Worked out only while shown (RefreshTimeAliveColumn).
+            Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
+        }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.UseCompactMainMetrics) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowDamagePerSecondColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowDamageColumn) ||
@@ -585,11 +587,16 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowKillsColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowLastHitsColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowCreditedColumn) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.ShowDeathsColumn) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.MeterShowDeaths) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowBossShareColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond))
             ApplyCombatantMetricDisplaySettings();
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.EncounterTimeDisplayFormat))
-            _combatantDetails.EncounterTimeDisplayFormat = SettingsFlyout.EncounterTimeDisplayFormat;
+        {
+            foreach (var panel in Panels)
+                panel.View.EncounterTimeDisplayFormat = SettingsFlyout.EncounterTimeDisplayFormat;
+        }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.CombatantStatisticsScope))
         {
             ClearBossFocusProjection();
@@ -624,6 +631,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             CombatantDetails.ReleaseDetailEvents();
             _detailFightShown = null;
             _detailFightDelta = new();
+            // Its last Time alive read holds the journal it read, a history entry's too.
+            _flyoutPanel.TimeAliveRead = null;
         }
     }
 
@@ -776,7 +785,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     {
         IsViewingArchivedEncounter = false;
         SelectedEncounterHistory = null;
-        ApplySnapshot(_latestLiveSnapshot);
+        // What the meter shows from now on, also for a fight's row or a details frame picked before the next refresh.
+        _displayedSnapshot = _latestLiveSnapshot;
+        ApplySnapshot(_displayedSnapshot);
     }
 
     private void RefreshCombatStats()
@@ -800,14 +811,19 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         RememberSeenLevels(nextLiveFrame);
         // So do the workflows (Settings → Workflows): a fired one applies its scene once this refresh is through.
         _workflowTriggers.Observe(nextLiveFrame, _firedWorkflows);
+        var inPvpArea = _workflowTriggers.FightInPvpArea;
         foreach (var trigger in _firedWorkflows)
-            Dispatcher.UIThread.Post(() => SettingsFlyout.RunWorkflows(trigger));
+            Dispatcher.UIThread.Post(() => SettingsFlyout.RunWorkflows(trigger, inPvpArea));
         _firedWorkflows.Clear();
         // And the group frame's loot bag: the player's share of the boss fight.
         SettingsFlyout.BossParticipation.Update(nextLiveFrame.BossFights, nextLiveFrame.MetadataRegistry?.LocalPlayerEntityId ?? 0);
+        // And the MVP frame: the best of your group in the last boss fight that ended.
+        _mvp?.Observe(nextLiveFrame);
         // And the player's own twin, once the game names them (Update myself on overlay start).
         LookUpMyselfOnce(nextLiveFrame.MetadataRegistry);
         RefreshCaptureIndicators();
+        // The details frames, whatever the meter shows: a live one keeps up with its scene while a history entry shows.
+        RefreshDetailsPopOuts(force: false);
 
         if (ShouldReturnToLiveAfterBoss(nextLiveFrame.Snapshot))
         {
@@ -879,6 +895,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         EncounterDuration = TimeSpan.FromMilliseconds(snapshot.EncounterTime);
         LiveSceneMapId = snapshot.MapId;
         EnsureBarBrushScope(snapshot.EncounterId);
+        RefreshTimeAliveColumn(snapshot);
 
         using var deferral = Combatants.SuspendNotifications();
         SyncCombatantRows(Combatants, snapshot, onlyTableRows: false);
@@ -1037,30 +1054,29 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
     // The details' Digital twin tab: for a history entry the twin saved with it, else the one looked up closest to the
     // entry's time; live the latest. Without one it says why, with "Look up" where that can help.
-    private void RefreshDigitalTwin()
+    private void RefreshDigitalTwin(DetailsPanel panel)
     {
-        if (!CombatantDetails.IsTwinSelected || SelectedCombatant is null)
+        if (!panel.View.IsTwinSelected || panel.CombatantId == 0)
             return;
 
         if (_digitalTwins is null)
         {
-            _twinShown = null;
-            CombatantDetails.ShowDigitalTwin(null, Localization["Twin_Unavailable"], canLookUp: false);
+            panel.TwinShown = null;
+            panel.View.ShowDigitalTwin(null, Localization["Twin_Unavailable"], canLookUp: false);
             return;
         }
 
-        if (DisplayContext is not { } context || !context.TryResolvePcMetadata(SelectedCombatant.Id, out var pc) || !pc.HasNickname || pc.OriginServerId is not > 0)
+        if ((panel.Context ?? DisplayContext) is not { } context || !context.TryResolvePcMetadata(panel.CombatantId, out var pc) || !pc.HasNickname || pc.OriginServerId is not > 0)
         {
-            _twinShown = null;
-            CombatantDetails.ShowDigitalTwin(null, Localization["Twin_NoIdentity"], canLookUp: false);
+            panel.TwinShown = null;
+            panel.View.ShowDigitalTwin(null, Localization["Twin_NoIdentity"], canLookUp: false);
             return;
         }
 
         var (serverId, name) = (pc.OriginServerId.Value, pc.Nickname.Trim());
-        _twinShown = (serverId, name);
-        var record = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
-        var lookup = _digitalTwins.Get(serverId, name, record?.ArchivedAt);
-        var twin = TwinOf(serverId, name);
+        panel.TwinShown = (serverId, name);
+        var lookup = _digitalTwins.Get(serverId, name, panel.Record?.ArchivedAt);
+        var twin = TwinOf(panel, serverId, name);
         var (status, canLookUp) = lookup.State switch
         {
             DigitalTwinState.Queued or DigitalTwinState.Loading => (string.Format(Localization["Twin_Loading"], _digitalTwins.EstimatedMinutes), false),
@@ -1070,7 +1086,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _ when twin is null => (Localization["Twin_NotLookedUp"], true),
             _ => ((string?)null, true)
         };
-        CombatantDetails.ShowDigitalTwin(twin, status, canLookUp);
+        panel.View.ShowDigitalTwin(twin, status, canLookUp);
     }
 
     // The player's own server as the meter knows it (null before they've shown up), to look others up there.
@@ -1093,21 +1109,21 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
     // A player's digital twin for what's shown: a history entry's saved one, else the one looked up closest to the entry's
     // time; live the latest.
-    private DigitalTwin? TwinOf(int serverId, string name)
+    private DigitalTwin? TwinOf(DetailsPanel panel, int serverId, string name)
     {
-        var record = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
+        var record = panel.Record;
         return record?.Twins.FirstOrDefault(t => t.ServerId == serverId && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? _digitalTwins?.Get(serverId, name, record?.ArchivedAt).Twin;
     }
 
     // A player's level of a skill and their name, from their digital twin (see DigitalTwin.SkillLevel), for the Buffs tab.
-    private (int Level, string Caster)? CasterSkillLevel(int casterId, int skillCode)
+    private (int Level, string Caster)? CasterSkillLevel(DetailsPanel panel, int casterId, int skillCode)
     {
-        if (DisplayContext is not { } context || !context.TryResolvePcMetadata(casterId, out var pc) || !pc.HasNickname || pc.OriginServerId is not > 0)
+        if ((panel.Context ?? DisplayContext) is not { } context || !context.TryResolvePcMetadata(casterId, out var pc) || !pc.HasNickname || pc.OriginServerId is not > 0)
             return null;
 
         var name = pc.Nickname.Trim();
-        return TwinOf(pc.OriginServerId.Value, name)?.SkillLevel(skillCode) is { } level ? (level, name) : null;
+        return TwinOf(panel, pc.OriginServerId.Value, name)?.SkillLevel(skillCode) is { } level ? (level, name) : null;
     }
 
     // Exported history entries carry the twins of their players, so they show on another PC or after a restart too.
@@ -1175,6 +1191,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             row.Kills = data.Kills;
             row.LastHits = data.LastHits;
             row.Credited = data.Credited;
+            row.Deaths = data.Deaths;
+            row.TimeAlive = TimeAliveOf(row.Id, snapshot);
         }
     }
 
@@ -1349,7 +1367,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 // could differ. The current fight's section is filled every time (it's also cleared outside FillBossFight).
                 var npcCode = DisplayContext is { } context && context.TryResolveNpcCode(fights[i].BossId, out var code) ? code : 0;
                 var fill = new BossFightFill(fights[i], encounterId, archived, Combatants.Version, npcCode, _displayContextVersion,
-                    _languageService.CurrentCulture, includeOverhealing, sortMetric, sortAscending, timeLimit, SettingsFlyout.BarColorsByClass);
+                    _languageService.CurrentCulture, includeOverhealing, sortMetric, sortAscending, timeLimit, SettingsFlyout.BarColorsByClass, _timeAliveVersion);
                 if (fight.FilledFrom == fill)
                     continue;
 
@@ -1365,10 +1383,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // Everything FillBossFight reads for a fight of the list: the fight, the table's players (Version), the boss's name
-    // (its NPC code; game data and language go with _displayContextVersion, and at once with the culture) and the settings.
+    // (its NPC code; game data and language go with _displayContextVersion, and at once with the culture), the settings
+    // and the Time alive column's read.
     internal readonly record struct BossFightFill(SceneBossFight Fight, Guid EncounterId, bool Archived, int TableVersion, int NpcCode, int DisplayVersion,
         System.Globalization.CultureInfo Culture, bool IncludeOverhealing, CombatantSortMetric SortMetric, bool SortAscending, int TimeLimitMinutes,
-        bool BarColorsByClass);
+        bool BarColorsByClass, int TimeAliveVersion);
 
     private void FillBossFight(BossFightViewModel view, SceneBossFight fight, Guid encounterId, bool archived)
     {
@@ -1427,24 +1446,27 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private static bool IsFailed(SceneBossFight fight, bool archived) =>
         !fight.IsTrainingDummy && (fight.Outcome == BossFightOutcome.Reset || archived && fight.Outcome == BossFightOutcome.Ongoing);
 
+    private string GetBossFightTitle(SceneBossFight fight, bool archived) => BossFightTitle(fight, DisplayContext, Localization, archived);
+
     // "Boss #1 (Kromede's Desolation)": with the boss's name where the game data knows the boss. A training dummy's:
-    // "Dummy #1 (Training Scarecrow)", from its second pull on with the pull's number ("run 2").
-    private string GetBossFightTitle(SceneBossFight fight, bool archived)
+    // "Dummy #1 (Training Scarecrow)", from its second pull on with the pull's number ("run 2"). The meter's with its own
+    // context; a details frame and the MVP frame with theirs.
+    internal static string BossFightTitle(SceneBossFight fight, SceneDisplayContext? context, LocalizationService localization, bool archived)
     {
-        var number = DisplayContext is { } context && context.TryResolveNpcCode(fight.BossId, out var code) &&
+        var number = context is not null && context.TryResolveNpcCode(fight.BossId, out var code) &&
                      context.ResolveNpcCodeCatalogEntry(code) is { Name: { Length: > 0 } name }
             ? $"{fight.BossNumber} ({name})"
             : fight.BossNumber.ToString(System.Globalization.CultureInfo.CurrentCulture);
         if (fight.IsTrainingDummy)
         {
             return fight.Attempt > 1
-                ? string.Format(Localization["BossFight_DummyRun"], number, fight.Attempt)
-                : string.Format(Localization["BossFight_Dummy"], number);
+                ? string.Format(localization["BossFight_DummyRun"], number, fight.Attempt)
+                : string.Format(localization["BossFight_Dummy"], number);
         }
 
         return IsFailed(fight, archived)
-            ? string.Format(Localization["BossFight_FailedAttempt"], number, fight.Attempt)
-            : string.Format(Localization["BossFight_Title"], number);
+            ? string.Format(localization["BossFight_FailedAttempt"], number, fight.Attempt)
+            : string.Format(localization["BossFight_Title"], number);
     }
 
     // The fight graphs' pulls: the boss fights of what the meter shows, live or a history entry, with their events and
@@ -1748,9 +1770,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             SettingsFlyout.ShowKillsColumn,
             SettingsFlyout.ShowLastHitsColumn,
             SettingsFlyout.ShowCreditedColumn,
+            SettingsFlyout.ShowDeathsColumn,
+            SettingsFlyout.ShowTimeAliveColumn,
             SettingsFlyout.ShowBossShareColumn,
             SettingsFlyout.ShowTotalDamagePerSecond,
             SettingsFlyout.UseCompactMainMetrics);
+        CombatantColumns.ShowDeathsBesideName = SettingsFlyout.MeterShowDeaths;
     }
 
     private void RefreshCombatantBars(IReadOnlyList<CombatantRowViewModel> rows, Guid encounterId)
@@ -1800,6 +1825,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             CombatantSortMetric.Kills => row.Kills,
             CombatantSortMetric.LastHits => row.LastHits,
             CombatantSortMetric.Credited => row.Credited,
+            CombatantSortMetric.Deaths => row.Deaths,
+            CombatantSortMetric.TimeAlive => row.TimeAlive,
             CombatantSortMetric.BossShare => row.BossShareRatio,
             _ => row.DamagePerSecond
         };
@@ -1991,6 +2018,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         _gameResourceService.ResourcesChanged -= OnResourcesChanged;
         _encounterArchiveService.HistoryChanged -= OnEncounterHistoryChanged;
         SettingsFlyout.PropertyChanged -= OnSettingsFlyoutPropertyChanged;
+        foreach (var panel in _popOuts.ToArray())
+            CloseDetailsPopOut(panel);
         _combatantDetails.Dispose();
         await StopCaptureAsync().ConfigureAwait(false);
         await _processPortDiscoveryService.DisposeAsync().ConfigureAwait(false);
@@ -2211,8 +2240,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         TotalFilteredDamagePerSecond = 0;
         TotalUnhealedHealthSeconds = 0;
         TotalRecoveryTime = double.NaN;
-        _buffUptimeShown = null;
-        _specializationsShown = null;
+        _flyoutPanel.BuffUptimeShown = null;
+        _flyoutPanel.SpecializationsShown = null;
+        _flyoutPanel.TimeAliveShown = null;
         CombatantDetails.Clear();
         ClearBossFocusProjection();
         ApplyCombatantMetricDisplaySettings();
@@ -2233,8 +2263,56 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         _frozenBossFocusEncounterId = Guid.Empty;
     }
 
+    // A details panel's view takes the settings it shows by. Opening its Buffs or Digital twin tab works out what it shows
+    // (see RefreshBuffUptime, RefreshSeenSpecializations and RefreshDigitalTwin); the twin tab's "Use last battle's skill
+    // levels" is the setting.
+    private void Wire(DetailsPanel panel)
+    {
+        var view = panel.View;
+        view.EncounterTimeDisplayFormat = SettingsFlyout.EncounterTimeDisplayFormat;
+        view.IncludeOverhealing = SettingsFlyout.IncludeOverhealing;
+        view.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
+        view.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.IsBuffsSelected) && view.IsBuffsSelected)
+            {
+                panel.BuffUptimeShown = null;
+                Refresh(panel);
+            }
+            else if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.IsTwinSelected) && view.IsTwinSelected)
+            {
+                panel.SpecializationsShown = null;
+                Refresh(panel);
+            }
+            else if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.UseSeenSkillLevels))
+                SettingsFlyout.UseSeenSkillLevels = view.UseSeenSkillLevels;
+        };
+        view.TwinLookUpRequested += () =>
+        {
+            if (panel.TwinShown is { } shown)
+                _digitalTwins?.Request(shown.ServerId, shown.Name, again: true);
+        };
+        // The hover texts of the player's skills in the details take their levels from the player's twin.
+        if (_digitalTwins is not null)
+            view.SkillLevels = (casterId, skillCode) => CasterSkillLevel(panel, casterId, skillCode);
+    }
+
+    // A panel's details again, as they're shown: the flyout's by the meter's selection, a frame's by its own.
+    private void Refresh(DetailsPanel panel)
+    {
+        if (panel == _flyoutPanel)
+            RefreshCombatantDetails();
+        else
+            RefreshPopOut(panel, force: false);
+    }
+
+    // The flyout's panel and the frames'.
+    private DetailsPanel[] Panels => [_flyoutPanel, .. _popOuts];
+
     private void RefreshCombatantDetails(bool forceRefresh = false)
     {
+        _flyoutPanel.CombatantId = SelectedCombatant?.Id ?? 0;
+        _flyoutPanel.Record = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
         if (SelectedCombatant is null)
         {
             CombatantDetails.Deactivate();
@@ -2270,9 +2348,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         {
             var detail = history.Record.ScenePayload.CreateDetailDelta(SelectedCombatant.Id);
             CombatantDetails.SelectSceneEncounterCombatant(encounterContextId, SelectedCombatant.Id, snapshot, detail, forceRefresh);
-            RefreshBuffUptime(snapshot, SelectedCombatant.Id, forceRefresh);
-            RefreshSeenSpecializations(snapshot, SelectedCombatant.Id, forceRefresh);
-            RefreshDigitalTwin();
+            RefreshBuffUptime(_flyoutPanel, snapshot, SelectedCombatant.Id, forceRefresh);
+            RefreshSeenSpecializations(_flyoutPanel, snapshot, SelectedCombatant.Id, forceRefresh);
+            RefreshTimeAlive(_flyoutPanel, snapshot, SelectedCombatant.Id, forceRefresh);
+            RefreshDigitalTwin(_flyoutPanel);
             return;
         }
 
@@ -2291,44 +2370,147 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             }
 
             CombatantDetails.SelectLiveSceneEncounterCombatant(snapshot.EncounterId, selectedCombatantId, snapshot, _latestLiveFrame.DetailUpdate, requiresFullDetail);
-            RefreshBuffUptime(snapshot, selectedCombatantId, requiresFullDetail);
-            RefreshSeenSpecializations(snapshot, selectedCombatantId, requiresFullDetail);
-            RefreshDigitalTwin();
+            RefreshBuffUptime(_flyoutPanel, snapshot, selectedCombatantId, requiresFullDetail);
+            RefreshSeenSpecializations(_flyoutPanel, snapshot, selectedCombatantId, requiresFullDetail);
+            RefreshTimeAlive(_flyoutPanel, snapshot, selectedCombatantId, requiresFullDetail);
+            RefreshDigitalTwin(_flyoutPanel);
             return;
         }
 
-        _buffUptimeShown = null;
-        _specializationsShown = null;
+        _flyoutPanel.BuffUptimeShown = null;
+        _flyoutPanel.SpecializationsShown = null;
+        _flyoutPanel.TimeAliveShown = null;
         CombatantDetails.Clear();
     }
 
     // The details' Buffs tab, over what they cover (the encounter, or one boss fight), from the journal: the history entry's,
     // or the live one, then again at most every 2 s. Worked out off the UI thread, and only while the tab is open.
-    private void RefreshBuffUptime(SceneCombatSnapshot scope, int combatantId, bool forceRefresh)
+    private void RefreshBuffUptime(DetailsPanel panel, SceneCombatSnapshot scope, int combatantId, bool forceRefresh)
     {
-        if (!CombatantDetails.IsBuffsSelected)
+        if (!panel.View.IsBuffsSelected)
             return;
 
-        var archived = IsViewingArchivedEncounter && SelectedEncounterHistory is not null;
+        var archived = panel.Record is not null;
         (Guid, long, long, int) key = (scope.EncounterId, scope.EncounterStartTime, archived ? scope.EncounterEndTime : 0, combatantId);
         var now = Environment.TickCount64;
-        if (!forceRefresh && _buffUptimeShown == key && (archived || now - _buffUptimeComputedAt < 2_000))
+        if (!forceRefresh && panel.BuffUptimeShown == key && (archived || now - panel.BuffUptimeComputedAt < 2_000))
             return;
 
-        _buffUptimeShown = key;
-        _buffUptimeComputedAt = now;
+        panel.BuffUptimeShown = key;
+        panel.BuffUptimeComputedAt = now;
         var segment = archived
-            ? SelectedEncounterHistory!.Record.ScenePayload.TimelineSegment
+            ? panel.Record!.ScenePayload.TimelineSegment
             : _captureService.Scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
-        var players = _displayedSnapshot.Combatants.AsSpan().ToArray().Where(static c => c.Metrics.IsVisiblePlayerCombatant).Select(static c => c.Id).ToHashSet();
+        var players = (panel.Record?.ScenePayload.Snapshot ?? _latestLiveSnapshot).Combatants.AsSpan().ToArray()
+            .Where(static c => c.Metrics.IsVisiblePlayerCombatant).Select(static c => c.Id).ToHashSet();
         var (from, to, range) = (scope.EncounterStartTime, scope.EncounterEndTime, SettingsFlyout.GroupFrameRangeMeters);
-        _buffUptimeCancellation?.Cancel();
-        var cancellation = _buffUptimeCancellation = new CancellationTokenSource();
+        panel.BuffUptimeCancellation?.Cancel();
+        var cancellation = panel.BuffUptimeCancellation = new CancellationTokenSource();
         Task.Run(() => Cloris.Aion2Flow.SceneRuntime.Stores.BuffUptime.Compute(segment, from, to, players, range, cancellation.Token), cancellation.Token).ContinueWith(
             task => Dispatcher.UIThread.Post(() =>
             {
-                if (task.IsCompletedSuccessfully && !cancellation.IsCancellationRequested && SelectedCombatant?.Id == combatantId)
-                    CombatantDetails.ShowBuffUptime(task.Result, combatantId, CasterSkillLevel);
+                if (task.IsCompletedSuccessfully && !cancellation.IsCancellationRequested && panel.CombatantId == combatantId)
+                    panel.View.ShowBuffUptime(task.Result, combatantId, (casterId, skillCode) => CasterSkillLevel(panel, casterId, skillCode));
+            }),
+            TaskScheduler.Default);
+    }
+
+    // The meter's Time alive column (the user's wish, 8 Dec 2026), only while it's shown or the meter goes by it: everyone's
+    // dead stretches in the entry shown, read in one pass off the UI thread (TimeAlive.ReadAll), a history entry's once, the
+    // live scene's at most every 2 s, each read going on from the last; the table's rows and its boss fights' take their
+    // seconds from it, each over its own time (TimeAliveOf), and the meter shows again once one is in. Another entry shows
+    // "–" until its read is in; a read for an entry no longer shown is dropped.
+    private void RefreshTimeAliveColumn(SceneCombatSnapshot snapshot)
+    {
+        if (!SettingsFlyout.ShowTimeAliveColumn && SettingsFlyout.CombatantSortMetric != CombatantSortMetric.TimeAlive)
+        {
+            if (_timeAliveShown is not null)
+            {
+                _timeAliveCancellation?.Cancel();
+                (_timeAliveRead, _timeAliveShown, _timeAliveTask) = (null, null, null);
+                _timeAliveVersion++;
+            }
+
+            return;
+        }
+
+        var record = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
+        (Guid, ArchivedEncounterRecord?) key = (snapshot.EncounterId, record);
+        var now = Environment.TickCount64;
+        if (_timeAliveShown == key && (record is not null || now - _timeAliveReadAt < 2_000 || _timeAliveTask is { IsCompleted: false }))
+            return;
+
+        if (_timeAliveShown != key)
+        {
+            _timeAliveCancellation?.Cancel();
+            (_timeAliveRead, _timeAliveShown, _timeAliveTask) = (null, null, null);
+            _timeAliveVersion++;
+        }
+
+        var encounterId = snapshot.EncounterId;
+        var segment = record is not null ? record.ScenePayload.TimelineSegment
+            : _captureService.Scene.Owner.CreateLiveTimelineSegment(out encounterId, out _).CreateBoundedSnapshot();
+        // Live, the scene's own journal: one a reset has moved on to waits for its snapshot.
+        if (encounterId != snapshot.EncounterId)
+            return;
+
+        (_timeAliveShown, _timeAliveReadAt) = (key, now);
+        var resume = _timeAliveRead;
+        var cancellation = _timeAliveCancellation = new CancellationTokenSource();
+        var read = Task.Run(() => TimeAlive.ReadAll(segment, resume, token: cancellation.Token), cancellation.Token);
+        _timeAliveTask = read;
+        read.ContinueWith(
+            task => Dispatcher.UIThread.Post(() =>
+            {
+                if (_isDisposed || !task.IsCompletedSuccessfully || cancellation.IsCancellationRequested || _timeAliveShown != key)
+                    return;
+
+                _timeAliveRead = task.Result;
+                _timeAliveVersion++;
+                RefreshDisplayedSnapshot();
+            }),
+            TaskScheduler.Default);
+    }
+
+    // A row's Time alive over its snapshot's time (the table's, or a boss fight's), from the column's read, as the details
+    // show it; NaN ("–") without HP of theirs, without a time (the details show none then), or until the read is in.
+    private double TimeAliveOf(int combatantId, SceneCombatSnapshot scope) =>
+        scope.EncounterTime > 0 &&
+        _timeAliveRead?.DeadMilliseconds(combatantId, scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime) is { } dead
+            ? CombatantDetailsFlyoutViewModel.AliveSeconds(dead, scope.EncounterTime)
+            : double.NaN;
+
+    // The details' Time alive (see TimeAlive) over what they cover, on every tab: a history entry's worked out once, the
+    // live scene's at most every 2 s, each read going on from the last; off the UI thread. Another stretch or player shows
+    // nothing until it's known.
+    // ponytail: each panel reads on its own, the first time from the scene's start (0.1 s for 3.3 M entries); share the
+    // reads between panels of the same player if many open frames make that show.
+    private void RefreshTimeAlive(DetailsPanel panel, SceneCombatSnapshot scope, int combatantId, bool forceRefresh)
+    {
+        var archived = panel.Record is not null;
+        (Guid, long, long, int) key = (scope.EncounterId, scope.EncounterStartTime, archived ? scope.EncounterEndTime : 0, combatantId);
+        var now = Environment.TickCount64;
+        if (!forceRefresh && panel.TimeAliveShown == key && (archived || now - panel.TimeAliveComputedAt < 2_000))
+            return;
+
+        if (panel.TimeAliveShown != key)
+            panel.View.TimeAliveText = null;
+        panel.TimeAliveShown = key;
+        panel.TimeAliveComputedAt = now;
+        var segment = archived
+            ? panel.Record!.ScenePayload.TimelineSegment
+            : _captureService.Scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
+        var (from, to, total, resume) = (scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime, scope.EncounterTime, panel.TimeAliveRead);
+        panel.TimeAliveCancellation?.Cancel();
+        var cancellation = panel.TimeAliveCancellation = new CancellationTokenSource();
+        Task.Run(() => TimeAlive.Read(segment, combatantId, resume, archived ? to : long.MaxValue, cancellation.Token), cancellation.Token).ContinueWith(
+            task => Dispatcher.UIThread.Post(() =>
+            {
+                if (!task.IsCompletedSuccessfully || cancellation.IsCancellationRequested || panel.CombatantId != combatantId)
+                    return;
+
+                panel.TimeAliveRead = task.Result;
+                panel.View.ShowTimeAlive(task.Result.DeadMilliseconds(from, to), total);
             }),
             TaskScheduler.Default);
     }
@@ -2339,28 +2521,28 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // the end of what's shown, so the zone-in passives count and a later fight's levels don't, and their stigmas' ranges
     // from the specializations shown (see SkillSpecializations.StigmaLevelRange); none on a battlefield, where every level
     // reads 20 (see SeenSkillLevels.IsBattlefield).
-    private void RefreshSeenSpecializations(SceneCombatSnapshot scope, int combatantId, bool forceRefresh)
+    private void RefreshSeenSpecializations(DetailsPanel panel, SceneCombatSnapshot scope, int combatantId, bool forceRefresh)
     {
-        if (!CombatantDetails.IsTwinSelected)
+        if (!panel.View.IsTwinSelected)
             return;
 
-        var archived = IsViewingArchivedEncounter && SelectedEncounterHistory is not null;
+        var archived = panel.Record is not null;
         (Guid, long, long, int) key = (scope.EncounterId, scope.EncounterStartTime, archived ? scope.EncounterEndTime : 0, combatantId);
         var now = Environment.TickCount64;
-        if (!forceRefresh && _specializationsShown == key && (archived || now - _specializationsComputedAt < 2_000))
+        if (!forceRefresh && panel.SpecializationsShown == key && (archived || now - panel.SpecializationsComputedAt < 2_000))
             return;
 
-        _specializationsShown = key;
-        _specializationsComputedAt = now;
+        panel.SpecializationsShown = key;
+        panel.SpecializationsComputedAt = now;
         var segment = archived
-            ? SelectedEncounterHistory!.Record.ScenePayload.TimelineSegment
+            ? panel.Record!.ScenePayload.TimelineSegment
             : _captureService.Scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
         var (mapId, started) = archived
-            ? (SelectedEncounterHistory!.Record.ScenePayload.Snapshot.MapId, SelectedEncounterHistory.Record.ScenePayload.SceneStarted)
-            : (_displayedSnapshot.MapId, _captureService.Scene.SessionStarted);
+            ? (panel.Record!.ScenePayload.Snapshot.MapId, panel.Record.ScenePayload.SceneStarted)
+            : (_latestLiveSnapshot.MapId, _captureService.Scene.SessionStarted);
         var (from, to) = (scope.EncounterStartTime, scope.EncounterEndTime);
-        _specializationsCancellation?.Cancel();
-        var cancellation = _specializationsCancellation = new CancellationTokenSource();
+        panel.SpecializationsCancellation?.Cancel();
+        var cancellation = panel.SpecializationsCancellation = new CancellationTokenSource();
         // ponytail: two passes over the journal; fold them into one if the live tab lags.
         Task.Run(() =>
             {
@@ -2370,12 +2552,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             }, cancellation.Token).ContinueWith(
             task => Dispatcher.UIThread.Post(() =>
             {
-                if (!task.IsCompletedSuccessfully || cancellation.IsCancellationRequested || SelectedCombatant?.Id != combatantId)
+                if (!task.IsCompletedSuccessfully || cancellation.IsCancellationRequested || panel.CombatantId != combatantId)
                     return;
 
                 var (specializations, levels) = task.Result;
-                CombatantDetails.ShowSeenSpecializations(specializations);
-                CombatantDetails.ShowSeenLevels(levels is null ? null
+                panel.View.ShowSeenSpecializations(specializations);
+                panel.View.ShowSeenLevels(levels is null ? null
                     : new SeenSkillLevels(started.AddMilliseconds(to), levels) { Ranges = SkillSpecializations.StigmaLevelRanges(specializations) });
             }),
             TaskScheduler.Default);
@@ -2403,9 +2585,123 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
 
         CombatantDetails.SelectSceneEncounterCombatant(_displayedSnapshot.EncounterId, combatantId, _detailFightShown.Snapshot, _detailFightDelta, forceRefresh);
-        RefreshBuffUptime(_detailFightShown.Snapshot, combatantId, forceRefresh);
-        RefreshSeenSpecializations(_detailFightShown.Snapshot, combatantId, forceRefresh);
-        RefreshDigitalTwin();
+        RefreshBuffUptime(_flyoutPanel, _detailFightShown.Snapshot, combatantId, forceRefresh);
+        RefreshSeenSpecializations(_flyoutPanel, _detailFightShown.Snapshot, combatantId, forceRefresh);
+        RefreshTimeAlive(_flyoutPanel, _detailFightShown.Snapshot, combatantId, forceRefresh);
+        RefreshDigitalTwin(_flyoutPanel);
+    }
+
+    // The open details frames, for the tests.
+    internal IReadOnlyList<DetailsPanel> DetailsPopOuts => _popOuts;
+
+    // What a row's frame would show now: the entry the meter shows (live or a history entry), the row's boss fight or the
+    // whole entry, and its player. Taken at the right-click (MainWindow), as the meter can go live or on to the next fight
+    // while the menu is open.
+    internal DetailsTarget DetailsTargetOf(CombatantRowViewModel row) =>
+        new(IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null, _displayedSnapshot.EncounterId, FindBossFightIndex(row), row.Id);
+
+    internal DetailsPanel OpenDetailsPopOut(CombatantRowViewModel row) => OpenDetailsPopOut(DetailsTargetOf(row));
+
+    // Open details in own frame (the user's wish, 7 Dec 2026): a row's details as a left click shows them, kept on its entry,
+    // fight and player (DetailsTargetOf), whatever the meter shows later. The same entry, fight and player again: the frame
+    // open for them. A frame's window: see DetailsPopOutWindowController.
+    internal DetailsPanel OpenDetailsPopOut(DetailsTarget target)
+    {
+        if (_popOuts.Find(open => ReferenceEquals(open.Record, target.Record) && open.EncounterId == target.EncounterId && open.FightIndex == target.FightIndex
+                && open.CombatantId == target.CombatantId) is { } shown)
+            return shown;
+
+        var panel = new DetailsPanel(new CombatantDetailsFlyoutViewModel(Localization, _frameBatchService))
+        {
+            CombatantId = target.CombatantId,
+            Record = target.Record,
+            EncounterId = target.EncounterId,
+            FightIndex = target.FightIndex,
+        };
+        Wire(panel);
+        _popOuts.Add(panel);
+        RefreshPopOut(panel, force: true);
+        return panel;
+    }
+
+    // A frame's cross: its panel goes, and what its tabs are still working out finds no one.
+    internal void CloseDetailsPopOut(DetailsPanel panel)
+    {
+        if (!_popOuts.Remove(panel))
+            return;
+
+        panel.CombatantId = 0;
+        panel.BuffUptimeCancellation?.Cancel();
+        panel.SpecializationsCancellation?.Cancel();
+        panel.TimeAliveCancellation?.Cancel();
+        panel.View.Dispose();
+    }
+
+    // The frames' details again (see RefreshPopOut); force: built anew (shown again, another language or game data, the
+    // overhealing setting).
+    internal void RefreshDetailsPopOuts(bool force)
+    {
+        foreach (var panel in _popOuts)
+            RefreshPopOut(panel, force);
+    }
+
+    // A frame's details: a history entry's built once (again on force), the live scene's at most every 500 ms as it changes,
+    // like a live boss fight's in the flyout; once that scene is over, the history entry made from it (none yet: what it
+    // showed last stays). Its tabs keep their own pace (see RefreshBuffUptime). Nothing while it's hidden with the meter.
+    // ponytail: rebuilt from scratch (CreateDetailDeltaWithin); give each frame a detail subscription of its own if that lags.
+    private void RefreshPopOut(DetailsPanel panel, bool force)
+    {
+        if (!panel.Shown || panel.CombatantId == 0)
+            return;
+
+        if (panel.Record is null && panel.EncounterId != _latestLiveSnapshot.EncounterId)
+        {
+            if (EncounterHistory.FirstOrDefault(item => item.Record.ScenePayload.Snapshot.EncounterId == panel.EncounterId) is not { } ended)
+                return;
+
+            (panel.Record, force) = (ended.Record, true);
+        }
+
+        var live = panel.Record is null;
+        var now = Environment.TickCount64;
+        if (force || live && now - panel.BuiltAt >= 500 && panel.BuiltRevision != _latestLiveFrame.ReadModelRevision)
+        {
+            (panel.BuiltAt, panel.BuiltRevision) = (now, _latestLiveFrame.ReadModelRevision);
+            var payload = panel.Record?.ScenePayload;
+            var entry = payload?.Snapshot ?? _latestLiveSnapshot;
+            // A live frame names the players as the meter does, also while the meter shows a history entry.
+            panel.Context = payload is not null ? CreateArchivedDisplayContext(panel.Record!)
+                : IsViewingArchivedEncounter ? CreateDisplayContext(entry, SceneIdentityScope.Empty, _latestLiveFrame.MetadataRegistry) : DisplayContext;
+            panel.View.DisplayContext = panel.Context;
+            panel.View.FrameTitle = live ? Localization["Action_Live"]
+                : EncounterHistory.FirstOrDefault(history => ReferenceEquals(history.Record, panel.Record)) is { } item ? $"{item.Title} · {item.ArchivedAtText}" : panel.View.FrameTitle;
+            var (scope, from, to, title) = (entry, long.MinValue, long.MaxValue, (string?)null);
+            if (panel.FightIndex >= 0)
+            {
+                IReadOnlyList<SceneBossFight> fights = payload?.BossFights ?? _latestLiveFrame.BossFights;
+                if (panel.FightIndex >= fights.Count)
+                    return;
+
+                var fight = fights[panel.FightIndex];
+                (scope, from, to, title) = (fight.Snapshot, fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime,
+                    BossFightTitle(fight, panel.Context, Localization, archived: !live));
+            }
+
+            var delta = payload is null ? _captureService.Scene.CreateDetailDeltaWithin(entry, panel.CombatantId, from, to)
+                : panel.FightIndex >= 0 ? payload.CreateDetailDelta(panel.CombatantId).Within(from, to)
+                : payload.CreateDetailDelta(panel.CombatantId);
+            panel.View.ScopeText = title;
+            panel.View.SelectSceneEncounterCombatant(panel.EncounterId, panel.CombatantId, scope, delta, forceRefresh: true);
+            panel.Scope = scope;
+        }
+
+        if (panel.Scope is not { } shown)
+            return;
+
+        RefreshBuffUptime(panel, shown, panel.CombatantId, force);
+        RefreshSeenSpecializations(panel, shown, panel.CombatantId, force);
+        RefreshTimeAlive(panel, shown, panel.CombatantId, force);
+        RefreshDigitalTwin(panel);
     }
 
     private void RefreshCaptureIndicators()

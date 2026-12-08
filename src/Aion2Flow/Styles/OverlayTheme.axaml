@@ -838,6 +838,30 @@
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
+    <!-- A grave cross and a player's deaths beside their name, in the group frame and the meter's rows (sized for a boss
+         fight's 22 high rows). -->
+    <Style Selector="StackPanel.GroupFrameDeaths">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="2" />
+        <Setter Property="Margin" Value="5,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="StackPanel.GroupFrameDeaths TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Path.GroupFrameGrave">
+        <Setter Property="Fill" Value="{StaticResource OverlayBrush.Text}" />
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="11" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="controls|NumericBlock.OverlayRowMetric">
         <Setter Property="Foreground" Value="{StaticResource OverlayBrush.RowMetricText}" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />

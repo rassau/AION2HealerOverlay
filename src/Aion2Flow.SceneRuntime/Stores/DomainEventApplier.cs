@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Cloris.Aion2Flow.Protocol.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Canonicalization;
 using Cloris.Aion2Flow.SceneRuntime.Combat;
@@ -37,6 +38,9 @@ public sealed class DomainEventApplier
     private readonly Func<int, (string, CharacterClass?, int)> _describeRecapPlayer;
     // The player's credited kills waiting for the overlay to know who the player is.
     private int _unassignedKillCredits;
+    // Each entity's last direct HP update (GroupFrameTracker.CountsHp) and whether the last HP that counted was above 0
+    // (null: none yet), for the players' deaths (Died).
+    private readonly Dictionary<int, (long? DirectAt, bool? Alive)> _lives = [];
     private readonly Func<int, bool> _bossFocusActivitySourcePredicate;
 
     public DomainEventApplier(EntityStore entities, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry, CombatStore combat, ICombatOccurrenceObserver? combatOccurrenceObserver = null, IAuraLifecycleObserver? auraLifecycleObserver = null)
@@ -145,7 +149,10 @@ public sealed class DomainEventApplier
                 var vital = _entityVitals.Apply(entry);
                 if (hpBefore == 1 && vital.CurrentHp > 1)
                     RecognizeTrainingDummy(vital.EntityId);
-                _bossFights.ObserveVital(in vital, hpBefore);
+                var died = Died(entry.Opcode, in vital);
+                _bossFights.ObserveVital(in vital, hpBefore, died);
+                if (died)
+                    CountKills(vital.EntityId, new KillCounts(Deaths: 1), observedAtMilliseconds);
                 // Party/force status re-sends HP on a ~500 ms beat and often still shows the HP from before a heal.
                 if (entry.Opcode is not (0x1B92 or 0x2B96))
                 {
@@ -511,8 +518,12 @@ public sealed class DomainEventApplier
     // as the meter has it). Only an enemy player (PvP) can make a kill of a player's summon whose owner went unseen and whose
     // code lies outside EntityStore.PlayersSummonCodes (KillerOf).
     private bool IsNpc(int entityId) =>
-        entityId > 0 && !_metadataRegistry.TryGetPcMetadata(entityId, out _) &&
-        !(_entities.TryGet(entityId, out var entity) && entity.IsPlayer) && !_entities.IsPlayersSummon(entityId, _metadataRegistry);
+        entityId > 0 && !IsPlayerCharacter(entityId) && !_entities.IsPlayersSummon(entityId, _metadataRegistry);
+
+    // A player by name or kind: their spawn or identity packet, or you and your party and force (the registry's group
+    // members). NPCs, bosses, training dummies and summons have neither.
+    private bool IsPlayerCharacter(int entityId) =>
+        _metadataRegistry.TryGetPcMetadata(entityId, out _) || _entities.TryGet(entityId, out var entity) && entity.IsPlayer;
 
     private bool IsKnownNpc(int entityId) => _entities.IsKnownNpc(entityId, _metadataRegistry);
 
@@ -610,6 +621,30 @@ public sealed class DomainEventApplier
     {
         _combat.AddKillCounts(combatantId, counts);
         _bossFights.ObserveKillCounts(combatantId, counts, observedAtMilliseconds);
+    }
+
+    // A player's death, for the meter (the user's wish, 7 Dec 2026: counted in the scene and in each boss fight on then, as
+    // the kills are) and the group frame's count per boss fight: their HP down to 0 after it was seen above 0. Party and
+    // force status goes by the rule of Time alive and the group frame (GroupFrameTracker.CountsHp); someone first seen at 0
+    // isn't counted (no one saw them die), and HP above 0 again makes the next 0 count. Everyone's HP is followed, as one
+    // seen alive before the overlay knew them as a player (their spawn sent again later) dies like any other; only a
+    // player's death counts, and not one the meter has in someone else's row (a player taken for a summon:
+    // LinkUnnamedSummon, then a legion packet with no name).
+    // ponytail: a player who dies before the overlay knows them (an overlay started mid-fight) isn't counted; count by
+    // entity and keep it for a player known later if that matters.
+    // ponytail: with Boss battles only each pull is a scene of its own (it starts with every player's last HP,
+    // SceneLiveReadModel.SeedPlayersHp), which stops taking HP at the boss's 0 HP: a death after the boss's goes uncounted
+    // there. Take HP for a while after the freeze, as the kill message is (SceneLiveReadModel.FrozenKillMilliseconds), if it
+    // matters.
+    private bool Died(ushort opcode, in EntityVitalState vital)
+    {
+        ref var life = ref CollectionsMarshal.GetValueRefOrAddDefault(_lives, vital.EntityId, out _);
+        if (!GroupFrameTracker.CountsHp(opcode, vital.ObservedAtMilliseconds, ref life.DirectAt))
+            return false;
+
+        var died = life.Alive == true && vital.CurrentHp <= 0 && IsPlayerCharacter(vital.EntityId) && OwnerOf(vital.EntityId) == vital.EntityId;
+        life.Alive = vital.CurrentHp > 0;
+        return died;
     }
 
     // A 0x0238 cast names its target in ChainId. Flag 2 marks the casts an enemy aims (attacks, targeted skills);

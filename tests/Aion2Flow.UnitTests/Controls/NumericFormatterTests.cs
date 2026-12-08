@@ -18,6 +18,10 @@ public sealed class NumericFormatterTests
     [InlineData(5d, "0.0's'", null, null, "5.0s")]
     [InlineData(13d, "0's'", null, null, "13s")]
     [InlineData(double.NaN, "0.0's'", null, null, "–")]
+    // Time alive as the meter's column shows it (build 120); without HP of theirs "–".
+    [InlineData(1234d, "#,##0' s'", null, null, "1,234 s")]
+    [InlineData(0d, "#,##0' s'", null, null, "0 s")]
+    [InlineData(double.NaN, "#,##0' s'", null, null, "–")]
     public void FormatsValuesWithTheSuppliedFormatter(
         double value,
         string? formatter,

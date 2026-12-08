@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.DetailsPopOutWindow"
+        x:DataType="vm:CombatantDetailsFlyoutViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="Manual"
+        Width="920"
+        Height="720"
+        MinWidth="680"
+        MinHeight="320"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- The cross and the corner grip only while the overlay has focus, as the frames' (the meter's hand governs the
+             frame's mouse). -->
+        <Style Selector="Border.DetailsPopOutRoot:not(.interactive) Button.DetailsPopOutChrome, Border.DetailsPopOutRoot:not(.interactive) Border.DetailsPopOutGrip">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <!-- The flyout's card with a title line over the details: the entry shown ("Live" or the history entry) and the cross. -->
+    <Border x:Name="FrameRoot" Classes="DetailFlyoutCard DetailsPopOutRoot">
+        <Grid RowDefinitions="Auto,*">
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto" Background="Transparent" PointerPressed="DragWindow">
+                <TextBlock Classes="OverlayMutedText"
+                           Margin="10,0,8,0"
+                           VerticalAlignment="Center"
+                           Text="{Binding FrameTitle}"
+                           TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn CloseBtn DetailsPopOutChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Detail_FrameCloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <views:CombatantDetailsView Grid.Row="1" />
+            <!-- The corner grip: Windows sizes the frame from it. -->
+            <Border Grid.Row="1"
+                    Classes="DetailsPopOutGrip"
+                    Width="14"
+                    Height="14"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Background="Transparent"
+                    Cursor="BottomRightCorner"
+                    ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}"
+                    PointerPressed="ResizeWindow">
+                <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>

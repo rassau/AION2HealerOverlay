@@ -199,7 +199,7 @@
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>顯示的玩家數</value></data>
   <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面。預設 50。</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>玩家圖示大小</value></data>
-  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。</value></data>
+  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。將游標指向圖示即可看到玩家名稱。</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>方塊圖示大小</value></data>
   <data name="Settings_Map_CubeIconSizeTip" xml:space="preserve"><value>地圖上隱藏方塊金色菱形的大小（角到角）：8 至 40 px；大型隱藏方塊為其 1.4 倍。預設 12。</value></data>
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>箭頭大小</value></data>
@@ -357,7 +357,7 @@
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定（以把手設定的寬度也會恢復自動）。</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>拖曳把手</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>顯示 DPS 統計表</value></data>
-  <data name="Settings_MeterShownTip" xml:space="preserve"><value>關閉時隱藏統計表；覆蓋層繼續執行，其他視窗、快捷鍵與工作流程照常運作。場景也能隱藏或顯示它。用顯示它的場景、這個設定（可從任何其他視窗的齒輪開啟），或每次啟動覆蓋層時，它都會回來；覆蓋層執行中再啟動一次，也會顯示它。預設開啟。</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>關閉時隱藏統計表；覆蓋層繼續執行，其他視窗、快捷鍵與工作流程照常運作。場景或「最小化所有視窗」快捷鍵也能隱藏或顯示它。用顯示它的場景、這個設定（可從任何其他視窗的齒輪開啟），或每次啟動覆蓋層時，它都會回來；覆蓋層執行中再啟動一次，也會顯示它。預設開啟。</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>延伸方向</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>向下（預設）：統計表上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕右下角的統計表，在上方變長或變短，拖曳把手在標題列左上；統計表不會高過上方的空間，因此標題列始終留在螢幕內（此時顯示的行數會變少）。兩種方式下各列的順序都不變。</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>向下延伸</value></data>
@@ -377,11 +377,11 @@
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>統計表的外觀：60 %（預設）時背景半透明、文字清晰；調高時背景逐漸填滿，100 % 時完全不透明；調低時整個統計表變淡，20 % 時幾乎看不見。</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>整個視窗的不透明度：100 %（預設）為原本的樣子，調低會變淡，最低 20 %。</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>詳細檢視不透明度</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>與不透明度相同，用於玩家詳細資料（點擊玩家列開啟）。預設 60 %。</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>與不透明度相同，用於玩家詳細資料（點擊玩家列開啟）及其獨立視窗（在獨立視窗開啟詳細資料）。預設 60 %。</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>戰鬥重置快捷鍵</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>與統計表的重置按鈕相同：目前的戰鬥存入歷史紀錄，統計表從空白重新開始。</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>最小化所有視窗</value></data>
-  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>像眼睛按鈕一樣摺疊 DPS 統計表與所有視窗；全部摺疊時再按一次，全部恢復。</value></data>
+  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>像眼睛按鈕一樣摺疊所有視窗，並隱藏 DPS 統計表；全部摺疊時再按一次，全部恢復，DPS 統計表也會重新顯示。</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列，再按一次全部顯示</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>最小化：只保留標題列和底部列，再按一次全部顯示</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>拖曳以設定統計表的寬度與最多能長多高（顯示放得下的行數）：左右拖曳改寬度，上下拖曳改高度。不會窄於標題列按鈕或各欄所需的寬度。按兩下：兩者都恢復自動。</value></data>
@@ -455,6 +455,11 @@
   <data name="Status_LatencyUnavailable" xml:space="preserve"><value>尚未取得延遲樣本</value></data>
 
   <!-- Direction -->
+  <data name="Detail_TimeAlive" xml:space="preserve"><value>存活時間</value></data>
+  <data name="Detail_TimeAliveValue" xml:space="preserve"><value>{0:N0} 秒（{1:P0}）</value></data>
+  <data name="Detail_TimeAliveTip" xml:space="preserve"><value>在這份詳細資料涵蓋的時間中存活了多久，以及佔這段時間的比例：HP 為 0 時算作死亡，直到再次大於 0。遊戲會在每次變化時傳送你與視野內所有人的 HP，你的組隊與部隊成員則無論身在何處約每秒傳送一次；隊伍以外的玩家若在你的視野外復活，在其 HP 再次變化前都算作死亡。–：沒有收到此玩家的 HP。</value></data>
+  <data name="Detail_OpenInFrame" xml:space="preserve"><value>在獨立視窗開啟詳細資料</value></data>
+  <data name="Detail_FrameCloseTip" xml:space="preserve"><value>關閉此視窗</value></data>
   <data name="Direction_Outgoing" xml:space="preserve"><value>造成</value></data>
   <data name="Direction_Incoming" xml:space="preserve"><value>承受</value></data>
   <data name="Direction_Buffs" xml:space="preserve"><value>增益</value></data>
@@ -767,6 +772,8 @@
   <data name="Settings_CombatantSortMetric_Kills" xml:space="preserve"><value>擊殺</value></data>
   <data name="Settings_CombatantSortMetric_LastHits" xml:space="preserve"><value>最後一擊</value></data>
   <data name="Settings_CombatantSortMetric_Credited" xml:space="preserve"><value>計入的擊殺</value></data>
+  <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>死亡</value></data>
+  <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>存活時間</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>首領比例</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>排序方向</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>由高到低（預設）或由低到高；點已排序欄位的標題也會反轉。</value></data>
@@ -791,8 +798,12 @@
   <data name="BossFight_List" xml:space="preserve"><value>首領戰 ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>合計</value></data>
   <data name="BossFight_SumTip" xml:space="preserve"><value>上方玩家在此戰鬥的合計。恢復時間與底部列相同，只計入覆蓋層知道其損失生命的玩家（你的隊伍）</value></data>
+  <data name="BossFight_DeathsTip" xml:space="preserve"><value>在此首領戰中死亡的次數</value></data>
+  <data name="Meter_DeathsTip" xml:space="preserve"><value>在表格計算的範圍內死亡的次數：上次重置或換地圖之後、「僅 Boss 戰」時的首領戰，或顯示中的歷史紀錄</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>新增首領戰合計列</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計，仇恨、失衡與首領欄為隊伍的占比，恢復時間則與底部列相同（只計你的隊伍）。</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計（存活時間留空），仇恨、失衡與首領欄為隊伍的占比，恢復時間則與底部列相同（只計你的隊伍）。</value></data>
+  <data name="Settings_MeterDeaths" xml:space="preserve"><value>名稱旁顯示死亡</value></data>
+  <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>與隊伍框架相同，在每位玩家名稱旁顯示墓碑十字與死亡次數：表格中為表格計算的範圍，首領戰中為該場戰鬥，死亡過才會顯示。HP 降到 0 即算死亡，計入你與視野內所有人，以及無論身在何處的組隊與部隊成員。「僅 Boss 戰」時，在首領死亡之後才死亡的玩家不計入該場首領戰。此版本之前儲存的歷史紀錄不會顯示。預設顯示。</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>失衡 (對首領失衡量表的貢獻比例，依時間推算)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>每位玩家對首領失衡量表的貢獻比例，依其攻擊時間推算（估計值）。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>擊殺 (依最多傷害)</value></data>
@@ -801,6 +812,10 @@
   <data name="Settings_MainMetricVisibility_LastHitsTip" xml:space="preserve"><value>每位玩家給予最後一擊的敵人數，依遊戲擊殺訊息所指名者計算（召喚物的算給主人）。只計在視野內死亡的敵人；遊戲未指名擊殺者的地方維持 0。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_Credited" xml:space="preserve"><value>計入 (遊戲計算的你的擊殺)</value></data>
   <data name="Settings_MainMetricVisibility_CreditedTip" xml:space="preserve"><value>遊戲為你計入的擊殺數：你或你的隊伍在敵人死亡前攻擊過的每個敵人，視野外也算。遊戲不會傳送他人的數字，所以只有你的；未傳送的地方維持 0。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_Deaths" xml:space="preserve"><value>死亡 (HP 降到 0)</value></data>
+  <data name="Settings_MainMetricVisibility_DeathsTip" xml:space="preserve"><value>每位玩家死亡的次數：HP 在大於 0 之後降到 0 即算一次。遊戲會在每次變化時傳送你與視野內所有人的 HP，你的組隊與部隊成員則無論身在何處約每秒傳送一次。「僅 Boss 戰」時，在首領死亡之後才死亡的玩家不計入該場首領戰。此版本之前儲存的歷史紀錄不會顯示。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAlive" xml:space="preserve"><value>存活時間 (HP 不為 0 的秒數)</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>每位玩家存活了多久（秒），與其詳細資料中的存活時間相同：表格中為表格計算的範圍，首領戰的列中為該場戰鬥。HP 為 0 時算作死亡，直到再次大於 0；在直接 HP 更新後 2 秒內仍顯示先前 HP 的組隊與部隊狀態會被略過。遊戲會在每次變化時傳送你與視野內所有人的 HP，你的組隊與部隊成員則無論身在何處約每秒傳送一次；隊伍以外的玩家若在你的視野外復活，在其 HP 再次變化前都算作死亡。–：沒有收到此玩家的 HP，或此列沒有涵蓋任何時間。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>首領 (該玩家削減的首領生命比例)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>每位玩家削減的首領生命比例；在首領出現期間，以及擊殺後到下一個首領前顯示。預設顯示。</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>失衡 {0} 次</value></data>
@@ -832,6 +847,10 @@
   <data name="ColumnHeader_LastHitsTip" xml:space="preserve"><value>最後一擊：依遊戲擊殺訊息的最後一擊</value></data>
   <data name="ColumnHeader_Credited" xml:space="preserve"><value>計入</value></data>
   <data name="ColumnHeader_CreditedTip" xml:space="preserve"><value>計入：遊戲計算的你的擊殺（你或隊伍攻擊過的敵人），僅限你</value></data>
+  <data name="ColumnHeader_Deaths" xml:space="preserve"><value>死亡</value></data>
+  <data name="ColumnHeader_DeathsTip" xml:space="preserve"><value>死亡：此玩家 HP 降到 0 的次數</value></data>
+  <data name="ColumnHeader_TimeAlive" xml:space="preserve"><value>存活時間</value></data>
+  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>存活時間：此玩家存活了多久（秒）；–：沒有收到此玩家的 HP，或此列沒有涵蓋任何時間</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>首領</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>該玩家削減的首領生命比例</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>顯示或隱藏此戰鬥的玩家統計</value></data>
@@ -1003,6 +1022,8 @@
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>首領戰結束</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>進入地下城</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>地下城是 ID 600000-699999 的地圖（Krao Cave 到 Vakron Sky Island、困難模式、Ludra）以及分級副本 910000-919999。城鎮、野外、軍團飛船與舒古慶典地圖不算。</value></data>
+  <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 區域除外</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>勾選（預設）：PvP 區域內的首領戰不會觸發此工作流程。PvP 區域指深淵及其首領戰（遊戲會告知每位玩家屬於哪一方）以及戰場。戰鬥結束依戰鬥開始的地點判斷。取消勾選：每場首領戰都會觸發。</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>首領參與度（戰利品）</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>首領參與度過低時警告</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>開啟（預設）：首領戰時，隊伍框架會顯示戰利品袋，比較你對首領的貢獻與戰利品門檻：照此速度可能不到時為紅色，有望達成時為黃色，達成後為綠色。需要開啟隊伍框架。</value></data>
@@ -1042,7 +1063,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家與數位分身庫。金色表示開啟。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗與數位分身庫。金色表示開啟。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>
@@ -1247,4 +1268,17 @@
   <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>在每個施放時會為目標加上減益的節點正後方，於從那裡延伸的每條路徑上，加一個紅色虛線框的小節點：減益從這裡開始。</value></data>
   <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>減益結束節點</value></data>
   <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>在每條路徑上目標身上的減益結束之處，加一個紅色虛線框、減益圖示被劃掉的小節點，你自己的減益和其他玩家給的減益都算。路徑最後一個節點之後仍在作用中的減益，其小節點會緊接在該節點之後，並顯示剩餘時間。</value></data>
+  <data name="Mvp_Title" xml:space="preserve"><value>MVP</value></data>
+  <data name="Mvp_Empty" xml:space="preserve"><value>首領戰結束後，這裡會顯示你的隊伍在上一場首領戰中表現最好的玩家。</value></data>
+  <data name="Mvp_LeastTaken" xml:space="preserve"><value>承受傷害最少</value></data>
+  <data name="Mvp_LeastTakenTip" xml:space="preserve"><value>戰鬥中承受的傷害最少，計算方式與統計表相同。戰鬥中死亡的玩家排在所有未死亡的玩家之後。</value></data>
+  <data name="Mvp_MostDamage" xml:space="preserve"><value>造成傷害最多</value></data>
+  <data name="Mvp_MostDamageTip" xml:space="preserve"><value>戰鬥中對首領造成的傷害最多，包含召喚物，與統計表的首領戰顯示的相同。</value></data>
+  <data name="Mvp_MostDodged" xml:space="preserve"><value>閃避攻擊最多</value></data>
+  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>戰鬥中針對該玩家、被遊戲標記為閃避的攻擊最多。</value></data>
+  <data name="Mvp_Farthest" xml:space="preserve"><value>移動距離最遠</value></data>
+  <data name="Mvp_FarthestTip" xml:space="preserve"><value>依遊戲傳來的位置計算戰鬥中的移動距離：組隊成員約每一到兩秒一次，部隊成員只在視野內時，你自己的位置則隨你自己的光環傳來，偶爾也會在其他時候傳來，因此光環少的職業會偏短。不計入 3 m 以下的移動、瞬間移動，以及死亡前後的移動。</value></data>
+  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>MVP 視窗顯示上一場結束的首領戰（稻草人除外）中，你、你的組隊與部隊裡表現最好的玩家：承受傷害最少、造成傷害最多、閃避攻擊最多與移動距離最遠的人；第一名以大圖顯示，第二、三名顯示在下方。在「首領戰結束」時套用開啟此視窗之場景的工作流程，會在每場首領戰後顯示它（在 PvP 區域中，僅限該工作流程的「PvP 區域除外」未勾選時）。</value></data>
+  <data name="Settings_Mvp_Pictures" xml:space="preserve"><value>官方網站的角色圖片</value></data>
+  <data name="Settings_Mvp_PicturesTip" xml:space="preserve"><value>從遊戲官方網站取得你、組隊與部隊成員的角色圖片：每個角色在加入組隊或部隊後，每次啟動只請求一次（僅在此視窗開啟或你的某個場景顯示它時），並依數位分身庫的請求間隔逐一請求；沒有圖片時顯示職業圖示。預設開啟。</value></data>
 </root>

@@ -13,6 +13,8 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Resources.Catalog;
+using Cloris.Aion2Flow.SceneRuntime.Model;
+using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Overlay;
@@ -167,6 +169,59 @@ public sealed class MapWindowTests
                 window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal((false, false), (map.IsCalibrating, window.CalibrationRows.IsVisible));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                ClearCapture();
+            }
+        });
+    }
+
+    // The name of the player under the cursor (the user's wish, 7 Dec 2026), looked up each frame from where the cursor is
+    // (Hover): over Abcd's icon their name, off the map's body none; a name that comes while the cursor rests on the icon
+    // shows at the next frame; once the player isn't drawn any more (not in the next read) the name goes. MapViewTests draws
+    // it.
+    [Fact]
+    public void Hovering_A_Players_Icon_Names_Them()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            // Without capture every frame empties the marks: none from here on.
+            services.StopFrames(window);
+            try
+            {
+                var map = window.DataContext;
+                PlayerPositions.Seen[] seen = [new(11, Me + new Vector3(1_000, 0, 0), 0)];
+                SightPlayer[] players = [new(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true)];
+                map.UpdateMarks(Me, false, 2_000, seen, players);
+                window.Draw();
+                window.UpdateLayout();
+                var icon = MapView.ToScreen(10, 0, window.View.Drawn.Scale, window.View.Bounds.Size);
+
+                window.Hover(icon);
+                Assert.Equal((11, "Abcd"), window.View.Hovered);
+                window.Hover(new Point(-5, -5));
+                Assert.Null(window.View.Hovered);
+                window.Hover(icon);
+                Assert.Equal((11, "Abcd"), window.View.Hovered);
+                window.Hover(null);
+                Assert.Null(window.View.Hovered);
+
+                window.Hover(icon);
+                map.UpdateMarks(Me, false, 2_000, seen, [new(11, Known: true, "Efgh", CharacterClass.Ranger, IsEnemy: true)]);
+                window.Draw();
+                window.Hover(icon);
+                Assert.Equal((11, "Efgh"), window.View.Hovered);
+
+                map.UpdateMarks(Me, false, 2_000, [], []);
+                window.Draw();
+                window.Hover(icon);
+                Assert.Null(window.View.Hovered);
             }
             finally
             {
@@ -602,6 +657,8 @@ public sealed class MapWindowTests
         private readonly IconGeometries _icons = new();
         private readonly ProcessForegroundWatcher _watcher = new();
         private readonly AvaloniaFrameClockService _frameClock = new();
+        private readonly PlayerNameDisplayService _names;
+        private readonly GameResourceService _resources = new(new LanguageService());
 
         public MapServices()
         {
@@ -609,7 +666,8 @@ public sealed class MapWindowTests
             Application.Current!.Resources.MergedDictionaries.Add(_icons);
             SettingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-map-{Guid.NewGuid():N}", "settings.json"));
             UiScale = new UiScaleService(SettingsService);
-            Settings = new SettingsFlyoutViewModel(Localization, new LanguageService(), SettingsService, new PlayerNameDisplayService(SettingsService, Localization), UiScale,
+            _names = new PlayerNameDisplayService(SettingsService, Localization);
+            Settings = new SettingsFlyoutViewModel(Localization, new LanguageService(), SettingsService, _names, UiScale,
                 new AppUpdateService(), _watcher, new GlobalHotkeyService()) { MapEnabled = true };
         }
 
@@ -625,7 +683,7 @@ public sealed class MapWindowTests
         {
             var window = new MapWindow(_frameClock, UiScale, SettingsService)
             {
-                DataContext = new MapViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), Settings)
+                DataContext = new MapViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), Settings, _names, _resources)
             };
             var screen = window.Screens.Primary!.WorkingArea;
             SettingsService.Update(s => s.MapPosition ??= new System.Drawing.Point(screen.X + screen.Width / 2 - 250, screen.Y + 100));
@@ -641,6 +699,8 @@ public sealed class MapWindowTests
         {
             _frameClock.Dispose();
             UiScale.Dispose();
+            _names.Dispose();
+            _resources.Dispose();
             _watcher.Dispose();
             Application.Current!.Resources.MergedDictionaries.Remove(_icons);
             var folder = Path.GetDirectoryName(SettingsService.FilePath)!;

@@ -62,10 +62,15 @@ public sealed partial class SettingsFlyoutViewModel
         MapKey => "Map_Title",
         PvpRecapKey => "PvpRecap_Title",
         PlayerListKey => "PlayerList_Title",
+        MvpKey => "Mvp_Title",
         TwinLibraryKey => "TwinLibrary_Title",
         RotationExplorerKey => "RotationExplorer_Title",
         _ => throw new ArgumentOutOfRangeException(nameof(frame), frame, "Not a frame.")
     };
+
+    // Whether one of the scenes opens the frame, open or folded (the MVP frame works then too: a workflow may open it only
+    // at a fight's end).
+    public bool SceneShows(string frame) => Scenes.Any(scene => scene.Frames.Any(row => row.Frame == frame && row.State != SceneFrameState.Closed));
 
     public void AttachFramePlacement(string frame, FramePlacement placement) => _framePlacements[frame] = placement;
 
@@ -306,6 +311,7 @@ public sealed partial class SettingsFlyoutViewModel
         MapKey => MapEnabled,
         PvpRecapKey => PvpRecapEnabled,
         PlayerListKey => PlayerListEnabled,
+        MvpKey => MvpEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
         RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),
         _ => false
@@ -345,6 +351,9 @@ public sealed partial class SettingsFlyoutViewModel
             case PlayerListKey:
                 PlayerListEnabled = on;
                 break;
+            case MvpKey:
+                MvpEnabled = on;
+                break;
             case TwinLibraryKey:
                 TwinLibraryWanted?.Invoke(on);
                 break;
@@ -365,6 +374,7 @@ public sealed partial class SettingsFlyoutViewModel
         MapKey => settings.MapPosition,
         PvpRecapKey => settings.PvpRecapPosition,
         PlayerListKey => settings.PlayerListPosition,
+        MvpKey => settings.MvpPosition,
         RotationExplorerKey => settings.RotationExplorerPosition,
         _ => null
     };
@@ -400,6 +410,9 @@ public sealed partial class SettingsFlyoutViewModel
                 break;
             case PlayerListKey:
                 settings.PlayerListPosition = position;
+                break;
+            case MvpKey:
+                settings.MvpPosition = position;
                 break;
             case RotationExplorerKey:
                 settings.RotationExplorerPosition = position;

@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Runtime;
+using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Observation;
 
@@ -150,7 +151,7 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
     private static bool IsGameDataBoss(int npcCode) =>
         CombatResourceRegistry.TryResolveNpcCatalogEntry(npcCode, out var entry) && CombatResourceRegistry.ResolveNpcKind(entry.Kind) == NpcKind.Boss;
 
-    public void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state)
+    public void SeedNpcRuntimeState(in PacketObservationSource packet, int instanceId, in RuntimeNpcStateSnapshot state, RawPacketReference? hpRaw = null)
     {
         instanceId = ResolveLifecycleId(instanceId);
         EntityIngress.NpcStates.TryGetValue(instanceId, out var cached);
@@ -190,7 +191,7 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
         {
             var stamp = CreateStamp(in packet);
             journal.Append(
-                CreateHeader(in stamp, instanceId, 0, cached?.HpRaw ?? packet.Raw),
+                CreateHeader(in stamp, instanceId, 0, hpRaw ?? cached?.HpRaw ?? packet.Raw),
                 new EntityVitalObservation
                 {
                     EntityId = instanceId,
@@ -767,6 +768,8 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
         state.HpRaw = packet.Raw;
         state.HpObservedAtMilliseconds = ResolvePacketOffsetMilliseconds(in packet);
         state.HpCapturedAtMilliseconds = packet.CaptureTimestampMilliseconds;
+        if (GroupFrameTracker.CountsHp(packet.Opcode, packet.CaptureTimestampMilliseconds, ref state.DirectHpCapturedAtMilliseconds))
+            state.CountedHp = (hp, packet.Raw);
         if (hp == 0)
             state.BattleToggledOn = false;
         AddKnownEntity(instanceId);
@@ -794,6 +797,8 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
         state.HpRaw = packet.Raw;
         state.HpObservedAtMilliseconds = ResolvePacketOffsetMilliseconds(in packet);
         state.HpCapturedAtMilliseconds = packet.CaptureTimestampMilliseconds;
+        if (GroupFrameTracker.CountsHp(packet.Opcode, packet.CaptureTimestampMilliseconds, ref state.DirectHpCapturedAtMilliseconds))
+            state.CountedHp = (hp, packet.Raw);
         if (hp == 0)
             state.BattleToggledOn = false;
         AddKnownEntity(instanceId);

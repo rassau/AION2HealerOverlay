@@ -211,6 +211,11 @@ internal sealed class RuntimeNpcState
     public long? HpObservedAtMilliseconds { get; set; }
     // The capture time of the last HP update; HpObservedAtMilliseconds counts from the scene's start, which a reset moves.
     public long HpCapturedAtMilliseconds { get; set; }
+    // The last HP update the players' death rule takes (GroupFrameTracker.CountsHp: not party or force status within 2 s of
+    // a direct update, which can still show the HP from before) with its packet, for a boss pull's seed
+    // (SceneLiveReadModel.SeedPlayersHp); the last direct update's capture time, for the rule.
+    public (long Hp, RawPacketReference Raw)? CountedHp { get; set; }
+    public long? DirectHpCapturedAtMilliseconds;
     public bool? BattleToggledOn { get; set; }
     public NpcKind? Kind { get; set; }
     public long? Value2136 { get; set; }

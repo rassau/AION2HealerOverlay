@@ -594,6 +594,36 @@ public sealed class GroupLeavesTests
         }
     }
 
+    // The MVP frame's pictures (build 118): your character, then your party's and your force's as their heartbeats name
+    // them, and whose character a player on this map is (tied by their spawn); 0 for a player not tied, and for you until the
+    // game named you.
+    [Fact]
+    public void Copies_Your_And_Your_Groups_Characters_And_Ties()
+    {
+        Reset();
+        try
+        {
+            using var parser = Parser();
+            List<long> characters = [];
+            GroupLeaves.CopyCharacters(characters);
+            Assert.Equal((0, 0L), (characters.Count, GroupLeaves.OwnCharacter));
+
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Position(0x1c, 0x92, Efgh));
+            Parse(parser, Position(0x2c, 0x96, Ijkl));
+            GroupLeaves.Spawned(7571, SpawnBytes(Efgh));
+
+            GroupLeaves.CopyCharacters(characters);
+            Assert.Equal([Abcd, Efgh, Ijkl], characters);
+            Assert.Equal(Abcd, GroupLeaves.OwnCharacter);
+            Assert.Equal([Efgh, 0], ((int[])[7571, 7572]).Select(GroupLeaves.CharacterNumberOf));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
     // The 0x0092s and 0x3336s parsed here feed PetProgress too.
     private static void Reset()
     {

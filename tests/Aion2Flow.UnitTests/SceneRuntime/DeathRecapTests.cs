@@ -115,6 +115,38 @@ public sealed class DeathRecapTests
         Assert.Equal([new DeathRecapDebuff(IceChain, 150_900_002, 3, 0, 14_000, 1)], ijkl.Debuffs);
     }
 
+    // At 0 when first seen with nothing before it is no death (build 120): a boss pull started while the player lay dead
+    // begins with their 0 (SceneLiveReadModel.SeedPlayersHp), which mustn't replace the recap shown by an empty one. The
+    // next 0 after a revive is the death, and so is a first 0 after hits: a burst whose one HP update is the 0 (a new
+    // scene's first of the player's, after a reset or a map change).
+    [Fact]
+    public void First_Seen_At_0_Is_No_Death()
+    {
+        var tracker = new DeathRecapTracker();
+        tracker.ObserveHp(0, 1_000, 1, 0);
+        tracker.ObserveHp(0, 1_000, 2, 500);
+        tracker.Resolve();
+        Assert.Null(Read(tracker));
+
+        tracker.ObserveHp(1_000, 1_000, 3, 5_000);
+        tracker.ObserveHit(Efgh, Tempest, 1_000, 4, 6_000);
+        tracker.ObserveHp(0, 1_000, 5, 6_000);
+        tracker.Resolve();
+        var recap = Read(tracker)!;
+
+        Assert.Equal((1L, 6_000L, 1_000L), (recap.Sequence, recap.DiedAtMilliseconds, recap.TotalDamage));
+
+        var burst = new DeathRecapTracker();
+        burst.ObserveHit(Efgh, Tempest, 700, 1, 1_000);
+        burst.ObserveHit(Ijkl, IceChain, 500, 2, 1_000);
+        burst.ObserveHp(0, 1_000, 3, 1_000);
+        burst.Resolve();
+        var first = Read(burst)!;
+
+        Assert.Equal((1L, 1_000L, 1_200L), (first.Sequence, first.DiedAtMilliseconds, first.TotalDamage));
+        Assert.Equal([Efgh, Ijkl], first.Players.Select(static player => player.EntityId));
+    }
+
     // Back from a death at less than full HP: the next death's window starts there, the first death gets its respawn, and
     // each death its number. No max HP known: the most HP seen stands in for it.
     [Fact]

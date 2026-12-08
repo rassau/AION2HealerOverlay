@@ -43,6 +43,7 @@ internal sealed class ClickableFramesMenu
         SettingsFlyoutViewModel.MapKey => "Map_Title",
         SettingsFlyoutViewModel.PvpRecapKey => "PvpRecap_Title",
         SettingsFlyoutViewModel.PlayerListKey => "PlayerList_Title",
+        SettingsFlyoutViewModel.MvpKey => "Mvp_Title",
         SettingsFlyoutViewModel.TwinLibraryKey => "TwinLibrary_Title",
         SettingsFlyoutViewModel.RotationExplorerKey => "RotationExplorer_Title",
         _ => "Settings_ClickablePlayback",

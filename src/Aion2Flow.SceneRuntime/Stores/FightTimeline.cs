@@ -215,15 +215,16 @@ public sealed class FightTimeline
     }
 
     // HP: each player's missing HP over time (UHS, as EntityVitalStore counts it) and their deaths (HP from above 0 to 0,
-    // as the boss fights count them). The boss frame's target: their aggro, from when the frame named them until it named
-    // someone else; while it names no one, the boss's aimed casts (0x0238 flag 2) say whom it is after. And the user's
-    // ping, the last one measured by the end of each second.
+    // as the meter and the boss fights count them, DomainEventApplier.Died: party and force status by
+    // GroupFrameTracker.CountsHp, no one first seen at 0). The boss frame's target: their aggro, from when the frame named
+    // them until it named someone else; while it names no one, the boss's aimed casts (0x0238 flag 2) say whom it is
+    // after. And the user's ping, the last one measured by the end of each second.
     private static void ReadJournal(FightTimeline timeline, SceneJournalSegment journal, long from, long to, int bossId, IReadOnlyCollection<int> players,
         JournalCheckpoint? resumeFrom, CancellationToken cancellationToken)
     {
-        var hp = new Dictionary<int, (long Hp, long MaxHp, long Missing, long Since)>();
+        var hp = new Dictionary<int, (bool? Alive, long? DirectAt, long MaxHp, long Missing, long Since)>();
         foreach (var player in timeline.Values.Keys)
-            hp[player] = (long.MaxValue, 0, 0, from);
+            hp[player] = (null, null, 0, 0, from);
         var (target, targetSince, byCast) = (0, from, false);
         var (pingSecond, ping, pingAt) = (0, double.NaN, 0L);
         var cursor = journal.CreateCursor();
@@ -267,10 +268,16 @@ public sealed class FightTimeline
                         var since = Math.Max(at, state.Since);
                         Spread(timeline.Values[player][(int)FightMetric.UnhealedHealth], state.Since, since, state.Missing);
                         var current = Math.Max(0, vital.CurrentHp);
-                        if (current == 0 && state.Hp is > 0 and < long.MaxValue && at >= from && at <= to)
-                            timeline.Deaths.Add((player, (at - from) / 1000d));
+                        var (alive, directAt) = (state.Alive, state.DirectAt);
+                        if (GroupFrameTracker.CountsHp(entry.Opcode, at, ref directAt))
+                        {
+                            if (alive == true && current == 0 && at >= from && at <= to)
+                                timeline.Deaths.Add((player, (at - from) / 1000d));
+                            alive = current > 0;
+                        }
+
                         var maxHp = vital.MaxHp is > 0 ? vital.MaxHp.Value : state.MaxHp;
-                        hp[player] = (current, maxHp, current == 0 || maxHp == 0 ? 0 : Math.Max(0, maxHp - current), since);
+                        hp[player] = (alive, directAt, maxHp, current == 0 || maxHp == 0 ? 0 : Math.Max(0, maxHp - current), since);
                     }
                     else if (entry.Domain == ObservedEventDomain.State && entry.State.StateCode == StateCodes.BossTarget)
                     {
@@ -315,7 +322,7 @@ public sealed class FightTimeline
             bossId,
             [.. players],
             nextObservationOrdinal,
-            new Dictionary<int, (long, long, long, long)>(hp),
+            new Dictionary<int, (bool?, long?, long, long, long)>(hp),
             target,
             targetSince,
             byCast,
@@ -374,7 +381,7 @@ public sealed class FightTimeline
         int BossId,
         int[] Players,
         long NextObservationOrdinal,
-        Dictionary<int, (long Hp, long MaxHp, long Missing, long Since)> Hp,
+        Dictionary<int, (bool? Alive, long? DirectAt, long MaxHp, long Missing, long Since)> Hp,
         int Target,
         long TargetSince,
         bool ByCast,

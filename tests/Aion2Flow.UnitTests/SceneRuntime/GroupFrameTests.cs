@@ -239,6 +239,48 @@ public sealed class GroupFrameTests
         }
     }
 
+    // With Boss battles only a pull starts with every player's last HP (build 120), and the group frame goes on as before:
+    // the party status of Efgh, who left while the scene waited, doesn't make them a member again, and Ijkl's HP from then,
+    // which the scene never journaled, doesn't show until the next comes. Made-up names: Abcd is you.
+    [Fact]
+    public void A_Boss_Pulls_Seeded_Hp_Leaves_The_Group_Frame_As_It_Was()
+    {
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(5) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        scene.ChangeKind(SceneKind.Boss, Started, archiveCurrent: false);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendNickname(Source(0, 0x048D), Tank, "Efgh");
+        sink.AppendNickname(Source(0, 0x048D), Dps, "Ijkl");
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Tank, PlayerGroupMembership.Party(1));
+        sink.AppendPlayerGroupMember(Source(1, 0x0092, sequence: 1), Dps, PlayerGroupMembership.Party(2));
+        sink.AppendNpcKind(Source(1, 0x0140), Boss, NpcKind.Boss);
+        sink.AppendNpcHp(Source(2, 0x1B92), Tank, 9_000, 10_000);
+        sink.AppendNpcHp(Source(2, 0x008D), Dps, 7_000, 10_000);
+        sink.AppendPlayerGroupLeft(Source(3, 0x2296), Tank, "Efgh");
+        Assert.Equal([Me, Dps], Shown());
+
+        clock.Now = Started.AddSeconds(10);
+        sink.AppendCombatWireObservation(Source(10, 0x0438), Me, Boss, new CombatWireObservation { SkillCode = 11_000_010, Damage = 1_000, HitCount = 1, AttemptCount = 1 });
+
+        Assert.Equal(BossSceneState.Recording, scene.BossState);
+        Assert.Equal([Me, Dps], Shown());
+        Assert.Null(members.Single(static member => member.EntityId == Dps).CurrentHp);
+
+        sink.AppendNpcHp(Source(11, 0x008D), Dps, 6_000, 10_000);
+        Assert.Equal([Me, Dps], Shown());
+        Assert.Equal(6_000, members.Single(static member => member.EntityId == Dps).CurrentHp);
+
+        int[] Shown()
+        {
+            scene.CopyGroupFrameTo(members, auras);
+            return [.. members.Select(static member => member.EntityId)];
+        }
+    }
+
     // One the newest list misses, whose status came just before it, stays only 5 s after it unless their status comes since:
     // a leaver whose leave named no entity on this map (an overlay started mid-run) is gone then, not two minutes later. One
     // whose status keeps coming after the list (someone it missed) stays. Made-up names: Abcd is you.

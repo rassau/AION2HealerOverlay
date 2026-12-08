@@ -72,6 +72,15 @@ public sealed class AppSettings
 
     public bool ShowCreditedColumn { get; set; }
 
+    // The deaths column, off at first, and each player's deaths beside their name in the meter's rows, as the group frame
+    // has them, shown at first (the user's wish, 7 Dec 2026).
+    public bool ShowDeathsColumn { get; set; }
+
+    public bool MeterShowDeaths { get; set; } = true;
+
+    // The Time alive column (each player's seconds alive), off at first (the user's wish, 8 Dec 2026).
+    public bool ShowTimeAliveColumn { get; set; }
+
     public bool ShowBossShareColumn { get; set; } = true;
 
     public bool ShowTotalDamagePerSecond { get; set; } = true;
@@ -608,6 +617,18 @@ public sealed class AppSettings
     public string? PlayerListStealthSoundName { get; set; } = AlertSounds.KnockName;
 
     public int PlayerListStealthVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    // The MVP frame (build 118), off at first: its top left corner, size and opacity, and the players' pictures from the
+    // official website (on at first).
+    public bool MvpEnabled { get; set; }
+
+    public Point? MvpPosition { get; set; }
+
+    public int MvpScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int MvpOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public bool MvpPictures { get; set; } = true;
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

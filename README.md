@@ -35,10 +35,10 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 11. Close the overlay
 
 Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map), the PvP death recap's
-(a tombstone) and Players in sight's (radio waves: a dot between two pairs of arcs) follow 6 and the rotation
-explorer's button (a small tree) follows 7. The gear (the settings) and the hand, which the picture shows at the bottom
-bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's old place holds the
-grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
+(a tombstone), Players in sight's (radio waves: a dot between two pairs of arcs) and the MVP frame's (a trophy) follow
+6 and the rotation explorer's button (a small tree) follows 7. The gear (the settings) and the hand, which the picture
+shows at the bottom bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's
+old place holds the grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -77,6 +77,13 @@ Turned on under Settings → **Group frame**:
 - Every boss pull is its own fight: boss DPS, aggro (how long the boss targeted each player), a stagger gauge, an
   optional DPS check against a time limit and an optional **Sum** row that adds up its players (Settings → **DPS
   meter**). Like the table, it lists no more players than **Visible rows** and scrolls the rest.
+- A player's details show **Time alive** beside their name: how long they were alive in the entry or boss fight shown,
+  in seconds and as a share of its time.
+- How often each player died: a grave cross and the count beside their name, as in the group frame (**Deaths beside the
+  name**, on at first), and a **Deaths** column that sorts the meter by it; a **Time alive** column (off at first) shows
+  each player's seconds alive, as their details do (Settings → **DPS meter**).
+- A right-click on a player's row opens their details in a frame of their own (**Open details in own frame**): it stays
+  on that entry and player while the meter shows another, a live one keeps updating, and several can be open at once.
 - A grip in the meter's bottom right corner (shown while the overlay has focus and the meter isn't folded) sets how
   wide the meter is and how tall it may grow. It can be as wide as you like, but never narrower than its title bar's
   buttons need or than its columns with a little room left for the names. Under a height set with the grip the table
@@ -170,20 +177,21 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 ### Frames and navigation
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
-  Cubes, the pet farming frame, the map frame, the PvP death recap and Players in sight on or off, and opens the digital
-  twin library and the rotation explorer.
+  Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight and the MVP frame on or off, and
+  opens the digital twin library and the rotation explorer.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off, left of the eye a hand that
   switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
   that opens its tab of the settings; the meter has its gear and hand there too. With **Title line always clickable**
   (on for the meter at first) a frame's title line takes clicks then anyway, to give the overlay focus. A click on the
-  title line minimizes the frame while the overlay has focus, and a shortcut minimizes all of them at once (Settings →
-  **Hotkeys**).
+  title line minimizes the frame while the overlay has focus, and a shortcut minimizes all of them at once and hides the
+  meter; pressed again, it brings them all back (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
-  scene when a boss fight starts or ends, or when you enter a dungeon (Settings → **Scenes** and **Workflows**). A scene
-  can close the meter too, which hides it while the overlay runs on (as Settings → **DPS meter** → **DPS meter shown**
-  does), so one scene can clear the screen and another, by its shortcut or a workflow, bring everything back. The meter
-  shows again whenever the overlay starts, and when you start the overlay again while it runs.
+  scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**), or
+  when you enter a dungeon (Settings → **Scenes** and **Workflows**). A scene can close the meter too, which hides it
+  while the overlay runs on (as Settings → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen
+  and another, by its shortcut or a workflow, bring everything back. The meter shows again whenever the overlay starts,
+  and when you start the overlay again while it runs.
 - The skill monitor frames a skill in violet while its debuff is on your target, with the time it has left; in its
   settings, hovering a skill shows what it does.
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →
@@ -211,6 +219,7 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   arrows, and how wide the pets' gold rings and the blue and green rings are). With more players around than
   **Players shown** (50 at first, 5 to 300), only the highest-ranked show; enemies whose last aimed skill went at you,
   your party and force and your legion's allies are never left out, drawn over the others, the first named on top.
+  Point at a player's icon to see their name, as Players in sight names them.
   **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as the
   Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
   up-down for the minimap's scale; place, size, zoom and stretch are kept. **Fit to minimap** under them does all of
@@ -243,6 +252,11 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   game says each player's side; elsewhere a player counts as an enemy by their faction or once they fought you or your
   group (in battlefields too, though their teams can mix factions, so it can be wrong both ways there). The rank names
   are our reading of the game's data and not confirmed yet.
+- An **MVP** frame (the trophy in the meter's title bar): after each boss fight with you or your party or force in it,
+  who of you took the least damage, dealt the most, dodged the most attacks and traveled the farthest, first place
+  large and the next two below, each with their character picture from the game's official website (their class icon
+  without one). The damage is the meter's for that fight; the distance comes from the positions the game sends, so it
+  reads short for classes with few auras.
 
 ### Game data and languages
 
@@ -313,8 +327,8 @@ from 1.0.75 on with a short version first.
 - Open **Settings** (the gear in the meter's title bar) for a window with a tab each for general settings, the hotkeys,
   scenes, workflows, every frame's scale (the map frame has none) and opacity (and where it takes clicks while the game
   has focus), sounds, the meter, the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming
-  frame, the map frame, the PvP death recap, Players in sight, the digital twin library, the rotation explorer and the
-  system (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself
+  frame, the map frame, the PvP death recap, Players in sight, the MVP frame, the digital twin library, the rotation
+  explorer and the system (packet recording, updates, patch notes). A frame's own gear opens its tab, and every setting explains itself
   on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
@@ -340,6 +354,9 @@ The overlay analyzes game network traffic locally.
 - It connects to the game's official character website (aion2.plaync.com) only for digital twins: when you look a
   player up, for your party members with **Digital twins** on (Settings → **Digital twin library**), or for yourself
   once each time the overlay starts with **Update myself on overlay start** ticked.
+- It loads character pictures from the game's official website (profileimg.plaync.com) for the MVP frame: once per
+  session for you and each party and force member, only while that frame is on or one of your scenes shows it, and
+  none with **Pictures from the official website** off (Settings → **MVP**).
 
 ## Build from Source
 

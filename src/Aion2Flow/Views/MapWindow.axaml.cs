@@ -140,11 +140,23 @@ public partial class MapWindow : Window
     }
 
     // The marks as of now (drawn anew only when they changed) and, while the overlay has focus or you calibrate, why there
-    // are none when your position is missing.
+    // are none when your position is missing; the name of the player under the cursor, its point turned into the window's
+    // units and then the map's, as FrameClickThrough.IsOverBody does.
     private void Refresh()
     {
         DataContext.ProcessUiFrame();
         Draw();
+        Hover(NativeOverlayWindowStyles.TryGetCursorPosition(out var cursor) ? this.TranslatePoint(this.PointToClient(cursor), View) : null);
+    }
+
+    // The name of the player whose icon is under the cursor (in the map's units; null: not known), looked up each frame
+    // rather than heard of: the frame lets the mouse through while the game has focus (as the group frame's tool tips and
+    // the fight graphs' hover look), so the minimap below keeps its clicks. The name is asked for each frame too, so one that
+    // comes or changes while the cursor rests there (a nickname, Name visibility) shows at once; drawn anew only on a change.
+    internal void Hover(Point? cursor)
+    {
+        var id = cursor is { } at && new Rect(View.Bounds.Size).Contains(at) && View.PlayerAt(at) is { } mark ? mark.EntityId : 0;
+        View.Hover(id, id == 0 ? null : DataContext.NameOf(id));
     }
 
     // The view model's marks to the view, at the zoom and stretch as the sliders have them, so they move as those do (the

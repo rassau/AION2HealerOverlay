@@ -11,13 +11,14 @@ public sealed partial class WorkflowViewModel : ObservableObject
     private readonly SettingsFlyoutViewModel _settings;
     private bool _loading = true;
 
-    internal WorkflowViewModel(SettingsFlyoutViewModel settings, WorkflowTrigger trigger, SceneViewModel? scene, bool enabled)
+    internal WorkflowViewModel(SettingsFlyoutViewModel settings, WorkflowTrigger trigger, SceneViewModel? scene, bool enabled, bool notInPvpAreas = true)
     {
         _settings = settings;
         Trigger = Array.IndexOf(AllTriggers, trigger) >= 0 ? trigger : AllTriggers[0];
         TriggerIndex = Array.IndexOf(AllTriggers, Trigger);
         Scene = scene;
         Enabled = enabled;
+        NotInPvpAreas = notInPvpAreas;
         _loading = false;
     }
 
@@ -39,6 +40,12 @@ public sealed partial class WorkflowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
+    // A boss fight in a PvP area doesn't set it off (SceneWorkflow.NotInPvpAreas); its box shows for the boss triggers only.
+    [ObservableProperty]
+    public partial bool NotInPvpAreas { get; set; }
+
+    public bool IsBossTrigger => Trigger is WorkflowTrigger.BossFightStarted or WorkflowTrigger.BossFightEnded;
+
     // Its trash button asked once ("Delete?"); the next click deletes it.
     [ObservableProperty]
     public partial bool IsDeleteArmed { get; set; }
@@ -52,6 +59,7 @@ public sealed partial class WorkflowViewModel : ObservableObject
         }
 
         Trigger = AllTriggers[value];
+        OnPropertyChanged(nameof(IsBossTrigger));
         Save();
     }
 
@@ -59,7 +67,9 @@ public sealed partial class WorkflowViewModel : ObservableObject
 
     partial void OnEnabledChanged(bool value) => Save();
 
-    internal SceneWorkflow ToModel() => new() { Trigger = Trigger, SceneId = Scene?.Id ?? 0, Enabled = Enabled };
+    partial void OnNotInPvpAreasChanged(bool value) => Save();
+
+    internal SceneWorkflow ToModel() => new() { Trigger = Trigger, SceneId = Scene?.Id ?? 0, Enabled = Enabled, NotInPvpAreas = NotInPvpAreas };
 
     private void Save()
     {

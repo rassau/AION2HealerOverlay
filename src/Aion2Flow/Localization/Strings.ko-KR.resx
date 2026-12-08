@@ -199,7 +199,7 @@
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>표시할 플레이어 수</value></data>
   <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>지도에 표시할 플레이어의 최대 수입니다. 5~300명이며, 더 많으면 어비스 계급이 높은 플레이어를(알 수 없는 계급은 맨 뒤), 계급이 같으면 가까운 플레이어를 표시합니다. 이 수 때문에 빠지지 않고 수에도 들지 않는 플레이어: 마지막으로 겨눈 스킬이 나를 향한 적, 파티원과 포스원, 내 레기온의 아군. 위에 그리는 순서(위부터): 나를 겨누는 적, 파티원과 포스원, 내 레기온의 아군, 그 밖의 모두. 같은 무리 안에서는 계급이 높은 플레이어를, 계급이 같으면 가까운 플레이어를 위에 그립니다. 기본값은 50.</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>플레이어 아이콘 크기</value></data>
-  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>지도에 표시하는 플레이어 직업 아이콘의 크기입니다. 12~40 px. 기본값은 22.</value></data>
+  <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>지도에 표시하는 플레이어 직업 아이콘의 크기입니다. 12~40 px. 기본값은 22. 아이콘에 마우스를 올리면 플레이어 이름이 보입니다.</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>큐브 아이콘 크기</value></data>
   <data name="Settings_Map_CubeIconSizeTip" xml:space="preserve"><value>지도에 표시하는 숨겨진 큐브의 금색 마름모 크기(꼭짓점에서 꼭짓점까지)입니다. 8~40 px. 대형 숨겨진 큐브는 1.4배 크게 표시합니다. 기본값은 12.</value></data>
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>화살표 크기</value></data>
@@ -357,7 +357,7 @@
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>지금은 DPS 미터의 크기 조절 손잡이가 정합니다: 끌어서 정한 높이에 들어가는 만큼 행을 보여 줍니다. 손잡이를 더블클릭하면 이 설정으로 돌아갑니다(손잡이로 정한 너비도 다시 자동이 됩니다).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>손잡이</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>DPS 미터 표시</value></data>
-  <data name="Settings_MeterShownTip" xml:space="preserve"><value>끄면 미터를 숨깁니다. 오버레이는 다른 창, 단축키, 워크플로와 함께 계속 실행됩니다. 장면으로도 숨기거나 다시 표시할 수 있습니다. 미터를 표시하는 장면, 이 설정(다른 창의 톱니바퀴로 열 수 있습니다), 그리고 오버레이를 시작할 때마다 다시 나타납니다. 오버레이가 실행 중일 때 다시 시작해도 나타납니다. 기본값은 켬.</value></data>
+  <data name="Settings_MeterShownTip" xml:space="preserve"><value>끄면 미터를 숨깁니다. 오버레이는 다른 창, 단축키, 워크플로와 함께 계속 실행됩니다. 장면이나 '모든 창 최소화' 단축키로도 숨기거나 다시 표시할 수 있습니다. 미터를 표시하는 장면, 이 설정(다른 창의 톱니바퀴로 열 수 있습니다), 그리고 오버레이를 시작할 때마다 다시 나타납니다. 오버레이가 실행 중일 때 다시 시작해도 나타납니다. 기본값은 켬.</value></data>
   <data name="Settings_MeterGrowth" xml:space="preserve"><value>확장 방향</value></data>
   <data name="Settings_MeterGrowthTip" xml:space="preserve"><value>아래로(기본값): 미터의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 오른쪽 아래에 둔 미터가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 표시줄 왼쪽 위에 있습니다. 미터는 위쪽 공간보다 높아지지 않으므로 제목 표시줄은 늘 화면 안에 있습니다(이때는 보이는 행이 줄어듭니다). 어느 쪽이든 행의 순서는 그대로입니다.</value></data>
   <data name="Settings_MeterGrowth_Down" xml:space="preserve"><value>아래로 확장</value></data>
@@ -377,11 +377,11 @@
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>미터의 모습입니다. 60 %(기본값)에서는 배경이 비쳐 보이고 글자는 선명합니다. 높이면 배경이 채워져 100 %에서 불투명해지고, 낮추면 미터 전체가 흐려져 20 %에서는 거의 보이지 않습니다.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>창 전체의 불투명도입니다. 100 %(기본값)는 원래 모습이고, 낮출수록 흐려지며 최소 20 %입니다.</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>상세 보기 불투명도</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>불투명도와 같은 방식으로 플레이어 상세(플레이어 행 클릭)에 적용됩니다. 기본값은 60 %.</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>불투명도와 같은 방식으로 플레이어 상세(플레이어 행 클릭)와 그 별도 창(상세 정보를 별도 창으로 열기)에 적용됩니다. 기본값은 60 %.</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>전투 초기화 단축키</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>미터의 초기화 버튼과 같습니다. 현재 전투를 기록에 넣고 미터를 비운 채 다시 시작합니다.</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>모든 창 최소화</value></data>
-  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>DPS 미터와 모든 창을 눈 버튼처럼 접습니다. 모두 접힌 상태에서 다시 누르면 모두 돌아옵니다.</value></data>
+  <data name="Settings_Hotkey_MinimizeAllTip" xml:space="preserve"><value>모든 창을 눈 버튼처럼 접고 DPS 미터를 숨깁니다. 모두 접힌 상태에서 다시 누르면 모두 돌아오고 DPS 미터도 다시 표시됩니다.</value></data>
   <data name="Frame_MinimizeTip" xml:space="preserve"><value>최소화: 제목 줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
   <data name="Meter_MinimizeTip" xml:space="preserve"><value>최소화: 제목 표시줄과 아래쪽 표시줄만 남깁니다. 다시 누르면 모두 표시합니다</value></data>
   <data name="Meter_ResizeTip" xml:space="preserve"><value>끌어서 미터의 너비와 커질 수 있는 최대 높이를 정합니다(들어가는 만큼 행을 보여 줍니다). 옆으로 끌면 너비, 위아래로 끌면 높이가 바뀝니다. 제목 표시줄의 버튼이나 열에 필요한 너비보다 좁아지지 않습니다. 더블클릭: 둘 다 다시 자동.</value></data>
@@ -455,6 +455,11 @@
   <data name="Status_LatencyUnavailable" xml:space="preserve"><value>지연 시간 샘플 없음</value></data>
 
   <!-- Direction -->
+  <data name="Detail_TimeAlive" xml:space="preserve"><value>생존 시간</value></data>
+  <data name="Detail_TimeAliveValue" xml:space="preserve"><value>{0:N0}초 ({1:P0})</value></data>
+  <data name="Detail_TimeAliveTip" xml:space="preserve"><value>이 상세 정보가 다루는 시간 동안 살아 있던 시간과 그 비율입니다. HP가 0이면 다시 0보다 커질 때까지 사망으로 셉니다. 게임은 나와 시야 안의 모든 플레이어의 HP를 바뀔 때마다 보내고, 파티원과 포스원의 HP는 어디에 있든 약 1초마다 보냅니다. 그룹 밖의 플레이어가 내 시야 밖에서 부활하면 HP가 다시 바뀔 때까지 사망으로 셉니다. –: 이 플레이어의 HP를 받지 못했습니다.</value></data>
+  <data name="Detail_OpenInFrame" xml:space="preserve"><value>상세 정보를 별도 창으로 열기</value></data>
+  <data name="Detail_FrameCloseTip" xml:space="preserve"><value>이 창 닫기</value></data>
   <data name="Direction_Outgoing" xml:space="preserve"><value>가한 것</value></data>
   <data name="Direction_Incoming" xml:space="preserve"><value>받은 것</value></data>
   <data name="Direction_Buffs" xml:space="preserve"><value>버프</value></data>
@@ -767,6 +772,8 @@
   <data name="Settings_CombatantSortMetric_Kills" xml:space="preserve"><value>처치</value></data>
   <data name="Settings_CombatantSortMetric_LastHits" xml:space="preserve"><value>막타</value></data>
   <data name="Settings_CombatantSortMetric_Credited" xml:space="preserve"><value>인정된 처치</value></data>
+  <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>사망</value></data>
+  <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>생존 시간</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>보스 비율</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>정렬 순서</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>높은 순(기본값) 또는 낮은 순입니다. 정렬된 열의 제목을 클릭해도 순서가 뒤집힙니다.</value></data>
@@ -791,8 +798,12 @@
   <data name="BossFight_List" xml:space="preserve"><value>보스전 ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>합계</value></data>
   <data name="BossFight_SumTip" xml:space="preserve"><value>이 전투에서 위 플레이어들의 합계. 회복 시간은 아래쪽 표시줄처럼 오버레이가 잃은 HP를 아는 플레이어(내 그룹)만 포함</value></data>
+  <data name="BossFight_DeathsTip" xml:space="preserve"><value>이 보스전에서 사망한 횟수</value></data>
+  <data name="Meter_DeathsTip" xml:space="preserve"><value>표가 세는 범위에서 사망한 횟수: 마지막 초기화나 맵 이동 이후, '보스 전투만'에서는 그 보스전, 또는 표시 중인 기록 항목</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>보스전 합계 행 추가</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>각 보스전의 플레이어 아래에 합계 행을 추가합니다(플레이어 2명부터). 진행 중인 전투, 이전 풀, 기록 항목 모두에 적용됩니다. 표시된 열은 전투 전체의 합계로, 어그로·그로기·보스 열은 그룹의 비율로, 회복 시간은 아래쪽 표시줄처럼(내 그룹만) 계산합니다.</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>각 보스전의 플레이어 아래에 합계 행을 추가합니다(플레이어 2명부터). 진행 중인 전투, 이전 풀, 기록 항목 모두에 적용됩니다. 표시된 열은 전투 전체의 합계로(생존 시간은 비워 둡니다), 어그로·그로기·보스 열은 그룹의 비율로, 회복 시간은 아래쪽 표시줄처럼(내 그룹만) 계산합니다.</value></data>
+  <data name="Settings_MeterDeaths" xml:space="preserve"><value>이름 옆 사망 횟수</value></data>
+  <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>그룹 프레임처럼 각 플레이어의 이름 옆에 묘비 십자가와 사망 횟수를 표시합니다. 표에서는 표가 세는 범위, 보스전에서는 그 전투를 기준으로 하며, 사망한 적이 있을 때만 나타납니다. HP가 0이 되면 사망으로 세며, 나와 시야 안의 모든 플레이어, 그리고 어디에 있든 파티원과 포스원이 대상입니다. '보스 전투만'에서는 보스가 죽은 뒤에 사망한 플레이어는 그 보스전에서 세지 않습니다. 이 버전 이전에 저장된 기록 항목에는 표시되지 않습니다. 기본값은 표시.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>그로기 (보스 그로기 게이지 기여 비율, 타이밍으로 추정)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>보스 그로기 게이지에 대한 각 플레이어의 기여 비율로, 공격 타이밍으로 추정합니다. 기본값은 숨김.</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>처치 (가장 많은 피해 기준)</value></data>
@@ -801,6 +812,10 @@
   <data name="Settings_MainMetricVisibility_LastHitsTip" xml:space="preserve"><value>각 플레이어가 마지막 일격을 넣은 적의 수로, 게임의 처치 메시지가 알려 주는 대로 셉니다(소환수의 막타는 주인에게). 시야 안에서 죽은 적만 세며, 게임이 처치자를 알려 주지 않는 곳에서는 0입니다. 기본값은 숨김.</value></data>
   <data name="Settings_MainMetricVisibility_Credited" xml:space="preserve"><value>인정 (게임이 세는 내 처치)</value></data>
   <data name="Settings_MainMetricVisibility_CreditedTip" xml:space="preserve"><value>게임이 나에게 인정하는 처치 수: 나 또는 내 파티가 죽기 전에 공격한 모든 적이며, 시야 밖도 포함됩니다. 게임이 다른 사람의 수는 보내지 않아 내 것만 있고, 보내지 않는 곳에서는 0입니다. 기본값은 숨김.</value></data>
+  <data name="Settings_MainMetricVisibility_Deaths" xml:space="preserve"><value>사망 (HP 0)</value></data>
+  <data name="Settings_MainMetricVisibility_DeathsTip" xml:space="preserve"><value>각 플레이어가 사망한 횟수: 0보다 큰 HP가 확인된 뒤 HP가 0이 되면 사망으로 셉니다. 게임은 나와 시야 안의 모든 플레이어의 HP를 바뀔 때마다 보내고, 파티원과 포스원의 HP는 어디에 있든 약 1초마다 보냅니다. '보스 전투만'에서는 보스가 죽은 뒤에 사망한 플레이어는 그 보스전에서 세지 않습니다. 이 버전 이전에 저장된 기록 항목에는 표시되지 않습니다. 기본값은 숨김.</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAlive" xml:space="preserve"><value>생존 시간 (HP 0이 아닌 초)</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>각 플레이어가 살아 있던 시간(초)으로, 상세 정보의 생존 시간과 같습니다. 표에서는 표가 세는 범위, 보스전 행에서는 그 전투를 기준으로 합니다. HP가 0이면 다시 0보다 커질 때까지 사망으로 세며, 직접 받은 HP 뒤 2초 안에 온 파티·포스 상태의 HP는 이전 값일 수 있어 건너뜁니다. 게임은 나와 시야 안의 모든 플레이어의 HP를 바뀔 때마다 보내고, 파티원과 포스원의 HP는 어디에 있든 약 1초마다 보냅니다. 그룹 밖의 플레이어가 내 시야 밖에서 부활하면 HP가 다시 바뀔 때까지 사망으로 셉니다. –: 이 플레이어의 HP를 받지 못했거나 이 행이 다루는 시간이 없습니다. 기본값은 숨김.</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>보스 (플레이어가 깎은 보스 체력 비율)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>각 플레이어가 깎은 보스 체력 비율입니다. 보스가 있는 동안과 처치 후 다음 보스까지 표시됩니다. 기본값은 표시.</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>그로기 {0}회</value></data>
@@ -832,6 +847,10 @@
   <data name="ColumnHeader_LastHitsTip" xml:space="preserve"><value>막타: 게임의 처치 메시지가 알려 준 마지막 일격</value></data>
   <data name="ColumnHeader_Credited" xml:space="preserve"><value>인정</value></data>
   <data name="ColumnHeader_CreditedTip" xml:space="preserve"><value>인정: 게임이 세는 내 처치(나 또는 파티가 공격한 적), 내 것만</value></data>
+  <data name="ColumnHeader_Deaths" xml:space="preserve"><value>사망</value></data>
+  <data name="ColumnHeader_DeathsTip" xml:space="preserve"><value>사망: 이 플레이어의 HP가 0이 된 횟수</value></data>
+  <data name="ColumnHeader_TimeAlive" xml:space="preserve"><value>생존 시간</value></data>
+  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>생존 시간: 이 플레이어가 살아 있던 시간(초); –: 이 플레이어의 HP를 받지 못했거나 이 행이 다루는 시간이 없습니다</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>보스</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>이 플레이어가 깎은 보스 체력 비율</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>이 전투의 플레이어 통계 표시/숨기기</value></data>
@@ -1003,6 +1022,8 @@
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>보스 전투 종료</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>던전 입장</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>던전은 ID 600000-699999 맵(크라오 동굴부터 바크론의 공중섬까지, 어려움 모드, 루드라)과 단계별 인스턴스 910000-919999입니다. 마을, 필드, 군단 비행선, 슈고 축제 맵은 포함되지 않습니다.</value></data>
+  <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 지역 제외</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>체크(기본값): PvP 지역의 보스 전투에서는 이 워크플로가 실행되지 않습니다. PvP 지역은 게임이 각 플레이어의 편을 알려 주는 어비스와 그곳의 보스 전투, 그리고 전장입니다. 전투 종료는 전투가 시작된 곳을 기준으로 합니다. 체크 해제: 모든 보스 전투에서 실행됩니다.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>보스 기여도 (전리품)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>보스 기여도가 너무 낮으면 경고</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>켜기(기본값): 보스전에서 그룹 프레임에 전리품 주머니가 나타나 보스에 대한 내 기여를 전리품 조건과 비교합니다. 이 속도로 못 미칠 것 같으면 빨강, 달성할 흐름이면 노랑, 달성하면 녹색입니다. 그룹 프레임이 켜져 있어야 합니다.</value></data>
@@ -1042,7 +1063,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>포커스 없이 클릭</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 미터에도 다른 모든 창처럼 제목 표시줄 오른쪽 위에 손이 있으며, 오버레이에 포커스가 있을 때 보입니다. 손: 게임에 포커스가 있어도 창이 클릭을 받습니다. 줄 그어진 손: 그때는 마우스가 창을 지나 게임으로 갑니다. 손을 클릭하면 바뀝니다. '제목 줄 항상 클릭'이 켜진 창(창 설정에서, 처음에는 DPS 미터만)은 그래도 제목 줄에서 클릭을 받으므로, DPS 미터의 제목 표시줄을 클릭하면 오버레이에 포커스가 갑니다.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>창</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>이 버튼들은 그룹 프레임, 스킬 모니터, 전투 그래프, 숨겨진 큐브, 펫 파밍, 지도, PvP 사망 요약, 시야 안의 플레이어, 디지털 트윈 보관함을 켜고 끕니다. 금색이면 켜진 것입니다.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>이 버튼들은 그룹 프레임, 스킬 모니터, 전투 그래프, 숨겨진 큐브, 펫 파밍, 지도, PvP 사망 요약, 시야 안의 플레이어, MVP 창, 디지털 트윈 보관함을 켜고 끕니다. 금색이면 켜진 것입니다.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>그룹 프레임</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>파티의 HP와 보호막, 보스가 노리는 사람에게 빨간 테두리, 디버프는 보라색, 사망은 십자, 그리고 남은 시간과 함께 당신의 지속 치유와 버프. 여기서는 전투가 끝날 때의 파티입니다.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>전리품 주머니</value></data>
@@ -1247,4 +1268,17 @@
   <data name="Settings_RotationExplorer_DebuffStartsTip" xml:space="preserve"><value>시전하면 대상에게 디버프가 걸리는 노드 바로 뒤에, 거기서 이어지는 모든 경로마다 빨간 점선 테두리의 작은 노드를 추가합니다: 여기서 디버프가 시작됩니다.</value></data>
   <data name="Settings_RotationExplorer_DebuffEnds" xml:space="preserve"><value>디버프 종료 노드</value></data>
   <data name="Settings_RotationExplorer_DebuffEndsTip" xml:space="preserve"><value>대상에게 걸린 디버프가 각 경로에서 끝나는 곳에 빨간 점선 테두리와 줄 그어진 디버프 아이콘의 작은 노드를 추가합니다. 내 디버프와 다른 플레이어가 거는 디버프 모두 해당합니다. 경로의 마지막 노드 뒤에도 남아 있는 디버프는 그 노드 바로 뒤에 남은 시간과 함께 놓입니다.</value></data>
+  <data name="Mvp_Title" xml:space="preserve"><value>MVP</value></data>
+  <data name="Mvp_Empty" xml:space="preserve"><value>보스 전투가 끝나면 그 전투에서 가장 뛰어났던 나와 파티, 포스의 플레이어가 여기에 표시됩니다.</value></data>
+  <data name="Mvp_LeastTaken" xml:space="preserve"><value>받은 피해 최소</value></data>
+  <data name="Mvp_LeastTakenTip" xml:space="preserve"><value>전투에서 받은 피해가 가장 적은 플레이어입니다. 미터와 같은 방식으로 셉니다. 전투 중 사망한 플레이어는 사망하지 않은 모든 플레이어 뒤에 옵니다.</value></data>
+  <data name="Mvp_MostDamage" xml:space="preserve"><value>준 피해 최대</value></data>
+  <data name="Mvp_MostDamageTip" xml:space="preserve"><value>전투에서 보스에게 준 피해가 가장 많은 플레이어입니다. 소환수 포함, 미터의 보스 전투에 표시되는 값과 같습니다.</value></data>
+  <data name="Mvp_MostDodged" xml:space="preserve"><value>회피 최다</value></data>
+  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>전투에서 자신을 노린 공격 중 게임이 회피로 표시한 공격이 가장 많은 플레이어입니다.</value></data>
+  <data name="Mvp_Farthest" xml:space="preserve"><value>이동 거리 최장</value></data>
+  <data name="Mvp_FarthestTip" xml:space="preserve"><value>게임이 보낸 위치로 계산한 전투 중 이동 거리입니다. 파티원 위치는 1~2초마다, 포스원 위치는 시야 안에 있을 때 오고, 내 위치는 내 오라로 오고 가끔은 다른 때에도 오므로 오라가 적은 직업은 짧게 나옵니다. 3 m 미만의 이동, 순간이동, 사망 전후의 이동은 세지 않습니다.</value></data>
+  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>MVP 창은 마지막으로 끝난 보스 전투(허수아비 제외)에서 나, 파티, 포스 중 가장 뛰어난 플레이어를 보여 줍니다. 받은 피해가 가장 적은 사람, 가장 많은 피해를 준 사람, 가장 많이 회피한 사람, 가장 멀리 이동한 사람이며, 1위는 크게, 2위와 3위는 그 아래에 표시합니다. '보스 전투 종료' 워크플로로 이 창을 연 장면을 적용하면 보스 전투가 끝날 때마다 이 창이 표시됩니다(PvP 지역에서는 그 워크플로의 'PvP 지역 제외'를 해제한 경우에만).</value></data>
+  <data name="Settings_Mvp_Pictures" xml:space="preserve"><value>공식 사이트의 캐릭터 이미지</value></data>
+  <data name="Settings_Mvp_PicturesTip" xml:space="preserve"><value>게임 공식 사이트에서 나와 파티원, 포스원의 캐릭터 이미지를 가져옵니다. 파티나 포스에 들어오는 즉시 세션당 한 번씩, 이 창이 켜져 있거나 장면 중 하나가 이 창을 보여 줄 때만, 디지털 트윈 보관함의 요청 간격을 두고 하나씩 요청합니다. 이미지가 없으면 직업 아이콘을 표시합니다. 기본값은 켬.</value></data>
 </root>

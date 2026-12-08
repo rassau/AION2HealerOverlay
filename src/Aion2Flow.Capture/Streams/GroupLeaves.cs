@@ -242,6 +242,36 @@ internal static class GroupLeaves
         }
     }
 
+    // The MVP frame's pictures (the UI thread, never holding the scene's lock): your character if known, then your party's
+    // and your force's.
+    internal static void CopyCharacters(List<long> into)
+    {
+        lock (Gate)
+        {
+            if (s_own != 0)
+                into.Add(s_own);
+            into.AddRange(Party);
+            into.AddRange(Force);
+        }
+    }
+
+    // The character of a player on this map, as a spawn, a group row or a heartbeat tied them; 0 when not known.
+    internal static long CharacterNumberOf(int entityId)
+    {
+        lock (Gate)
+            return CharacterOf.GetValueOrDefault(entityId);
+    }
+
+    // Your character (0x3336); 0 until the game named it.
+    internal static long OwnCharacter
+    {
+        get
+        {
+            lock (Gate)
+                return s_own;
+        }
+    }
+
     internal static void Clear()
     {
         lock (Gate)

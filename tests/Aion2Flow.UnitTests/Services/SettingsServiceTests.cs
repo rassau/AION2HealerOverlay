@@ -63,6 +63,31 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // A workflow saved before build 118 has no NotInPvpAreas: it reads as on, as a new one is; turned off, it stays off
+    // through the other saves (each copies the workflows) and the next start.
+    [Fact]
+    public void A_Workflow_Saved_Before_Stays_Out_Of_PvP_Areas()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            File.WriteAllText(path, """{"Workflows":[{"Trigger":"BossFightStarted","SceneId":1}]}""");
+            Assert.True(Assert.Single(new SettingsService(path).Current.Workflows).NotInPvpAreas);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.Workflows[0].NotInPvpAreas = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+            var workflow = Assert.Single(new SettingsService(path).Current.Workflows);
+            Assert.Equal((WorkflowTrigger.BossFightStarted, 1, false), (workflow.Trigger, workflow.SceneId, workflow.NotInPvpAreas));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // Smooth position updates (build 115) is on at first, also in a settings file from before it; turned off, it stays off
     // through the other saves (each copies the settings first) and the next start.
     [Fact]
@@ -106,6 +131,59 @@ public sealed class SettingsServiceTests
             settings.Update(static s => s.SmoothPlayerMovement = false);
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
             Assert.False(new SettingsService(path).Current.SmoothPlayerMovement);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The meter's deaths (build 119): beside the name shown and the column hidden at first, also in a settings file from
+    // before them; switched they stay through the other saves (each copies the settings first) and the next start.
+    [Fact]
+    public void Deaths_Beside_The_Name_Are_Shown_And_The_Deaths_Column_Hidden_At_First_And_Both_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.Equal((true, false), (new SettingsService(path).Current.MeterShowDeaths, new SettingsService(path).Current.ShowDeathsColumn));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((true, false), (new SettingsService(path).Current.MeterShowDeaths, new SettingsService(path).Current.ShowDeathsColumn));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MeterShowDeaths, s.ShowDeathsColumn, s.CombatantSortMetric) = (false, true, CombatantSortMetric.Deaths));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var loaded = new SettingsService(path).Current;
+            Assert.Equal((false, true, CombatantSortMetric.Deaths), (loaded.MeterShowDeaths, loaded.ShowDeathsColumn, loaded.CombatantSortMetric));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The Time alive column (build 120) is hidden at first, also in a settings file from before it; shown, and the meter
+    // sorted by it (kept by its name), both stay through the other saves and the next start.
+    [Fact]
+    public void The_Time_Alive_Column_Is_Hidden_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.ShowTimeAliveColumn, s.CombatantSortMetric) = (true, CombatantSortMetric.TimeAlive));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var loaded = new SettingsService(path).Current;
+            Assert.Equal((true, CombatantSortMetric.TimeAlive), (loaded.ShowTimeAliveColumn, loaded.CombatantSortMetric));
+            Assert.Contains("\"CombatantSortMetric\": \"TimeAlive\"", File.ReadAllText(path));
         }
         finally
         {
@@ -443,6 +521,38 @@ public sealed class SettingsServiceTests
             settings.Update(static s => (s.PlayerListMaxEnemies, s.PlayerListMaxAllies, s.PlayerListScalePercent, s.PlayerListOpacityPercent) = (99, 31, 201, 101));
             Assert.Equal((30, 30, 200, 100),
                 (settings.Current.PlayerListMaxEnemies, settings.Current.PlayerListMaxAllies, settings.Current.PlayerListScalePercent, settings.Current.PlayerListOpacityPercent));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The MVP frame (build 118): off, no place, 100 % size and opacity, pictures on at first, also in a settings file from
+    // before it; as set, through the other saves (each copies the settings first) and the next start; size and opacity within
+    // their bounds.
+    [Fact]
+    public void Mvp_Frame_Settings_Have_Their_Defaults_And_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, System.Drawing.Point?, int, int, bool) Mvp(AppSettings s) => (s.MvpEnabled, s.MvpPosition, s.MvpScalePercent, s.MvpOpacityPercent, s.MvpPictures);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((false, (System.Drawing.Point?)null, 100, 100, true), Mvp(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MvpEnabled, s.MvpPosition, s.MvpScalePercent, s.MvpOpacityPercent, s.MvpPictures) =
+                (true, new System.Drawing.Point(120, 80), 125, 60, false));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 125, 60, false), Mvp(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.MvpScalePercent, s.MvpOpacityPercent) = (49, 19));
+            Assert.Equal((50, 20), (settings.Current.MvpScalePercent, settings.Current.MvpOpacityPercent));
+            settings.Update(static s => (s.MvpScalePercent, s.MvpOpacityPercent) = (201, 101));
+            Assert.Equal((200, 100), (settings.Current.MvpScalePercent, settings.Current.MvpOpacityPercent));
         }
         finally
         {

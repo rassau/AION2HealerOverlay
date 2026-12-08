@@ -42,6 +42,8 @@
                     <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricKills" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricLastHits" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricCredited" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricDeaths" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="1"
@@ -191,6 +193,30 @@
                 <Button Grid.Column="13"
                         Classes="OverlayColumnHeader"
                         Command="{Binding SettingsFlyout.SortByCommand}"
+                        CommandParameter="{x:Static vm:CombatantSortMetric.Deaths}"
+                        ToolTip.Tip="{markups:Translate ColumnHeader_DeathsTip}"
+                        IsVisible="{Binding CombatantColumns.ShowDeathsColumn}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{markups:Translate ColumnHeader_Deaths}" />
+                        <TextBlock Text="{Binding SettingsFlyout.SortArrow}"
+                                   IsVisible="{Binding SettingsFlyout.CombatantSortMetric, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:CombatantSortMetric.Deaths}}" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="14"
+                        Classes="OverlayColumnHeader"
+                        Command="{Binding SettingsFlyout.SortByCommand}"
+                        CommandParameter="{x:Static vm:CombatantSortMetric.TimeAlive}"
+                        ToolTip.Tip="{markups:Translate ColumnHeader_TimeAliveTip}"
+                        IsVisible="{Binding CombatantColumns.ShowTimeAliveColumn}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{markups:Translate ColumnHeader_TimeAlive}" />
+                        <TextBlock Text="{Binding SettingsFlyout.SortArrow}"
+                                   IsVisible="{Binding SettingsFlyout.CombatantSortMetric, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:CombatantSortMetric.TimeAlive}}" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="15"
+                        Classes="OverlayColumnHeader"
+                        Command="{Binding SettingsFlyout.SortByCommand}"
                         CommandParameter="{x:Static vm:CombatantSortMetric.BossShare}"
                         ToolTip.Tip="{markups:Translate ColumnHeader_BossShareTip}"
                         IsVisible="{Binding CombatantColumns.ShowBossShareColumn}">
@@ -274,7 +300,8 @@
                         <DataTemplate x:DataType="vm:CombatantRowViewModel">
                             <Border Classes="OverlayRowCard BossFightRowCard"
                                     Height="22"
-                                    Tapped="CombatantRowTapped">
+                                    Tapped="CombatantRowTapped"
+                                    ContextRequested="CombatantRowContextRequested">
                             <Grid>
                                 <controls:SlantedProgressBar Classes="CombatantRowBar"
                                                              Segment="{Binding BarSegment}"
@@ -297,14 +324,27 @@
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricKills" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricLastHits" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricCredited" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricDeaths" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                                     </Grid.ColumnDefinitions>
-                                    <controls:PcDisplay Grid.Column="0"
-                                                        Classes="BossSectionName"
-                                                        IconSize="20"
-                                                        IconSpacing="4"
-                                                        EntityId="{Binding Id}"
-                                                        VerticalAlignment="Stretch" />
+                                    <!-- The name, then a grave cross with their deaths in this fight as the group frame has
+                                         it (Settings → DPS meter → Deaths beside the name); the name gives way first. -->
+                                    <Grid Grid.Column="0" ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                        <controls:PcDisplay Classes="BossSectionName"
+                                                            IconSize="20"
+                                                            IconSpacing="4"
+                                                            EntityId="{Binding Id}"
+                                                            VerticalAlignment="Stretch" />
+                                        <Panel Grid.Column="1" IsVisible="{Binding Columns.ShowDeathsBesideName}">
+                                            <StackPanel Classes="GroupFrameDeaths"
+                                                        IsVisible="{Binding HasDeaths}"
+                                                        ToolTip.Tip="{markups:Translate BossFight_DeathsTip}">
+                                                <Path Classes="GroupFrameGrave" Data="M 3,0 H 5 V 3 H 8 V 5 H 5 V 12 H 3 V 5 H 0 V 3 H 3 Z" />
+                                                <TextBlock Text="{Binding Deaths}" />
+                                            </StackPanel>
+                                        </Panel>
+                                    </Grid>
                                     <controls:NumericBlock Grid.Column="1"
                                                            Classes="OverlayRowMetric"
                                                            Value="{Binding DamagePerSecond}"
@@ -413,8 +453,24 @@
                                                            Formatter="N0"
                                                            Margin="6,0,0,0"
                                                            VerticalAlignment="Center" />
-
                                     <controls:NumericBlock Grid.Column="13"
+                                                           Classes="OverlayRowMetric"
+                                                           Value="{Binding Deaths}"
+                                                           ToolTip.Tip="{markups:Translate ColumnHeader_DeathsTip}"
+                                                           IsVisible="{Binding Columns.ShowDeathsColumn}"
+                                                           Formatter="N0"
+                                                           Margin="6,0,0,0"
+                                                           VerticalAlignment="Center" />
+                                    <controls:NumericBlock Grid.Column="14"
+                                                           Classes="OverlayRowMetric"
+                                                           Value="{Binding TimeAlive}"
+                                                           ToolTip.Tip="{markups:Translate ColumnHeader_TimeAliveTip}"
+                                                           IsVisible="{Binding Columns.ShowTimeAliveColumn}"
+                                                           Formatter="#,##0' s'"
+                                                           Margin="6,0,0,0"
+                                                           VerticalAlignment="Center" />
+
+                                    <controls:NumericBlock Grid.Column="15"
                                                            Classes="CombatantBossShareValue"
                                                            Value="{Binding BossShareRatio}"
                                                            ToolTip.Tip="{markups:Translate ColumnHeader_BossShareTip}"
@@ -430,8 +486,9 @@
                 </controls:AnimatedItemsView>
 
                 <!-- The fight's Sum row, with "Add boss sum row" on and from two rows on: a thin line over it, the label
-                     where the names stand and each column shown added up (the recovery time and the shares the group's).
-                     No player: no bar, no icon, no details. -->
+                     where the names stand and each column shown added up (the recovery time and the shares the group's),
+                     but Time alive's cell left empty: seconds alive added up mean nothing. No player: no bar, no icon, no
+                     details. -->
                 <Border Classes="BossFightSum"
                         IsVisible="{Binding IsSumVisible}"
                         ToolTip.Tip="{markups:Translate BossFight_SumTip}">
@@ -451,6 +508,8 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricKills" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricLastHits" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricCredited" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricDeaths" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0"
@@ -549,6 +608,12 @@
                                                Formatter="N0"
                                                Margin="6,0,0,0" />
                         <controls:NumericBlock Grid.Column="13"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding Sum.Deaths}"
+                                               IsVisible="{Binding Sum.Columns.ShowDeathsColumn}"
+                                               Formatter="N0"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="15"
                                                Classes="CombatantBossShareValue"
                                                Value="{Binding Sum.BossShareRatio}"
                                                IsVisible="{Binding Sum.Columns.ShowBossShareColumn}"
@@ -673,6 +738,12 @@
                                 Click="NavPlayerListClicked"
                                 ToolTip.Tip="{markups:Translate PlayerList_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource radio}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.MvpEnabled}"
+                                Click="NavMvpClicked"
+                                ToolTip.Tip="{markups:Translate Mvp_Title}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource trophy}" />
                         </Button>
 
                         <Button Classes="WindowBtn NavBtn"
@@ -921,7 +992,8 @@
                         <DataTemplate x:DataType="vm:CombatantRowViewModel">
                             <Border Name="RowRoot"
                                     Classes="OverlayRowCard"
-                                    Tapped="CombatantRowTapped">
+                                    Tapped="CombatantRowTapped"
+                                    ContextRequested="CombatantRowContextRequested">
                                 <!-- The bar under the selection, which would hide under it. -->
                                 <Grid>
                                     <controls:SlantedProgressBar Classes="CombatantRowBar"
@@ -949,14 +1021,28 @@
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricKills" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricLastHits" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricCredited" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricDeaths" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                                         </Grid.ColumnDefinitions>
-                                        <controls:PcDisplay Grid.Column="0"
-                                                            Classes="OverlayRowName"
-                                                            IconSize="36"
-                                                            IconSpacing="4"
-                                                            EntityId="{Binding Id}"
-                                                            VerticalAlignment="Stretch" />
+                                        <!-- The name, then a grave cross with their deaths in what the table counts as the
+                                             group frame has it (Settings → DPS meter → Deaths beside the name); the name
+                                             gives way first. -->
+                                        <Grid Grid.Column="0" ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                            <controls:PcDisplay Classes="OverlayRowName"
+                                                                IconSize="36"
+                                                                IconSpacing="4"
+                                                                EntityId="{Binding Id}"
+                                                                VerticalAlignment="Stretch" />
+                                            <Panel Grid.Column="1" IsVisible="{Binding Columns.ShowDeathsBesideName}">
+                                                <StackPanel Classes="GroupFrameDeaths"
+                                                            IsVisible="{Binding HasDeaths}"
+                                                            ToolTip.Tip="{markups:Translate Meter_DeathsTip}">
+                                                    <Path Classes="GroupFrameGrave" Data="M 3,0 H 5 V 3 H 8 V 5 H 5 V 12 H 3 V 5 H 0 V 3 H 3 Z" />
+                                                    <TextBlock Text="{Binding Deaths}" />
+                                                </StackPanel>
+                                            </Panel>
+                                        </Grid>
 
                                         <controls:NumericBlock Grid.Column="1"
                                                                Classes="OverlayRowMetricStrong"
@@ -1094,6 +1180,25 @@
                                                                VerticalAlignment="Center" />
 
                                         <controls:NumericBlock Grid.Column="13"
+                                                               Classes="OverlayRowMetric"
+                                                               Value="{Binding Deaths}"
+                                                               ToolTip.Tip="{markups:Translate ColumnHeader_DeathsTip}"
+                                                               IsVisible="{Binding Columns.ShowDeathsColumn}"
+                                                               Formatter="N0"
+                                                               Margin="6,0,0,0"
+                                                               VerticalAlignment="Center" />
+
+                                        <controls:NumericBlock Grid.Column="14"
+                                                               Classes="OverlayRowMetric"
+                                                               Value="{Binding TimeAlive}"
+                                                               ToolTip.Tip="{markups:Translate ColumnHeader_TimeAliveTip}"
+                                                               IsVisible="{Binding Columns.ShowTimeAliveColumn}"
+                                                               StableWidthScopeKey="{Binding Id}"
+                                                               Formatter="#,##0' s'"
+                                                               Margin="6,0,0,0"
+                                                               VerticalAlignment="Center" />
+
+                                        <controls:NumericBlock Grid.Column="15"
                                                                Classes="CombatantBossShareValue"
                                                                Value="{Binding BossShareRatio}"
                                                                ToolTip.Tip="{markups:Translate ColumnHeader_BossShareTip}"

@@ -885,6 +885,108 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Equal((CombatantSortMetric.TotalDamage, false), (fixture.Settings.CombatantSortMetric, fixture.Settings.CombatantSortAscending));
     }
 
+    // Deaths (build 119), in the main table's rows and the boss fight's: both templates show a grave cross and the count
+    // beside the name while Columns.ShowDeathsBesideName (on at first) and HasDeaths are, the count Deaths; the column, off
+    // at first, shows with its setting, widens the meter like the others and sorts the most deaths first. Efgh (301) died
+    // before the pull and in it, Abcd (300) not at all.
+    [Fact]
+    public void Deaths_Show_Beside_The_Name_And_In_Their_Column()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneNickname(300, "Abcd");
+        fixture.AppendSceneNickname(301, "Efgh");
+        fixture.AppendSceneHp(301, 9_000, 1_000, 1);
+        fixture.AppendSceneHp(301, 0, 2_000, 2);
+        fixture.AppendSceneHp(301, 9_000, 4_000, 3);
+        fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 5_500);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 6_000, 4);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 500, 6_100, 5);
+        fixture.AppendSceneHp(900_002, 48_500, 6_200, 6);
+        fixture.AppendSceneHp(301, 0, 6_500, 7);
+
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        var columns = fixture.ViewModel.CombatantColumns;
+        var fight = fixture.ViewModel.CurrentBossFight;
+        Assert.True(fight.IsVisible);
+        Assert.Equal((true, false), (columns.ShowDeathsBesideName, columns.ShowDeathsColumn));
+        Assert.Equal([(300, 0d, false), (301, 2d, true)], fixture.ViewModel.Combatants.OrderBy(static row => row.Id).Select(static row => (row.Id, row.Deaths, row.HasDeaths)));
+        Assert.Equal([(300, 0d, false), (301, 1d, true)], fight.Rows.OrderBy(static row => row.Id).Select(static row => (row.Id, row.Deaths, row.HasDeaths)));
+        Assert.All(fight.Rows, row => Assert.Same(columns, row.Columns));
+
+        fixture.Settings.MeterShowDeaths = false;
+        Assert.False(columns.ShowDeathsBesideName);
+        fixture.Settings.MeterShowDeaths = true;
+        Assert.True(columns.ShowDeathsBesideName);
+
+        fixture.Settings.ShowDeathsColumn = true;
+        Assert.True(columns.ShowDeathsColumn);
+        Assert.Equal(374d, columns.OverlayWidth);
+        fixture.Settings.SortByCommand.Execute(CombatantSortMetric.Deaths);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        Assert.Equal((CombatantSortMetric.Deaths, false), (fixture.Settings.CombatantSortMetric, fixture.Settings.CombatantSortAscending));
+        Assert.Equal([301, 300], fixture.ViewModel.Combatants.Select(static row => row.Id));
+        Assert.Equal([301, 300], fight.Rows.Select(static row => row.Id));
+        Assert.Equal(1d, fixture.ViewModel.Combatants[0].BarSegment!.Value.Ratio, 6);
+        Assert.Null(fixture.ViewModel.Combatants[1].BarSegment);
+    }
+
+    // Time alive (build 120), in the main table's rows and the boss fight's: hidden at first and not worked out ("–"); shown,
+    // each player's seconds alive over what the row counts, as their details show it: Abcd (300) dead from 8 s to 10 s, so
+    // 2 s less of the table's time and 8 of the fight's 10 s; Efgh (301) alive throughout; Ijkl (302) with no HP "–". The
+    // column widens the meter like the others, its head sorts the meter and the fight by it, the most seconds alive first
+    // and "–" last, and the fight's Sum row has none. A history entry's rows read the entry's own journal.
+    [Fact]
+    public void Time_Alive_Shows_In_Its_Column_And_Sorts_The_Meter()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            fixture.AppendSceneIdentity(300, "Abcd");
+            fixture.AppendSceneIdentity(301, "Efgh");
+            fixture.AppendSceneIdentity(302, "Ijkl");
+            fixture.AppendSceneHp(301, 9_000, 1_000, 1);
+            fixture.AppendSceneDamage(300, 900_003, 11000010, 100, 2_000, 2);
+            fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 5_500);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 6_000, 3);
+            fixture.AppendSceneDamage(301, 900_002, 11000010, 2_000, 6_100, 4);
+            fixture.AppendSceneDamage(302, 900_002, 11000010, 3_000, 6_200, 5);
+            fixture.AppendSceneHp(300, 0, 8_000, 6);
+            fixture.AppendSceneHp(300, 900, 10_000, 7);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 16_000, 8);
+            fixture.AppendSceneHp(900_002, 0, 16_500, 9);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            var columns = fixture.ViewModel.CombatantColumns;
+            var fight = fixture.ViewModel.CurrentBossFight;
+            var table = fixture.ViewModel.Combatants;
+            Assert.True(fight.IsVisible);
+            Assert.False(columns.ShowTimeAliveColumn);
+            Assert.All(table, static row => Assert.True(double.IsNaN(row.TimeAlive)));
+
+            fixture.Settings.ShowTimeAliveColumn = true;
+            Assert.True(columns.ShowTimeAliveColumn);
+            Assert.Equal(374d, columns.OverlayWidth);
+            var scene = (long)fixture.ViewModel.EncounterDuration.TotalMilliseconds;
+            (double, double, double)[] expected = [(300, CombatantDetailsFlyoutViewModel.AliveSeconds(2_000, scene), 8), (301, CombatantDetailsFlyoutViewModel.AliveSeconds(0, scene), 10),
+                (302, double.NaN, double.NaN)];
+            RunUntil(() => expected.SequenceEqual(table.OrderBy(static row => row.Id)
+                .Select(row => ((double)row.Id, row.TimeAlive, fight.Rows.TryGetValue(row.Id, out var fightRow) ? fightRow.TimeAlive : -1))));
+            Assert.True(double.IsNaN(fight.Sum.TimeAlive));
+
+            fixture.Settings.SortByCommand.Execute(CombatantSortMetric.TimeAlive);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            Assert.Equal((CombatantSortMetric.TimeAlive, false), (fixture.Settings.CombatantSortMetric, fixture.Settings.CombatantSortAscending));
+            Assert.Equal([301, 300, 302], table.Select(static row => row.Id));
+            Assert.Equal([301, 300, 302], fight.Rows.Select(static row => row.Id));
+            Assert.Equal(1d, table[0].BarSegment!.Value.Ratio, 6);
+            Assert.Null(table[2].BarSegment);
+
+            fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+            var entry = fixture.ViewModel.SelectedEncounterHistory!.Record.ScenePayload.Snapshot;
+            RunUntil(() => table.FirstOrDefault(static row => row.Id == 300)?.TimeAlive == CombatantDetailsFlyoutViewModel.AliveSeconds(2_000, entry.EncounterTime));
+        });
+    }
+
     [Fact]
     public void RefreshCombatStats_SceneMode_RowShowsDamageTaken()
     {
@@ -2487,6 +2589,305 @@ public sealed class MainViewModelCombatantFilterTests
                 Directory.Delete(folder, recursive: true);
         }
     }
+
+    // The details' Time alive counts over what they cover: live the whole scene (a hit at 2 s before the pull), then the
+    // boss fight opened from its row, its 10 s from the first blow to the last, of which the player lay dead 2 s.
+    [Fact]
+    public void Details_Of_A_Boss_Fight_Show_Time_Alive()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            fixture.AppendSceneIdentity(300, "Abcd");
+            fixture.AppendSceneDamage(300, 900_003, 11000010, 100, 2_000, 1);
+            fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 5_500);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 6_000, 2);
+            fixture.AppendSceneHp(300, 0, 8_000, 3);
+            fixture.AppendSceneHp(300, 900, 10_000, 4);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 16_000, 5);
+            fixture.AppendSceneHp(900_002, 0, 16_500, 6);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            var details = fixture.ViewModel.CombatantDetails;
+
+            fixture.ViewModel.SelectedCombatant = Assert.Single(fixture.ViewModel.Combatants);
+            var scene = (long)fixture.ViewModel.EncounterDuration.TotalMilliseconds;
+            RunUntil(() => details.TimeAliveText == TimeAliveText(fixture, scene - 2_000, scene));
+
+            Assert.True(fixture.ViewModel.CurrentBossFight.IsVisible);
+            fixture.ViewModel.SelectCombatantRow(Assert.Single(fixture.ViewModel.CurrentBossFight.Rows));
+            Assert.NotNull(details.ScopeText);
+            RunUntil(() => details.TimeAliveText == TimeAliveText(fixture, 8_000, 10_000));
+        });
+    }
+
+    // A history entry's details read Time alive from the entry's own journal: dead from 5 s to 9 s of it.
+    [Fact]
+    public void A_History_Entry_s_Details_Show_Time_Alive_From_Its_Journal()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            fixture.AppendSceneEncounter(300, "Abcd", 400, 3_000, 13_000);
+            fixture.AppendSceneHp(300, 0, 5_000, 3);
+            fixture.AppendSceneHp(300, 1_000, 9_000, 4);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+            var entry = fixture.ViewModel.SelectedEncounterHistory!.Record.ScenePayload.Snapshot;
+            var details = fixture.ViewModel.CombatantDetails;
+
+            fixture.ViewModel.SelectedCombatant = Assert.Single(fixture.ViewModel.Combatants);
+
+            RunUntil(() => details.TimeAliveText == TimeAliveText(fixture, entry.EncounterTime - 4_000, entry.EncounterTime));
+        });
+    }
+
+    // Open details in own frame: a frame opened on a history entry keeps that entry's details, named in its title line, when
+    // the meter goes live and then shows another entry.
+    [Fact]
+    public void A_Popped_Out_Detail_Stays_On_Its_History_Entry_When_The_Meter_Switches()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneEncounter(300, "Abcd", 400, 3_000, 5_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        var first = fixture.ViewModel.SelectedEncounterHistory!;
+        var title = $"{first.Title} · {first.ArchivedAtText}";
+
+        var frame = fixture.ViewModel.OpenDetailsPopOut(Assert.Single(fixture.ViewModel.Combatants));
+
+        Assert.Same(first.Record, frame.Record);
+        Assert.Equal(300, frame.View.SelectedCombatantId);
+        Assert.Equal(title, frame.View.FrameTitle);
+        Assert.Equal(400, frame.View.OutgoingDamage.Total);
+
+        fixture.ViewModel.ReturnToLiveCommand.Execute(null);
+        fixture.AppendSceneEncounter(300, "Abcd", 900, 6_000, 8_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        Assert.NotSame(first.Record, fixture.ViewModel.SelectedEncounterHistory!.Record);
+        fixture.ViewModel.RefreshDetailsPopOuts(force: true);
+
+        Assert.Same(first.Record, frame.Record);
+        Assert.Equal(300, frame.View.SelectedCombatantId);
+        Assert.Equal(title, frame.View.FrameTitle);
+        Assert.Equal(400, frame.View.OutgoingDamage.Total);
+    }
+
+    // A frame opens for what the meter showed at the right-click (DetailsTargetOf): taken on a history entry, that entry even
+    // though the meter went live before the menu's entry was picked; and right after going live, before the scene's next
+    // refresh, a row's frame is the live scene's, not the entry's left.
+    [Fact]
+    public void A_Popped_Out_Detail_Opens_For_What_The_Meter_Showed_At_The_Right_Click()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneEncounter(300, "Abcd", 400, 3_000, 5_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        var entry = fixture.ViewModel.SelectedEncounterHistory!;
+        fixture.AppendSceneEncounter(300, "Abcd", 900, 6_000, 8_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        var target = fixture.ViewModel.DetailsTargetOf(Assert.Single(fixture.ViewModel.Combatants));
+
+        fixture.ViewModel.ReturnToLiveCommand.Execute(null);
+        var live = fixture.ViewModel.OpenDetailsPopOut(Assert.Single(fixture.ViewModel.Combatants));
+        var picked = fixture.ViewModel.OpenDetailsPopOut(target);
+
+        Assert.Null(live.Record);
+        Assert.Equal(fixture.ViewModel.Localization["Action_Live"], live.View.FrameTitle);
+        Assert.Equal(900, live.View.OutgoingDamage.Total);
+        Assert.Same(entry.Record, picked.Record);
+        Assert.Equal($"{entry.Title} · {entry.ArchivedAtText}", picked.View.FrameTitle);
+        Assert.Equal(400, picked.View.OutgoingDamage.Total);
+    }
+
+    // A frame of the live scene keeps up with it (built anew at most every 500 ms as it changes); once the scene is archived
+    // it shows the history entry made from it, named so in its title line.
+    [Fact]
+    public void A_Popped_Out_Live_Detail_Follows_The_Scene_Then_Its_History_Entry()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneEncounter(300, "Abcd", 400, 3_000, 5_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        var frame = fixture.ViewModel.OpenDetailsPopOut(Assert.Single(fixture.ViewModel.Combatants));
+
+        Assert.Null(frame.Record);
+        Assert.Equal(fixture.ViewModel.Localization["Action_Live"], frame.View.FrameTitle);
+        Assert.Equal(400, frame.View.OutgoingDamage.Total);
+
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 600, 6_000, 3);
+        // As if half a second went by since it was built.
+        frame.BuiltAt -= 500;
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        Assert.Equal(1_000, frame.View.OutgoingDamage.Total);
+
+        fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        var entry = fixture.ViewModel.SelectedEncounterHistory!;
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Same(entry.Record, frame.Record);
+        Assert.Equal($"{entry.Title} · {entry.ArchivedAtText}", frame.View.FrameTitle);
+        Assert.Equal(1_000, frame.View.OutgoingDamage.Total);
+    }
+
+    // A frame opened from a boss fight section's row covers that fight alone (its hits from the first blow on the boss to
+    // the last, not the hit before the pull), named in its head as the section names it, whatever the meter selects next.
+    [Fact]
+    public void A_Popped_Out_Boss_Fight_Detail_Keeps_Its_Fight()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(300, "Abcd");
+        fixture.AppendSceneDamage(300, 900_003, 11000010, 100, 2_000, 1);
+        fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 5_500);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 6_000, 2);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 16_000, 3);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        Assert.True(fixture.ViewModel.CurrentBossFight.IsVisible);
+        var fightRow = Assert.Single(fixture.ViewModel.CurrentBossFight.Rows);
+
+        var frame = fixture.ViewModel.OpenDetailsPopOut(fightRow);
+
+        Assert.Equal(fixture.ViewModel.CurrentBossFight.Title, frame.View.ScopeText);
+        Assert.Equal(2_000, frame.View.OutgoingDamage.Total);
+
+        fixture.ViewModel.SelectedCombatant = Assert.Single(fixture.ViewModel.Combatants);
+        fixture.ViewModel.SelectCombatantRow(fightRow);
+        fixture.ViewModel.SelectedCombatant = null;
+        fixture.ViewModel.RefreshDetailsPopOuts(force: true);
+
+        Assert.Equal(fixture.ViewModel.CurrentBossFight.Title, frame.View.ScopeText);
+        Assert.Equal(2_000, frame.View.OutgoingDamage.Total);
+    }
+
+    // Two frames, two players: each shows its own. Closing one lets it go (gone from the list, its player 0, not built again)
+    // while the other keeps up with the scene.
+    [Fact]
+    public void Popped_Out_Details_Are_Independent_And_Close_Alone()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(300, "Abcd");
+        fixture.AppendSceneIdentity(301, "Efgh");
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 400, 3_000, 1);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 600, 4_000, 2);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        var first = fixture.ViewModel.OpenDetailsPopOut(fixture.ViewModel.Combatants.Single(static row => row.Id == 300));
+        var second = fixture.ViewModel.OpenDetailsPopOut(fixture.ViewModel.Combatants.Single(static row => row.Id == 301));
+
+        Assert.Equal([first, second], fixture.ViewModel.DetailsPopOuts);
+        Assert.Equal(400, first.View.OutgoingDamage.Total);
+        Assert.Equal(600, second.View.OutgoingDamage.Total);
+
+        fixture.ViewModel.CloseDetailsPopOut(first);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 200, 5_000, 3);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 500, 5_500, 4);
+        (first.BuiltAt, second.BuiltAt) = (first.BuiltAt - 500, second.BuiltAt - 500);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Equal([second], fixture.ViewModel.DetailsPopOuts);
+        Assert.Equal(0, first.CombatantId);
+        Assert.Equal(400, first.View.OutgoingDamage.Total);
+        Assert.Equal(1_100, second.View.OutgoingDamage.Total);
+    }
+
+    // The same row again gives the frame open for it; another player, or the same player's row of a boss fight section,
+    // another frame.
+    [Fact]
+    public void Popping_Out_The_Same_Row_Twice_Gives_The_Same_Frame()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(300, "Abcd");
+        fixture.AppendSceneIdentity(301, "Efgh");
+        fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 400, 3_000, 1);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 600, 4_000, 2);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        var abcd = fixture.ViewModel.Combatants.Single(static row => row.Id == 300);
+
+        var frame = fixture.ViewModel.OpenDetailsPopOut(abcd);
+
+        Assert.Same(frame, fixture.ViewModel.OpenDetailsPopOut(abcd));
+        Assert.NotSame(frame, fixture.ViewModel.OpenDetailsPopOut(fixture.ViewModel.Combatants.Single(static row => row.Id == 301)));
+        Assert.True(fixture.ViewModel.CurrentBossFight.IsVisible);
+        var fightRow = fixture.ViewModel.CurrentBossFight.Rows.Single(static row => row.Id == 300);
+        var fight = fixture.ViewModel.OpenDetailsPopOut(fightRow);
+        Assert.NotSame(frame, fight);
+        Assert.Same(fight, fixture.ViewModel.OpenDetailsPopOut(fightRow));
+        Assert.Equal(3, fixture.ViewModel.DetailsPopOuts.Count);
+    }
+
+    // A frame is the details of its own: the meter's selection and the flyout's details stay as they were, and closing the
+    // flyout (MainWindow.FlyoutClosed) leaves the frame alone.
+    [Fact]
+    public void Popping_Out_Leaves_The_Selection_And_The_Flyout_Alone()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(300, "Abcd");
+        fixture.AppendSceneIdentity(301, "Efgh");
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 400, 3_000, 1);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 600, 4_000, 2);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        var efgh = fixture.ViewModel.Combatants.Single(static row => row.Id == 301);
+        fixture.ViewModel.SelectCombatantRow(efgh);
+
+        var frame = fixture.ViewModel.OpenDetailsPopOut(fixture.ViewModel.Combatants.Single(static row => row.Id == 300));
+
+        Assert.Same(efgh, fixture.ViewModel.SelectedCombatant);
+        Assert.NotSame(fixture.ViewModel.CombatantDetails, frame.View);
+        Assert.Equal(301, fixture.ViewModel.CombatantDetails.SelectedCombatantId);
+        Assert.Equal(600, fixture.ViewModel.CombatantDetails.OutgoingDamage.Total);
+        Assert.Equal(300, frame.View.SelectedCombatantId);
+        Assert.Equal(400, frame.View.OutgoingDamage.Total);
+
+        fixture.ViewModel.SelectCombatantCommand.Execute(null);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Equal(0, fixture.ViewModel.CombatantDetails.SelectedCombatantId);
+        Assert.Same(frame, Assert.Single(fixture.ViewModel.DetailsPopOuts));
+        Assert.Equal(300, frame.View.SelectedCombatantId);
+        Assert.Equal(400, frame.View.OutgoingDamage.Total);
+    }
+
+    // A frame's Buffs tab works out its own player's uptime off the UI thread, as the flyout's does for whoever it shows: Abcd's
+    // buff on them in the frame while the flyout shows Efgh without one, the same numbers once the flyout shows Abcd too.
+    [Fact]
+    public void A_Popped_Out_Detail_s_Buffs_Tab_Works_Out_Its_Own_Uptime()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            fixture.AppendSceneIdentity(300, "Abcd");
+            fixture.AppendSceneIdentity(301, "Efgh");
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 400, 3_000, 1);
+            fixture.AppendSceneDamage(301, 900_002, 11000010, 600, 3_000, 2);
+            // Abcd's own buff on them for 5 s (0x2A38: the target, then the time it runs, its caster and its effect).
+            fixture.CreateLiveSink().RegisterObservation2A38(new PacketObservationSource(fixture.SceneStartedMilliseconds + 5_000, 0, 0x2A38, 0, 0, default),
+                300, 1, 19, 1, 0, 5_000, 0, 0, 0, 300, 1, ResourceEffectRef.FromRaw(99_900_010), 0, 0, 0);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 400, 13_000, 3);
+            fixture.AppendSceneDamage(301, 900_002, 11000010, 600, 13_000, 4);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            var details = fixture.ViewModel.CombatantDetails;
+            fixture.ViewModel.SelectedCombatant = fixture.ViewModel.Combatants.Single(static row => row.Id == 301);
+            details.IsBuffsSelected = true;
+
+            var frame = fixture.ViewModel.OpenDetailsPopOut(fixture.ViewModel.Combatants.Single(static row => row.Id == 300));
+            frame.View.IsBuffsSelected = true;
+
+            RunUntil(() => frame.View.HasBuffsOnPlayer && details.HasNoBuffs);
+            var buff = Assert.Single(frame.View.BuffsOnPlayer);
+            Assert.Equal(300, buff.CasterId);
+            Assert.True(buff.UptimeValue is > 0 and < 1, $"{buff.UptimeValue}");
+
+            fixture.ViewModel.SelectedCombatant = fixture.ViewModel.Combatants.Single(static row => row.Id == 300);
+            RunUntil(() => details.HasBuffsOnPlayer);
+            Assert.Equal((buff.CasterId, buff.UptimeValue), (Assert.Single(details.BuffsOnPlayer).CasterId, details.BuffsOnPlayer[0].UptimeValue));
+        });
+    }
+
+    // Time alive as the details write it (CombatantDetailsFlyoutViewModel.ShowTimeAlive).
+    private static string TimeAliveText(MainViewModelFixture fixture, long alive, long total) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, fixture.ViewModel.Localization["Detail_TimeAliveValue"],
+            Math.Round(alive / 1000d, MidpointRounding.AwayFromZero), (double)alive / total);
 
     // A player with a twin (Healy, Light of Regeneration at 13 and the stigma Benevolence at 12 on the website) who hits
     // at 3 s and 5 s and casts Light of Regeneration at level 16 at 4 s; the scene on a map of its own when given.

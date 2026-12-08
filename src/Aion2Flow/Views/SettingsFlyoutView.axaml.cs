@@ -38,6 +38,8 @@ public partial class SettingsFlyoutView : UserControl
     private MenuItem? _showKillsColumnMenuItem;
     private MenuItem? _showLastHitsColumnMenuItem;
     private MenuItem? _showCreditedColumnMenuItem;
+    private MenuItem? _showDeathsColumnMenuItem;
+    private MenuItem? _showTimeAliveColumnMenuItem;
     private MenuItem? _showBossShareColumnMenuItem;
     private MenuItem? _bossTimeLimitMenuItem;
     private MenuItem? _showTotalDamagePerSecondMenuItem;
@@ -109,12 +111,12 @@ public partial class SettingsFlyoutView : UserControl
         Menu[] menus =
         [
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
-            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
+            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterDeathsMenu, MeterBossSumMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
-            VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu,
+            VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -221,6 +223,9 @@ public partial class SettingsFlyoutView : UserControl
         void PlayerListVisuals(Menu menu) => Rows(menu).Visuals(() => vm.PlayerListScalePercent, percent => vm.PlayerListScalePercent = percent,
             () => vm.PlayerListOpacityPercent, percent => vm.PlayerListOpacityPercent = percent);
 
+        void MvpVisuals(Menu menu) => Rows(menu).Visuals(() => vm.MvpScalePercent, percent => vm.MvpScalePercent = percent,
+            () => vm.MvpOpacityPercent, percent => vm.MvpOpacityPercent = percent);
+
         // Players in sight's sounds (also in the Audio tab): the high-rank alert on or off, from which rank (the choices in a
         // submenu, as Damage counted's), which sound, how loud and a try; then the stealth note's alike.
         void PlayerListSounds(SettingsRows rows)
@@ -303,6 +308,8 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsPvpRecapMenu).Clickable(SettingsFlyoutViewModel.PvpRecapKey);
         PlayerListVisuals(VisualsPlayerListMenu);
         Rows(VisualsPlayerListMenu).Clickable(SettingsFlyoutViewModel.PlayerListKey);
+        MvpVisuals(VisualsMvpMenu);
+        Rows(VisualsMvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
         Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
@@ -319,7 +326,9 @@ public partial class SettingsFlyoutView : UserControl
         // The meter's order: the highest first or the lowest (a click on the sorted column's head turns it round too).
         Rows(MeterSortMenu).Toggle("Settings_CombatantSortOrder", () => vm.CombatantSortAscending = !vm.CombatantSortAscending,
             () => vm.CombatantSortOrderDisplay, static () => false);
-        // The Sum row under each boss fight's players, off at first.
+        // Each player's deaths beside their name, as the group frame has them, shown at first (the user's wish, 7 Dec 2026);
+        // then the Sum row under each boss fight's players, off at first.
+        Rows(MeterDeathsMenu).ShowHide("Settings_MeterDeaths", () => vm.MeterShowDeaths, on => vm.MeterShowDeaths = on);
         Rows(MeterBossSumMenu).OnOff("Settings_BossSumRow", () => vm.ShowBossSumRow, on => vm.ShowBossSumRow = on);
         Rows(MeterClickableMenu).Clickable(SettingsFlyoutViewModel.MeterKey);
         // The ping graph and the FPS graph under the footer: their lines smooth or not, and how often the FPS is measured.
@@ -460,6 +469,14 @@ public partial class SettingsFlyoutView : UserControl
         PlayerListSounds(players);
         players.Clickable(SettingsFlyoutViewModel.PlayerListKey);
         PlayerListVisuals(PlayerListVisualsMenu);
+
+        // The MVP frame's tab: on or off and the pictures from the official website (beside the on/off, so they can be switched
+        // off with the frame off: a scene that shows it asks for them too); where it takes clicks; then its Visuals.
+        var mvpOn = Rows(MvpEnableMenu);
+        mvpOn.OnOff("Settings_SkillMonitor_Enable", () => vm.MvpEnabled, on => vm.MvpEnabled = on);
+        mvpOn.OnOff("Settings_Mvp_Pictures", () => vm.MvpPictures, on => vm.MvpPictures = on);
+        Rows(MvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
+        MvpVisuals(MvpVisualsMenu);
 
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);
@@ -647,6 +664,10 @@ public partial class SettingsFlyoutView : UserControl
             case nameof(SettingsFlyoutViewModel.ShowLastHitsColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowCreditedColumn):
             case nameof(SettingsFlyoutViewModel.ShowCreditedColumnDisplay):
+            case nameof(SettingsFlyoutViewModel.ShowDeathsColumn):
+            case nameof(SettingsFlyoutViewModel.ShowDeathsColumnDisplay):
+            case nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn):
+            case nameof(SettingsFlyoutViewModel.ShowTimeAliveColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowBossShareColumn):
             case nameof(SettingsFlyoutViewModel.ShowBossShareColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond):
@@ -1010,6 +1031,10 @@ public partial class SettingsFlyoutView : UserControl
         ToolTip.SetTip(_showLastHitsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_LastHitsTip"]);
         _showCreditedColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_Credited"], vm.ShowCreditedColumnDisplay, vm.ShowCreditedColumn, ShowCreditedColumnMenuItemClicked);
         ToolTip.SetTip(_showCreditedColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_CreditedTip"]);
+        _showDeathsColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_Deaths"], vm.ShowDeathsColumnDisplay, vm.ShowDeathsColumn, ShowDeathsColumnMenuItemClicked);
+        ToolTip.SetTip(_showDeathsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_DeathsTip"]);
+        _showTimeAliveColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_TimeAlive"], vm.ShowTimeAliveColumnDisplay, vm.ShowTimeAliveColumn, ShowTimeAliveColumnMenuItemClicked);
+        ToolTip.SetTip(_showTimeAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_TimeAliveTip"]);
         _showBossShareColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_BossShare"], vm.ShowBossShareColumnDisplay, vm.ShowBossShareColumn, ShowBossShareColumnMenuItemClicked);
         ToolTip.SetTip(_showBossShareColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_BossShareTip"]);
         _showTotalDamagePerSecondMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_TotalDamagePerSecond"], vm.ShowTotalDamagePerSecondDisplay, vm.ShowTotalDamagePerSecond, ShowTotalDamagePerSecondMenuItemClicked);
@@ -1026,6 +1051,8 @@ public partial class SettingsFlyoutView : UserControl
         _mainMetricVisibilityMenuItem.Items.Add(_showKillsColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showLastHitsColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showCreditedColumnMenuItem);
+        _mainMetricVisibilityMenuItem.Items.Add(_showDeathsColumnMenuItem);
+        _mainMetricVisibilityMenuItem.Items.Add(_showTimeAliveColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showBossShareColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showTotalDamagePerSecondMenuItem);
     }
@@ -1051,6 +1078,8 @@ public partial class SettingsFlyoutView : UserControl
         RefreshToggleMenuItem(_showKillsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_Kills"], vm.ShowKillsColumnDisplay, vm.ShowKillsColumn);
         RefreshToggleMenuItem(_showLastHitsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_LastHits"], vm.ShowLastHitsColumnDisplay, vm.ShowLastHitsColumn);
         RefreshToggleMenuItem(_showCreditedColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_Credited"], vm.ShowCreditedColumnDisplay, vm.ShowCreditedColumn);
+        RefreshToggleMenuItem(_showDeathsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_Deaths"], vm.ShowDeathsColumnDisplay, vm.ShowDeathsColumn);
+        RefreshToggleMenuItem(_showTimeAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_TimeAlive"], vm.ShowTimeAliveColumnDisplay, vm.ShowTimeAliveColumn);
         RefreshToggleMenuItem(_showBossShareColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_BossShare"], vm.ShowBossShareColumnDisplay, vm.ShowBossShareColumn);
         RefreshToggleMenuItem(_showTotalDamagePerSecondMenuItem, vm.Localization["Settings_MainMetricVisibility_TotalDamagePerSecond"], vm.ShowTotalDamagePerSecondDisplay, vm.ShowTotalDamagePerSecond);
     }
@@ -1536,6 +1565,26 @@ public partial class SettingsFlyoutView : UserControl
         if (ViewModel is { } vm)
         {
             vm.ShowCreditedColumn = !vm.ShowCreditedColumn;
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowDeathsColumnMenuItemClicked(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.ShowDeathsColumn = !vm.ShowDeathsColumn;
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowTimeAliveColumnMenuItemClicked(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.ShowTimeAliveColumn = !vm.ShowTimeAliveColumn;
         }
 
         e.Handled = true;

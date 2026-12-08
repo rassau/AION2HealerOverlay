@@ -1,5 +1,6 @@
 using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
+using Cloris.Aion2Flow.SceneRuntime.Twins;
 using Cloris.Aion2Flow.Services.Settings;
 
 namespace Cloris.Aion2Flow.ViewModels;
@@ -10,6 +11,9 @@ internal sealed class WorkflowTriggerTracker
 {
     private uint _mapId;
     private bool _fightOn;
+
+    // Whether the boss fight that started last was in a PvP area (judged at its start; its end goes by that).
+    public bool FightInPvpArea { get; private set; }
 
     // Which maps are dungeons. The game data has no map type, but the ids come in ranges: 600000-699999 are the dungeons
     // (Krao Cave to Vakron Sky Island with their hard modes, Abyssal Forge: Ludra, the 61xxxx temples and dens) and
@@ -36,7 +40,15 @@ internal sealed class WorkflowTriggerTracker
         }
 
         if (fightOn && !_fightOn)
+        {
+            FightInPvpArea = IsPvpArea(frame);
             fired.Add(WorkflowTrigger.BossFightStarted);
+        }
         _fightOn = fightOn;
     }
+
+    // A PvP area (the user's wish, 7 Dec 2026): a map where the game gives the players a side, so a spawn there carried one
+    // (the Abyss and its boss fights), or a battlefield, which sends none.
+    internal static bool IsPvpArea(in SceneReadModelFrame frame) =>
+        frame.Snapshot.MapId == SeenSkillLevels.BattlefieldMapId || frame.MetadataRegistry?.SidesSeen == true;
 }

@@ -111,28 +111,7 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
-        <Style Selector="StackPanel.GroupFrameDeaths">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Spacing" Value="2" />
-            <Setter Property="Margin" Value="5,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <Style Selector="StackPanel.GroupFrameDeaths TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <Style Selector="Path.GroupFrameGrave">
-            <Setter Property="Fill" Value="{StaticResource OverlayBrush.Text}" />
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Height" Value="11" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
+        <!-- The grave cross and the deaths beside the name: OverlayTheme's, shared with the meter's rows. -->
         <Style Selector="Panel.dead Path.GroupFrameGrave">
             <Setter Property="Fill" Value="#F07C82" />
         </Style>

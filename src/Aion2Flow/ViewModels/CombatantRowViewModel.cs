@@ -89,6 +89,28 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
         set => SetFrameProperty(ref field, value);
     }
 
+    // How often they died in what the row counts: the Deaths column, and beside the name while there are any
+    // (Columns.ShowDeathsBesideName).
+    public double Deaths
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueFramePropertyChanged(nameof(HasDeaths));
+        }
+    }
+
+    public bool HasDeaths => Deaths > 0;
+
+    // Whole seconds alive in what the row counts, as their details' Time alive (MainViewModel.TimeAliveOf); NaN ("–") without
+    // HP of theirs, without a time, or while it's worked out. A boss fight's Sum row has none.
+    public double TimeAlive
+    {
+        get;
+        set => SetFrameProperty(ref field, value);
+    } = double.NaN;
+
     public ProgressSegment? BarSegment
     {
         get;

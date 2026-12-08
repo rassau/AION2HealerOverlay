@@ -24,8 +24,9 @@ internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, in
 // when it lies above or below you, both faded while the cube is out of your range), a player their class's icon in red (an
 // enemy) or green on a dark disc (with the same arrow, their rank in short if set, and a green ring round the disc for
 // your legion, a blue one for your party and force); while calibrating a white ring round each monster with a minimap
-// dot, a cross where you stand and the map's edge. All of it faded while your position is a guess. Drawn anew only when
-// something changed (Show).
+// dot, a cross where you stand and the map's edge. While the cursor is on a player's icon (MapWindow looks where it is,
+// PlayerAt), their name over it, over every mark (Hover). All of it faded while your position is a guess. Drawn anew only
+// when something changed (Show, Hover).
 public sealed class MapView : Control
 {
     private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
@@ -46,6 +47,11 @@ public sealed class MapView : Control
     // would spike).
     private static readonly Typeface RankFace = new(FontFamily.Default, weight: FontWeight.Bold);
     private static readonly IPen RankEdge = new ImmutablePen(Dark, 3, lineJoin: PenLineJoin.Round);
+    // A hovered player's name: white text on the map's dark panel with its faint edge (MapWindow.axaml's map panel), 4 px
+    // in from the sides and 1 px from the top and bottom.
+    private const double NameSize = 12, NameSide = 4, NameTop = 1;
+    private static readonly Typeface NameFace = new(FontFamily.Default);
+    private static readonly IPen NameEdge = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#50FFFFFF")), 1);
     // The class icons as masks, the top half of each sprite sheet (the icon over its alternate); the arrows by their width;
     // the pets' and the players' rings' pens by their line's width (the dark edge 2 px wider); the ranks' outlines by text
     // and size, with their ink's bounds. Made once each, on the UI thread, which renders.
@@ -58,11 +64,14 @@ public sealed class MapView : Control
     private MapScale _scale;
     private bool _faded, _calibrating;
     private MapLook _look;
+    private (int EntityId, string Name)? _hover;
 
-    // For the tests: the marks drawn, and how.
+    // For the tests: the marks drawn, and how; the name shown.
     internal IReadOnlyList<MapMark> Marks => _marks;
 
     internal (MapScale Scale, bool Faded, bool Calibrating, MapLook Look) Drawn => (_scale, _faded, _calibrating, _look);
+
+    internal (int EntityId, string Name)? Hovered => _hover;
 
     // What to draw, each frame: drawn anew only when it changed (the players are read, and your position runs on, in the
     // map's frames, 10-60 a second, MapViewModel; the creatures move about once a second).
@@ -76,6 +85,35 @@ public sealed class MapView : Control
         (_scale, _faded, _calibrating, _look) = (scale, faded, calibrating, look);
         InvalidateVisual();
     }
+
+    // The player whose disc (or its ring) is under the point, of a crowd the one drawn over the others; none elsewhere.
+    internal MapMark? PlayerAt(Point point)
+    {
+        for (var i = _marks.Count - 1; i >= 0; i--)
+        {
+            if (_marks[i] is { Kind: MapMarkKind.EnemyPlayer or MapMarkKind.AllyPlayer } mark &&
+                Point.Distance(point, ToScreen(mark.East, mark.South, _scale, Bounds.Size)) <= Reach(mark))
+                return mark;
+        }
+
+        return null;
+    }
+
+    // The name over a player's icon (entity 0 or no name: none), drawn anew only when it changed; it goes by itself once
+    // that player isn't drawn any more.
+    internal void Hover(int entityId, string? name)
+    {
+        (int EntityId, string Name)? hover = entityId != 0 && name is not null ? (entityId, name) : null;
+        if (hover == _hover)
+            return;
+
+        _hover = hover;
+        InvalidateVisual();
+    }
+
+    // How far a player's disc reaches from its middle with its ring: the ring's line from the disc's edge out as wide as set
+    // (so centred half that out), its dark edge 1 px further.
+    private double Reach(in MapMark mark) => _look.PlayerIconSize / 2d + 1 + (mark.Ring != MapRing.None ? _look.RingWidth + 1 : 0);
 
     // The one place for the map's orientation and scale: metres east and south of you to a point of a map that size, from
     // its middle, its width spanning the zoom's metres, then stretched left-right and up-down as calibrated. North up, east
@@ -137,6 +175,32 @@ public sealed class MapView : Control
                     break;
             }
         }
+
+        if (_hover is { } hover)
+            DrawName(context, hover, size);
+    }
+
+    // The hovered player's name, centred 2 px over their disc or its ring (under it where the map's top would cut it off) and
+    // kept inside the map's width; nothing once they aren't drawn.
+    private void DrawName(DrawingContext context, (int EntityId, string Name) hover, Size size)
+    {
+        foreach (var mark in _marks)
+        {
+            if (mark.EntityId != hover.EntityId)
+                continue;
+
+            var at = ToScreen(mark.East, mark.South, _scale, size);
+            var text = new FormattedText(hover.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, NameFace, NameSize, White);
+            var (width, height) = (text.Width + 2 * NameSide, text.Height + 2 * NameTop);
+            var reach = Reach(mark);
+            var top = at.Y - reach - Gap - height;
+            if (top < 0)
+                top = at.Y + reach + Gap;
+            var left = Math.Clamp(at.X - width / 2, 0, Math.Max(0, size.Width - width));
+            context.DrawRectangle(Dark, NameEdge, new Rect(left, top, width, height), 3, 3);
+            context.DrawText(text, new Point(left + NameSide, top + NameTop));
+            return;
+        }
     }
 
     // Hollow, so the minimap's own dot shows inside.
@@ -161,16 +225,13 @@ public sealed class MapView : Control
         var disc = half + 1;
         var fill = mark.Kind == MapMarkKind.EnemyPlayer ? EnemyRed : AllyGreen;
         context.DrawEllipse(Dark, null, at, disc, disc);
-        // How far the disc reaches from the middle with its ring: the ring's line from the disc's edge out as wide as set
-        // (so centred half that out), its dark edge 1 px further.
-        var outside = disc;
+        var outside = Reach(mark);
         if (mark.Ring != MapRing.None)
         {
             var wide = _look.RingWidth;
             if (!RingPens.TryGetValue(wide, out var pens))
                 RingPens[wide] = pens = (new ImmutablePen(Dark, wide + 2), new ImmutablePen(AllyGreen, wide), new ImmutablePen(GroupBlue, wide));
             Ring(context, at, disc + wide / 2d, pens.Edge, mark.Ring == MapRing.Group ? pens.Group : pens.Legion);
-            outside = disc + wide + 1;
         }
 
         if (Mask(mark.Class) is { } mask)

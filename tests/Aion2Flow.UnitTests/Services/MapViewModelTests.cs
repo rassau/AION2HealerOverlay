@@ -214,12 +214,13 @@ public sealed class MapViewModelTests
         ];
 
         map.UpdateMarks(Me, false, 2_000, seen, players);
-        Assert.Equal([new(MapMarkKind.EnemyPlayer, 10, 0, 1, Class: CharacterClass.Ranger), new(MapMarkKind.EnemyPlayer, -10, 0, Class: CharacterClass.Sorcerer)], map.Marks);
+        Assert.Equal([new(MapMarkKind.EnemyPlayer, 10, 0, 1, Class: CharacterClass.Ranger, EntityId: 11), new(MapMarkKind.EnemyPlayer, -10, 0, Class: CharacterClass.Sorcerer, EntityId: 12)],
+            map.Marks);
 
         frame.Settings.MapShowAllies = true;
         map.UpdateMarks(Me, false, 2_000, seen, players);
         Assert.Equal([MapMarkKind.EnemyPlayer, MapMarkKind.EnemyPlayer, MapMarkKind.AllyPlayer], map.Marks.Select(static mark => mark.Kind));
-        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, 0, -5, Class: CharacterClass.Cleric), map.Marks[2]);
+        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, 0, -5, Class: CharacterClass.Cleric, EntityId: 21), map.Marks[2]);
 
         frame.Settings.MapShowEnemies = false;
         map.UpdateMarks(Me, false, 2_000, seen, players);
@@ -264,7 +265,7 @@ public sealed class MapViewModelTests
         map.UpdateMarks(Me, false, 2_000, seen, players);
         Assert.Equal<(MapMarkKind, float, MapRing)>([(MapMarkKind.EnemyPlayer, 20, MapRing.None), (MapMarkKind.EnemyPlayer, 10, MapRing.Legion),
             (MapMarkKind.AllyPlayer, -30, MapRing.Group), (MapMarkKind.AllyPlayer, -20, MapRing.Group)], map.Marks.Select(static mark => (mark.Kind, mark.East, mark.Ring)));
-        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, -20, 0, Class: CharacterClass.Templar, Ring: MapRing.Group), map.Marks[3]);
+        Assert.Equal(new MapMark(MapMarkKind.AllyPlayer, -20, 0, Class: CharacterClass.Templar, Ring: MapRing.Group, EntityId: 22), map.Marks[3]);
 
         // With the allies: your legion's ally (-40) over the rest, Abcd (10 m) over Ijkl (10 m too) by the lower id.
         frame.Settings.MapShowAllies = true;
@@ -321,7 +322,7 @@ public sealed class MapViewModelTests
         ];
 
         map.UpdateMarks(Me, false, 2_000, seen, players);
-        Assert.Equal([new MapMark(MapMarkKind.AllyPlayer, -40, 0, Class: CharacterClass.Sorcerer, Ring: MapRing.Group)], map.Marks);
+        Assert.Equal([new MapMark(MapMarkKind.AllyPlayer, -40, 0, Class: CharacterClass.Sorcerer, Ring: MapRing.Group, EntityId: 24)], map.Marks);
 
         frame.Settings.MapShowAllies = true;
         map.UpdateMarks(Me, false, 2_000, seen, players);
@@ -375,7 +376,7 @@ public sealed class MapViewModelTests
         frame.Settings.MapShowRanks = true;
         map.UpdateMarks(Me, false, 2_000, seen, players);
         Assert.Equal<(string?, bool)>([(null, false), (null, false), ("6", false), ("3★", true), ("G", true), ("C", false)], map.Marks.Select(static mark => (mark.Rank, mark.HighRank)));
-        Assert.Equal(new MapMark(MapMarkKind.EnemyPlayer, 20, 0, Class: CharacterClass.Sorcerer, Rank: "3★", HighRank: true), map.Marks[3]);
+        Assert.Equal(new MapMark(MapMarkKind.EnemyPlayer, 20, 0, Class: CharacterClass.Sorcerer, Rank: "3★", HighRank: true, EntityId: 12), map.Marks[3]);
 
         // Players in sight alerting from General up: the 3★ Officer is no longer gold.
         frame.Settings.PlayerListAlertRank = 4;
@@ -485,6 +486,31 @@ public sealed class MapViewModelTests
 
         frame.Settings.SaveOverlayOpacity();
         Assert.Equal(5, new SettingsService(frame.SettingsService.FilePath).Current.MapMaxPlayers);
+    }
+
+    // The name shown while the cursor is on a player's icon (the user's wish, 7 Dec 2026), as Players in sight names them: by
+    // name with names shown; else by class and a number the map gives as each is first named, kept as they come and go, new
+    // on another map (your entity changed). None for a player not in the last read (gone from sight, in stealth).
+    [Fact]
+    public void A_Drawn_Player_Is_Named_As_Players_In_Sight_Names_Them()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen = [new(11, Me + new Vector3(1_000, 0, 0), 0), new(12, Me + new Vector3(2_000, 0, 0), 0)];
+        SightPlayer[] players = [new(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true), new(12, Known: true, "Efgh", CharacterClass.Ranger, IsEnemy: true)];
+
+        map.UpdateMarks(Me, false, 2_000, seen, players, self: 7_001);
+        Assert.Equal([12, 11], map.Marks.Select(static mark => mark.EntityId));
+        Assert.Equal("Abcd", map.NameOf(11));
+
+        frame.Settings.ShowPlayerNames = false;
+        Assert.Equal(("Ranger 1", "Ranger 2", "Ranger 1"), (map.NameOf(12), map.NameOf(11), map.NameOf(12)));
+        Assert.Null(map.NameOf(13));
+        map.UpdateMarks(Me, false, 2_000, seen[..1], players[..1], self: 7_001);
+        Assert.Equal(("Ranger 2", (string?)null), (map.NameOf(11), map.NameOf(12)));
+
+        map.UpdateMarks(Me, false, 2_000, seen, players, self: 7_002);
+        Assert.Equal("Ranger 1", map.NameOf(11));
     }
 
     // Where MapView draws a mark: from the middle, east to the right and south down, at the body's width over the metres
@@ -621,6 +647,8 @@ public sealed class MapViewModelTests
         private readonly LanguageService _language = new();
         private readonly LocalizationService _localization;
         private readonly UiScaleService _uiScale;
+        private readonly PlayerNameDisplayService _names;
+        private readonly GameResourceService _resources;
         private readonly ProcessForegroundWatcher _watcher = new();
         private int _corpse = 30_000;
 
@@ -633,9 +661,11 @@ public sealed class MapViewModelTests
             if (saved is not null)
                 SettingsService.Update(saved);
             _uiScale = new UiScaleService(SettingsService);
-            Settings = new SettingsFlyoutViewModel(_localization, _language, SettingsService, new PlayerNameDisplayService(SettingsService, _localization), _uiScale,
+            _names = new PlayerNameDisplayService(SettingsService, _localization);
+            _resources = new GameResourceService(_language);
+            Settings = new SettingsFlyoutViewModel(_localization, _language, SettingsService, _names, _uiScale,
                 new AppUpdateService(), _watcher, new GlobalHotkeyService()) { MapEnabled = true };
-            ViewModel = new MapViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), Settings);
+            ViewModel = new MapViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), Settings, _names, _resources);
         }
 
         public SettingsService SettingsService { get; }
@@ -651,6 +681,8 @@ public sealed class MapViewModelTests
         {
             Clear();
             _uiScale.Dispose();
+            _names.Dispose();
+            _resources.Dispose();
             _watcher.Dispose();
             _localization.Dispose();
             if (Directory.Exists(_folder))

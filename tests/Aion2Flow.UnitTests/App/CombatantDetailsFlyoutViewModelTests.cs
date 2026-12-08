@@ -63,6 +63,47 @@ public sealed class CombatantDetailsFlyoutViewModelTests
         Assert.Equal((0.95, 0.9), (merged.UptimeValue, merged.GroupUptimeValue));
     }
 
+    // Time alive in the head: 60 s dead of a 200 s fight is 140 s (70%), with the share as the culture writes it; a dash
+    // when no HP of theirs came, nothing without a time. Seconds round half away from zero; dead longer than the time
+    // shown (a stretch cut short) is all of it.
+    [Fact]
+    public void Time_Alive_Shows_Seconds_And_Share_Or_A_Dash()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var language = new LanguageService();
+        using var localization = new LocalizationService(language);
+        var viewModel = new CombatantDetailsFlyoutViewModel(localization, new UiFrameBatchService());
+        try
+        {
+            language.SetLanguage(LanguageService.English);
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            viewModel.ShowTimeAlive(60_000, 200_000);
+            Assert.Equal("140 s (70%)", viewModel.TimeAliveText);
+            viewModel.ShowTimeAlive(500, 2_000);
+            Assert.Equal("2 s (75%)", viewModel.TimeAliveText);
+            viewModel.ShowTimeAlive(5_000, 2_000);
+            Assert.Equal("0 s (0%)", viewModel.TimeAliveText);
+
+            language.SetLanguage(LanguageService.German);
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+            viewModel.ShowTimeAlive(60_000, 200_000);
+            Assert.Equal("140 s (70 %)", System.Text.RegularExpressions.Regex.Replace(viewModel.TimeAliveText!, @"\s", " "));
+
+            viewModel.ShowTimeAlive(null, 200_000);
+            Assert.Equal("–", viewModel.TimeAliveText);
+            viewModel.ShowTimeAlive(0, 0);
+            Assert.Null(viewModel.TimeAliveText);
+
+            viewModel.ShowTimeAlive(0, 1_000);
+            viewModel.Clear();
+            Assert.Null(viewModel.TimeAliveText);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
     [Fact]
     public void SelectBattleCombatant_Builds_Live_Battle_Sections_And_Filters_By_Target()
     {

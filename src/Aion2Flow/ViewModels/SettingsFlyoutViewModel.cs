@@ -32,6 +32,7 @@ public enum SettingsTab
     Map,
     PvpRecap,
     PlayerList,
+    Mvp,
     TwinLibrary,
     RotationExplorer,
     System,
@@ -126,6 +127,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             ShowKillsColumn = persisted.ShowKillsColumn;
             ShowLastHitsColumn = persisted.ShowLastHitsColumn;
             ShowCreditedColumn = persisted.ShowCreditedColumn;
+            ShowDeathsColumn = persisted.ShowDeathsColumn;
+            MeterShowDeaths = persisted.MeterShowDeaths;
+            ShowTimeAliveColumn = persisted.ShowTimeAliveColumn;
             ShowBossShareColumn = persisted.ShowBossShareColumn;
             ShowTotalDamagePerSecond = persisted.ShowTotalDamagePerSecond;
             ShowColumnHeaders = persisted.ShowColumnHeaders;
@@ -270,6 +274,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PlayerListStealthNote = persisted.PlayerListStealthNote;
             PlayerListStealthSoundName = persisted.PlayerListStealthSoundName;
             PlayerListStealthVolumePercent = persisted.PlayerListStealthVolumePercent;
+            MvpEnabled = persisted.MvpEnabled;
+            MvpScalePercent = persisted.MvpScalePercent;
+            MvpOpacityPercent = persisted.MvpOpacityPercent;
+            MvpPictures = persisted.MvpPictures;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -523,6 +531,20 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public partial bool ShowCreditedColumn { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDeathsColumnDisplay))]
+    [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    public partial bool ShowDeathsColumn { get; set; }
+
+    // "Deaths beside the name": each player's deaths beside their name in the meter's rows (CombatantColumnLayoutViewModel).
+    [ObservableProperty]
+    public partial bool MeterShowDeaths { get; set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowTimeAliveColumnDisplay))]
+    [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    public partial bool ShowTimeAliveColumn { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowBossShareColumnDisplay))]
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
     public partial bool ShowBossShareColumn { get; set; } = true;
@@ -711,9 +733,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string MapKey = "Map";
     public const string PvpRecapKey = "PvpRecap";
     public const string PlayerListKey = "PlayerList";
+    public const string MvpKey = "Mvp";
     public const string RotationExplorerKey = "RotationExplorer";
     public static readonly string[] ClickableFrames =
-        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
+        [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, TwinLibraryKey, RotationExplorerKey, PlaybackKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> ClickableWithoutFocus { get; set; } = [TwinLibraryKey, PlaybackKey, MeterKey, RotationExplorerKey];
@@ -749,7 +772,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public void StartTutorial() => TutorialWanted?.Invoke();
 
-    // While the tour runs no workflow applies a scene, nor does a scene's shortcut.
+    // While the tour runs no workflow applies a scene, nor does a scene's shortcut; Minimize all frames does nothing.
     public bool TutorialRunning { get; set; }
 
     // The group frame's loot bag: the player's share of the boss fight (the meter updates it with every live frame).
@@ -772,7 +795,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossParticipationPercentChanged(double value) => BossParticipation.Refresh();
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
-    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, TwinLibraryKey, RotationExplorerKey];
+    public static readonly string[] Frames = [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, TwinLibraryKey, RotationExplorerKey];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -782,8 +805,27 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public void ToggleMinimized(string frame) =>
         MinimizedFrames = IsMinimized(frame) ? [.. MinimizedFrames.Where(other => other != frame)] : [.. MinimizedFrames, frame];
 
-    // With every frame minimized all come back, otherwise all are minimized.
-    public void ToggleMinimizeAll() => MinimizedFrames = Frames.All(IsMinimized) ? [] : [.. Frames];
+    // With every frame minimized all come back and the meter shows again; otherwise all are minimized, the meter hidden rather
+    // than folded (the user's wish, 7 Dec 2026). Its key stays in MinimizedFrames meanwhile, so a meter shown by something else
+    // shows folded and the next press still finds all minimized. A frame that's off counts as minimized, so one new in this
+    // version (not in older settings' list) or closed meanwhile doesn't make that press hide the meter instead. Not while the
+    // tour runs: it shows the meter.
+    public void ToggleMinimizeAll()
+    {
+        if (TutorialRunning)
+            return;
+
+        if (Frames.All(frame => IsMinimized(frame) || !IsFrameOn(frame)))
+        {
+            MinimizedFrames = [];
+            MeterShown = true;
+        }
+        else
+        {
+            MeterShown = false;
+            MinimizedFrames = [.. Frames];
+        }
+    }
 
     partial void OnMinimizedFramesChanged(IReadOnlyList<string> value) => PersistSettings();
 
@@ -849,7 +891,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
-        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsScenesTab), nameof(IsWorkflowsTab), nameof(IsRotationExplorerTab))]
+        nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsMvpTab), nameof(IsScenesTab), nameof(IsWorkflowsTab),
+        nameof(IsRotationExplorerTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -885,6 +928,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsPvpRecapTab { get => Tab == SettingsTab.PvpRecap; set => ShowTab(SettingsTab.PvpRecap, value); }
 
     public bool IsPlayerListTab { get => Tab == SettingsTab.PlayerList; set => ShowTab(SettingsTab.PlayerList, value); }
+
+    public bool IsMvpTab { get => Tab == SettingsTab.Mvp; set => ShowTab(SettingsTab.Mvp, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
@@ -1215,6 +1260,20 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int PlayerListStealthVolumePercent { get; set; } = 100;
 
+    // The MVP frame: on or off, its size and opacity, and the players' pictures from the official website (on at first). Its
+    // window keeps its place itself.
+    [ObservableProperty]
+    public partial bool MvpEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int MvpScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int MvpOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool MvpPictures { get; set; } = true;
+
     // Where each member's auras, arrow and distance go: right of the HP bar, mirrored to its left, or off.
     [ObservableProperty]
     public partial GroupFrameSide GroupFrameAuraSide { get; set; }
@@ -1368,7 +1427,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasOverlayInteractionHotkey))]
     public partial HotkeyDefinition? OverlayInteractionHotkey { get; private set; }
 
-    // Minimizes every frame, or brings them all back (see ToggleMinimizeAll).
+    // Minimizes every frame and hides the meter, or brings them all back (see ToggleMinimizeAll).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MinimizeAllHotkeyDisplay))]
     [NotifyPropertyChangedFor(nameof(HasMinimizeAllHotkey))]
@@ -1468,13 +1527,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public string ShowCreditedColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowCreditedColumn);
 
+    public string ShowDeathsColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowDeathsColumn);
+
+    public string ShowTimeAliveColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowTimeAliveColumn);
+
     public string ShowBossShareColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowBossShareColumn);
 
     public string ShowTotalDamagePerSecondDisplay => ResolveMainMetricVisibilityDisplay(ShowTotalDamagePerSecond);
 
     public string ShowColumnHeadersDisplay => ResolveMainMetricVisibilityDisplay(ShowColumnHeaders);
 
-    public string MainMetricVisibilityDisplay => $"{Convert.ToInt32(ShowDamagePerSecondColumn) + Convert.ToInt32(ShowDamageColumn) + Convert.ToInt32(ShowHealingPerSecondColumn) + Convert.ToInt32(ShowHealingColumn) + Convert.ToInt32(ShowDamageTakenColumn) + Convert.ToInt32(ShowUnhealedHealthColumn) + Convert.ToInt32(ShowRecoveryTimeColumn) + Convert.ToInt32(ShowAggroColumn) + Convert.ToInt32(ShowStaggerColumn) + Convert.ToInt32(ShowKillsColumn) + Convert.ToInt32(ShowLastHitsColumn) + Convert.ToInt32(ShowCreditedColumn) + Convert.ToInt32(ShowBossShareColumn) + Convert.ToInt32(ShowTotalDamagePerSecond)}/14";
+    public string MainMetricVisibilityDisplay => $"{Convert.ToInt32(ShowDamagePerSecondColumn) + Convert.ToInt32(ShowDamageColumn) + Convert.ToInt32(ShowHealingPerSecondColumn) + Convert.ToInt32(ShowHealingColumn) + Convert.ToInt32(ShowDamageTakenColumn) + Convert.ToInt32(ShowUnhealedHealthColumn) + Convert.ToInt32(ShowRecoveryTimeColumn) + Convert.ToInt32(ShowAggroColumn) + Convert.ToInt32(ShowStaggerColumn) + Convert.ToInt32(ShowKillsColumn) + Convert.ToInt32(ShowLastHitsColumn) + Convert.ToInt32(ShowCreditedColumn) + Convert.ToInt32(ShowDeathsColumn) + Convert.ToInt32(ShowTimeAliveColumn) + Convert.ToInt32(ShowBossShareColumn) + Convert.ToInt32(ShowTotalDamagePerSecond)}/16";
 
     public string BossTimeLimitDisplay => FormatBossTimeLimit(BossTimeLimitMinutes);
 
@@ -1636,6 +1699,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnShowLastHitsColumnChanged(bool value) => PersistSettings();
 
     partial void OnShowCreditedColumnChanged(bool value) => PersistSettings();
+
+    partial void OnShowDeathsColumnChanged(bool value) => PersistSettings();
+
+    partial void OnMeterShowDeathsChanged(bool value) => PersistSettings();
+
+    partial void OnShowTimeAliveColumnChanged(bool value) => PersistSettings();
 
     partial void OnShowBossShareColumnChanged(bool value) => PersistSettings();
 
@@ -1823,6 +1892,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnPlayerListStealthNoteChanged(bool value) => PersistSettings();
 
     partial void OnPlayerListStealthSoundNameChanged(string? value) => PersistSettings();
+
+    partial void OnMvpEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnMvpPicturesChanged(bool value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -2050,6 +2123,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.ShowKillsColumn = ShowKillsColumn;
             s.ShowLastHitsColumn = ShowLastHitsColumn;
             s.ShowCreditedColumn = ShowCreditedColumn;
+            s.ShowDeathsColumn = ShowDeathsColumn;
+            s.MeterShowDeaths = MeterShowDeaths;
+            s.ShowTimeAliveColumn = ShowTimeAliveColumn;
             s.ShowBossShareColumn = ShowBossShareColumn;
             s.ShowTotalDamagePerSecond = ShowTotalDamagePerSecond;
             s.ShowColumnHeaders = ShowColumnHeaders;
@@ -2211,6 +2287,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PlayerListStealthNote = PlayerListStealthNote;
             s.PlayerListStealthSoundName = PlayerListStealthSoundName;
             s.PlayerListStealthVolumePercent = PlayerListStealthVolumePercent;
+            s.MvpEnabled = MvpEnabled;
+            s.MvpScalePercent = MvpScalePercent;
+            s.MvpOpacityPercent = MvpOpacityPercent;
+            s.MvpPictures = MvpPictures;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;
@@ -2247,6 +2327,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowKillsColumnDisplay));
         OnPropertyChanged(nameof(ShowLastHitsColumnDisplay));
         OnPropertyChanged(nameof(ShowCreditedColumnDisplay));
+        OnPropertyChanged(nameof(ShowDeathsColumnDisplay));
+        OnPropertyChanged(nameof(ShowTimeAliveColumnDisplay));
         OnPropertyChanged(nameof(ShowBossShareColumnDisplay));
         OnPropertyChanged(nameof(ShowTotalDamagePerSecondDisplay));
         OnPropertyChanged(nameof(ShowColumnHeadersDisplay));
