@@ -157,6 +157,8 @@ public sealed partial class DetailsPopOutWindowTests
             frame.Position = OffScreen;
             Dispatcher.UIThread.RunJobs();
             var clickThrough = FrameClickThrough.Of(frame)!;
+            // It opened beside the meter, under the cursor on a small screen (CI's): the cursor watch looks again off it.
+            clickThrough.WatchCursor();
 
             frame.SetAppFocusPresentation(false);
             Assert.Equal(OverlayWindowInputState.ClickThroughArmed, clickThrough.State);
