@@ -242,6 +242,14 @@ internal static class PlayerPositions
             return OutOfSight.Contains(entityId);
     }
 
+    // Whether a player is in our sight now, stealthed or not, also one whose spawn had no position we could read: then
+    // they're in our copy of the map, whatever number their heartbeat gives it (GroupLeaves, StateCodes.MemberPlace).
+    public static bool IsInSight(int entityId)
+    {
+        lock (Gate)
+            return InSight.ContainsKey(entityId) || InSightWithoutPosition.Contains(entityId);
+    }
+
     // Where an entity stands: from its own auras (anyone's, PacketStateHandler; exact) or one of your own fixes
     // (PacketParseContext.FixOwnPosition, loose or exact; halt: where the server stopped you). A loose fix is kept unless
     // the last one is exact and under ExactHoldsMilliseconds old (or newer: the clock went back), so your auras' track

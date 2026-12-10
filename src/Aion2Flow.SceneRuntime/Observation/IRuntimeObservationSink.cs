@@ -130,6 +130,14 @@ public interface IRuntimeObservationSink
     {
     }
 
+    // Where you are (see StateCodes.OwnPlace). No default body, so no sink forwarding the others swallows it unseen: without
+    // it no member in another copy of your map is told apart.
+    void AppendOwnPlace(in PacketObservationSource packet, int entityId, uint map, uint instance);
+
+    // Where a member of your party or force is (see StateCodes.MemberPlace). No default body either: without it your group
+    // counts wherever they are.
+    void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight);
+
     void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0);
 
     void AppendNpc0140Value(in PacketObservationSource packet, int instanceId, long value0);

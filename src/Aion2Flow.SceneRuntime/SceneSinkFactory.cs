@@ -81,6 +81,17 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     private long _frozenAtMilliseconds;
     private SceneArchivePayload? _frozenArchive;
     private BossResumeIdentity[]? _frozenBossIdentities;
+    // Frozen because nobody fought its boss for 10 s (BossFocusGroupState.Empty), not because it died: the pull is paused and
+    // journals on as while recording, so a resume (ResumeFrozenBoss) carries on with every hit, heal, HP update and death of
+    // the pause (the user's wish, 10 Dec 2026: UHS ran on the HP from before it, +10 % in one of 70 pulls). One that isn't
+    // taken up again keeps its history entry as cut at the freeze, and the next pull's reset trims the pause's entries. It
+    // journals only while it can be taken up again (Pausing).
+    // ponytail: a pause whose boss stays alive below full HP journals with no cap until the next pull or map: +0.5 % entries
+    // for 36 pauses (2,408 s, the longest 401 s) in 22 recordings. Stop it at BossFightTracker's 5 min abandon if memory ever
+    // shows.
+    private bool _paused;
+    // The pause can't be taken up again any more (Pausing): a plain freeze, its history entry still the cut at the freeze.
+    private bool _pauseEnded;
     private LiveScenePlaybackState? _playbackState;
     private int _playbackSourceCount;
 
@@ -569,6 +580,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         _frozenEndObservationOrdinalExclusive = -1;
         _frozenArchive = null;
         _frozenBossIdentities = null;
+        _paused = false;
         _seededBossSceneRuntimeStates.Clear();
         Owner.ResetCombat(
             SessionId,
@@ -590,7 +602,18 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         }
 
         var boundaryOrdinal = Clock.NextObservationOrdinal;
-        var archive = _owner.CreateMapBoundaryArchive(boundaryOrdinal);
+        // A paused pull leaves its cut at the freeze, without the pause; the next map takes its registry on as it is now.
+        SceneArchivePayload archive;
+        if (_paused)
+        {
+            _owner.Refresh();
+            archive = GetFrozenArchivePayloadCore();
+        }
+        else
+        {
+            archive = _owner.CreateMapBoundaryArchive(boundaryOrdinal);
+        }
+
         var retainedArchive = archive.Snapshot.Combatants.Count > 0
             ? archive
             : null;
@@ -608,6 +631,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         _frozenEndObservationOrdinalExclusive = -1;
         _frozenArchive = null;
         _frozenBossIdentities = null;
+        _paused = false;
         _seededBossSceneRuntimeStates.Clear();
         Volatile.Write(ref _owner, CreateOwner(SessionId, SessionStarted, boundaryOrdinal, metadataContinuity));
         if (!KeepsWholeJournal)
@@ -641,9 +665,10 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             return true;
         }
 
+        // Waiting or frozen by its bosses' deaths, a scene keeps no combat but the next pull's; paused, it keeps all of it.
         Owner.Refresh();
         if (!TryResolveFocusTargetPlayerCombat(sourceId, targetId, out var focusTargetId, out var activitySourceId))
-            return false;
+            return Pausing();
 
         if (_bossState == BossSceneState.Frozen)
         {
@@ -654,7 +679,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             }
 
             if (IsDeadFocusTarget(focusTargetId, sink))
-                return false;
+                return Pausing();
 
             _pendingArchives.Enqueue(GetFrozenArchivePayloadCore());
         }
@@ -720,10 +745,10 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     }
 
     bool ILiveSceneCollectionPolicy.ShouldAppendExtendedObservation() =>
-        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording;
+        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing();
 
     bool ILiveSceneCollectionPolicy.ShouldAppendEntityVitalObservation() =>
-        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording;
+        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing();
 
     void ILiveSceneCollectionPolicy.OnBossMetadataChanged()
     {
@@ -732,15 +757,16 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     }
 
     // The kill message and the credit come ~50 ms after the 0 HP update (DomainEventApplier) that freezes a boss scene: it
-    // takes them for a second more, and its archive (the history entry) is cut again with each.
+    // takes them for a second more, and its archive (the history entry) is cut again with each. A paused pull takes them as
+    // it takes everything, its cut staying at the freeze.
     // ponytail: a cut per message, two per boss kill, the scene copied each time; cut once at the batch's end if that shows.
     bool ILiveSceneCollectionPolicy.ShouldAppendKill(in PacketObservationSource packet) =>
-        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording ||
+        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing() ||
         _bossState == BossSceneState.Frozen && ResolveObservedAtMilliseconds(in packet) - _frozenAtMilliseconds <= FrozenKillMilliseconds;
 
     void ILiveSceneCollectionPolicy.OnKillAppended()
     {
-        if (_kind == SceneKind.Boss && _bossState == BossSceneState.Frozen)
+        if (_kind == SceneKind.Boss && _bossState == BossSceneState.Frozen && !_paused)
             CutFrozenArchive(Journal.NextObservationOrdinal);
     }
 
@@ -749,13 +775,14 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         if (_kind != SceneKind.Boss || _bossState != BossSceneState.Recording)
             return;
 
-        if (Owner.GetActiveBossFocusState() == BossFocusGroupState.ActiveOrUnknown)
+        var state = Owner.GetActiveBossFocusState();
+        if (state == BossFocusGroupState.ActiveOrUnknown)
             return;
 
-        FreezeBossSceneCore();
+        FreezeBossSceneCore(paused: state == BossFocusGroupState.Empty);
     }
 
-    private void FreezeBossSceneCore()
+    private void FreezeBossSceneCore(bool paused)
     {
         if (_bossState == BossSceneState.Frozen)
             return;
@@ -765,7 +792,39 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         _frozenBossIdentities = CaptureBossResumeIdentities();
         FinalizePlaybackStateCore(_frozenArchive);
         _bossState = BossSceneState.Frozen;
+        // A training dummy's pull, or one of a boss whose NPC code isn't known, is never taken up again (CanResumeFrozenBoss):
+        // it freezes as before build 123 (review of build 123, 10 Dec 2026: its pause journaled a neighbour's hits on another
+        // dummy, and your DPS in the meter kept falling while you waited).
+        _paused = paused && _frozenBossIdentities.Length > 0;
+        _pauseEnded = false;
         Owner.SetBossFocusTracking(false);
+    }
+
+    // Whether a pause journals what comes now: only while it can still be taken up again, one of its bosses alive below full
+    // HP on the map (as CanResumeFrozenBoss reads them). Once none is (all dead, or back at full HP after a reset or a wipe)
+    // the pause is over for good: a plain freeze as before build 123 that journals nothing more, the HP update that ended it
+    // included, its history entry the cut at the freeze as before (review of build 123, 10 Dec 2026: a wipe's pause counted
+    // the run back until the next pull).
+    // ponytail: a boss gone out of sight alive keeps its last HP on the map, so its pause journals on until the next pull or
+    // map; end it when the boss leaves sight too if that shows.
+    private bool Pausing()
+    {
+        if (!_paused || _pauseEnded)
+            return false;
+
+        var entities = _mapRuntime.Entities;
+        foreach (var identity in _frozenBossIdentities!)
+        {
+            if (entities.NpcStates.TryGetValue(entities.Lifecycle.Resolve(identity.InstanceId), out var state) &&
+                state is { NpcCode: int npcCode, Kind: NpcKind.Boss, Hp: long hp, MaxHp: long maxHp } &&
+                npcCode == identity.NpcCode && hp > 0 && hp < maxHp)
+            {
+                return true;
+            }
+        }
+
+        _pauseEnded = true;
+        return false;
     }
 
     private void CutFrozenArchive(long endObservationOrdinalExclusive)
@@ -806,12 +865,15 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         return Owner.EntityVitals.TryGet(focusTargetId, out var vital) && vital.CurrentHp == 0;
     }
 
-    // ponytail: a resumed scene isn't seeded (SeedPlayersHp): it goes on with its own applier and the HP it had at the freeze,
-    // so a death while it was frozen goes uncounted, as one after its boss died (DomainEventApplier.Died). Seed the players
-    // whose HP changed since the freeze if that matters.
+    // A paused pull journaled its pause and goes on as All fights would.
+    // ponytail: one frozen by its bosses' deaths journaled nothing since, and one whose pause ended (Pausing) nothing since
+    // then, so taken up again (another boss of the encounter, or one back above 0 HP or below full: none of the 33 deaths'
+    // freezes in 22 recordings) it goes on with the HP it had then, and a death meanwhile goes uncounted
+    // (DomainEventApplier.Died). Seed the players whose HP changed since then if that shows.
     private void ResumeFrozenBoss(in PacketObservationSource packet, int focusTargetId, int activitySourceId, IRuntimeObservationSink sink)
     {
         _bossState = BossSceneState.Recording;
+        _paused = false;
         _frozenEndObservationOrdinalExclusive = -1;
         _frozenArchive = null;
         _frozenBossIdentities = null;

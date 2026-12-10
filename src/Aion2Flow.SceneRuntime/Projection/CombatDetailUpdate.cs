@@ -29,15 +29,17 @@ public readonly record struct CombatDetailUpdateResult
     };
 }
 
-internal readonly record struct CombatDetailContextKey(int CombatantId, Guid EncounterId, long EncounterStartTime, int TrackingTargetId, int TargetObservationId)
+// SameCharacters: which ids are one character's (SameCharacterIds); a change reads the player's details again in full.
+internal readonly record struct CombatDetailContextKey(int CombatantId, Guid EncounterId, long EncounterStartTime, int TrackingTargetId, int TargetObservationId, long SameCharacters)
 {
-    public static CombatDetailContextKey From(SceneCombatSnapshot snapshot, int combatantId) => new()
+    public static CombatDetailContextKey From(SceneCombatSnapshot snapshot, int combatantId, SceneCombatSnapshotAdapter adapter) => new()
     {
         CombatantId = combatantId,
         EncounterId = snapshot.EncounterId,
         EncounterStartTime = snapshot.EncounterStartTime,
         TrackingTargetId = snapshot.Encounter.TrackingTargetId,
-        TargetObservationId = snapshot.TargetObservation?.InstanceId ?? 0
+        TargetObservationId = snapshot.TargetObservation?.InstanceId ?? 0,
+        SameCharacters = adapter.SameCharactersVersion
     };
 }
 

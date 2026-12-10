@@ -10,7 +10,10 @@ internal sealed class MarqueeTextPresenter : Decorator
 {
     private const double OverflowTolerance = 0.5;
 
-    private readonly Grid _content;
+    // A Panel, as a Grid without columns lays out: measured at an infinite width, it's never measured again as its width
+    // changes, so a Grid here broke at the next arrange once anything had read its columns (Avalonia#13509, the crash of
+    // 10 Dec 2026; MeterGeometry.FirstTable).
+    private readonly Panel _content;
     private readonly TranslateTransform _translation = new();
     private AvaloniaFrameClockService? _frameClock;
     private TimeSpan? _cycleStartedAt;
@@ -29,7 +32,7 @@ internal sealed class MarqueeTextPresenter : Decorator
             TextTrimming = TextTrimming.None
         };
         TextBlock.Classes.Add("IconTextDisplayText");
-        _content = new Grid
+        _content = new Panel
         {
             RenderTransform = _translation,
             Children = { TextBlock }

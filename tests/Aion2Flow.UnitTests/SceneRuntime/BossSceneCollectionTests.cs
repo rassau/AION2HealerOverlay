@@ -557,6 +557,145 @@ public sealed class BossSceneCollectionTests
         Assert.Equal(100_000, focus.MaxHp);
     }
 
+    // A pull paused (nobody fought its boss for 10 s) keeps everything meanwhile, live too (the hit on the mob), but one that
+    // isn't taken up again goes to the history as it stood at the pause; the next pull starts without the pause.
+    [Fact]
+    public void PausedBossSceneNotTakenUpAgainKeepsItsCutAtThePause()
+    {
+        var scene = CreateBossScene(out var timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 200, 2_100_001, NpcKind.Monster, 20);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        sink.AppendNpcHp(Source(30), 300, 99_500, 100_000);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        sink.CompleteFlush(1);
+        _ = scene.CreateFrame();
+        timeProvider.SetUtcNow(Started.AddMilliseconds(12_001));
+        _ = scene.CreateFrame();
+        var pausedAt = scene.Owner.AppliedNextObservationOrdinal;
+
+        AppendDamage(sink, 100, 200, 900, 12_500, 2);
+        sink.CompleteFlush(2);
+        Assert.Equal((BossSceneState.Frozen, 1_400L), (scene.BossState, scene.CreateFrame().Snapshot.Combatants[100].DamageAmount));
+
+        AppendNpc(sink, 301, 2_100_003, NpcKind.Boss, 13_000);
+        AppendDamage(sink, 100, 301, 700, 13_500, 3);
+        sink.CompleteFlush(3);
+
+        Assert.True(scene.TryDequeuePendingArchive(out var archived));
+        Assert.Equal(500, archived.Snapshot.Combatants[100].DamageAmount);
+        Assert.Equal(pausedAt, archived.TimelineSegment.EndObservationOrdinalExclusive);
+        Assert.Equal(700, scene.CreateFrame().Snapshot.Combatants[100].DamageAmount);
+    }
+
+    // So is one the group leaves the map in while it's paused.
+    [Fact]
+    public void PausedBossSceneLeftWithTheMapKeepsItsCutAtThePause()
+    {
+        var scene = CreateBossScene(out var timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.SetCurrentMap(Source(1), 200_003);
+        Assert.True(scene.TryDequeueMapTransition(out _));
+        sink.RegisterMapEvent(Source(2), 113_515);
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 200, 2_100_001, NpcKind.Monster, 20);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        sink.AppendNpcHp(Source(30), 300, 99_500, 100_000);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        sink.CompleteFlush(1);
+        _ = scene.CreateFrame();
+        timeProvider.SetUtcNow(Started.AddMilliseconds(12_001));
+        _ = scene.CreateFrame();
+        AppendDamage(sink, 100, 200, 900, 12_500, 2);
+        sink.CompleteFlush(2);
+
+        sink.StageMapCandidate(Source(14_000, 4), 200_004);
+        sink.UnregisterMapEvent(Source(14_005, 4), 113_515);
+        sink.ConfirmDestinationMapArrival(Source(14_010, 4));
+        sink.CompleteFlush(4);
+
+        Assert.True(scene.TryDequeueMapTransition(out var archived));
+        Assert.Equal(500, archived!.Snapshot.Combatants[100].DamageAmount);
+        Assert.Equal(BossSceneState.Waiting, scene.BossState);
+    }
+
+    // Only a pull that can be taken up again pauses (CanResumeFrozenBoss goes by its boss's NPC code): a training dummy's, or
+    // one of a boss whose code isn't known, freezes as before build 123 and keeps nothing after it, live either; left with
+    // the map, it goes to the history up to the map change as in build 122, not cut at the freeze.
+    [Theory]
+    [InlineData(2_500_075, NpcKind.TrainingDummy)]
+    [InlineData(0, NpcKind.Boss)]
+    public void PullThatCantBeTakenUpAgainDoesNotPause(int npcCode, NpcKind kind)
+    {
+        var scene = CreateBossScene(out var timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.SetCurrentMap(Source(1), 200_003);
+        Assert.True(scene.TryDequeueMapTransition(out _));
+        sink.RegisterMapEvent(Source(2), 113_515);
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 200, 2_100_001, NpcKind.Monster, 20);
+        if (npcCode > 0)
+            sink.AppendNpcCode(Source(20), 300, npcCode);
+        sink.AppendNpcKind(Source(20), 300, kind);
+        sink.AppendNpcHp(Source(30), 300, 99_500, 100_000);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        sink.CompleteFlush(1);
+        _ = scene.CreateFrame();
+        timeProvider.SetUtcNow(Started.AddMilliseconds(12_001));
+        _ = scene.CreateFrame();
+        var (frozenCount, frozenAt) = (scene.Journal.Count, scene.Owner.AppliedNextObservationOrdinal);
+
+        AppendDamage(sink, 100, 200, 900, 12_500, 2);
+        sink.CompleteFlush(2);
+
+        Assert.Equal((BossSceneState.Frozen, frozenCount, 500L), (scene.BossState, scene.Journal.Count, scene.CreateFrame().Snapshot.Combatants[100].DamageAmount));
+
+        sink.StageMapCandidate(Source(14_000, 3), 200_004);
+        sink.UnregisterMapEvent(Source(14_005, 3), 113_515);
+        sink.ConfirmDestinationMapArrival(Source(14_010, 3));
+        sink.CompleteFlush(3);
+
+        Assert.True(scene.TryDequeueMapTransition(out var archived));
+        Assert.True(archived!.TimelineSegment.EndObservationOrdinalExclusive > frozenAt);
+    }
+
+    // A pause is over once its boss can't take it up again: back at full HP (a reset, a wipe) or dead. From then on it's a
+    // plain freeze as before build 123, which journals nothing, the HP update that ended it included (the second hit on the
+    // mob adds nothing live), and the pull goes to the history as it stood at the pause.
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(0)]
+    public void PauseIsOverOnceItsBossCantTakeItUpAgain(long bossHp)
+    {
+        var scene = CreateBossScene(out var timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 200, 2_100_001, NpcKind.Monster, 20);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        sink.AppendNpcHp(Source(30), 300, 99_500, 100_000);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        sink.CompleteFlush(1);
+        _ = scene.CreateFrame();
+        timeProvider.SetUtcNow(Started.AddMilliseconds(12_001));
+        _ = scene.CreateFrame();
+        var pausedAt = scene.Owner.AppliedNextObservationOrdinal;
+        AppendDamage(sink, 100, 200, 900, 12_500, 2);
+        sink.CompleteFlush(2);
+        var journaled = scene.Journal.Count;
+
+        sink.AppendNpcHp(Source(13_000), 300, bossHp, 100_000);
+        AppendDamage(sink, 100, 200, 800, 13_500, 3);
+        sink.CompleteFlush(3);
+
+        Assert.Equal((BossSceneState.Frozen, journaled, 1_400L), (scene.BossState, scene.Journal.Count, scene.CreateFrame().Snapshot.Combatants[100].DamageAmount));
+        AppendNpc(sink, 301, 2_100_003, NpcKind.Boss, 14_000);
+        AppendDamage(sink, 100, 301, 700, 14_500, 4);
+        sink.CompleteFlush(4);
+        Assert.True(scene.TryDequeuePendingArchive(out var archived));
+        Assert.Equal((500L, pausedAt), (archived.Snapshot.Combatants[100].DamageAmount, archived.TimelineSegment.EndObservationOrdinalExclusive));
+    }
+
     [Fact]
     public void FrozenBossSceneArchivesSameBossWhenItReturnsAtFullHealth()
     {

@@ -353,13 +353,14 @@ public sealed partial class FightGraphRunsViewModel : ObservableObject, IDisposa
         return sorted;
     }
 
-    // A run without the value ("–", one kept before the metric was) goes last, either way round.
+    // A run without the value ("–", one kept before the metric was, or the group's UHS and recovery time of one kept before
+    // build 122: see ValueOf) goes last, either way round.
     private IOrderedEnumerable<(BestRun Run, HashSet<string> Best)> MetricOrder((BestRun Run, HashSet<string> Best)[] rows, FightMetric metric, bool includeOverhealing,
         bool bestFirst) =>
         rows.OrderByDescending(row =>
         {
             var key = KeyOf(metric, row.Run, includeOverhealing);
-            if (!row.Run.Values.TryGetValue(key, out var value))
+            if (ValueOf(row.Run, key) is not { } value)
                 return bestFirst ? double.NegativeInfinity : double.PositiveInfinity;
 
             return BestRunKeys.HigherIsBetter(key, row.Run.Class) ? value : -value;
@@ -372,11 +373,17 @@ public sealed partial class FightGraphRunsViewModel : ObservableObject, IDisposa
         foreach (var (run, best) in rows)
         {
             var cells = KeysOf(run, includeOverhealing)
-                .Select(key => new FightRunCell(run.Values.TryGetValue(key, out var value) ? Format(key, value) : "–", best.Contains(key)))
+                .Select(key => new FightRunCell(ValueOf(run, key) is { } value ? Format(key, value) : "–", best.Contains(key)))
                 .ToArray();
             target.Add(new FightRunRow(this, run, BossName(run), cells, highlight && best.Count > 0, canTick, canTick && _ticked.Contains(run.Id)));
         }
     }
+
+    // A run's value as the tables show it: none where it doesn't compare with the others', the group's UHS and recovery
+    // time of a run kept before build 122, which counted players outside the group and members on other maps too
+    // (BestRunStore.Ranks).
+    private static double? ValueOf(BestRun run, string key) =>
+        BestRunStore.Ranks(run, key) && run.Values.TryGetValue(key, out var value) ? value : null;
 
     // As the store has them: per second, missing HP on average, aggro as the share of the pull, the recovery time the pull's.
     private static string Format(string key, double value) => key switch

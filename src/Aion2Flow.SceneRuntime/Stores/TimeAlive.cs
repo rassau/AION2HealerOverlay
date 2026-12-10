@@ -20,6 +20,25 @@ public static class TimeAlive
     public static long? DeadMilliseconds(SceneJournalSegment segment, int entityId, long from, long to, CancellationToken token = default) =>
         Read(segment, entityId, null, to, token).DeadMilliseconds(from, to);
 
+    // One character's dead time over all their ids (SameCharacterIds counts them as one): each id's up to the next one's
+    // first HP update, as one who died on an id and came back on the next isn't dead meanwhile; null when none of them had
+    // an HP update by `to`.
+    // ponytail: a next id without an HP update cuts nothing (a death on the one before runs on to `to`); cut at its first
+    // doing (SameCharacterIds.MembersOf) if that shows, for players outside your group.
+    public static long? DeadMilliseconds(IEnumerable<DeadStretches> ids, long from, long to)
+    {
+        var known = ids.Where(static id => id.FirstAt is not null).OrderBy(static id => id.FirstAt).ToArray();
+        long? dead = null;
+        for (var i = 0; i < known.Length; i++)
+        {
+            var until = i + 1 < known.Length ? Math.Min(to, known[i + 1].FirstAt!.Value) : to;
+            if (known[i].DeadMilliseconds(from, until) is { } more)
+                dead = (dead ?? 0) + more;
+        }
+
+        return dead;
+    }
+
     // The player's dead stretches in the segment, up to a little past `until` (scene ms; long.MaxValue: all of it). A live
     // scene's journal only grows: given an earlier read of the same segment and player (any other is left aside), the read
     // goes on from where that one stopped instead of from the scene's start (a pass over a long scene's 3.3 M entries took

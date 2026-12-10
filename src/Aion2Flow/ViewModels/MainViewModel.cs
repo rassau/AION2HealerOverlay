@@ -631,8 +631,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             CombatantDetails.ReleaseDetailEvents();
             _detailFightShown = null;
             _detailFightDelta = new();
-            // Its last Time alive read holds the journal it read, a history entry's too.
+            // Its last Time alive reads hold the journal they read, a history entry's too.
             _flyoutPanel.TimeAliveRead = null;
+            _flyoutPanel.TimeAliveAllRead = null;
         }
     }
 
@@ -900,8 +901,27 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         using var deferral = Combatants.SuspendNotifications();
         SyncCombatantRows(Combatants, snapshot, onlyTableRows: false);
 
+        // A player whose row went over to another of their ids (they came back: SameCharacterIds) stays selected there, on
+        // the fight the details show; they're read again in full below.
         if (SelectedCombatant is { } selectedCombatant && !Combatants.ContainsKey(selectedCombatant.Id))
-            SelectedCombatant = null;
+        {
+            if (DisplayedSamePlayers.TryGetValue(selectedCombatant.Id, out var row) && Combatants.TryGetValue(row, out var moved))
+            {
+                _selectingCombatantRow = true;
+                try
+                {
+                    SelectedCombatant = moved;
+                }
+                finally
+                {
+                    _selectingCombatantRow = false;
+                }
+
+                forceDetailRefresh = true;
+            }
+            else
+                SelectedCombatant = null;
+        }
 
         // The boss shares first, as the rows can go by them.
         var liveFrame = IsViewingArchivedEncounter ? (SceneReadModelFrame?)null : _latestLiveFrame;
@@ -909,7 +929,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         RefreshCombatantBars(Combatants, snapshot.EncounterId);
         Combatants.Sort(CompareCombatantRows);
-        RefreshFooterTotals();
+        RefreshFooterTotals(snapshot);
 
         RefreshCombatantDetails(forceDetailRefresh);
         RequestGroupTwins();
@@ -1150,10 +1170,14 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
     }
 
+    // A history entry saved before build 122 kept no counted damage taken: its recovery times go by all of it, as then.
+    private bool ShowsEntrySavedBeforeUhsRule => IsViewingArchivedEncounter && SelectedEncounterHistory?.Record.ScenePayload.SavedBeforeUhsRule == true;
+
     // Fight sections list the players the table lists (onlyTableRows), with the fight's numbers.
     private void SyncCombatantRows(KeyedObservableCollection<int, CombatantRowViewModel> rows, SceneCombatSnapshot snapshot, bool onlyTableRows)
     {
         var includeOverhealing = SettingsFlyout.IncludeOverhealing;
+        var savedBeforeUhsRule = ShowsEntrySavedBeforeUhsRule;
         using var deferral = rows.SuspendNotifications();
         foreach (var row in deferral.Snapshot)
         {
@@ -1173,6 +1197,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             rows.Add(row);
         }
 
+        if (onlyTableRows)
+            CopySamePlayerNumbers(rows);
+        else
+            NumberSamePlayerRows(rows);
+
         bool ShouldDisplayRow(int id, SceneCombatantMetrics data) =>
             onlyTableRows ? Combatants.ContainsKey(id) : ShouldDisplayCombatant(id, data);
 
@@ -1185,7 +1214,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             row.Healing = includeOverhealing ? data.HealingAmount : data.EffectiveHealingAmount;
             row.DamageTaken = data.DamageTakenAmount;
             row.UnhealedHealthSeconds = data.UnhealedHealthSeconds;
-            row.RecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(data.UnhealedHealthSeconds, data.DamageTakenAmount));
+            row.CountedDamageTaken = savedBeforeUhsRule ? data.DamageTakenAmount : data.CountedDamageTakenAmount;
+            row.RecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(data.UnhealedHealthSeconds, row.CountedDamageTaken));
             row.AggroShare = data.AggroShare;
             row.StaggerShare = data.StaggerShare;
             row.Kills = data.Kills;
@@ -1194,6 +1224,48 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             row.Deaths = data.Deaths;
             row.TimeAlive = TimeAliveOf(row.Id, snapshot);
         }
+    }
+
+    // The game gives a player who comes back (from another map or a log-out, say) a new id. The scene counts all of one
+    // character's ids as one row (SameCharacterIds), but history entries saved before build 121 have a row per id: there, the
+    // table's rows of one server and name get 1, 2, … beside the name, by id (the game's ids say nothing of who came first).
+    // Other servers are other players, and a name without its server isn't one yet (as the twins and group profiles have it).
+    private readonly List<(int Server, string Name, CombatantRowViewModel Row)> _samePlayerRows = [];
+
+    private void NumberSamePlayerRows(KeyedObservableCollection<int, CombatantRowViewModel> rows)
+    {
+        var context = IsViewingArchivedEncounter && SelectedEncounterHistory?.Record.ScenePayload.SavedBeforeSameCharacters == true ? DisplayContext : null;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (context is not null && context.TryResolvePcMetadata(row.Id, out var pc) && pc.HasNickname && pc.OriginServerId is int server and > 0)
+                _samePlayerRows.Add((server, pc.Nickname, row));
+            else
+                row.Repeat = 0;
+        }
+
+        _samePlayerRows.Sort(static (a, b) =>
+            a.Server != b.Server ? a.Server.CompareTo(b.Server) :
+            string.CompareOrdinal(a.Name, b.Name) is var byName and not 0 ? byName : a.Row.Id.CompareTo(b.Row.Id));
+        for (var start = 0; start < _samePlayerRows.Count;)
+        {
+            var end = start + 1;
+            while (end < _samePlayerRows.Count && _samePlayerRows[end].Server == _samePlayerRows[start].Server && _samePlayerRows[end].Name == _samePlayerRows[start].Name)
+                end++;
+            for (var i = start; i < end; i++)
+                _samePlayerRows[i].Row.Repeat = end - start > 1 ? i - start + 1 : 0;
+            start = end;
+        }
+
+        _samePlayerRows.Clear();
+    }
+
+    // A boss fight's rows are the table's players: each shows its table row's number, so an id has one number everywhere. Run
+    // on every refresh, also for a finished fight that isn't filled again, as a name or server can come later.
+    private void CopySamePlayerNumbers(KeyedObservableCollection<int, CombatantRowViewModel> rows)
+    {
+        for (var i = 0; i < rows.Count; i++)
+            rows[i].Repeat = Combatants.TryGetValue(rows[i].Id, out var tableRow) ? tableRow.Repeat : 0;
     }
 
     private void RefreshDisplayedSnapshot(bool forceDetailRefresh = false)
@@ -1369,7 +1441,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 var fill = new BossFightFill(fights[i], encounterId, archived, Combatants.Version, npcCode, _displayContextVersion,
                     _languageService.CurrentCulture, includeOverhealing, sortMetric, sortAscending, timeLimit, SettingsFlyout.BarColorsByClass, _timeAliveVersion);
                 if (fight.FilledFrom == fill)
+                {
+                    CopySamePlayerNumbers(fight.Rows);
                     continue;
+                }
 
                 FillBossFight(fight, fights[i], encounterId, archived);
                 fight.FilledFrom = fill;
@@ -1412,7 +1487,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             view.Rows.Sort(CompareCombatantRows);
         }
 
-        view.RefreshSum();
+        view.RefreshSum(PartyHealerTotals(fight.Snapshot));
         var durationMilliseconds = fight.Snapshot.EncounterTime;
         view.Duration = TimeSpan.FromMilliseconds(durationMilliseconds);
         view.DamagePerSecond = durationMilliseconds > 0 ? damage / (durationMilliseconds / 1000d) : 0;
@@ -1486,13 +1561,15 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             fights,
             [.. fights.Select(fight => GetBossFightTitle(fight, archived: false))],
             (players, from, to, since) => scene.CreateFightEvents(snapshot, players, from, to, since),
-            () => scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot(),
+            () => (scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot(), counted),
+            _latestLiveFrame.UhsCounted,
             () =>
             {
                 var payload = scene.CreateArchivePayload();
                 return new ArchivedEncounterRecord { ArchivedAt = payload.SceneStarted.ToLocalTime(), Trigger = "stored", ScenePayload = payload };
             },
-            DisplayContext);
+            DisplayContext,
+            _latestLiveFrame.SamePlayers ?? NoSamePlayers);
     }
 
     // A history entry's pulls: the meter's (with its context), or a stored run's for the fight graphs' comparison (with a
@@ -1507,9 +1584,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             payload.BossFights,
             [.. payload.BossFights.Select(fight => GetBossFightTitle(fight, archived: true))],
             (_, from, to, _) => new FightEvents(combatantId => payload.CreateMetricEventsWithin(combatantId, from, to)),
-            () => payload.TimelineSegment,
+            () => (payload.TimelineSegment, payload.UhsCounted),
+            payload.UhsCounted,
             () => record,
             context ?? CreateArchivedDisplayContext(record),
+            payload.SamePlayers,
             record.Trigger == EncounterArchiveService.TutorialTrigger);
     }
 
@@ -1831,20 +1910,14 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _ => row.DamagePerSecond
         };
 
-    private void RefreshFooterTotals()
+    // The DPS of the rows shown added up; UHS and the recovery time always you and your party's (PartyHealerTotals).
+    private void RefreshFooterTotals(SceneCombatSnapshot snapshot)
     {
         var total = 0d;
-        var unhealed = 0d;
-        var taken = 0d;
         for (var i = 0; i < Combatants.Count; i++)
-        {
             total += Combatants[i].DamagePerSecond;
-            unhealed += Combatants[i].UnhealedHealthSeconds;
-            // As in each row: the damage a stranger took (no max HP known, so no UHS) doesn't count.
-            if (Combatants[i].UnhealedHealthSeconds > 0)
-                taken += Combatants[i].DamageTaken;
-        }
 
+        var (unhealed, taken) = PartyHealerTotals(snapshot);
         TotalFilteredDamagePerSecond = total;
         TotalUnhealedHealthSeconds = unhealed;
         TotalRecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(unhealed, taken));
@@ -1979,27 +2052,84 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
 
         var scope = SettingsFlyout.CombatantStatisticsScope;
+        return scope == CombatantStatisticsScope.All
+            ? data.CharacterClass is not null
+            : InStatisticsScope(combatantId, scope, DisplayContext, DisplayedSamePlayers);
+    }
+
+    // Whether the Statistics scope takes a player in by their relation in a context (the meter's, a pull's of the fight
+    // graphs): All everyone (the meter also wants a class), else you and your party, with Force its other parties too.
+    internal static bool InStatisticsScope(int combatantId, CombatantStatisticsScope scope, SceneDisplayContext? context, IReadOnlyDictionary<int, int> samePlayers)
+    {
         if (scope == CombatantStatisticsScope.All)
-        {
-            return data.CharacterClass is not null;
-        }
-
-        if (DisplayContext?.TryResolvePcMetadata(combatantId, out var metadata) != true)
-        {
-            return false;
-        }
-
-        if (metadata.IsLocalPlayer)
         {
             return true;
         }
 
-        return scope switch
+        if (context is null)
         {
-            CombatantStatisticsScope.Party => metadata.GroupRelation == PlayerGroupRelation.PartyMember,
-            CombatantStatisticsScope.Force => metadata.GroupRelation is PlayerGroupRelation.PartyMember or PlayerGroupRelation.ForceMember,
-            _ => false
-        };
+            return false;
+        }
+
+        // A row of one character's ids (SameCharacterIds) counts if any of them does: one who left your group on this map,
+        // a member here still, can come back on an id that isn't one.
+        return InScope(combatantId) || SamePlayerIdsOf(samePlayers, combatantId) is { } ids && ids.Exists(InScope);
+
+        bool InScope(int id) =>
+            context.TryResolvePcMetadata(id, out var metadata) &&
+            (metadata.IsLocalPlayer || scope switch
+            {
+                CombatantStatisticsScope.Party => metadata.GroupRelation == PlayerGroupRelation.PartyMember,
+                CombatantStatisticsScope.Force => metadata.GroupRelation is PlayerGroupRelation.PartyMember or PlayerGroupRelation.ForceMember,
+                _ => false
+            });
+    }
+
+    // Who the healer values add up (the bottom bar, a boss fight's Sum row, the fight graphs' UHS*, Taken* and Rec.*, a
+    // stored run's group values), whatever the Statistics scope: whose missing HP counted in the frame or entry (counted,
+    // GroupPresence: every id of yours on the map, your party's members), a row by any of its ids, but not one the registry
+    // has in the force's other parties, whom an entry saved by 1.0.122 counted. Not by who is you now: an id of yours the
+    // registry took another for (a group row naming your character on the next map's id just before the map change, two
+    // battlefield recordings: 915,905 and 396,021 HP·s) counts as it counted, as does a member's id another player was
+    // named on since. An entry saved before build 122 knows no one who counted: the Party scope's players.
+    internal static bool InHealerGroup(int combatantId, IReadOnlyDictionary<int, UhsCount>? counted, SceneDisplayContext? context, IReadOnlyDictionary<int, int> samePlayers)
+    {
+        if (counted is null)
+        {
+            return InStatisticsScope(combatantId, CombatantStatisticsScope.Party, context, samePlayers);
+        }
+
+        return Counts(combatantId) || SamePlayerIdsOf(samePlayers, combatantId) is { } ids && ids.Exists(Counts);
+
+        // ponytail: by the relation the registry has last, so a member who moved from your party to another party of the
+        // force drops out of the bottom bar, the Sum row, the fight graphs' healer values and a stored run (StoreRun) for
+        // the whole scene, their part in your party too, while a live best keeps that part (BestRunRecorder.RecordAsync
+        // takes the live counted as it is); no such move in the recordings. Count by the time of the move if they show up.
+        bool Counts(int id) =>
+            counted.ContainsKey(id) &&
+            !(context is not null && context.TryResolvePcMetadata(id, out var metadata) && metadata.GroupRelation == PlayerGroupRelation.ForceMember);
+    }
+
+    // The healer values' sums (the bottom bar, a boss fight's Sum row) are always you and your party's (InHealerGroup),
+    // whatever scope is picked (the user's wish, 10 Dec 2026: they tell how well the party's healer heals): their UHS, and
+    // the damage taken while it counted of those with UHS, which the recovery time divides by (all of it in an entry saved
+    // before build 122).
+    private (double Unhealed, double Taken) PartyHealerTotals(SceneCombatSnapshot snapshot)
+    {
+        var savedBeforeUhsRule = ShowsEntrySavedBeforeUhsRule;
+        var (counted, context, samePlayers) = (DisplayedUhsCounted, DisplayContext, DisplayedSamePlayers);
+        var (unhealed, taken) = (0d, 0d);
+        foreach (ref readonly var entry in snapshot.Combatants.AsSpan())
+        {
+            var data = entry.Metrics;
+            if (data.UnhealedHealthSeconds <= 0 || !data.IsVisiblePlayerCombatant || !InHealerGroup(entry.Id, counted, context, samePlayers))
+                continue;
+
+            unhealed += data.UnhealedHealthSeconds;
+            taken += savedBeforeUhsRule ? data.DamageTakenAmount : data.CountedDamageTakenAmount;
+        }
+
+        return (unhealed, taken);
     }
 
     public async ValueTask DisposeAsync()
@@ -2473,12 +2603,45 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // A row's Time alive over its snapshot's time (the table's, or a boss fight's), from the column's read, as the details
-    // show it; NaN ("–") without HP of theirs, without a time (the details show none then), or until the read is in.
-    private double TimeAliveOf(int combatantId, SceneCombatSnapshot scope) =>
-        scope.EncounterTime > 0 &&
-        _timeAliveRead?.DeadMilliseconds(combatantId, scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime) is { } dead
-            ? CombatantDetailsFlyoutViewModel.AliveSeconds(dead, scope.EncounterTime)
-            : double.NaN;
+    // show it; NaN ("–") without HP of theirs, without a time (the details show none then), or until the read is in. A row
+    // of one character on several ids goes by all of them (TimeAlive.DeadMilliseconds).
+    private double TimeAliveOf(int combatantId, SceneCombatSnapshot scope)
+    {
+        if (scope.EncounterTime <= 0 || _timeAliveRead is not { } read)
+            return double.NaN;
+
+        var (from, to) = (scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime);
+        var dead = SamePlayerIdsOf(DisplayedSamePlayers, combatantId) is { } ids
+            ? TimeAlive.DeadMilliseconds(ids.Select(id => read.Entities.GetValueOrDefault(id)).OfType<DeadStretches>(), from, to)
+            : read.DeadMilliseconds(combatantId, from, to);
+        return dead is { } total ? CombatantDetailsFlyoutViewModel.AliveSeconds(total, scope.EncounterTime) : double.NaN;
+    }
+
+    private static readonly IReadOnlyDictionary<int, int> NoSamePlayers = new Dictionary<int, int>();
+
+    // One character's other ids and the row each counts under, in the entry shown (SameCharacterIds).
+    private IReadOnlyDictionary<int, int> DisplayedSamePlayers =>
+        (IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record.ScenePayload.SamePlayers : _latestLiveFrame.SamePlayers) ?? NoSamePlayers;
+
+    // Whose missing HP counted when in the entry shown (GroupPresence); none in one saved before build 122.
+    private IReadOnlyDictionary<int, UhsCount>? DisplayedUhsCounted =>
+        IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record.ScenePayload.UhsCounted : _latestLiveFrame.UhsCounted;
+
+    // All the ids a row counts as one character, its own first; null for a row of one id.
+    private static List<int>? SamePlayerIdsOf(IReadOnlyDictionary<int, int> samePlayers, int combatantId)
+    {
+        if (samePlayers.Count == 0)
+            return null;
+
+        List<int>? ids = null;
+        foreach (var (id, first) in samePlayers)
+        {
+            if (first == combatantId)
+                (ids ??= [combatantId]).Add(id);
+        }
+
+        return ids;
+    }
 
     // The details' Time alive (see TimeAlive) over what they cover, on every tab: a history entry's worked out once, the
     // live scene's at most every 2 s, each read going on from the last; off the UI thread. Another stretch or player shows
@@ -2503,6 +2666,23 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         var (from, to, total, resume) = (scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime, scope.EncounterTime, panel.TimeAliveRead);
         panel.TimeAliveCancellation?.Cancel();
         var cancellation = panel.TimeAliveCancellation = new CancellationTokenSource();
+        // One character on several ids: everyone's read, theirs together (TimeAlive.DeadMilliseconds).
+        if (SamePlayerIdsOf((archived ? panel.Record!.ScenePayload.SamePlayers : _latestLiveFrame.SamePlayers) ?? NoSamePlayers, combatantId) is { } ids)
+        {
+            var resumeAll = panel.TimeAliveAllRead;
+            Task.Run(() => TimeAlive.ReadAll(segment, resumeAll, archived ? to : long.MaxValue, cancellation.Token), cancellation.Token).ContinueWith(
+                task => Dispatcher.UIThread.Post(() =>
+                {
+                    if (!task.IsCompletedSuccessfully || cancellation.IsCancellationRequested || panel.CombatantId != combatantId)
+                        return;
+
+                    panel.TimeAliveAllRead = task.Result;
+                    panel.View.ShowTimeAlive(TimeAlive.DeadMilliseconds(ids.Select(id => task.Result.Entities.GetValueOrDefault(id)).OfType<DeadStretches>(), from, to), total);
+                }),
+                TaskScheduler.Default);
+            return;
+        }
+
         Task.Run(() => TimeAlive.Read(segment, combatantId, resume, archived ? to : long.MaxValue, cancellation.Token), cancellation.Token).ContinueWith(
             task => Dispatcher.UIThread.Post(() =>
             {
@@ -2669,6 +2849,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             (panel.BuiltAt, panel.BuiltRevision) = (now, _latestLiveFrame.ReadModelRevision);
             var payload = panel.Record?.ScenePayload;
             var entry = payload?.Snapshot ?? _latestLiveSnapshot;
+            // A player whose row went over to another of their ids (they came back: SameCharacterIds) is shown there.
+            if ((payload?.SamePlayers ?? _latestLiveFrame.SamePlayers)?.TryGetValue(panel.CombatantId, out var row) == true)
+                panel.CombatantId = row;
             // A live frame names the players as the meter does, also while the meter shows a history entry.
             panel.Context = payload is not null ? CreateArchivedDisplayContext(panel.Record!)
                 : IsViewingArchivedEncounter ? CreateDisplayContext(entry, SceneIdentityScope.Empty, _latestLiveFrame.MetadataRegistry) : DisplayContext;

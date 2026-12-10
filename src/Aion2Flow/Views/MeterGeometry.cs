@@ -70,6 +70,13 @@ internal static class MeterGeometry
         return visibleRows is { } visible ? FitAutomaticRows(rest, rows, max, visible, fitted) : FitRows(rest, rows, max) ?? fitted;
     }
 
+    // The first of the meter's tables in body that shows (MainWindow.MeasureColumns): a Grid with the class MeterTable (the
+    // column heads, a pull's rows, its Sum row, the main table's rows). Only those are asked for their columns: on a Grid
+    // without any that getter makes an empty list without a new measure (Avalonia#13509, open in 12.2.1), and its next
+    // arrange at another width threw, the crash of 10 Dec 2026 (a boss name's marquee in the boss bar above the tables).
+    internal static Grid? FirstTable(Visual body) =>
+        body.GetVisualDescendants().OfType<Grid>().FirstOrDefault(static grid => grid.IsEffectivelyVisible && grid.Classes.Contains("MeterTable"));
+
     // A window being sized where it is (its top left corner kept: Avalonia's SetWindowPlacement, or SetWindowPos with
     // SWP_NOMOVE) as one move-and-resize that keeps its bottom right corner instead. now: its rectangle so far; to, width,
     // height: where Windows is about to put it. The top left corner for the new size, in whole pixels of the screen: nothing

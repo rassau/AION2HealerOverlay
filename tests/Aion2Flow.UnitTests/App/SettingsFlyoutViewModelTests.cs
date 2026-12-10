@@ -316,7 +316,8 @@ public sealed class SettingsFlyoutViewModelTests
     }
 
     // Not in PvP areas (the user's wish, 7 Dec 2026), ticked at first: a boss fight's workflow doesn't run for a fight in a
-    // PvP area; unticked it does. A dungeon's workflow shows no box and runs whatever. Kept at the next start.
+    // PvP area; unticked it does. A dungeon's workflow and the PvP areas' show no box and run whatever. Kept at the next
+    // start.
     [Fact]
     public void Workflows_Can_Stay_Out_Of_PvP_Areas()
     {
@@ -345,6 +346,15 @@ public sealed class SettingsFlyoutViewModelTests
             vm.RunWorkflows(WorkflowTrigger.EnteredDungeon, inPvpArea: true);
             Assert.True(vm.GroupFrameEnabled);
 
+            foreach (var pvp in new[] { WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea })
+            {
+                workflow.TriggerIndex = Array.IndexOf(Enum.GetValues<WorkflowTrigger>(), pvp);
+                Assert.False(workflow.IsBossTrigger);
+                vm.GroupFrameEnabled = false;
+                vm.RunWorkflows(pvp, inPvpArea: true);
+                Assert.True(vm.GroupFrameEnabled);
+            }
+
             workflow.TriggerIndex = Array.IndexOf(Enum.GetValues<WorkflowTrigger>(), WorkflowTrigger.BossFightEnded);
             Assert.True(workflow.IsBossTrigger);
             workflow.NotInPvpAreas = false;
@@ -355,6 +365,25 @@ public sealed class SettingsFlyoutViewModelTests
         using var nextStart = new SettingsViewModelFixture(json: saved);
         var loaded = Assert.Single(nextStart.ViewModel.Workflows);
         Assert.Equal((WorkflowTrigger.BossFightEnded, false), (loaded.Trigger, loaded.NotInPvpAreas));
+    }
+
+    // The triggers' box lists them in their order, each named in the language shown; the dungeon's and the PvP areas'
+    // hover texts say which maps count, the boss fights' have none.
+    [Fact]
+    public void Workflow_Triggers_Have_Names_And_Tips()
+    {
+        using var fixture = new SettingsViewModelFixture();
+        var vm = fixture.ViewModel;
+        var options = vm.WorkflowTriggerOptions;
+
+        Assert.Equal(
+            [WorkflowTrigger.BossFightStarted, WorkflowTrigger.BossFightEnded, WorkflowTrigger.EnteredDungeon, WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea],
+            options.Select(static option => option.Trigger));
+        Assert.All(options, option => Assert.Equal(vm.Localization[$"Workflows_Trigger_{option.Trigger}"], option.Label));
+        Assert.DoesNotContain(options, static option => option.Label.Length == 0);
+        var pvpTip = vm.Localization["Workflows_PvpAreaTip"];
+        Assert.NotEmpty(pvpTip);
+        Assert.Equal([null, null, vm.Localization["Workflows_DungeonTip"], pvpTip, pvpTip], options.Select(static option => option.Tip));
     }
 
     // A scene's keys taken by a named action already, or by an earlier scene, are dropped as the settings are read.

@@ -20,7 +20,8 @@ public readonly record struct TrainingDummyRules(long LengthMilliseconds, long C
 // A training dummy can't die (it stops at 1 HP and is full again a moment later), so its pulls go by the user's own hits
 // (their summons' too): from the first until they pause for the cut-off, or until the pull's length is up. Other players'
 // hits neither start nor extend one.
-internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore entityVitals, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry)
+internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore entityVitals, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry,
+    SameCharacterIds? sameCharacters = null, GroupPresence? presence = null)
 {
     // The killing blow can reach the journal after the boss's 0 HP update (~170 ms seen); a damage-over-time tick can
     // land just after a reset. Neither starts a fight of its own.
@@ -284,24 +285,31 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         }
     }
 
-    // ponytail: a fight is rebuilt only when its own events change, so a name or class learned after its last event
-    // doesn't reach it; rebuild on entity identity changes too if that ever shows.
+    // ponytail: a fight is rebuilt only when its own events change, which ids are one character's (SameCharacterIds) or who
+    // counts when (GroupPresence), so another name or class learned after its last event doesn't reach it; rebuild on entity
+    // identity changes too if that ever shows.
     // now: the scene's clock (live, the capture clock the events go by), which ends the dummy pulls that are over by then.
     // ponytail: left bosses' pulls end by the events alone (EndAbandonedPulls), so one stays on while nothing comes in; calling
     // EndAbandonedPulls(nowMilliseconds) here would end them without a later event, safe now that now is the capture clock.
     public SceneBossFight[] CreateSnapshots(long nowMilliseconds)
     {
         EndDummyPulls(nowMilliseconds);
+        // A fight counts one character's ids under the row the scene does (SameCharacterIds), and their missing HP and damage
+        // taken while the scene says they count (GroupPresence): each is made again when either changes, which a comeback,
+        // a name coming late or a leave, a join or a member's place known late does, a finished fight too.
+        sameCharacters?.Refresh();
+        var counting = presence?.VersionWith(sameCharacters) ?? (0, 0, sameCharacters?.Version ?? 0);
         var result = new SceneBossFight[_fights.Count];
         for (var i = 0; i < result.Length; i++)
         {
             var fight = _fights[i];
-            if (fight.Snapshot is null || fight.SnapshotVersion != fight.Version)
+            if (fight.Snapshot is null || fight.SnapshotVersion != fight.Version || fight.CountingVersion != counting)
             {
-                fight.Adapter ??= new SceneCombatSnapshotAdapter(entities, entityVitals, fight.Combat, _noMechanics, _noResources, boundary);
+                fight.Adapter ??= new SceneCombatSnapshotAdapter(entities, entityVitals, fight.Combat, _noMechanics, _noResources, boundary, sameCharacters: sameCharacters, presence: presence);
                 fight.Snapshot = new SceneBossFight(fight.BossId, fight.BossNumber, fight.Attempt, fight.Outcome, fight.BossHp, fight.BossMaxHp, CountBossDamageOnly(fight, fight.Adapter), fight.StaggerCount,
                     fight.IsDummy, fight.LengthMilliseconds);
                 fight.SnapshotVersion = fight.Version;
+                fight.CountingVersion = counting;
             }
 
             result[i] = fight.Snapshot;
@@ -586,6 +594,8 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         public List<(long At, int CombatantId, KillCounts Counts)> Kills { get; } = [];
         public long Version { get; set; }
         public long SnapshotVersion { get; set; } = -1;
+        // Which ids were one character's and who counted when, as the snapshot was made (GroupPresence.VersionWith).
+        public (long, long, long) CountingVersion { get; set; }
         public SceneCombatSnapshotAdapter? Adapter { get; set; }
         public SceneBossFight? Snapshot { get; set; }
     }

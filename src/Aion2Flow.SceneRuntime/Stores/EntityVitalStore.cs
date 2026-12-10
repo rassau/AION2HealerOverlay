@@ -52,15 +52,20 @@ public sealed class EntityVitalStore(int capacity = 0)
 
     public bool TryGet(int entityId, out EntityVitalState state) => _states.TryGetValue(entityId, out state);
 
-    // HP an entity was missing while alive, times the seconds it was missing it, inside [start, end]. Zero until
-    // its max HP is known: players only report it through party/force status, so it covers group members.
-    public long GetUnhealedHealthSeconds(int entityId, long startMilliseconds, long endMilliseconds)
+    // HP an entity was missing while alive, times the seconds it was missing it, inside [start, end]. Zero until its max HP
+    // is known: from party and force status, and from 0x008D stat 7 for anyone (in PvP areas everyone in sight, outside your
+    // group too). Whose counts is the scene's to say (GroupPresence, SceneCombatSnapshotAdapter).
+    public long GetUnhealedHealthSeconds(int entityId, long startMilliseconds, long endMilliseconds) =>
+        GetMissingHpMilliseconds(entityId, startMilliseconds, endMilliseconds) / 1000;
+
+    // The same in HP·ms, for a sum over several stretches rounded once.
+    public long GetMissingHpMilliseconds(int entityId, long startMilliseconds, long endMilliseconds)
     {
         if (endMilliseconds <= startMilliseconds || !_missingHp.TryGetValue(entityId, out var samples))
             return 0;
 
         var span = CollectionsMarshal.AsSpan(samples);
-        return (MissingHpUntil(span, endMilliseconds) - MissingHpUntil(span, startMilliseconds)) / 1000;
+        return MissingHpUntil(span, endMilliseconds) - MissingHpUntil(span, startMilliseconds);
     }
 
     // HP·ms missing from the first sample up to a moment: the sum kept with the last sample at or before it, plus that

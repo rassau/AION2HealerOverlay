@@ -73,6 +73,20 @@ public sealed class SceneArchivePayload
     internal IReadOnlyDictionary<long, int> ProjectedMetricSources => DetailIndex.ProjectedMetricSources;
     internal IReadOnlyDictionary<int, int> ProjectedMechanicSources => DetailIndex.ProjectedMechanicSources;
     internal IReadOnlyDictionary<int, int> ProjectedResourceSources => DetailIndex.ProjectedResourceSources;
+    // One character's other ids and the row each counts under (SameCharacterIds); none in entries saved before build 121.
+    public IReadOnlyDictionary<int, int> SamePlayers => DetailIndex.SamePlayers;
+
+    // Saved before build 121: a row per id of one who came back (the meter numbers such rows, MainViewModel.NumberSamePlayerRows).
+    public bool SavedBeforeSameCharacters { get; private init; }
+
+    // Whose missing HP counted when (GroupPresence: you and your group's members on your map), for the fight graphs and
+    // best runs worked out from the entry (FightTimeline.Counted); empty when no one's did, none in entries saved before
+    // build 122.
+    public IReadOnlyDictionary<int, UhsCount>? UhsCounted { get; private init; }
+
+    // Saved before build 122: UHS counted everyone with a max HP known, and no counted damage taken was kept, so the meter's
+    // recovery time goes by the whole damage taken there (MainViewModel), as it did, and so do the fight graphs.
+    public bool SavedBeforeUhsRule => UhsCounted is null;
 
     private ArchivePayloadIndex DetailIndex => _detailIndex;
 
@@ -97,7 +111,9 @@ public sealed class SceneArchivePayload
         Dictionary<int, int[]> resourceEventIndexesByCombatant,
         Dictionary<long, int> projectedMetricSources,
         Dictionary<int, int> projectedMechanicSources,
-        Dictionary<int, int> projectedResourceSources)
+        Dictionary<int, int> projectedResourceSources,
+        Dictionary<int, int>? samePlayers,
+        IReadOnlyDictionary<int, UhsCount>? uhsCounted)
     {
         var detailIndex = ArchivePayloadIndex.Create(
             metricEventOrdinalsByCombatant,
@@ -107,7 +123,8 @@ public sealed class SceneArchivePayload
             projectedMechanicSources,
             projectedResourceSources,
             pairs,
-            combatants);
+            combatants,
+            samePlayers ?? []);
         return new SceneArchivePayload(
             snapshot,
             kind,
@@ -124,10 +141,15 @@ public sealed class SceneArchivePayload
             bosses,
             snapshot.BossNpcCodes.AsSpan().ToArray(),
             bossFights,
-            detailIndex);
+            detailIndex)
+        {
+            SavedBeforeSameCharacters = samePlayers is null,
+            UhsCounted = uhsCounted
+        };
     }
 
-    internal static SceneArchivePayload CreateLocked(SceneCombatSnapshot snapshot, DateTimeOffset sceneStarted, EntityStore entities, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry, BossFocusStore bossFocus, EntityVitalStore entityVitals, CombatStore combat, MechanicStore mechanics, ResourceStore resources, SceneCombatSnapshotAdapter adapter, SceneJournalSegment timelineSegment, SceneBossFight[] bossFights)
+    internal static SceneArchivePayload CreateLocked(SceneCombatSnapshot snapshot, DateTimeOffset sceneStarted, EntityStore entities, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry, BossFocusStore bossFocus, EntityVitalStore entityVitals, CombatStore combat, MechanicStore mechanics, ResourceStore resources, SceneCombatSnapshotAdapter adapter, SceneJournalSegment timelineSegment, SceneBossFight[] bossFights,
+        IReadOnlyDictionary<int, UhsCount> uhsCounted)
     {
         var archivedSnapshot = snapshot;
         var entityIds = new HashSet<int>();
@@ -164,7 +186,8 @@ public sealed class SceneArchivePayload
             combatArchive.ProjectedMechanicSources,
             combatArchive.ProjectedResourceSources,
             pairs,
-            combatants);
+            combatants,
+            adapter.SamePlayers);
 
         return new SceneArchivePayload(
             archivedSnapshot,
@@ -182,7 +205,10 @@ public sealed class SceneArchivePayload
             bosses,
             archivedSnapshot.BossNpcCodes.AsSpan().ToArray(),
             bossFights,
-            detailIndex);
+            detailIndex)
+        {
+            UhsCounted = uhsCounted
+        };
     }
 
     public CombatDetailDelta CreateDetailDelta(int combatantId)
@@ -232,7 +258,7 @@ public sealed class SceneArchivePayload
                 CombatDetailFact.Create(
                     record.Observation,
                     sourceId,
-                    record.TargetId,
+                    detailIndex.ResolveTargetId(record.TargetId),
                     record.ObservedAtMilliseconds,
                     record.SourceObservationOrdinal,
                     record.Revision,
@@ -253,7 +279,7 @@ public sealed class SceneArchivePayload
                 CombatDetailFact.Create(
                     record.Observation,
                     sourceId,
-                    record.TargetId,
+                    detailIndex.ResolveTargetId(record.TargetId),
                     record.ObservedAtMilliseconds,
                     record.SourceObservationOrdinal,
                     record.Revision,
@@ -300,7 +326,7 @@ public sealed class SceneArchivePayload
             CombatDetailFact.Create(
                 record.Observation,
                 detailIndex.ResolveMetricSourceId(eventOrdinal, record.SourceId),
-                record.TargetId,
+                detailIndex.ResolveTargetId(record.TargetId),
                 record.ObservedAtMilliseconds,
                 record.SourceObservationOrdinal,
                 record.Revision,
@@ -442,8 +468,10 @@ public sealed class SceneArchivePayload
             if (!adapter.TryResolveMetricDetailEventSource(snapshot, in record, out var sourceId))
                 continue;
 
-            var targetId = record.TargetId;
+            // One character's other ids go to their row (SameCharacterIds), as the meter counts them.
+            var targetId = adapter.ResolveSamePlayer(record.TargetId);
             AddEntity(entityIds, sourceId);
+            AddEntity(entityIds, record.TargetId);
             AddEntity(entityIds, targetId);
             AddEventPosting(metricEventOrdinalBuilders, sourceId, eventOrdinal);
             if (targetId != sourceId)
@@ -476,8 +504,9 @@ public sealed class SceneArchivePayload
             }
 
             var sourceId = adapter.ResolveDetailCombatantId(record.SourceId);
-            var targetId = record.TargetId;
+            var targetId = adapter.ResolveSamePlayer(record.TargetId);
             AddEntity(entityIds, sourceId);
+            AddEntity(entityIds, record.TargetId);
             AddEntity(entityIds, targetId);
             AddEventPosting(mechanicEventIndexBuilders, sourceId, i);
             if (targetId != sourceId)
@@ -507,8 +536,9 @@ public sealed class SceneArchivePayload
             }
 
             var sourceId = adapter.ResolveDetailCombatantId(record.SourceId);
-            var targetId = record.TargetId;
+            var targetId = adapter.ResolveSamePlayer(record.TargetId);
             AddEntity(entityIds, sourceId);
+            AddEntity(entityIds, record.TargetId);
             AddEntity(entityIds, targetId);
             AddEventPosting(resourceEventIndexBuilders, sourceId, i);
             if (targetId != sourceId)
@@ -901,6 +931,9 @@ public sealed class SceneArchivePayload
         private readonly Dictionary<int, DirectedPairKey[]> _outgoingPairsByCombatant;
         private readonly Dictionary<int, DirectedPairKey[]> _incomingPairsByCombatant;
         private readonly Dictionary<int, CombatantSummary> _combatantsById;
+        // One character's other ids and the row the entry counts them under (SameCharacterIds); empty in entries saved before
+        // build 121, whose ids each count on their own.
+        private readonly Dictionary<int, int> _samePlayers;
 
         private ArchivePayloadIndex(
             Dictionary<int, long[]> metricEventOrdinalsByCombatant,
@@ -911,7 +944,8 @@ public sealed class SceneArchivePayload
             Dictionary<int, int> projectedResourceSources,
             Dictionary<int, DirectedPairKey[]> outgoingPairsByCombatant,
             Dictionary<int, DirectedPairKey[]> incomingPairsByCombatant,
-            Dictionary<int, CombatantSummary> combatantsById)
+            Dictionary<int, CombatantSummary> combatantsById,
+            Dictionary<int, int> samePlayers)
         {
             _metricEventOrdinalsByCombatant = metricEventOrdinalsByCombatant;
             _mechanicEventIndexesByCombatant = mechanicEventIndexesByCombatant;
@@ -922,7 +956,13 @@ public sealed class SceneArchivePayload
             _outgoingPairsByCombatant = outgoingPairsByCombatant;
             _incomingPairsByCombatant = incomingPairsByCombatant;
             _combatantsById = combatantsById;
+            _samePlayers = samePlayers;
         }
+
+        public IReadOnlyDictionary<int, int> SamePlayers => _samePlayers;
+
+        // An event's target as the entry counts it: one character's later id goes to theirs.
+        public int ResolveTargetId(int targetId) => _samePlayers.TryGetValue(targetId, out var first) ? first : targetId;
 
         public IReadOnlyDictionary<int, long[]> MetricEventOrdinalsByCombatant => _metricEventOrdinalsByCombatant;
         public IReadOnlyDictionary<int, int[]> MechanicEventIndexesByCombatant => _mechanicEventIndexesByCombatant;
@@ -942,7 +982,8 @@ public sealed class SceneArchivePayload
             Dictionary<int, int> projectedMechanicSources,
             Dictionary<int, int> projectedResourceSources,
             IReadOnlyList<DirectedPairSnapshot> pairs,
-            IReadOnlyList<CombatantSummary> combatants)
+            IReadOnlyList<CombatantSummary> combatants,
+            Dictionary<int, int> samePlayers)
         {
             var outgoingBuilders = new Dictionary<int, ArrayBuilder<DirectedPairKey>>();
             var incomingBuilders = new Dictionary<int, ArrayBuilder<DirectedPairKey>>();
@@ -968,7 +1009,8 @@ public sealed class SceneArchivePayload
                 projectedResourceSources,
                 outgoingPairsByCombatant,
                 incomingPairsByCombatant,
-                combatantsById);
+                combatantsById,
+                samePlayers);
         }
 
         public long[] GetMetricEventOrdinals(int combatantId)

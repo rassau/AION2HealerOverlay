@@ -1,6 +1,6 @@
 namespace Cloris.Aion2Flow.Services.Settings;
 
-// What sets a workflow off (Settings → Workflows).
+// What sets a workflow off (Settings → Workflows). Saved by name; the boxes list them in this order, so new ones go last.
 public enum WorkflowTrigger
 {
     // A boss pull begins while none was on (a training dummy's doesn't count).
@@ -8,7 +8,12 @@ public enum WorkflowTrigger
     // The last pull that was on is over: a kill, a reset or wipe, the boss left alone, or the map left.
     BossFightEnded,
     // Arriving on a dungeon's map from another map (WorkflowTriggerTracker.IsDungeon).
-    EnteredDungeon
+    EnteredDungeon,
+    // Arriving in a PvP area from a map that isn't one (WorkflowTriggerTracker.IsPvpMap), or an overlay started inside the
+    // Abyss seeing a player's side.
+    EnteredPvpArea,
+    // Arriving on a map that isn't a PvP area from one.
+    LeftPvpArea
 }
 
 // A workflow (Settings → Workflows): when its trigger happens, its scene is applied. One that's off is kept but does

@@ -19,10 +19,18 @@ internal static class PacketIdentityHandler
         context.Sink.AppendNickname(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), isLocalPlayer: true, originServerId: parsed.OriginServerId, legionName: parsed.LegionName);
         context.SetLocalPlayer(parsed.PlayerId);
         // The character's number: whose loot is the player's (PetProgress) and who the player is among a group's rows
-        // (GroupLeaves); 0 until the next map change when not found.
-        var character = Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset);
+        // (GroupLeaves); 0 until the next map change when not found. Its record says where the player is, for whose
+        // missing HP counts (StateCodes.OwnPlace): only from a frame as the stream brings it, as a slice the parser tries
+        // out would judge the group anew by whatever it holds.
+        var character = Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset, out var map, out var instance);
         PetProgress.SetOwnCharacter(character);
         GroupLeaves.SetOwnCharacter(character);
+        if (character != 0 && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+        {
+            context.Sink.AppendOwnPlace(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, map, instance);
+            GroupLeaves.SetOwnPlace(map, instance);
+        }
+
         // Where the map change put you: the spot its announcement (0x2136) gave, which this packet repeats at no fixed
         // place. Not the x, y, z before the character number: a saved place, on another map in all 135 recorded.
         if (context.TryGetAnnouncedSpot(packet, out var spot))

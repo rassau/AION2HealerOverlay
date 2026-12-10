@@ -70,13 +70,15 @@ Turned on under Settings → **Group frame**:
 
 - Bars across the whole row, each as long as the player's value in the sorted column against the top player's, in the
   colour of their class (**Bar colours** in Settings → **Visuals**: by class, or a colour for each player).
-- Healing per second and total healing (with or without overhealing), damage taken, UHS (missing HP × seconds),
-  recovery time (UHS ÷ damage taken) and aggro columns, with column headings that sort the meter with a click and a
-  tooltip on every value. The aggro column shows by itself while you play a Gladiator or a Templar, the recovery time
-  column while you play a Cleric.
+- Healing per second and total healing (with or without overhealing), damage taken, UHS (missing HP × seconds, counted
+  for you and your party while they're on your map, in a force only your own party of it), recovery time (UHS ÷ the
+  damage taken while it counted) and aggro columns, with column headings that sort the meter with a click and a tooltip
+  on every value. The aggro column shows by itself while you play a Gladiator or a Templar, the recovery time column
+  while you play a Cleric.
 - Every boss pull is its own fight: boss DPS, aggro (how long the boss targeted each player), a stagger gauge, an
-  optional DPS check against a time limit and an optional **Sum** row that adds up its players (Settings → **DPS
-  meter**). Like the table, it lists no more players than **Visible rows** and scrolls the rest.
+  optional DPS check against a time limit and an optional **Sum** row that adds up its players, with the UHS, damage
+  taken and recovery time of you and your party (Settings → **DPS meter**). Like the table, it lists no more players
+  than **Visible rows** and scrolls the rest.
 - A player's details show **Time alive** beside their name: how long they were alive in the entry or boss fight shown,
   in seconds and as a share of its time.
 - How often each player died: a grave cross and the count beside their name, as in the group frame (**Deaths beside the
@@ -114,8 +116,9 @@ Turned on under Settings → **Group frame**:
 Turned on under Settings → **Fight graphs**:
 
 - Every boss pull second by second: damage on the boss, healing, damage taken, missing HP (UHS), recovery time, aggro and
-  stagger, each with you as an area, the party as a line and your ping; a curve for each party member if you like, and
-  deaths marked.
+  stagger, each with you as an area, a sum line and your ping; the sum line adds up the players the meter's **Statistics
+  scope** takes in (none with **Self**), for damage taken, UHS and recovery time always you and your party. A curve for
+  each party member if you like, and deaths marked.
   An overview shows your own metrics together, and the curves can be smoothed.
 - Personal bests for each boss and character: your best pull as a dotted line in every graph, and a banner when a pull
   beats it; folded, the frame's title line names the new bests.
@@ -187,10 +190,11 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   meter; pressed again, it brings them all back (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
-  scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**), or
-  when you enter a dungeon (Settings → **Scenes** and **Workflows**). A scene can close the meter too, which hides it
-  while the overlay runs on (as Settings → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen
-  and another, by its shortcut or a workflow, bring everything back. The meter shows again whenever the overlay starts,
+  scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**),
+  when you enter a dungeon (the Abyss Corridor too), or when you enter or leave a PvP area: the Abyss, an arena or a
+  battlefield (Settings → **Scenes** and **Workflows**). A scene can close the meter too, which hides it while the
+  overlay runs on (as Settings → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen and
+  another, by its shortcut or a workflow, bring everything back. The meter shows again whenever the overlay starts,
   and when you start the overlay again while it runs.
 - The skill monitor frames a skill in violet while its debuff is on your target, with the time it has left; in its
   settings, hovering a skill shows what it does.

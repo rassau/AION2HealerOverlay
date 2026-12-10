@@ -192,7 +192,8 @@ public sealed class SceneReadModelOwner(
                 _projection.Applier.Resources,
                 CreateAdapter(),
                 CreateTimelineSegment(isLiveGrowing: false),
-                _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()));
+                _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()),
+                UhsCounted);
         }
     }
 
@@ -225,20 +226,26 @@ public sealed class SceneReadModelOwner(
                 _projection.Applier.Resources,
                 CreateAdapter(),
                 CreateTimelineSegment(isLiveGrowing: false, endObservationOrdinalExclusive),
-                _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()));
+                _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()),
+                UhsCounted);
         }
     }
 
     internal SceneJournalSegment CreateLiveTimelineSegment() => CreateLiveTimelineSegment(out _, out _);
 
-    // With its scene's id and start, under the same lock: read unlocked, the two can tear or straddle a reset (see
-    // MainViewModel.RememberSeenLevels).
-    internal SceneJournalSegment CreateLiveTimelineSegment(out Guid encounterId, out DateTimeOffset sceneStarted)
+    internal SceneJournalSegment CreateLiveTimelineSegment(out Guid encounterId, out DateTimeOffset sceneStarted) =>
+        CreateLiveTimelineSegment(out encounterId, out sceneStarted, out _);
+
+    // With its scene's id and start, and who counts when (the fight graphs' UHS and Rec., SceneReadModelFrame.UhsCounted),
+    // under the same lock: read unlocked, they can tear or straddle a reset (see MainViewModel.RememberSeenLevels), and a
+    // frame's could be a pull behind the journal.
+    internal SceneJournalSegment CreateLiveTimelineSegment(out Guid encounterId, out DateTimeOffset sceneStarted, out IReadOnlyDictionary<int, UhsCount> uhsCounted)
     {
         lock (_gate)
         {
             RefreshCore();
             (encounterId, sceneStarted) = (EncounterId, SceneStarted);
+            uhsCounted = UhsCounted;
             return CreateTimelineSegment(isLiveGrowing: true);
         }
     }
@@ -509,7 +516,8 @@ public sealed class SceneReadModelOwner(
             _projection.Applier.Resources,
             CreateAdapter(),
             CreateTimelineSegment(isLiveGrowing: false, endObservationOrdinalExclusive),
-            _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()));
+            _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()),
+            UhsCounted);
     }
 
     private bool HasPendingProjectionChangesCore()
@@ -525,8 +533,13 @@ public sealed class SceneReadModelOwner(
             return true;
 
         // The running time's next second counts too: the meter's poll picks it up, a refresh a second at most.
-        return _snapshotCacheKey != SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, _projection.RunningEnd(Kind, GetRunningLeadMilliseconds()));
+        return _snapshotCacheKey != SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, _projection.RunningEnd(Kind, GetRunningLeadMilliseconds()), _projection.MetadataRegistry, UhsVersion);
     }
+
+    private (long, long, long) UhsVersion => _projection.Presence.VersionWith(_projection.Applier.SameCharacters);
+
+    // Under the gate, from the state the snapshot and the boss fights read.
+    private IReadOnlyDictionary<int, UhsCount> UhsCounted => _projection.Presence.Counted(_projection.Applier.SameCharacters);
 
     private void RefreshCore(long stopBeforeObservationOrdinal, bool completeFlushes)
     {
@@ -602,7 +615,9 @@ public sealed class SceneReadModelOwner(
             DetailUpdate = detailUpdate,
             BossFocuses = snapshot.BossFocuses,
             BossDamageContributions = bossDamageContributions,
-            BossFights = _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds())
+            BossFights = _projection.Applier.BossFights.CreateSnapshots(GetSceneNowMilliseconds()),
+            SamePlayers = (adapter ?? CreateAdapter()).SamePlayers,
+            UhsCounted = UhsCounted
         };
     }
 
@@ -610,7 +625,7 @@ public sealed class SceneReadModelOwner(
     {
         var now = GetSceneNowMilliseconds();
         var runningEnd = _projection.RunningEnd(Kind, GetRunningLeadMilliseconds());
-        var key = SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, runningEnd);
+        var key = SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, runningEnd, _projection.MetadataRegistry, UhsVersion);
         if (_snapshotCache is not null && _snapshotCacheKey == key && now <= _snapshotCacheValidUntilMilliseconds)
         {
             _projectionCacheStats = _projectionCacheStats.WithHit();
@@ -627,7 +642,7 @@ public sealed class SceneReadModelOwner(
         ApplyBossFocusSnapshots(_snapshotBuilder, now);
         ApplyBossNpcCodes(_snapshotBuilder);
         var snapshot = _snapshotBuilder.ToSnapshot(adapter.ReadModelRevision);
-        _snapshotCacheKey = SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, runningEnd);
+        _snapshotCacheKey = SnapshotCacheKey.From(EncounterId, _projection.Entities, _projection.Applier.EntityVitals, _projection.Boundary, _projection.Combat, _projection.Applier.Mechanics, _projection.Applier.Resources, _projection.Applier.BossFocus, runningEnd, _projection.MetadataRegistry, UhsVersion);
         _snapshotCache = snapshot;
         _snapshotCacheValidUntilMilliseconds = GetSnapshotCacheValidUntilMilliseconds(snapshot);
         _projectionCacheStats = _projectionCacheStats.WithMiss();
@@ -834,10 +849,15 @@ public readonly record struct BossDamageContribution(int BossId, int SourceComba
 
 internal readonly record struct BossDamageContributionKey(int BossId, int SourceCombatantId);
 
-internal readonly record struct SnapshotCacheKey(Guid EncounterId, long CombatRevision, long MechanicRevision, long ResourceRevision, long EntityIdentityRevision, long EntityVolatileStateRevision, long EntityVitalRevision, long BoundaryRevision, long SceneTransitionRevision, long BossFocusRevision, long SkillMapRevision, long RunningEnd)
+// PlayersRevision: one character's ids count as one (SameCharacterIds), so a name or server that comes makes a new snapshot.
+// UhsVersion: who counts when (GroupPresence.VersionWith), which a leave or a member's place changes without anything else.
+internal readonly record struct SnapshotCacheKey(Guid EncounterId, long CombatRevision, long MechanicRevision, long ResourceRevision, long EntityIdentityRevision, long EntityVolatileStateRevision, long EntityVitalRevision, long BoundaryRevision, long SceneTransitionRevision, long BossFocusRevision, long SkillMapRevision, long RunningEnd, long PlayersRevision,
+    (long, long, long) UhsVersion)
 {
-    public static SnapshotCacheKey From(Guid encounterId, EntityStore entities, EntityVitalStore entityVitals, SceneBoundaryStore boundary, CombatStore combat, MechanicStore mechanics, ResourceStore resources, BossFocusStore bossFocus, long runningEnd) =>
-        new(encounterId, combat.Revision, mechanics.Revision, resources.Revision, entities.IdentityRevision, entities.VolatileStateRevision, entityVitals.Revision, boundary.Revision, boundary.SceneTransitionRevision, bossFocus.Revision, CombatResourceRegistry.SkillMapRevision, runningEnd);
+    public static SnapshotCacheKey From(Guid encounterId, EntityStore entities, EntityVitalStore entityVitals, SceneBoundaryStore boundary, CombatStore combat, MechanicStore mechanics, ResourceStore resources, BossFocusStore bossFocus, long runningEnd, RuntimeMetadataRegistry players,
+        (long, long, long) uhsVersion) =>
+        new(encounterId, combat.Revision, mechanics.Revision, resources.Revision, entities.IdentityRevision, entities.VolatileStateRevision, entityVitals.Revision, boundary.Revision, boundary.SceneTransitionRevision, bossFocus.Revision, CombatResourceRegistry.SkillMapRevision, runningEnd, players.Revision,
+            uhsVersion);
 }
 
 public readonly record struct ProjectionCacheStats(long SnapshotBuilds, long SnapshotCacheHits)
@@ -859,6 +879,8 @@ public readonly record struct SceneReadModelFrame
         BossFocuses = default;
         BossDamageContributions = [];
         BossFights = [];
+        SamePlayers = new Dictionary<int, int>();
+        UhsCounted = new Dictionary<int, UhsCount>();
     }
 
     public SceneCombatSnapshot Snapshot { get; init; }
@@ -871,4 +893,10 @@ public readonly record struct SceneReadModelFrame
     public IReadOnlyList<BossDamageContribution> BossDamageContributions { get; init; }
     // Every pull of the scene so far, in the order they started.
     public IReadOnlyList<SceneBossFight> BossFights { get; init; }
+    // One character's other ids and the row each counts under (SameCharacterIds), for the meter's Time alive and the MVP
+    // frame; never changed after.
+    public IReadOnlyDictionary<int, int> SamePlayers { get; init; }
+    // Every id whose missing HP counts at some time in the scene, and when (GroupPresence: you and your group's members),
+    // for the fight graphs, best runs and whom the healer values add up (MainViewModel.InHealerGroup); never changed after.
+    public IReadOnlyDictionary<int, UhsCount> UhsCounted { get; init; }
 }

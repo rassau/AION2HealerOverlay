@@ -53,7 +53,7 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
 
     public CombatDetailUpdateResult Update(SceneCombatSnapshotAdapter adapter, SceneCombatSnapshot snapshot, bool forceRefresh, ICombatDetailEventWriter writer)
     {
-        var context = CombatDetailContextKey.From(snapshot, combatantId);
+        var context = CombatDetailContextKey.From(snapshot, combatantId, adapter);
         if (forceRefresh || !_hasLiveContext || _liveContextKey != context)
             return CreateSnapshotUpdate(adapter, snapshot, context, writer);
 
@@ -61,10 +61,10 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
     }
 
     public CombatDetailUpdateResult CreateSnapshotUpdate(SceneCombatSnapshotAdapter adapter, SceneCombatSnapshot snapshot, ICombatDetailEventWriter writer)
-        => CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId), writer);
+        => CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId, adapter), writer);
 
     internal CombatDetailUpdateResult CreateSnapshotUpdate(SceneCombatSnapshotAdapter adapter, SceneCombatSnapshot snapshot, CombatDetailProjectionScope scope, ICombatDetailEventWriter writer)
-        => CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId), scope, writer);
+        => CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId, adapter), scope, writer);
 
     private CombatDetailUpdateResult CreateSnapshotUpdate(SceneCombatSnapshotAdapter adapter, SceneCombatSnapshot snapshot, CombatDetailContextKey context, ICombatDetailEventWriter writer)
         => CreateSnapshotUpdate(adapter, snapshot, context, CombatDetailProjectionScope.EncounterWindow, writer);
@@ -97,6 +97,8 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
     }
 
     // A heal's real amount and a hit's stagger are credited after its event may already have been sent, so re-send everything.
+    // ponytail: by this id alone; one character's other ids (SameCharacterIds) show theirs at the next full read (any
+    // mechanic or resource change, another grouping); sum over the row's ids if that ever lags visibly.
     private bool ConsumeLateCredits()
     {
         var credits = store.GetLateCredits(combatantId);
@@ -110,7 +112,7 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
     private CombatDetailUpdateResult PollUpdate(SceneCombatSnapshotAdapter adapter, SceneCombatSnapshot snapshot, ICombatDetailEventWriter writer)
     {
         if (ConsumeLateCredits())
-            return CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId), writer);
+            return CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId, adapter), writer);
 
         Span<CombatSnapshotChange> changes = stackalloc CombatSnapshotChange[ChangeBufferSize];
         var mechanicChanged = ConsumeChanges(mechanics, ref _mechanicCursor, changes, adapter);
@@ -119,7 +121,7 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
         if (batch.Count == 0)
         {
             return mechanicChanged || resourceChanged
-                ? CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId), writer)
+                ? CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId, adapter), writer)
                 : CombatDetailUpdateResult.None(combatantId, _lastAppliedRevision, CombatPairProjection.GetCombatant(store, mechanics, resources, combatantId));
         }
 
@@ -157,7 +159,7 @@ public sealed class CombatDetailSubscription(CombatStore store, MechanicStore me
         }
 
         if (mechanicChanged || resourceChanged)
-            return CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId), writer);
+            return CreateSnapshotUpdate(adapter, snapshot, CombatDetailContextKey.From(snapshot, combatantId, adapter), writer);
 
         if (!affected)
             return CombatDetailUpdateResult.None(combatantId, _lastAppliedRevision, CombatPairProjection.GetCombatant(store, mechanics, resources, combatantId));

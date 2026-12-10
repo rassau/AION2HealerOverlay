@@ -52,12 +52,16 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
         set => SetFrameProperty(ref field, value);
     } = unhealedHealthSeconds;
 
-    // UHS ÷ damage taken as it's shown (FightGraph.ShownSeconds); NaN for none ("–").
+    // UHS ÷ counted damage taken as it's shown (FightGraph.ShownSeconds); NaN for none ("–").
     public double RecoveryTime
     {
         get;
         set => SetFrameProperty(ref field, value);
     }
+
+    // The damage taken while their missing HP counted (SceneCombatantMetrics.CountedDamageTakenAmount; all of it in history
+    // entries saved before build 122), for the recovery time here. Not shown.
+    public double CountedDamageTaken { get; set; }
 
     public double AggroShare
     {
@@ -102,6 +106,20 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
     }
 
     public bool HasDeaths => Deaths > 0;
+
+    // While this player is on more than one row (a history entry saved before build 121 has a row per id of one who came
+    // back), this row's place among them by id, beside the name; 0 on one row (MainViewModel.NumberSamePlayerRows).
+    public int Repeat
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueFramePropertyChanged(nameof(IsRepeated));
+        }
+    }
+
+    public bool IsRepeated => Repeat > 0;
 
     // Whole seconds alive in what the row counts, as their details' Time alive (MainViewModel.TimeAliveOf); NaN ("–") without
     // HP of theirs, without a time, or while it's worked out. A boss fight's Sum row has none.

@@ -45,11 +45,11 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>받은 피해 열</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>각 플레이어가 받은 피해. 기본값은 숨김.</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>미치유 체력 초 (UHS) 열</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>잃은 체력 × 초: 플레이어의 체력이 얼마나 많이, 얼마나 오래 비어 있었는지 나타냅니다. 힐러에게는 낮을수록 좋으며, 모두의 합계는 아래쪽 표시줄에 있습니다. 기본값은 숨김.</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>잃은 체력 × 초: 플레이어의 체력이 얼마나 많이, 얼마나 오래 비어 있었는지 나타냅니다. 나와 내 파티가 내 맵에 있는 동안만 세며(포스에서는 그중 내 파티만), 그 밖의 모두는 0입니다. 힐러에게는 낮을수록 좋으며, 합계는 아래쪽 표시줄에 있습니다. 기본값은 숨김.</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>어그로 (적 시전이 향한 비율)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>자동</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>자동: 내 캐릭터가 검성 또는 수호성일 때 표시됩니다. 클릭하면 자동, 표시, 숨김 순으로 바뀝니다.</value></data>
-  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>회복 시간 (UHS ÷ 받은 피해) 열</value></data>
+  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>회복 시간 (UHS ÷ UHS를 세는 동안 받은 피해) 열</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>자동: 내 캐릭터가 치유성일 때 표시됩니다. 클릭하면 자동, 표시, 숨김 순으로 바뀝니다.</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>보스 제한 시간</value></data>
   <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>제한 시간을 정하면 각 보스전에 보스를 제때 잡는 데 필요한 DPS(남은 체력 ÷ 남은 시간)를 그룹의 보스 DPS와 비교해 보여 줍니다. 앞서면 녹색, 뒤지면 빨강이며 아래쪽 표시줄에도 나옵니다. 기본값은 끔.</value></data>
@@ -364,7 +364,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>위로 확장</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>아래로(기본값): 창의 위쪽 가장자리가 그대로 있고 아래쪽에서 늘어나고 줄어들며, 손잡이는 오른쪽 아래에 있습니다. 위로: 오른쪽 아래 모서리가 그대로 있어, 화면 아래쪽에 둔 전투 그래프가 위쪽에서 늘어나고 줄어들며, 손잡이는 제목 줄 왼쪽 위에 있습니다. 손잡이로 높이를 정해 두면 탭이나 전투를 바꿔도 제목 줄이 움직이지 않습니다. 어느 쪽이든 화면 가장자리를 넘지 않으며, 들어가지 않는 부분은 스크롤됩니다.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>통계 범위</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>미터에 표시할 플레이어: 나만, 내 파티, 포스 전체, 또는 전투의 모두(기본값).</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>미터에 표시할 플레이어: 나만, 내 파티, 포스 전체, 또는 전투의 모두(기본값). 합계에 누구를 더할지도 정합니다: 아래쪽 표시줄의 DPS, 보스 합계 행, 전투 그래프의 피해·치유·어그로·그로기 합계선. UHS, 받은 피해, 회복 시간의 합계는 항상 나와 내 파티입니다.</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>나</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>파티</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>포스</value></data>
@@ -572,7 +572,7 @@
   <data name="Twin_SeenLevelsNote" xml:space="preserve"><value>이 플레이어의 버프, 디버프, 지속 치유와 지속 피해, 보호막, 패시브와 함께 게임이 보낸 레벨이며, 장비와 데바니온이 포함됩니다. 공격이나 치유만 하는 스킬은 레벨을 보내지 않으므로, 그런 스킬은 플레이어를 조회해 확인하세요. 스티그마는 대신 공격에 나타난 해금된 특화로 범위(예: 15–19)를 표시합니다.</value></data>
   <data name="Settings_FightGraphs" xml:space="preserve"><value>전투 그래프</value></data>
   <data name="Settings_FightGraphs_Members" xml:space="preserve"><value>파티원별 곡선</value></data>
-  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>모든 그래프에 나와 파티 곡선 외에 파티원마다 곡선을 하나씩 그립니다. 기본값은 숨김.</value></data>
+  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>모든 그래프에 내 곡선과 합계선 외에 파티원마다 곡선을 하나씩 그립니다. 기본값은 숨김.</value></data>
   <data name="Settings_FightGraphs_OtherDeaths" xml:space="preserve"><value>다른 파티원 사망</value></data>
   <data name="Settings_FightGraphs_OtherDeathsTip" xml:space="preserve"><value>내 사망뿐 아니라 다른 파티원의 사망도 그래프에 표시합니다. 개요는 별도 설정을 따릅니다. 기본값은 숨김.</value></data>
   <data name="Settings_FightGraphs_Smooth" xml:space="preserve"><value>부드러운 곡선</value></data>
@@ -620,11 +620,11 @@
   <data name="FightGraphs_OpenFailed" xml:space="preserve"><value>이 기록의 전투 기록을 읽을 수 없습니다.</value></data>
   <data name="FightGraphs_DeleteTip" xml:space="preserve"><value>저장한 기록에서 지웁니다(최고 기록은 그대로 남습니다).</value></data>
   <data name="FightGraphs_Delete" xml:space="preserve"><value>삭제?</value></data>
-  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* 치유성은 자신의 UHS와 회복 시간이 아니라 그룹 전체의 값으로 기록을 매깁니다: 모두의 HP를 지키는 것이 당신의 일이니까요.</value></data>
-  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* 치유성은 자신의 값이 아니라 그룹 전체의 값(모두의 잃은 HP 또는 회복 시간)을 표시합니다: 모두의 HP를 지키는 것이 당신의 일이니 기록도 이것으로 매깁니다.</value></data>
+  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* 치유성은 자신의 UHS와 회복 시간이 아니라 그룹 전체의 값으로 기록을 매깁니다: 그룹의 HP를 지키는 것이 당신의 일이니까요.</value></data>
+  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* 치유성은 자신의 값이 아니라 그룹 전체의 값(나와 내 파티가 내 맵에 있는 동안 잃은 HP 또는 회복 시간)을 표시합니다: 그들의 HP를 지키는 것이 당신의 일이니 기록도 이것으로 매깁니다.</value></data>
   <data name="FightGraphs_GroupNote" xml:space="preserve"><value>* 내 값이 아니라 그룹 전체의 값입니다(전투 그래프 설정에서 선택): 기록도 이것으로 매깁니다.</value></data>
   <data name="FightGraphs_GroupTakenNote" xml:space="preserve"><value>* 개요의 피격*은 내 것이 아니라 그룹 전체가 받은 피해입니다. 그룹이 받는 피해는 내가 정할 수 없으므로 최고 기록은 여전히 내가 받은 피해로 매깁니다.</value></data>
-  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>기록에서는 전투 시간 동안의 초당 평균값입니다(어그로: 보스가 나를 노린 시간 비율, 회복 시간: 전투 전체의 UHS ÷ 받은 피해).</value></data>
+  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>기록에서는 전투 시간 동안의 초당 평균값입니다(어그로: 보스가 나를 노린 시간 비율, 회복 시간: 전투 전체의 UHS ÷ UHS를 세는 동안 받은 피해).</value></data>
   <data name="FightGraphs_BestGroup" xml:space="preserve"><value>내 최고 기록 (그룹)</value></data>
   <data name="Settings_ClickableWithoutFocus" xml:space="preserve"><value>포커스 없이 클릭</value></data>
   <data name="Settings_ClickableWithoutFocusTip" xml:space="preserve"><value>켜면 게임에 포커스가 있어도 창이 클릭을 받습니다. 끄면 오버레이에 포커스가 생길 때까지 마우스가 창을 지나 게임으로 갑니다. 단, '제목 줄 항상 클릭'이 켜져 있으면 제목 줄은 클릭을 받습니다(기본값은 DPS 미터만 켜짐: 그 제목 표시줄을 클릭하면 오버레이에 포커스가 갑니다).</value></data>
@@ -654,12 +654,12 @@
   <data name="FightGraphs_Healing" xml:space="preserve"><value>초당 치유량</value></data>
   <data name="FightGraphs_DamageTaken" xml:space="preserve"><value>초당 받은 피해</value></data>
   <data name="FightGraphs_UnhealedHealth" xml:space="preserve"><value>미치유 체력 (잃은 체력)</value></data>
-  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>회복 시간 (그때까지의 UHS ÷ 받은 피해)</value></data>
+  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>회복 시간 (그때까지의 UHS ÷ UHS를 세는 동안 받은 피해)</value></data>
   <data name="FightGraphs_Aggro" xml:space="preserve"><value>어그로 (보스의 대상)</value></data>
   <data name="FightGraphs_Stagger" xml:space="preserve"><value>초당 그로기</value></data>
   <data name="FightGraphs_You" xml:space="preserve"><value>나</value></data>
   <data name="FightGraphs_Party" xml:space="preserve"><value>파티</value></data>
-  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>나를 포함한 파티 전체</value></data>
+  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>피해, 치유, 어그로, 그로기: 미터의 통계 범위에 드는 모두(나 포함, '나'일 때는 선 없음). UHS, 받은 피해, 회복 시간: 항상 나와 내 파티이며, 각자 내 파티에 있고 내 맵에 있는 동안만.</value></data>
   <data name="FightGraphs_Ping" xml:space="preserve"><value>핑</value></data>
   <data name="FightGraphs_LegendTip" xml:space="preserve"><value>클릭하여 표시하거나 숨기기</value></data>
   <data name="FightGraphs_Died" xml:space="preserve"><value>{0} 사망</value></data>
@@ -693,8 +693,8 @@
   <data name="Metric_Dps" xml:space="preserve"><value>DPS</value></data>
   <data name="Metric_Hps" xml:space="preserve"><value>HPS</value></data>
   <data name="Metric_Duration" xml:space="preserve"><value>전투 시간</value></data>
-  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>미터에 표시된 플레이어 중 오버레이가 잃은 HP를 아는 플레이어(내 그룹)의 회복 시간: UHS 합계 ÷ 받은 피해 합계, 피해가 평균 몇 초 동안 치유되지 않았는지</value></data>
-  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>미터에 표시된 모두의 미치유 체력 초 합계: 잃은 체력 × 초</value></data>
+  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>통계 범위와 관계없이 나와 내 파티가 내 맵에 있는 동안의 회복 시간: UHS 합계 ÷ 그동안 받은 피해 합계, 피해가 평균 몇 초 동안 치유되지 않았는지</value></data>
+  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>통계 범위와 관계없이 나와 내 파티의 미치유 체력 초 합계: 내 맵에 있는 동안의 잃은 체력 × 초</value></data>
   <data name="Footer_DpsTip" xml:space="preserve"><value>미터에 표시된 모두의 초당 피해량 합계</value></data>
   <data name="Footer_DurationTip" xml:space="preserve"><value>마지막 초기화나 맵 이동 후 첫 공격부터의 시간: 풀 사이와 마지막 보스 이후에도 맵을 떠날 때까지 계속 흐르며, 초당 수치도 이 시간을 기준으로 합니다. '보스 전투만'에서는 보스전의 시간입니다.</value></data>
   <data name="Metric_TotalHealing" xml:space="preserve"><value>총 치유량</value></data>
@@ -797,11 +797,12 @@
   <data name="BossFight_HpLeft" xml:space="preserve"><value>HP {0:P0} 남음</value></data>
   <data name="BossFight_List" xml:space="preserve"><value>보스전 ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>합계</value></data>
-  <data name="BossFight_SumTip" xml:space="preserve"><value>이 전투에서 위 플레이어들의 합계. 회복 시간은 아래쪽 표시줄처럼 오버레이가 잃은 HP를 아는 플레이어(내 그룹)만 포함</value></data>
+  <data name="BossFight_SumTip" xml:space="preserve"><value>이 전투에서 위 플레이어들의 합계. UHS, 피격, 회복은 아래쪽 표시줄처럼 통계 범위와 관계없이 나와 내 파티가 내 맵에 있는 동안의 값입니다. 피격은 위 열의 합계가 아니라 UHS를 세는 동안 받은 피해이며, 회복 시간은 이것으로 나눕니다</value></data>
   <data name="BossFight_DeathsTip" xml:space="preserve"><value>이 보스전에서 사망한 횟수</value></data>
   <data name="Meter_DeathsTip" xml:space="preserve"><value>표가 세는 범위에서 사망한 횟수: 마지막 초기화나 맵 이동 이후, '보스 전투만'에서는 그 보스전, 또는 표시 중인 기록 항목</value></data>
+  <data name="Meter_SamePlayerTip" xml:space="preserve"><value>같은 플레이어가 여러 줄에 있습니다: 플레이어가 돌아오면(예: 다른 맵에서 오거나 재접속한 뒤) 게임이 새 ID를 주며, 이 기록 항목은 미터가 그 ID들을 하나로 합치기 전에 저장되었습니다.</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>보스전 합계 행 추가</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>각 보스전의 플레이어 아래에 합계 행을 추가합니다(플레이어 2명부터). 진행 중인 전투, 이전 풀, 기록 항목 모두에 적용됩니다. 표시된 열은 전투 전체의 합계로(생존 시간은 비워 둡니다), 어그로·그로기·보스 열은 그룹의 비율로, 회복 시간은 아래쪽 표시줄처럼(내 그룹만) 계산합니다.</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>각 보스전의 플레이어 아래에 합계 행을 추가합니다(플레이어 2명부터). 진행 중인 전투, 이전 풀, 기록 항목 모두에 적용됩니다. 표시된 열은 전투 전체의 합계로(생존 시간은 비워 둡니다), 어그로·그로기·보스 열은 그룹의 비율로 계산합니다. UHS, 받은 피해, 회복 시간은 아래쪽 표시줄처럼 통계 범위와 관계없이 나와 내 파티가 내 맵에 있는 동안의 값이며, 받은 피해는 UHS를 세는 동안 받은 피해로 회복 시간은 이것으로 나눕니다.</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>이름 옆 사망 횟수</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>그룹 프레임처럼 각 플레이어의 이름 옆에 묘비 십자가와 사망 횟수를 표시합니다. 표에서는 표가 세는 범위, 보스전에서는 그 전투를 기준으로 하며, 사망한 적이 있을 때만 나타납니다. HP가 0이 되면 사망으로 세며, 나와 시야 안의 모든 플레이어, 그리고 어디에 있든 파티원과 포스원이 대상입니다. '보스 전투만'에서는 보스가 죽은 뒤에 사망한 플레이어는 그 보스전에서 세지 않습니다. 이 버전 이전에 저장된 기록 항목에는 표시되지 않습니다. 기본값은 표시.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>그로기 (보스 그로기 게이지 기여 비율, 타이밍으로 추정)</value></data>
@@ -834,9 +835,9 @@
   <data name="ColumnHeader_DamageTaken" xml:space="preserve"><value>피격</value></data>
   <data name="ColumnHeader_DamageTakenTip" xml:space="preserve"><value>받은 피해</value></data>
   <data name="ColumnHeader_UnhealedHealth" xml:space="preserve"><value>UHS</value></data>
-  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>미치유 체력 초: 잃은 체력 × 초</value></data>
+  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>미치유 체력 초: 나와 내 파티가 내 맵에 있는 동안의 잃은 체력 × 초, 그 밖의 모두는 0</value></data>
   <data name="ColumnHeader_RecoveryTime" xml:space="preserve"><value>회복</value></data>
-  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>회복 시간: UHS ÷ 받은 피해, 피해가 평균 몇 초 동안 치유되지 않았는지</value></data>
+  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>회복 시간: UHS ÷ UHS를 세는 동안 받은 피해, 피해가 평균 몇 초 동안 치유되지 않았는지</value></data>
   <data name="ColumnHeader_Aggro" xml:space="preserve"><value>어그로</value></data>
   <data name="ColumnHeader_AggroTip" xml:space="preserve"><value>어그로: 적 시전이 이 플레이어를 향한 비율</value></data>
   <data name="ColumnHeader_Stagger" xml:space="preserve"><value>그로기</value></data>
@@ -1012,7 +1013,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>워크플로를 추가합니다. 보스 전투가 시작되면 첫 번째 장면을 적용하며, 둘 다 아래에서 바꿀 수 있습니다.</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>워크플로는 장면을 적용합니다. 먼저 장면 탭에서 장면을 추가하세요.</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>조건</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>워크플로가 실행되는 조건: 보스 전투 시작이나 종료, 또는 던전 입장.</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>워크플로가 실행되는 조건: 보스 전투 시작이나 종료, 던전 입장, 또는 PvP 지역 입장이나 퇴장.</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>적용</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>워크플로가 적용하는 장면입니다. 그 장면을 삭제하면 다른 장면을 고를 때까지 아무것도 하지 않습니다.</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>사용</value></data>
@@ -1021,9 +1022,12 @@
   <data name="Workflows_Trigger_BossFightStarted" xml:space="preserve"><value>보스 전투 시작</value></data>
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>보스 전투 종료</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>던전 입장</value></data>
-  <data name="Workflows_DungeonTip" xml:space="preserve"><value>던전은 ID 600000-699999 맵(크라오 동굴부터 바크론의 공중섬까지, 어려움 모드, 루드라)과 단계별 인스턴스 910000-919999입니다. 마을, 필드, 군단 비행선, 슈고 축제 맵은 포함되지 않습니다.</value></data>
+  <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>PvP 지역 입장</value></data>
+  <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>PvP 지역 퇴장</value></data>
+  <data name="Workflows_DungeonTip" xml:space="preserve"><value>던전은 ID 600000-699999 맵(크라오 동굴부터 바크론의 공중섬까지, 어려움 모드, 루드라), 단계별 인스턴스 910000-919999, 어비스 회랑입니다. 마을, 필드, 군단 비행선, 슈고 축제 맵은 포함되지 않습니다.</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 지역은 어비스(혼돈의 에레슈란타 하층·중층·표층), 투기장(불의 신전 투기장, 임페투시움 투기장), 전장(오드 샤드의 요람, 폭풍이 잠든 설원, 모래바람 사원)입니다. 어비스에서 전장으로 가는 것처럼 PvP 지역에서 다른 PvP 지역으로 바로 이동하면 입장도 퇴장도 실행되지 않습니다.</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 지역 제외</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>체크(기본값): PvP 지역의 보스 전투에서는 이 워크플로가 실행되지 않습니다. PvP 지역은 게임이 각 플레이어의 편을 알려 주는 어비스와 그곳의 보스 전투, 그리고 전장입니다. 전투 종료는 전투가 시작된 곳을 기준으로 합니다. 체크 해제: 모든 보스 전투에서 실행됩니다.</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>체크(기본값): PvP 지역의 보스 전투에서는 이 워크플로가 실행되지 않습니다. PvP 지역은 어비스, 투기장, 전장, 그리고 게임이 각 플레이어의 편을 알려 주는 모든 맵입니다. 전투 종료는 전투가 시작된 곳을 기준으로 합니다. 체크 해제: 모든 보스 전투에서 실행됩니다.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>보스 기여도 (전리품)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>보스 기여도가 너무 낮으면 경고</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>켜기(기본값): 보스전에서 그룹 프레임에 전리품 주머니가 나타나 보스에 대한 내 기여를 전리품 조건과 비교합니다. 이 속도로 못 미칠 것 같으면 빨강, 달성할 흐름이면 노랑, 달성하면 녹색입니다. 그룹 프레임이 켜져 있어야 합니다.</value></data>
@@ -1049,7 +1053,7 @@
   <data name="Tutorial_Sorting_Title" xml:space="preserve"><value>열로 정렬</value></data>
   <data name="Tutorial_Sorting_Text" xml:space="preserve"><value>열 제목을 클릭하면 그 열로 정렬하고, 다시 클릭하면 순서를 뒤집습니다. 값 위에 마우스를 올리면 뜻을 볼 수 있습니다. 열은 설정 → DPS 미터에서 고릅니다.</value></data>
   <data name="Tutorial_Uhs_Title" xml:space="preserve"><value>치유되지 않은 체력 (UHS)</value></data>
-  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>잃은 HP × 초: 얼마나 많은 체력이 얼마나 오래 비어 있었는지. 힐러에게는 낮을수록 좋으며, 파티 전체 값은 아래 막대에 있습니다. 회복 시간(치유성에게 표시)은 UHS ÷ 받은 피해로, 피해가 평균 몇 초 동안 치유되지 않았는지 보여 줍니다.</value></data>
+  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>잃은 HP × 초: 얼마나 많은 체력이 얼마나 오래 비어 있었는지. 힐러에게는 낮을수록 좋으며, 파티 전체 값은 아래 막대에 있습니다. 회복 시간(치유성에게 표시)은 UHS ÷ UHS를 세는 동안 받은 피해로, 피해가 평균 몇 초 동안 치유되지 않았는지 보여 줍니다.</value></data>
   <data name="Tutorial_Details_Title" xml:space="preserve"><value>플레이어 상세</value></data>
   <data name="Tutorial_Details_Text" xml:space="preserve"><value>행을 클릭하면 상세가 열립니다: 적중, 치명타, 대상별 스킬, 치유, 받은 피해, 버프. 여기서는 HappyCat의 치유, 지속 치유 틱, 보호막을 보여 줍니다.</value></data>
   <data name="Tutorial_BossSection_Title" xml:space="preserve"><value>보스 전투</value></data>
@@ -1079,7 +1083,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>장면</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>창의 배치(열림, 접힘, 닫힘과 위치)와 어디서 클릭을 받는지를 저장하고, 클릭이나 단축키로 장면을 바꿉니다.</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>워크플로</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>오버레이가 스스로 장면을 바꾸게 합니다: 보스 전투가 시작되거나 끝날 때, 또는 던전에 들어갈 때.</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>오버레이가 스스로 장면을 바꾸게 합니다: 보스 전투가 시작되거나 끝날 때, 던전에 들어갈 때, 또는 PvP 지역에 들어가거나 나올 때.</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>단축키</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>게임에 포커스가 있을 때 동작하는 키: 리셋, DPS 미터의 손(포커스 없이 클릭), 모든 창 최소화, 장면 저장과 적용.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>끝입니다</value></data>

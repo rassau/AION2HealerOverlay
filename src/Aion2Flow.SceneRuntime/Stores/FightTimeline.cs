@@ -68,9 +68,20 @@ public sealed class FightTimeline
     // What it was worked out for, besides the players and the end: a later build of the fight takes it up only alike.
     private (long From, int BossId, int SourcesOf, bool IncludeOverhealing) _builtFor;
 
+    // Each player's damage taken per second while their missing HP counted (Counted), which their recovery time and the
+    // group's damage taken (TakenWhileCounted) go by; null without Counted, when they go by all of it.
+    private Dictionary<int, double[]>? _countedTaken;
+
+    // Whose missing HP counted when, as it was worked out with (GroupPresence: you and your group's members on your map;
+    // SceneReadModelFrame.UhsCounted, SceneArchivePayload.UhsCounted): anyone not in it has no UHS, and the damage they took
+    // while it counted is what their recovery time goes by. Null for history entries saved before build 122: everyone with
+    // a max HP known counts throughout, as their meter did.
+    public IReadOnlyDictionary<int, UhsCount>? Counted { get; private init; }
+
     // The fight from its first to its last blow (scene milliseconds). eventsOf gives a player's metric events in it, as the
     // details have them (source credited to its owner, heals on players only); the journal gives HP (deaths, UHS) and the
-    // boss frame's target (aggro), with the boss's aimed casts standing in while the frame names no one.
+    // boss frame's target (aggro), with the boss's aimed casts standing in while the frame names no one; counted, whose
+    // missing HP counts when (Counted).
     public static FightTimeline Build(
         long fromMilliseconds,
         long toMilliseconds,
@@ -78,15 +89,17 @@ public sealed class FightTimeline
         IReadOnlyCollection<int> players,
         Func<int, IReadOnlyList<CombatMetricDetailEvent>> eventsOf,
         SceneJournalSegment journal,
+        IReadOnlyDictionary<int, UhsCount>? counted,
         int sourcesOf = 0,
         bool includeOverhealing = true,
         CancellationToken cancellationToken = default)
-        => Build(fromMilliseconds, toMilliseconds, bossId, players, _ => new FightEvents(eventsOf), journal, sourcesOf, includeOverhealing, cancellationToken, previous: null);
+        => Build(fromMilliseconds, toMilliseconds, bossId, players, _ => new FightEvents(eventsOf), journal, counted, sourcesOf, includeOverhealing, cancellationToken, previous: null);
 
     // A fight still going, worked out anew each second (the fight graphs): previous, the last build of it, is taken up where
     // nothing can have changed since. eventsSince gives the events from the first second that can have changed since the
     // checkpoint it is handed (all of them without one); the seconds before it keep previous's values and skills, and the
-    // journal is read on from where previous left it (JournalCheckpoint).
+    // journal is read on from where previous left it (JournalCheckpoint). Only while the players count as they did for
+    // previous: a membership told late, a leave or a place can change who counted in any second already worked out.
     internal static FightTimeline Build(
         long fromMilliseconds,
         long toMilliseconds,
@@ -94,18 +107,22 @@ public sealed class FightTimeline
         IReadOnlyCollection<int> players,
         Func<FightEventsCheckpoint?, FightEvents> eventsSince,
         SceneJournalSegment journal,
+        IReadOnlyDictionary<int, UhsCount>? counted,
         int sourcesOf,
         bool includeOverhealing,
         CancellationToken cancellationToken,
         FightTimeline? previous)
     {
         var seconds = (int)Math.Max(1, (toMilliseconds - fromMilliseconds + 999) / 1000);
-        var timeline = new FightTimeline(seconds) { _builtFor = (fromMilliseconds, bossId, sourcesOf, includeOverhealing) };
-        var takeUp = previous is not null && previous._builtFor == timeline._builtFor ? previous : null;
+        var timeline = new FightTimeline(seconds) { _builtFor = (fromMilliseconds, bossId, sourcesOf, includeOverhealing), Counted = counted };
+        var countedAlike = previous is not null && CountAlike(previous.Counted, counted, players);
+        var takeUp = countedAlike && previous!._builtFor == timeline._builtFor ? previous : null;
         var events = eventsSince(takeUp?.EventsCheckpoint);
         // Above 0 only for takeUp's checkpoint, which holds for the same players and an end no later.
         var firstSecond = takeUp is null ? 0 : events.FirstSecond;
         timeline.EventsCheckpoint = events.Checkpoint;
+        if (counted is not null)
+            timeline._countedTaken = [];
         foreach (var player in players)
         {
             var values = new double[MetricCount][];
@@ -117,12 +134,20 @@ public sealed class FightTimeline
             }
 
             timeline.Values[player] = values;
+            if (timeline._countedTaken is { } countedTaken)
+            {
+                var taken = countedTaken[player] = new double[seconds];
+                if (firstSecond > 0)
+                    Array.Copy(takeUp!._countedTaken![player], taken, firstSecond);
+            }
         }
 
         var sources = sourcesOf > 0 && players.Contains(sourcesOf) ? new Dictionary<CombatEventKey, double>?[MetricCount, seconds] : null;
         foreach (var player in players)
         {
             var values = timeline.Values[player];
+            var count = CountOf(counted, player);
+            var countedTakenOf = timeline._countedTaken?[player];
             foreach (var e in events.Of(player))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -142,7 +167,11 @@ public sealed class FightTimeline
                 }
 
                 if (e.TargetId == player && e.Metric == CombatMetricKind.Damage)
+                {
                     Add(FightMetric.DamageTaken, e.Amount);
+                    if (countedTakenOf is not null && e.Amount > 0 && count.Counts(at))
+                        countedTakenOf[second] += e.Amount;
+                }
 
                 void Add(FightMetric metric, double amount)
                 {
@@ -160,9 +189,10 @@ public sealed class FightTimeline
         }
 
         if (!journal.IsEmpty)
-            ReadJournal(timeline, journal, fromMilliseconds, toMilliseconds, bossId, players, previous?.Checkpoint, cancellationToken);
+            ReadJournal(timeline, journal, fromMilliseconds, toMilliseconds, bossId, players, countedAlike ? previous!.Checkpoint : null, cancellationToken);
 
-        // Not an amount per second: the UHS and the damage taken up to each second, from what was read above.
+        // Not an amount per second: the UHS and the damage taken while it counted up to each second, from what was read
+        // above.
         foreach (var (player, values) in timeline.Values)
             values[(int)FightMetric.RecoveryTime] = RecoveryTime(timeline, [player]);
 
@@ -187,25 +217,29 @@ public sealed class FightTimeline
     }
 
     // The recovery time (s): missing HP × seconds ÷ damage taken, how long damage stayed unhealed on average. None (NaN)
-    // without damage taken or without missing HP: a stranger's max HP never comes (EntityVitalStore), so their UHS stays 0.
+    // without damage taken or without missing HP: no max HP known, or one whose missing HP doesn't count (GroupPresence).
     // At most 999 s, as it's shown (FightGraph.ShownSeconds): HP missing since before the pull over a first small hit goes
     // far higher, and the graphs' scale would follow it.
     public static double RecoveryTime(double unhealedHealthSeconds, double damageTaken) =>
         unhealedHealthSeconds > 0 && damageTaken > 0 ? Math.Min(999, unhealedHealthSeconds / damageTaken) : double.NaN;
 
-    // The players' recovery time second by second: their UHS so far ÷ their damage taken so far. Whoever missed no HP in
-    // the whole fight is left out, as the meter's bottom bar leaves them out: their damage taken has no UHS beside it.
+    // The players' recovery time second by second: their UHS so far ÷ their damage taken so far while their missing HP
+    // counted (the meter's CountedDamageTakenAmount; all of it without Counted). Whoever missed no HP in the whole fight is
+    // left out, as the meter's bottom bar leaves them out: their damage taken has no UHS beside it.
     public static double[] RecoveryTime(FightTimeline timeline, IEnumerable<int> players)
     {
-        var known = players.Select(player => timeline.Values[player]).Where(static values => values[(int)FightMetric.UnhealedHealth].Sum() > 0).ToArray();
+        var known = players
+            .Where(player => timeline.Values[player][(int)FightMetric.UnhealedHealth].Sum() > 0)
+            .Select(player => (Unhealed: timeline.Values[player][(int)FightMetric.UnhealedHealth], Taken: timeline.TakenWhileCounted(player)))
+            .ToArray();
         var series = new double[timeline.Seconds];
         var (unhealed, taken) = (0d, 0d);
         for (var second = 0; second < series.Length; second++)
         {
-            foreach (var values in known)
+            foreach (var player in known)
             {
-                unhealed += values[(int)FightMetric.UnhealedHealth][second];
-                taken += values[(int)FightMetric.DamageTaken][second];
+                unhealed += player.Unhealed[second];
+                taken += player.Taken[second];
             }
 
             series[second] = RecoveryTime(unhealed, taken);
@@ -214,11 +248,26 @@ public sealed class FightTimeline
         return series;
     }
 
-    // HP: each player's missing HP over time (UHS, as EntityVitalStore counts it) and their deaths (HP from above 0 to 0,
-    // as the meter and the boss fights count them, DomainEventApplier.Died: party and force status by
+    // A player's damage taken per second while their missing HP counted (all of it without Counted): what their recovery
+    // time divides by and the fight graphs' group damage taken (Taken*) adds up.
+    internal double[] TakenWhileCounted(int player) => _countedTaken?[player] ?? Values[player][(int)FightMetric.DamageTaken];
+
+    // Whether and when a player's missing HP counts: as counted says (no one it doesn't name), everyone's throughout without.
+    private static UhsCount CountOf(IReadOnlyDictionary<int, UhsCount>? counted, int player) =>
+        counted is null ? UhsCount.Always : counted.TryGetValue(player, out var count) ? count : UhsCount.Never;
+
+    // Whether two builds' players count alike: by content, as the scene makes a new one for any change of who counts
+    // anywhere in it (a member on another map, ids of one character merged), which needn't touch these players.
+    private static bool CountAlike(IReadOnlyDictionary<int, UhsCount>? previous, IReadOnlyDictionary<int, UhsCount>? counted, IReadOnlyCollection<int> players) =>
+        ReferenceEquals(previous, counted) ||
+        previous is not null && counted is not null && players.All(player => CountOf(previous, player) == CountOf(counted, player));
+
+    // HP: each player's missing HP over time while it counts (UHS, as the meter counts it: Counted) and their deaths (HP
+    // from above 0 to 0, as the meter and the boss fights count them, DomainEventApplier.Died: party and force status by
     // GroupFrameTracker.CountsHp, no one first seen at 0). The boss frame's target: their aggro, from when the frame named
     // them until it named someone else; while it names no one, the boss's aimed casts (0x0238 flag 2) say whom it is
-    // after. And the user's ping, the last one measured by the end of each second.
+    // after. And the user's ping, the last one measured by the end of each second. resumeFrom: the checkpoint of a build
+    // whose players counted alike.
     private static void ReadJournal(FightTimeline timeline, SceneJournalSegment journal, long from, long to, int bossId, IReadOnlyCollection<int> players,
         JournalCheckpoint? resumeFrom, CancellationToken cancellationToken)
     {
@@ -266,7 +315,7 @@ public sealed class FightTimeline
                         var vital = entry.EntityVital;
                         var player = vital.EntityId;
                         var since = Math.Max(at, state.Since);
-                        Spread(timeline.Values[player][(int)FightMetric.UnhealedHealth], state.Since, since, state.Missing);
+                        SpreadMissing(player, state.Since, since, state.Missing);
                         var current = Math.Max(0, vital.CurrentHp);
                         var (alive, directAt) = (state.Alive, state.DirectAt);
                         if (GroupFrameTracker.CountsHp(entry.Opcode, at, ref directAt))
@@ -306,7 +355,7 @@ public sealed class FightTimeline
         if (checkpoints && timeline.Checkpoint is null)
             timeline.Checkpoint = CheckpointAt(cursor.NextObservationOrdinal);
         foreach (var (player, state) in hp)
-            Spread(timeline.Values[player][(int)FightMetric.UnhealedHealth], state.Since, to, state.Missing);
+            SpreadMissing(player, state.Since, to, state.Missing);
         CreditTarget(to);
         FillPing(long.MaxValue);
 
@@ -352,6 +401,22 @@ public sealed class FightTimeline
             targetSince = Math.Max(targetSince, until);
         }
 
+        // A player's missing HP over [start, end), in the parts of it where it counts (Counted), as the meter's UHS has it.
+        void SpreadMissing(int player, long start, long end, long missing)
+        {
+            var series = timeline.Values[player][(int)FightMetric.UnhealedHealth];
+            var count = CountOf(timeline.Counted, player);
+            if (count.Toggles.Length == 0)
+            {
+                if (count.AtStart)
+                    Spread(series, start, end, missing);
+                return;
+            }
+
+            foreach (var (stretchStart, stretchEnd) in count.Stretches(start, end))
+                Spread(series, stretchStart, stretchEnd, missing);
+        }
+
         // perSecond × the seconds of [start, end) that fall in each second of the fight.
         void Spread(double[] series, long start, long end, double perSecond)
         {
@@ -371,8 +436,8 @@ public sealed class FightTimeline
 
     // What a live scene's journal said up to the first entry after a fight's last blow (each player's HP, the boss frame's
     // target, the ping), what that wrote into the fight's seconds, and where that entry is: a build of the same fight
-    // (start, boss, players) up to a later end in the same scene takes it up there instead of reading the scene from its
-    // start (the fight graphs, each second while a pull goes on).
+    // (start, boss, players, who of them counts when: Build) up to a later end in the same scene takes it up there instead
+    // of reading the scene from its start (the fight graphs, each second while a pull goes on).
     public sealed record JournalCheckpoint(
         ObservedEventJournal Journal,
         long SegmentStart,
@@ -409,7 +474,7 @@ internal sealed record FightEventsCheckpoint(
     bool[] Projectable,
     int EventCount,
     long Credits,
-    long IdentityRevision,
+    (long Entities, long SamePlayers) IdentityRevision,
     Dictionary<int, EntityFacts> Facts);
 
 // Whose an entity's events are (a summon's owner), and whether it is a summon or an NPC.

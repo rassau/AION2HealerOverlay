@@ -182,6 +182,24 @@ public sealed class MvpViewModelTests
         }
     }
 
+    // One character on two ids in the fight (build 121: their row is the later one): their dodges and metres added, died as
+    // they did on the first; one without moves keeps theirs as they were.
+    [Fact]
+    public void A_Players_Moves_Over_All_Their_Ids()
+    {
+        var moves = new Dictionary<int, Cloris.Aion2Flow.SceneRuntime.Stores.FightMoves.Moves>
+        {
+            [Abcd] = new(Evades: 3, Meters: 40.5, Died: true),
+            [Efgh] = new(Evades: 2, Meters: null, Died: false),
+        };
+
+        var player = new MvpPlayer(Efgh, CharacterClass.Ranger, 5_000, 300);
+        Assert.Equal((5, 40.5, true), Moved(MvpViewModel.WithMoves(player, [Efgh, Abcd], moves)));
+        Assert.Equal((0, (double?)null, false), Moved(MvpViewModel.WithMoves(player, [Ijkl], moves)));
+
+        static (int, double?, bool) Moved(MvpPlayer moved) => (moved.Evades, moved.Meters, moved.Died);
+    }
+
     // A pull from 10 s to 40 s of the scene with these players (entity, damage on the boss, damage taken) as the meter's boss
     // fight has them.
     private static SceneBossFight Fight(int number, BossFightOutcome outcome, params (int Id, long Damage, long Taken)[] players) =>

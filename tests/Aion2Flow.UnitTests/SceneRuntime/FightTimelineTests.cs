@@ -1,5 +1,6 @@
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Combat;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
@@ -12,13 +13,15 @@ public sealed class FightTimelineTests
     private static readonly DateTimeOffset Started = new(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
     private const int Me = 100;
     private const int Tank = 200;
+    private const int Stranger = 300;
     private const int Boss = 900;
     private const int Add = 901;
+    private const uint Map = 1_110, OtherMap = 1_120;
 
     // A 10 s fight. I hit the boss at 0.5 s and 1.2 s (that one wears down 5 stagger points) and an add at 0.6 s, and heal
-    // the tank for 800 (600 of it real) at 2.5 s. The boss hits the tank for 400 at 2.1 s; the tank is down to 6000 of 10000
-    // HP from 3 s, dies at 4.5 s and is back at full at 6 s. The boss frame names the tank from 1 s, me from 5 s. My ping
-    // is 40 ms at 1.5 s and 60.5 ms at 3 s.
+    // the tank of my party for 800 (600 of it real) at 2.5 s. The boss hits the tank for 400 at 2.1 s; the tank is down to
+    // 6000 of 10000 HP from 3 s, dies at 4.5 s and is back at full at 6 s. The boss frame names the tank from 1 s, me from
+    // 5 s. My ping is 40 ms at 1.5 s and 60.5 ms at 3 s.
     [Fact]
     public void Each_Second_Holds_What_Happened_In_It()
     {
@@ -26,6 +29,7 @@ public sealed class FightTimelineTests
         var sink = SceneSinkFactory.CreateForLive(scene)();
         sink.AppendPing(Source(1.5, 0x0336), 40);
         sink.AppendPing(Source(3, 0x0336), 60.5);
+        sink.AppendPlayerGroupMember(Source(0, 0x0092), Tank, PlayerGroupMembership.Party(1));
         sink.AppendNpcHp(Source(0, 0x1B92), Tank, 10_000, 10_000);
         sink.AppendBossTarget(Source(1, 0x2092), Tank);
         sink.AppendNpcHp(Source(3, 0x1B92), Tank, 6_000, 10_000);
@@ -45,7 +49,8 @@ public sealed class FightTimelineTests
             [Tank] = [Event(Boss, Tank, CombatMetricKind.Damage, 400, 2.1, skill: 99), heal],
         };
 
-        var timeline = FightTimeline.Build(0, 10_000, Boss, [Me, Tank], id => events[id], scene.Owner.CreateLiveTimelineSegment(), sourcesOf: Me,
+        var segment = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted);
+        var timeline = FightTimeline.Build(0, 10_000, Boss, [Me, Tank], id => events[id], segment, counted, sourcesOf: Me,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(10, timeline.Seconds);
@@ -68,11 +73,11 @@ public sealed class FightTimelineTests
         Assert.Equal([double.NaN, 40, 60.5, 60.5, 60.5, 60.5, 60.5, 60.5, 60.5, 60.5], timeline.Ping);
 
         // A ping over 30 s old says nothing any more.
-        var longer = FightTimeline.Build(0, 40_000, Boss, [Me], id => events[id], scene.Owner.CreateLiveTimelineSegment(),
+        var longer = FightTimeline.Build(0, 40_000, Boss, [Me], id => events[id], segment, counted,
             cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal((60.5, double.NaN), (longer.Ping[32], longer.Ping[33]));
 
-        var effective = FightTimeline.Build(0, 10_000, Boss, [Me, Tank], id => events[id], default, includeOverhealing: false,
+        var effective = FightTimeline.Build(0, 10_000, Boss, [Me, Tank], id => events[id], default, counted, includeOverhealing: false,
             cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(600, effective.Values[Me][(int)FightMetric.Healing][2]);
         Assert.Empty(effective.Sources);
@@ -80,13 +85,14 @@ public sealed class FightTimelineTests
         double[] Series(int player, FightMetric metric) => timeline.Values[player][(int)metric];
     }
 
-    // The recovery time up to each second: the tank misses 2000 of its HP from 1 s to 3 s (4000 HP·s) for the 2000 the boss
-    // dealt it at 1 s. I take 1000 but my HP never comes (a stranger's): none for me, and the group's leaves me out.
+    // The recovery time up to each second: the tank of my party misses 2000 of its HP from 1 s to 3 s (4000 HP·s) for the
+    // 2000 the boss dealt it at 1 s. I take 1000 but no HP of mine comes: none for me, and the group's leaves me out.
     [Fact]
     public void Recovery_Time_Is_Unhealed_Health_So_Far_Over_Damage_Taken_So_Far()
     {
         var scene = new SceneLiveReadModel(Started, new FixedTimeProvider(Started.AddSeconds(30)));
         var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.AppendPlayerGroupMember(Source(0, 0x0092), Tank, PlayerGroupMembership.Party(1));
         sink.AppendNpcHp(Source(0, 0x1B92), Tank, 10_000, 10_000);
         sink.AppendNpcHp(Source(1, 0x1B92), Tank, 8_000, 10_000);
         sink.AppendNpcHp(Source(3, 0x1B92), Tank, 10_000, 10_000);
@@ -96,7 +102,8 @@ public sealed class FightTimelineTests
             [Tank] = [Event(Boss, Tank, CombatMetricKind.Damage, 2_000, 1, skill: 99)],
         };
 
-        var timeline = FightTimeline.Build(0, 4_000, Boss, [Me, Tank], id => events[id], scene.Owner.CreateLiveTimelineSegment(),
+        var segment = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted);
+        var timeline = FightTimeline.Build(0, 4_000, Boss, [Me, Tank], id => events[id], segment, counted,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal([double.NaN, 1, 2, 2], timeline.Values[Tank][(int)FightMetric.RecoveryTime]);
@@ -115,12 +122,19 @@ public sealed class FightTimelineTests
     // boss's aimed casts and the ping from before the pull carry over; what came after the last end (a ping, a death, the
     // boss frame's target), which the last build read only up to its end, is read in full; entries that come late with an
     // earlier time are read alike. Another start, an earlier end or other players read from the start again; a history
-    // entry's journal gets no checkpoint.
+    // entry's journal gets no checkpoint. My missing HP counts throughout, the tank's (of my party) but while it was on
+    // another map from 12.5 s to 13.5 s. Who counts told anew alike for the players (a player more in it, a name and an
+    // NPC learned meanwhile) is taken up as well; another time the tank counts reads from the start again.
     [Fact]
     public void A_Build_Taken_Up_From_The_Last_Ones_Checkpoint_Is_The_Same()
     {
         var scene = new SceneLiveReadModel(Started, new FixedTimeProvider(Started.AddSeconds(60)));
         var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.SetCurrentMap(Source(0, 0), Map);
+        sink.AppendNickname(Source(0, 0x3336), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendPlayerGroupMember(Source(0, 0x0092), Tank, PlayerGroupMembership.Party(1));
+        sink.AppendMemberPlace(Source(12.5, 0x1C92), Tank, OtherMap, 1, inSight: false);
+        sink.AppendMemberPlace(Source(13.5, 0x1C92), Tank, Map, 1, inSight: false);
         sink.AppendPing(Source(1, 0x0336), 45);
         sink.AppendNpcHp(Source(2, 0x1B92), Tank, 8_000, 10_000);
         // Between a 9.5 s and a 10 s start, read before the 10 s checkpoint: a build from 9.5 s can't take that one up.
@@ -136,6 +150,8 @@ public sealed class FightTimelineTests
         sink.AppendNpcHp(Source(12, 0x1B92), Tank, 7_000, 10_000);
         var first = Build(10_000, 14_000, [Me, Tank], null);
         Assert.NotNull(first.Checkpoint);
+        var counts = first.Counted!;
+        Assert.Equal((UhsCount.Always, new UhsCount(false, [0, 12_500, 13_500])), (counts[Me], counts[Tank]));
 
         sink.AppendNpcHp(Source(9, 0x1B92), Me, 9_000, 9_000);
         sink.AppendPing(Source(15, 0x0336), 70);
@@ -155,15 +171,64 @@ public sealed class FightTimelineTests
             AssertSame(Build(10_000, to, [Me, Tank], null), chained);
         }
 
-        // It is taken up: what it says shows.
+        // It is taken up: what it says shows (from scratch the ping of 1 s, 45 ms, is still recent at 11 s).
         typeof(FightTimeline).GetProperty(nameof(FightTimeline.Checkpoint))!.SetValue(first, first.Checkpoint! with { Ping = 99, PingAt = 10_000, PingSecond = 0 });
         Assert.Equal(99, Build(10_000, 20_000, [Me, Tank], first).Ping[0]);
-        Assert.Null(FightTimeline.Build(10_000, 20_000, Boss, [Me], _ => [], new SceneJournalSegment(scene.Journal, 0, scene.Journal.NextObservationOrdinal),
+        sink.AppendNickname(Source(16.4, 0x4536), Stranger, "Qrst");
+        sink.AppendNpcCode(Source(16.5, 0x4536), Add, 2_100_002);
+        Assert.Equal(99, Build(10_000, 20_000, [Me, Tank], first).Ping[0]);
+        Assert.Equal(99, Build(10_000, 20_000, [Me, Tank], first, new Dictionary<int, UhsCount>(counts) { [Stranger] = UhsCount.Always }).Ping[0]);
+        Assert.Equal(45, Build(10_000, 20_000, [Me, Tank], first, new Dictionary<int, UhsCount>(counts) { [Tank] = UhsCount.Always }).Ping[0]);
+        Assert.Null(FightTimeline.Build(10_000, 20_000, Boss, [Me], _ => [], new SceneJournalSegment(scene.Journal, 0, scene.Journal.NextObservationOrdinal), counts,
             cancellationToken: TestContext.Current.CancellationToken).Checkpoint);
 
-        FightTimeline Build(long from, long to, int[] players, FightTimeline? previous) =>
-            FightTimeline.Build(from, to, Boss, players, static _ => new FightEvents(static _ => []), scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot(),
-                0, true, TestContext.Current.CancellationToken, previous);
+        // As the fight graphs take it: the scene's journal with who counts when.
+        FightTimeline Build(long from, long to, int[] players, FightTimeline? previous, IReadOnlyDictionary<int, UhsCount>? otherwise = null)
+        {
+            var journal = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot();
+            return FightTimeline.Build(from, to, Boss, players, static _ => new FightEvents(static _ => []), journal, otherwise ?? counted, 0, true,
+                TestContext.Current.CancellationToken, previous);
+        }
+    }
+
+    // Whose missing HP counts when (GroupPresence, as the meter's UHS has it): the tank of my party counts from 2 s to 4 s
+    // (a leave and a rejoin, or a trip to another map) and misses 2000 of its HP from 1 s; I miss 1000 throughout but don't
+    // count (the overlay wasn't told it's me). The boss hits the tank for 1000 at 0.5 s, while it doesn't count, and at
+    // 3.5 s, while it does: its recovery time goes by the second hit alone, its damage taken by both. Without who counts (a
+    // history entry saved before build 122) everyone's missing HP and damage taken count throughout, as they did.
+    [Fact]
+    public void Unhealed_Health_And_The_Recovery_Time_Go_By_Who_Counts_When()
+    {
+        var scene = new SceneLiveReadModel(Started, new FixedTimeProvider(Started.AddSeconds(30)));
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.AppendNpcHp(Source(0, 0x1B92), Me, 9_000, 10_000);
+        sink.AppendNpcHp(Source(0, 0x1B92), Tank, 10_000, 10_000);
+        sink.AppendNpcHp(Source(1, 0x1B92), Tank, 8_000, 10_000);
+        var events = new Dictionary<int, IReadOnlyList<CombatMetricDetailEvent>>
+        {
+            [Me] = [Event(Boss, Me, CombatMetricKind.Damage, 500, 2.5, skill: 99)],
+            [Tank] = [Event(Boss, Tank, CombatMetricKind.Damage, 1_000, 0.5, skill: 99), Event(Boss, Tank, CombatMetricKind.Damage, 1_000, 3.5, skill: 99)],
+        };
+        var journal = scene.Owner.CreateLiveTimelineSegment();
+
+        var counted = Build(new Dictionary<int, UhsCount> { [Tank] = new(false, [2_000, 4_000]) });
+        Assert.Equal([0d, 0, 2_000, 2_000, 0], Series(counted, Tank, FightMetric.UnhealedHealth));
+        Assert.Equal([1_000d, 0, 0, 1_000, 0], Series(counted, Tank, FightMetric.DamageTaken));
+        Assert.Equal([double.NaN, double.NaN, double.NaN, 4, 4], Series(counted, Tank, FightMetric.RecoveryTime));
+        Assert.Equal([0d, 0, 0, 0, 0], Series(counted, Me, FightMetric.UnhealedHealth));
+        Assert.All(Series(counted, Me, FightMetric.RecoveryTime), static value => Assert.True(double.IsNaN(value)));
+        Assert.Equal([double.NaN, double.NaN, double.NaN, 4, 4], FightTimeline.RecoveryTime(counted, [Me, Tank]));
+
+        var before = Build(null);
+        Assert.Equal([0d, 2_000, 2_000, 2_000, 2_000], Series(before, Tank, FightMetric.UnhealedHealth));
+        Assert.Equal([double.NaN, 2, 4, 3, 4], Series(before, Tank, FightMetric.RecoveryTime));
+        Assert.Equal([1_000d, 1_000, 1_000, 1_000, 1_000], Series(before, Me, FightMetric.UnhealedHealth));
+        Assert.Equal([double.NaN, double.NaN, 6, 8, 10], Series(before, Me, FightMetric.RecoveryTime));
+
+        FightTimeline Build(IReadOnlyDictionary<int, UhsCount>? whoCounts) =>
+            FightTimeline.Build(0, 5_000, Boss, [Me, Tank], id => events[id], journal, whoCounts, cancellationToken: TestContext.Current.CancellationToken);
+
+        static double[] Series(FightTimeline timeline, int player, FightMetric metric) => timeline.Values[player][(int)metric];
     }
 
     private static void AssertSame(FightTimeline expected, FightTimeline actual)

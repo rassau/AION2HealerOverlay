@@ -77,7 +77,12 @@ public sealed partial class SettingsFlyoutViewModel
         foreach (var option in WorkflowTriggerOptions)
         {
             option.Label = Localization[$"Workflows_Trigger_{option.Trigger}"];
-            option.Tip = option.Trigger == WorkflowTrigger.EnteredDungeon ? Localization["Workflows_DungeonTip"] : null;
+            option.Tip = option.Trigger switch
+            {
+                WorkflowTrigger.EnteredDungeon => Localization["Workflows_DungeonTip"],
+                WorkflowTrigger.EnteredPvpArea or WorkflowTrigger.LeftPvpArea => Localization["Workflows_PvpAreaTip"],
+                _ => null
+            };
         }
     }
 

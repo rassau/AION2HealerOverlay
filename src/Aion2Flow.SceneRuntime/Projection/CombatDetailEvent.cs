@@ -156,4 +156,5 @@ public readonly record struct CombatPacketContext(
     }
 }
 
-internal readonly record struct CombatDetailProjectionVersion(long IdentityRevision);
+// The entities' identities and which ids are one character's (SameCharacterIds).
+internal readonly record struct CombatDetailProjectionVersion((long Entities, long SamePlayers) IdentityRevision);

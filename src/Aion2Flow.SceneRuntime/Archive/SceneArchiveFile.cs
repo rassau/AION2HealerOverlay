@@ -104,6 +104,10 @@ public static class SceneArchiveFile
             ProjectedMetricSources = new(payload.ProjectedMetricSources),
             ProjectedMechanicSources = new(payload.ProjectedMechanicSources),
             ProjectedResourceSources = new(payload.ProjectedResourceSources),
+            SamePlayers = new(payload.SamePlayers),
+            // In the order the scene had them, so an import saved again gives the same file; an entry saved before build 122
+            // stays one.
+            UhsCounted = payload.UhsCounted?.ToDictionary(static pair => pair.Key, static pair => new UhsCountModel { AtStart = pair.Value.AtStart, Toggles = pair.Value.Toggles }),
             Timeline = ToTimelineModel(payload.TimelineSegment),
             Twins = [.. record.Twins]
         };
@@ -133,7 +137,9 @@ public static class SceneArchiveFile
             model.ResourceEventIndexesByCombatant,
             model.ProjectedMetricSources,
             model.ProjectedMechanicSources,
-            model.ProjectedResourceSources);
+            model.ProjectedResourceSources,
+            model.SamePlayers,
+            model.UhsCounted?.ToDictionary(static pair => pair.Key, static pair => new UhsCount(pair.Value.AtStart, pair.Value.Toggles ?? [])));
         return new ArchivedEncounterRecord
         {
             Id = model.Id,
@@ -334,6 +340,12 @@ internal sealed class SceneArchiveEntryModel
     public Dictionary<long, int> ProjectedMetricSources { get; set; } = [];
     public Dictionary<int, int> ProjectedMechanicSources { get; set; } = [];
     public Dictionary<int, int> ProjectedResourceSources { get; set; } = [];
+    // One character's other ids and the row the entry counts them under, empty when none (build 121 on); null in files from
+    // before, which have a row per id (SceneArchivePayload.SavedBeforeSameCharacters).
+    public Dictionary<int, int>? SamePlayers { get; set; }
+    // Whose missing HP counted when (SceneArchivePayload.UhsCounted), {} when no one's did (build 122 on); null in files from
+    // before, whose UHS counted everyone with a max HP known (SceneArchivePayload.SavedBeforeUhsRule).
+    public Dictionary<int, UhsCountModel>? UhsCounted { get; set; }
     public SceneArchiveTimelineModel? Timeline { get; set; }
     // Files from before twins have none.
     public DigitalTwin[] Twins { get; set; } = [];
@@ -370,6 +382,13 @@ internal sealed class SceneArchiveBossFightModel
     public bool IsTrainingDummy { get; set; }
     public long LengthMilliseconds { get; set; }
     public SceneArchiveSnapshotModel Snapshot { get; set; } = new();
+}
+
+// A UhsCount in the file: settable, as the generated serializer leaves out what it can't set.
+internal sealed class UhsCountModel
+{
+    public bool AtStart { get; set; }
+    public long[] Toggles { get; set; } = [];
 }
 
 // The journal stores entries as headers plus one payload list per domain; the file keeps that layout, so each

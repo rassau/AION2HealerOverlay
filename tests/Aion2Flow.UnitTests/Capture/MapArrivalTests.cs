@@ -16,19 +16,22 @@ public sealed class MapArrivalTests
 {
     // Arriving where 0x2136 sent the player: 0x2336 until the game update of 11 Nov 2026, 0x5196 since (back in the open
     // world after Draupnir, 11 Nov 2026; out of Draupnir, 9 Nov 2026), 0xf84e since the one of 18 Nov 2026, 0x9ed7 since
-    // the evening of 25 Nov 2026, 0xc836 since the one of 2 Dec 2026 (all three made up: a place, 2 bytes and a count
-    // where the game puts them; then each one byte short). Without it no map change counted after the first.
+    // the evening of 25 Nov 2026, 0xc836 since the one of 2 Dec 2026, 0x6fbf since the one first seen on 10 Dec 2026 (all
+    // made up: a place, 2 bytes and a count where the game puts them; then each one byte short). Without it no map change
+    // counted after the first.
     [Theory]
     [InlineData("1E5196B4143E670348D05D29C73FA9B74500000100000000000000", true)]
     [InlineData("1E2336000000000000473441C8DA535D4800301C4604000000D627", true)]
     [InlineData("1EF84E00000000D20400E640468040B7C600E0AC43030000000000", true)]
     [InlineData("1E9ED70A1D58C7EB8EB4C700CED746E74700000000000005000000", true)]
     [InlineData("1EC836000080426F4710C00848002EDB453A910500000000000000", true)]
+    [InlineData("1E6FBF0041B74620218BC7000078465C2100000000000003000000", true)]
     [InlineData("150140560400000000000000000000000100", false)]
     [InlineData("0B5196B4143E670348D05D29", false)]
     [InlineData("19F84E00000000D20400E640468040B7C600E0AC4303", false)]
     [InlineData("199ED70A1D58C7EB8EB4C700CED746E7470000000000", false)]
     [InlineData("19C836000080426F4710C00848002EDB453A91050000", false)]
+    [InlineData("196FBF0041B74620218BC7000078465C210000000000", false)]
     public void Arrival_Is_Known_By_Each_Opcode(string hex, bool arrival) =>
         Assert.Equal(arrival, Packet2336ArrivalParser.TryParse(Convert.FromHexString(hex)));
 
@@ -140,6 +143,22 @@ public sealed class MapArrivalTests
         Assert.Empty(logged);
     }
 
+    // And 0x6fbf since the one first seen on 10 Dec 2026, in 0x9ed7's layout again: the spot first.
+    [Fact]
+    public void The_Arrival_Of_10_Dec_2026_Ends_The_Wait_Without_A_Warning()
+    {
+        var group = new PacketPlayerGroupState();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, group);
+        var logged = Logged("0x6fbf", () =>
+        {
+            Assert.True(Parse(parser, Announcement()));
+            Assert.True(Parse(parser, BuildFrame(0x6f, 0xbf, [.. Spot, 0x5c, 0x21, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0])));
+        });
+
+        Assert.False(group.MatchArrivalBackup(Spot, Announced));
+        Assert.Empty(logged);
+    }
+
     // A made-up 0x7ca5 holding the spot, which no case reads, is the arrival: alone or in an LZ4 container (5 of the 47
     // recorded arrivals came in one). It ends the wait, so another such frame can't switch the map once more, and the
     // log (app.log) names its code.
@@ -170,7 +189,7 @@ public sealed class MapArrivalTests
 
         Assert.False(group.MatchArrivalBackup(Spot, Announced));
         Assert.Equal(
-            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836).",
+            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf).",
             Assert.Single(logged));
     }
 

@@ -5,6 +5,99 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 10 Dec 2026 · build 123
+
+### In short
+
+- The overlay no longer closes when you resize the DPS meter while it shows a boss bar, or, once you have set the meter's width, when a boss bar changes. Most other errors of that kind in its windows are now noted in app.log, and the overlay goes on.
+- UHS and recovery time in the bottom bar, a boss fight's **Sum** row and the fight graphs now always count you and your party, whatever the meter's **Statistics scope** shows, so they tell how well your party is healed; the **Sum** row now shows their damage taken while their UHS counted, which its recovery time divides by.
+- The fight graphs' sum line of damage, healing, aggro and stagger now adds up whoever the **Statistics scope** takes in and is named after it; with **Self** it isn't drawn.
+- Two new workflow triggers, **you enter a PvP area** and **you leave a PvP area**, for the Abyss, the arenas and the battlefields. **Not in PvP areas** now also covers the arenas, and the Abyss as soon as you arrive. The trigger **you enter a dungeon** now also goes off in the Abyss Corridor.
+- With **Boss battles only**, a pull that pauses because nobody hits the boss for 10 seconds, and then goes on, now keeps what happened during the pause, as **All fights** does.
+- The game update first seen on 10 Dec once more renamed the packet with which the game says you've arrived. The overlay kept noticing map changes by the position the game announces, and now knows the new name.
+- A save of your settings that fails, as OneDrive or a virus scanner holds their file for a moment, is now tried again 10 seconds, 1 minute and 5 minutes later, not only with your next change or when the overlay closes.
+
+### In detail
+
+**Stability**
+- Fixed: the overlay could close while the DPS meter showed a boss bar: as you dragged the meter's grip, or, with a width set by the grip, as a boss name's room changed (its HP coming in, another boss's bar showing up). Since build 110 the meter measures its columns after each layout while its width is set, and on its way to its first table it asked every grid for its columns, the boss bar's too. Asked so, a grid without columns sets off a known bug of Avalonia, the library the overlay's windows are built with (issue 13509, still open): its next layout throws, and that ended the overlay. Now the meter asks only its tables, and a name's own text no longer sits in such a grid. [123]
+- An error in the work of the overlay's windows, such as laying them out, no longer closes it: the overlay notes it in app.log and lays every window out anew, so none stays stuck, up to 3 times a minute; a fourth within a minute closes it as before. An error while Windows itself resizes a window, or hands it a click or a key, still closes the overlay. [123]
+
+**DPS meter**
+- The bottom bar's UHS and recovery time are always those of you and your party now, whatever the **Statistics scope** (Settings → **DPS meter**) lists: with **Self** they're your party's too, with **Force** or **All** they leave the others out. Its DPS still adds up the players listed. [123]
+- A boss fight's **Sum** row still adds up the players listed, except UHS, **Taken** and the recovery time: those are you and your party's whatever the scope, as in the bottom bar, and **Taken** is the damage they took while their UHS counted, which the recovery time divides by, so it can differ from the column above it added up. [123]
+- In these sums, the fight graphs' "UHS*", "Taken*" and "Rec.*" and your best runs' group values, you count under every id of yours on the map, as in your own row, whatever the scope: also under an earlier one after the game has given your character the next map's id while you're still there, as at a battlefield's end (two recordings have 915,905 and 396,021 UHS of yours on such an id). [123]
+- History entries keep their rows' numbers and sum UHS, damage taken and recovery time the same way, by whose missing HP counted in them. Those saved before build 122 don't know who counted when, so there these sums take you and your party for the entry's whole time, with all of their damage taken. [123]
+
+**Fight graphs and best runs**
+- The sum line of the damage, healing, aggro and stagger graphs adds up the players the meter's **Statistics scope** takes in, you included: everyone in the fight with **All**, your force with **Force**, your party with **Party**; with **Self** it isn't drawn, as it would only repeat your own area. Until now it added up every player of the pull, whatever the scope. Its legend entry is named after the scope, and another scope redraws the graphs at once. [123]
+- The UHS, damage taken and recovery time graphs keep their sum line for you and your party whatever the scope, named **Party**, and so do the overview's "UHS*", "Taken*" and "Rec.*". The legend's hover text says both. [123]
+- The group's damage taken ("Taken*" and the **Party** line of the damage taken graph) now leaves out whoever had no UHS in the pull, such as someone whose max HP the overlay doesn't know, as "Rec.*", the bottom bar and the **Sum** row do. [123]
+- Your best pull's dotted line shows the group's UHS and recovery time only for a best kept from this version on, and not beside a history entry saved before build 122: only then do both count you and your party alike. [123]
+
+**Workflows**
+- Two new triggers, **you enter a PvP area** and **you leave a PvP area**. PvP areas are the Abyss (Chaotic Lower, Middle and Outer Reshanta), the arenas (Fire Temple Arena, Impetusium Arena) and the battlefields (Odyle Shard Cradle; Stormslumber Snowfield and Sandstorm Temple count too, though no recording has been there yet). Like **you enter a dungeon** they go by the map you arrive on: entering when it's a PvP area and the map before wasn't, leaving the other way round. Going from one PvP area straight into another (Lower to Middle Reshanta, the Abyss to a battlefield) sets off neither, nor does a teleport within one. A boss fight that ends with the map comes first, then leaving, then entering a dungeon or a PvP area, so the scene of where you arrive is the one that stays. An overlay started inside the Abyss enters it with the first player the game gives a side (within 2.6 s in the recordings, where the map itself took up to 430 s to be known), otherwise with the first map it knows. The triggers' hover text lists the maps, in all four languages. [123]
+- **Not in PvP areas** (the boss fights' workflows) goes by the same maps now, besides a player's side as before: it adds the arenas, the two battlefields not recorded yet and the Abyss before anyone with a side shows up (2 of the 7 boss pulls in the Abyss recordings started that early and counted as outside a PvP area). [123]
+- The new triggers are saved by name, as the others are. An older version of the overlay doesn't know them: with such a workflow saved, it would start with every setting at its default and save over yours. [123]
+- The trigger **you enter a dungeon** now also goes off in the Abyss Corridor, a solo dungeon: entered from the Abyss, **you leave a PvP area** goes off first, and back in the Abyss **you enter a PvP area** does. The trigger's hover text names it, in all four languages. [123]
+
+**Boss battles only**
+- A pull pauses when nobody hits its boss for 10 seconds. Until now the pause counted no hits, healing, HP, deaths or kills, so a pull taken up again missed them. Now it keeps them, as **All fights** does: in the recordings all 35 rows of the 5 pulls taken up again now match **All fights**; before, 9 of them differed in UHS and 6 in the damage taken while counted. [123]
+- While a pull is paused, the live meter, the fight graphs, the group frame and the deaths and kills go on counting everything, trash included, until the next pull, a map change or a reset, or until the pull can't be taken up again: once its boss is dead or back at full HP, nothing more is counted, as before this version. A pull that isn't taken up again keeps the history entry it had when it paused, so the entry can show less than the live meter did meanwhile. [123]
+- A pull that can never be taken up again doesn't pause but stops counting, as before: a training dummy's, or one of a boss whose code the overlay doesn't know. [123]
+- A boss fight left alone for 5 minutes during a pause (its boss alive below full HP) now sets off the workflows for **a boss fight ends** at that moment, as with **All fights**. [123]
+
+**Map changes**
+- The game update first seen on 10 Dec 2026 renamed the packet with which the game says you've arrived, as the updates of 11, 18 and 25 Nov and 2 Dec did. The overlay kept noticing map changes since then by the announced position (with a note in app.log each time) and now reads the new name directly. Checked on the two arrivals recorded since the update. [123]
+
+**Settings**
+- A save of the settings that fails, mostly because OneDrive or a virus scanner holds settings.json for a moment, is now tried again 10 seconds, 1 minute and 5 minutes after it failed, each time with the settings as they are then. Until now only your next change or closing the overlay saved them again, so a crash in between lost them. A save that works meanwhile, such as your next change's, ends the retries; after the third fails they wait for your next change, whose failed save starts them over. [123]
+
+**Texts**
+- The hover texts of the **Statistics scope**, the bottom bar's UHS and recovery time, the **Sum** row and its setting, the UHS column and its setting, the cleric's note and the sum line's legend in the fight graphs say whom they count (the legend's also that with **Self** the damage, healing, aggro and stagger graphs draw none), and the one of **Each party member** (Settings → **Fight graphs**) speaks of the sum line; those of the workflows' new triggers and **Not in PvP areas** name the PvP areas, and the tutorial's workflows step mentions the new triggers. All in four languages. [123]
+
+## 9 Dec 2026 · build 122
+
+### In short
+
+- UHS and recovery time now count only you and your party while they're on your map (in a force, your own party of it): other players (whose HP the game sends in the Abyss and on battlefields), the force's other parties too, and members who left, went to another map or are in another copy of your dungeon no longer add to them.
+- The recovery time goes by the damage taken while someone counted: a member who joins brings no damage from before, and one who leaves adds none after.
+- The fight graphs and your best runs count the same way, also the group's damage taken in the graphs.
+- Best runs kept before this version are no longer a best in the group's UHS or recovery time; their other bests stay, your own UHS and recovery time included.
+- History entries saved before this version keep their numbers.
+
+### In detail
+
+**DPS meter**
+- UHS counts a player's missing HP only while they're you or a member of your party on your map (in a force, your own party of it; its other parties count like anyone else), so that it tells how well your group is healed. You count throughout (also under an earlier id of yours on the map, after you logged out and back in); a member from the moment the overlay learns they're one until they leave, and again from a rejoin; anyone else never. Until now everyone with a known max HP counted, and in PvP areas the game sends that for everyone in sight (907 players outside the group in one Abyss recording). [122]
+- A player the game puts on the id you had on the map before (the overlay keeps you on it until the game names you on the new map) is no longer taken for you or for a member of your party or force, nor carried to later maps as one: they no longer count toward UHS and the recovery time, show in the meter's **Party** and **Force** views or the MVP frame, get the map's blue ring, or are left out by **Leave out party and force** in **Players in sight**. [122]
+- Where members are comes from their party and force heartbeats, about every 2 s: on another map or between maps they stop counting until they're back, and so they do in another copy of your map (another run of the dungeon) unless they're in your sight. Your own copy comes with each map arrival; a dungeon reset within one map judges every member anew. [122]
+- The recovery time (the rows, the bottom bar and a boss fight's **Sum** row) is now UHS ÷ the damage taken while they counted; the **Damage taken** column still shows all of it. [122]
+- With **Boss battles only**, each pull starts with whoever counts at its start, and so does the meter after a reset. [122]
+- History entries saved from now on keep who counted when and the damage taken while they counted. Entries saved before keep their numbers, and their recovery time goes by all the damage taken, as then. An older version of the overlay opens the new entries too, but its fight graphs count everyone again and its recovery time divides by all the damage taken. [122]
+- Known limits: with the overlay started in the middle of a map, no one is away until the map is known, and members whose spawn it missed get a place only from their next spawn; a member who logs out keeps their last missing HP until they're seen again or leave the group; a channel switch the game doesn't announce goes unseen (members in your sight are never taken for another copy, and the log notes such a switch). [122]
+
+**Fight graphs and best runs**
+- The graphs' UHS and recovery time count by the same rule, second by second. The group's damage taken ("Taken*" in the overview, the **Party** line of the damage taken graph) adds up what you and your party took while they counted; each player's own damage taken curve stays whole. A pull that's over is worked out again when who counts in it changes, as its row in the meter is. [122]
+- Best runs remember which rule worked them out. A run kept before this version counted more players' missing HP in the group's UHS and recovery time ("UHS*" and "Rec.*"), so it's no longer a best in those (a newer run would beat it there without healing any better), and the runs tables show a dash there, sorted last. Your own UHS and recovery time were worked out the same way then, so they still count, and so do its other bests. A run that was a best only in the group's two goes with your next kill of that boss, unless you stored it. [122]
+- The dotted line of your best pull leaves out the group's UHS and recovery time when only one of the two pulls was counted the new way, as their numbers don't compare. [122]
+
+**Texts**
+- The hover texts of UHS and the recovery time (the column headings, the bottom bar, a boss fight's **Sum** row and its setting, **Settings → DPS meter → Main window metrics** and the cleric's notes in the fight graphs) say whose missing HP counts, and the recovery time's other texts (its name in that setting, its graph's title, the runs tables' hover and the tutorial) that it divides by the damage taken while it counted, in all four languages. [122]
+
+## 9 Dec 2026 · build 121
+
+### In short
+
+- A player who leaves the map and comes back now stays on one row in the DPS meter instead of showing up twice, with their numbers added up.
+- History entries saved before this version still show such a player twice: both rows now get a small number beside the name.
+
+### In detail
+
+**DPS meter**
+- The game gives a player a new id when they come back to a map (from another map or after logging out, for example), and the meter counted each id on a row of its own, so one player could show up twice with the same name and their numbers split in two. Now all ids of one character, by server and name, count as one row under their latest id (yours: your current one): damage, healing, shields, damage taken, aggro, stagger, kills, last hits, deaths, UHS, recovery time and **Time alive** (each id up to the next one, so a death on one id ends when they show up on the next), in the table, the boss fights, the details (skills and incoming hits), the MVP frame and the history entries saved from now on. The same name from another server is another player and stays apart (**Server name** under **Settings → DPS meter → Player names** tells them apart), as do a name whose server the overlay doesn't know yet and two of one name and server doing something at the same time; an id the game has since given someone else counts for them. The details' **Buffs** and twin tabs and the fight graphs' HP lines and death and aggro marks still go by the row's latest id alone; the map, the group frame, **Players in sight** and the PvP recap by each player's current id, as before. [121]
+- History entries saved before this version keep a player who came back on two rows. Such rows now get a ringed number beside the name, in front of the grave cross: 1, 2 and so on, by the game's ids, which may not match who came first; a hint on the number says why, in all four languages. [121]
+
 ## 8 Dec 2026 · build 120
 
 ### In short

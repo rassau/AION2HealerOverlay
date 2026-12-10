@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.ViewModels;
 
@@ -8,32 +10,149 @@ public sealed class BossFightSumTests
 {
     private readonly UiFrameBatchService _frameBatch = new();
 
-    // The rows added up, the shares to the group's. The recovery time is the bottom bar's: the UHS over the damage taken
-    // of the rows with UHS (300 and 302: 800 over 500), not over 301's too (a stranger, no max HP, no UHS), and not the
-    // rows' recovery times added up. Without UHS there is none ("–").
+    // The rows added up, the shares to the group's. UHS, Taken and Rec. are your party's as the bottom bar has them
+    // (MainViewModel.PartyHealerTotals): 800 UHS over the 400 taken while it counted, not the 1,200 the column above adds
+    // up to (301, of no group of yours, took 700), and not the rows' recovery times added up. Without UHS there is none
+    // ("–").
     [Fact]
-    public void The_Sum_Adds_The_Rows_Up_With_The_Recovery_Time_Of_The_Rows_With_Uhs()
+    public void The_Sum_Adds_The_Rows_Up_But_Uhs_Taken_And_Recovery_Time_Are_Your_Partys()
     {
         var fight = Fight(
             Row(300, dps: 1_000, damage: 30_000, taken: 400, uhs: 600, aggro: 0.6, stagger: 0.5, boss: 0.3, kills: 3, lastHits: 2, deaths: 1),
             Row(301, dps: 500, damage: 15_000, taken: 700, aggro: 0.3, stagger: 0.25, boss: 0.15, kills: 1, credited: 5),
             Row(302, dps: 100, damage: 3_000, hps: 2_000, healing: 60_000, taken: 100, uhs: 200, aggro: 0.1, boss: 0.03, lastHits: 1, deaths: 2));
 
-        fight.RefreshSum();
+        fight.RefreshSum((800, 400));
 
         var sum = fight.Sum;
         Assert.True(fight.HasSum);
-        Assert.Equal((1_600d, 48_000d, 2_000d, 60_000d, 1_200d, 800d),
+        Assert.Equal((1_600d, 48_000d, 2_000d, 60_000d, 400d, 800d),
             (sum.DamagePerSecond, sum.Damage, sum.HealingPerSecond, sum.Healing, sum.DamageTaken, sum.UnhealedHealthSeconds));
-        Assert.Equal(1.6, sum.RecoveryTime);
+        Assert.Equal(2, sum.RecoveryTime);
         Assert.Equal(1, sum.AggroShare, 6);
         Assert.Equal(0.75, sum.StaggerShare, 6);
         Assert.Equal(0.48, sum.BossShareRatio, 6);
         Assert.Equal((4d, 3d, 5d, 3d), (sum.Kills, sum.LastHits, sum.Credited, sum.Deaths));
 
         var strangers = Fight(Row(400, taken: 500), Row(401, taken: 300));
-        strangers.RefreshSum();
+        strangers.RefreshSum((0, 0));
         Assert.True(double.IsNaN(strangers.Sum.RecoveryTime));
+    }
+
+    // UHS, Taken and Rec. of the Sum row and the bottom bar are you and your party's whatever the Statistics scope (the
+    // user's wish, 10 Dec 2026): you (Abcd) and Efgh, of your party in force 7, each miss 400 of their 1,000 HP for a
+    // second after the boss's 400, 800 over the 800 they took; Ijkl, of the force's other party, and Mnop, of no group,
+    // take as much but count like anyone else, so the Sum's Taken isn't the column above added up. With Self the table
+    // lists only you (no Sum row shows: one row is its own sum), and the sums are still the party's.
+    [Theory]
+    [InlineData(CombatantStatisticsScope.Self, 1)]
+    [InlineData(CombatantStatisticsScope.Party, 2)]
+    [InlineData(CombatantStatisticsScope.Force, 3)]
+    [InlineData(CombatantStatisticsScope.All, 4)]
+    public void The_Sum_And_The_Bottom_Bar_Have_Your_Partys_Uhs_Taken_And_Recovery_Time_Whatever_The_Scope(CombatantStatisticsScope scope, int rows)
+    {
+        var fixture = MainViewModelCombatantFilterTests.MainViewModelFixture.Create();
+        fixture.Settings.CombatantStatisticsScope = scope;
+        fixture.AppendSceneIdentity(100, "Abcd", isLocalPlayer: true);
+        fixture.AppendSceneIdentity(200, "Efgh");
+        fixture.AppendSceneIdentity(300, "Ijkl");
+        fixture.AppendSceneIdentity(400, "Mnop");
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
+        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(7, 3, 1));
+        int[] players = [100, 200, 300, 400];
+        foreach (var id in players)
+            Hp(id, 1_000, 1_000);
+        fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
+        var flush = 0;
+        foreach (var id in players)
+            fixture.AppendSceneDamage(id, 900_002, 11000010, 500, 3_000, ++flush);
+        foreach (var id in players)
+        {
+            fixture.AppendSceneDamage(900_002, id, 1802520, 400, 3_500, ++flush);
+            Hp(id, 600, 3_500);
+        }
+
+        foreach (var id in players)
+            Hp(id, 1_000, 4_500);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 5_000, ++flush);
+
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        var fight = fixture.ViewModel.CurrentBossFight;
+        Assert.Equal(rows, fight.Rows.Count);
+        Assert.Equal((800d, 800d, 1d), (fight.Sum.UnhealedHealthSeconds, fight.Sum.DamageTaken, fight.Sum.RecoveryTime));
+        Assert.Equal((800d, 1d), (fixture.ViewModel.TotalUnhealedHealthSeconds, fixture.ViewModel.TotalRecoveryTime));
+
+        // A direct HP update with the max HP (0x008D), as the game sends for anyone in sight.
+        void Hp(int id, long hp, long at) =>
+            fixture.CreateLiveSink().AppendNpcHp(SyntheticObservationExtensions.Source(fixture.SceneStartedMilliseconds + at, 0x008D), id, hp, 1_000);
+    }
+
+    // The Sum row and the bottom bar add up whose missing HP counted (MainViewModel.InHealerGroup), not who is you or of your
+    // party now: the same pull, and you log in again on 105 before your new id did anything, so the registry has your
+    // earlier id 100 as you no more, though it counted all through (GroupPresence). A history entry saved by 1.0.122 also
+    // counted Ijkl (300), of the force's other party, and here has UHS for Mnop (400) too, whom no one counted: both stay
+    // out and your earlier id in, live and in the entry, 800 over 800.
+    [Fact]
+    public async Task The_Sum_And_The_Bottom_Bar_Add_Up_Whose_Missing_Hp_Counted()
+    {
+        var older = MainViewModelCombatantFilterTests.MainViewModelFixture.Create();
+        older.AppendSceneIdentity(100, "Abcd", isLocalPlayer: true);
+        older.AppendSceneIdentity(200, "Efgh");
+        older.AppendSceneIdentity(300, "Ijkl");
+        older.AppendSceneIdentity(400, "Mnop");
+        older.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
+        older.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
+        older.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(7, 2, 1));
+        int[] players = [100, 200, 300, 400];
+        foreach (var id in players)
+            Hp(id, 1_000, 1_000);
+        older.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
+        var flush = 0;
+        foreach (var id in players)
+            older.AppendSceneDamage(id, 900_002, 11000010, 500, 3_000, ++flush);
+        foreach (var id in players)
+        {
+            older.AppendSceneDamage(900_002, id, 1802520, 400, 3_500, ++flush);
+            Hp(id, 600, 3_500);
+        }
+
+        foreach (var id in players)
+            Hp(id, 1_000, 4_500);
+        older.AppendSceneDamage(100, 900_002, 11000010, 500, 5_000, ++flush);
+        older.AppendSceneIdentity(105, "Abcd", isLocalPlayer: true);
+        older.ViewModel.RefreshCombatStatsForTesting();
+        Assert.Equal((800d, 1d), (older.ViewModel.TotalUnhealedHealthSeconds, older.ViewModel.TotalRecoveryTime));
+        older.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+
+        var entry = await MainViewModelCombatantFilterTests.Resaved(Assert.Single(older.ViewModel.EncounterHistory).Record, static saved =>
+        {
+            saved["UhsCounted"]!["300"] = new JsonObject { ["AtStart"] = true, ["Toggles"] = new JsonArray() };
+            foreach (var snapshot in saved["BossFights"]!.AsArray().Select(static fight => fight!["Snapshot"]!).Prepend(saved["Snapshot"]!))
+            {
+                foreach (var row in snapshot["Combatants"]!.AsArray())
+                {
+                    if (row!["Id"]!.GetValue<int>() is 300 or 400)
+                    {
+                        row["Metrics"]!["UnhealedHealthSeconds"] = 400;
+                        row["Metrics"]!["CountedDamageTakenAmount"] = 400;
+                    }
+                }
+            }
+        });
+        var fixture = MainViewModelCombatantFilterTests.MainViewModelFixture.Create();
+        fixture.ViewModel.ImportEncounterHistory([entry]);
+        fixture.ViewModel.SelectedEncounterHistory = fixture.ViewModel.EncounterHistory.Single(history => history.Record.Id == entry.Id);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Equal([(300, 400d), (400, 400d)], fixture.ViewModel.Combatants.Where(static row => row.Id >= 300).OrderBy(static row => row.Id).Select(static row => (row.Id, row.UnhealedHealthSeconds)));
+        Assert.Equal((800d, 1d), (fixture.ViewModel.TotalUnhealedHealthSeconds, fixture.ViewModel.TotalRecoveryTime));
+        var sum = fixture.ViewModel.CurrentBossFight.Sum;
+        Assert.Equal((800d, 800d, 1d), (sum.UnhealedHealthSeconds, sum.DamageTaken, sum.RecoveryTime));
+
+        void Hp(int id, long hp, long at) =>
+            older.CreateLiveSink().AppendNpcHp(SyntheticObservationExtensions.Source(older.SceneStartedMilliseconds + at, 0x008D), id, hp, 1_000);
     }
 
     // One row is its own sum: no Sum row. A folded fight shows none either, until it's unfolded; nor does any while "Add
@@ -46,13 +165,13 @@ public sealed class BossFightSumTests
         var changed = new List<string?>();
         fight.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        fight.RefreshSum();
+        fight.RefreshSum((0, 0));
         _frameBatch.FlushFrame();
         Assert.False(fight.HasSum);
         Assert.False(fight.IsSumVisible);
 
         fight.Rows.Add(Row(301, damage: 500));
-        fight.RefreshSum();
+        fight.RefreshSum((0, 0));
         _frameBatch.FlushFrame();
         Assert.True(fight.IsSumVisible);
         Assert.Equal(1_500, fight.Sum.Damage);

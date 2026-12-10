@@ -41,6 +41,7 @@ internal sealed class SceneProjectionState
         Entities = entities;
         Boundary = boundary;
         MetadataRegistry = metadataRegistry;
+        Presence = new GroupPresence(metadataRegistry, boundary);
         Combat = combat;
         CombatOccurrenceObserver = combatOccurrenceObserver;
         AuraLifecycleObserver = auraLifecycleObserver;
@@ -54,6 +55,10 @@ internal sealed class SceneProjectionState
     public SceneBoundaryStore Boundary { get; }
 
     public RuntimeMetadataRegistry MetadataRegistry { get; }
+
+    // Whose missing HP counts when, with the registry's lifetime (the map's), kept over Reset. Not on the registry: the
+    // frame hands that to the UI thread, and this is read only under the scene's lock.
+    public GroupPresence Presence { get; }
 
     public CombatStore Combat { get; }
 
@@ -73,7 +78,9 @@ internal sealed class SceneProjectionState
             Applier.Resources,
             Boundary,
             Applier.BossFocus,
-            EncounterId);
+            EncounterId,
+            Applier.SameCharacters,
+            Presence);
 
     private ICombatOccurrenceObserver? CombatOccurrenceObserver { get; }
 
@@ -101,8 +108,10 @@ internal sealed class SceneProjectionState
         return (LatestObservedAtMilliseconds + Math.Clamp(leadMilliseconds, 0, RunningClockLeadMilliseconds)) / 1000 * 1000;
     }
 
+    // After the entries before the reset were applied (SceneReadModelOwner.ResetCombat): the new applier's times start at 0.
     public void Reset(Guid encounterId, bool trackBossFocus)
     {
+        Presence.Rebase();
         EncounterId = encounterId;
         Applier = CreateApplier(trackBossFocus);
         _adapter = null;
@@ -129,7 +138,8 @@ internal sealed class SceneProjectionState
             MetadataRegistry,
             Combat,
             CombatOccurrenceObserver,
-            AuraLifecycleObserver)
+            AuraLifecycleObserver,
+            Presence)
         {
             TrackBossFocus = trackBossFocus,
             CombatantStatisticsScope = _combatantStatisticsScope

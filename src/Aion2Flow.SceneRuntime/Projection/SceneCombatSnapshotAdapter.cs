@@ -5,12 +5,18 @@ using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Projection;
 
-public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVitalStore entityVitals, CombatStore combat, MechanicStore mechanics, ResourceStore resources, SceneBoundaryStore boundary, BossFocusStore? bossFocus = null, Guid encounterId = default)
+// sameCharacters: the scene's one-row-per-character ids (SameCharacterIds), the same for its boss fights; without it every
+// id counts on its own. presence: whose missing HP and damage taken count when (GroupPresence), the same for its boss
+// fights; without it everyone's always (a store read with no scene around it).
+public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVitalStore entityVitals, CombatStore combat, MechanicStore mechanics, ResourceStore resources, SceneBoundaryStore boundary, BossFocusStore? bossFocus = null, Guid encounterId = default,
+    SameCharacterIds? sameCharacters = null, GroupPresence? presence = null)
 {
     private const int SmallSetStackCapacity = 64;
+    private static readonly Dictionary<int, int> NoSameCharacters = [];
 
     private readonly Dictionary<int, CombatantClassEvidence> _classEvidence = [];
     private readonly Dictionary<int, int> _resolvedCombatantIds = [];
+    private long _resolveCacheSameCharacters = -1;
     private readonly Dictionary<int, bool> _knownSummons = [];
     private readonly Dictionary<int, TargetInfo> _targetInfos = [];
     // Who each store event is from and to, beside the stores' 420-byte records: a combatant's detail picks its events by
@@ -18,6 +24,12 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
     private readonly EventHeaders<CombatEventRecord> _combatHeaders = new();
     private readonly EventHeaders<CombatMechanicEventRecord> _mechanicHeaders = new();
     private readonly EventHeaders<CombatResourceEventRecord> _resourceHeaders = new();
+    // Each (source, target) pair's damage taken while its target counted, and that count (ReadCountedTaken), over the
+    // first _countedTakenRead events of the journal it was read from, for who counted when as the version had it.
+    private readonly Dictionary<(int SourceId, int TargetId), (UhsCount Count, long Amount)> _countedTaken = [];
+    private object? _countedTakenJournal;
+    private (long, long, long) _countedTakenVersion;
+    private int _countedTakenRead;
     private object? _classEvidenceJournal;
     private long _classEvidenceCombatRevision = -1;
     private long _classEvidenceSkillMapRevision = -1;
@@ -73,7 +85,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         foreach (var id in builder.CombatantIds)
         {
             ref var metrics = ref builder.GetExistingCombatant(id);
-            metrics.CharacterClass = ResolveCharacterClass(id);
+            metrics.CharacterClass = ResolveCharacterClass(id) ?? ClassOfSamePlayer(id);
             metrics.IsVisiblePlayerCombatant = ShouldDisplayCombatant(id);
             if (metrics.CharacterClass is not null)
                 totalDamage += metrics.DamageAmount;
@@ -85,7 +97,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             metrics.DamagePerSecond = encounterTime > 0 ? (double)metrics.DamageAmount / encounterTime * 1000 : 0;
             metrics.HealingPerSecond = encounterTime > 0 ? (double)metrics.HealingAmount / encounterTime * 1000 : 0;
             metrics.EffectiveHealingPerSecond = encounterTime > 0 ? (double)metrics.EffectiveHealingAmount / encounterTime * 1000 : 0;
-            metrics.UnhealedHealthSeconds = entityVitals.GetUnhealedHealthSeconds(id, start, end);
+            metrics.UnhealedHealthSeconds = UnhealedHealthSecondsOf(id, start, end);
             metrics.DamageContribution = totalDamage > 0 ? (double)metrics.DamageAmount / totalDamage : 0;
         }
 
@@ -142,7 +154,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         var inSceneWindow = snapshot.EncounterStartTime <= fromMilliseconds && fromMilliseconds <= toMilliseconds && toMilliseconds <= snapshot.EncounterEndTime;
         if (inSceneWindow && since is not null && since.EncounterId == snapshot.EncounterId && since.From == fromMilliseconds && since.To <= toMilliseconds &&
             since.EventCount <= events.Length && since.Players.SequenceEqual(players) && since.Projectable.AsSpan().SequenceEqual(projectable) &&
-            (since.IdentityRevision == entities.IdentityRevision || since.Facts.All(pair => FactsOf(pair.Key) == pair.Value)))
+            (since.IdentityRevision == IdentityStamp || since.Facts.All(pair => FactsOf(pair.Key) == pair.Value)))
         {
             var earliest = long.MaxValue;
             foreach (ref readonly var record in events[Math.Min(since.EventCount, combat.FirstEventIndexCreditedAfter(since.Credits, combat.FirstEventIndexReaching(fromMilliseconds)))..])
@@ -172,7 +184,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
 
             var sourceId = ResolveCombatantIdCached(record.SourceId);
             lists.TryGetValue(sourceId, out var sourceList);
-            var targetList = record.TargetId != sourceId && lists.TryGetValue(record.TargetId, out var list) ? list : null;
+            var targetId = SamePlayerOf(record.TargetId);
+            var targetList = targetId != sourceId && lists.TryGetValue(targetId, out var list) ? list : null;
             if (sourceList is null && targetList is null ||
                 !TryCreateMetricDetailEventCached(snapshot, in record, sourceId, CombatDetailProjectionScope.EncounterWindow, out var detailEvent))
             {
@@ -184,7 +197,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         }
 
         if (inSceneWindow)
-            checkpoint = new FightEventsCheckpoint(snapshot.EncounterId, fromMilliseconds, toMilliseconds, [.. players], projectable, events.Length, combat.Credits, entities.IdentityRevision, facts);
+            checkpoint = new FightEventsCheckpoint(snapshot.EncounterId, fromMilliseconds, toMilliseconds, [.. players], projectable, events.Length, combat.Credits, IdentityStamp, facts);
         return lists;
     }
 
@@ -260,7 +273,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
     }
 
     private bool IsCombatantEvent((int SourceId, int TargetId) header, int combatantId) =>
-        header.TargetId == combatantId || ResolveCombatantIdCached(header.SourceId) == combatantId;
+        SamePlayerOf(header.TargetId) == combatantId || ResolveCombatantIdCached(header.SourceId) == combatantId;
 
     internal bool TryCreateMetricDetailEvent(SceneCombatSnapshot snapshot, int combatantId, in CombatEventRecord record, out CombatMetricDetailEvent detailEvent)
     {
@@ -277,7 +290,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
     private bool TryCreateMetricDetailEventCached(SceneCombatSnapshot snapshot, int combatantId, in CombatEventRecord record, CombatDetailProjectionScope scope, out CombatMetricDetailEvent detailEvent)
     {
         var eventSourceId = ResolveCombatantIdCached(record.SourceId);
-        if (eventSourceId != combatantId && record.TargetId != combatantId)
+        if (eventSourceId != combatantId && SamePlayerOf(record.TargetId) != combatantId)
         {
             detailEvent = default;
             return false;
@@ -294,7 +307,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             return false;
         }
 
-        detailEvent = CreateMetricDetailEvent(in record, eventSourceId);
+        detailEvent = CreateMetricDetailEvent(in record, eventSourceId, SamePlayerOf(record.TargetId));
         return true;
     }
 
@@ -308,12 +321,12 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         return false;
     }
 
-    private static CombatMetricDetailEvent CreateMetricDetailEvent(in CombatEventRecord record, int sourceId)
+    private static CombatMetricDetailEvent CreateMetricDetailEvent(in CombatEventRecord record, int sourceId, int targetId)
         => new(
             CombatDetailFact.Create(
                 record.Observation,
                 sourceId,
-                record.TargetId,
+                targetId,
                 ObservedAt(record),
                 record.SourceObservationOrdinal,
                 record.Revision,
@@ -333,7 +346,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         out CombatMechanicDetailEvent detailEvent)
     {
         var sourceId = ResolveCombatantIdCached(record.SourceId);
-        if (sourceId != combatantId && record.TargetId != combatantId ||
+        var targetId = SamePlayerOf(record.TargetId);
+        if (sourceId != combatantId && targetId != combatantId ||
             scope == CombatDetailProjectionScope.EncounterWindow &&
             !IsWithinEncounterWindow(record.ObservedAtMilliseconds, snapshot.EncounterStartTime, snapshot.EncounterEndTime) ||
             IsSummonMechanicTargetCached(record.SourceId, record.TargetId, record.Mechanic))
@@ -346,7 +360,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             CombatDetailFact.Create(
                 record.Observation,
                 sourceId,
-                record.TargetId,
+                targetId,
                 record.ObservedAtMilliseconds,
                 record.SourceObservationOrdinal,
                 record.Revision,
@@ -364,7 +378,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         out CombatResourceDetailEvent detailEvent)
     {
         var sourceId = ResolveCombatantIdCached(record.SourceId);
-        if (sourceId != combatantId && record.TargetId != combatantId ||
+        var targetId = SamePlayerOf(record.TargetId);
+        if (sourceId != combatantId && targetId != combatantId ||
             scope == CombatDetailProjectionScope.EncounterWindow &&
             !IsWithinEncounterWindow(record.ObservedAtMilliseconds, snapshot.EncounterStartTime, snapshot.EncounterEndTime))
         {
@@ -376,7 +391,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             CombatDetailFact.Create(
                 record.Observation,
                 sourceId,
-                record.TargetId,
+                targetId,
                 record.ObservedAtMilliseconds,
                 record.SourceObservationOrdinal,
                 record.Revision,
@@ -423,8 +438,7 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
     internal CombatDetailProjectionVersion PrepareCurrentFrameEventProjection()
     {
         PrepareProjectionCaches();
-        return new CombatDetailProjectionVersion(
-            entities.IdentityRevision);
+        return new CombatDetailProjectionVersion(IdentityStamp);
     }
 
     internal bool TryResolveCurrentFrameEventSourcePrepared(in CombatEventRecord record, out int sourceId)
@@ -598,18 +612,26 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
             var sourceId = ResolveCombatantIdCached(pair.SourceId);
             if (sourceId > 0)
                 _ = builder.GetOrAddCombatant(sourceId);
-            if (pair.TargetId > 0 && pair.TargetId != sourceId)
-                _ = builder.GetOrAddCombatant(pair.TargetId);
+            var targetId = SamePlayerOf(pair.TargetId);
+            if (targetId > 0 && targetId != sourceId)
+                _ = builder.GetOrAddCombatant(targetId);
         }
 
-        // Damage a combatant took in person; hits on their summons are not theirs.
+        // Damage a combatant took in person; hits on their summons are not theirs. Counted (the recovery time's): what they
+        // took while their missing HP counted, by the time of each hit on each id (ReadCountedTaken); all of it without a
+        // presence.
+        if (presence is not null)
+            ReadCountedTaken(presence.VersionWith(sameCharacters));
         foreach (var pair in combat.Pairs.Values)
         {
+            var targetId = SamePlayerOf(pair.TargetId);
             if (pair.TotalDamage > 0 &&
-                builder.CombatantIds.Contains(pair.TargetId) &&
+                builder.CombatantIds.Contains(targetId) &&
                 !IsSummonDamageTargetCached(pair.SourceId, pair.TargetId, pair.TotalDamage))
             {
-                builder.GetExistingCombatant(pair.TargetId).DamageTakenAmount += pair.TotalDamage;
+                ref var metrics = ref builder.GetExistingCombatant(targetId);
+                metrics.DamageTakenAmount += pair.TotalDamage;
+                metrics.CountedDamageTakenAmount += presence is null ? pair.TotalDamage : _countedTaken.GetValueOrDefault((pair.SourceId, pair.TargetId)).Amount;
             }
         }
 
@@ -622,8 +644,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
                 aggroMilliseconds += milliseconds;
             foreach (var (targetId, milliseconds) in combat.AggroMilliseconds)
             {
-                if (builder.CombatantIds.Contains(targetId))
-                    builder.GetExistingCombatant(targetId).AggroShare += (double)milliseconds / aggroMilliseconds;
+                if (builder.CombatantIds.Contains(SamePlayerOf(targetId)))
+                    builder.GetExistingCombatant(SamePlayerOf(targetId)).AggroShare += (double)milliseconds / aggroMilliseconds;
             }
         }
         else
@@ -633,8 +655,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
                 aggroCasts += casts;
             foreach (var (key, casts) in combat.AggroCasts)
             {
-                if (builder.CombatantIds.Contains(key.Target))
-                    builder.GetExistingCombatant(key.Target).AggroShare += (double)casts / aggroCasts;
+                if (builder.CombatantIds.Contains(SamePlayerOf(key.Target)))
+                    builder.GetExistingCombatant(SamePlayerOf(key.Target)).AggroShare += (double)casts / aggroCasts;
             }
         }
 
@@ -801,22 +823,8 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         if (exists)
             return resolved;
 
-        if (entities.TryGet(combatantId, out var entity))
-        {
-            if (entity.OwnerEntityId is int ownerId)
-            {
-                resolved = ownerId;
-                return resolved;
-            }
-
-            if (entity.Kind != NpcKind.Summon && IsExplicitNonSummon(entity))
-            {
-                resolved = combatantId;
-                return resolved;
-            }
-        }
-
-        resolved = combatantId;
+        // A summon counts for its owner, one character's other ids for their row (SameCharacterIds).
+        resolved = SamePlayerOf(entities.TryGet(combatantId, out var entity) && entity.OwnerEntityId is int ownerId ? ownerId : combatantId);
         return resolved;
     }
 
@@ -869,11 +877,6 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         known = entities.IsPlayersSummon(entityId);
         return known;
     }
-
-    private static bool IsExplicitNonSummon(EntityRecord entity) =>
-        entity.IsPlayer ||
-        entity.NpcCode.HasValue ||
-        entity.Kind is NpcKind.Monster or NpcKind.Boss or NpcKind.Friendly or NpcKind.TrainingDummy;
 
     private bool IsKnownNpcCombatant(int entityId) =>
         entities.TryGet(entityId, out var entity) && (entity.NpcCode.HasValue || entity.Kind is NpcKind.Monster or NpcKind.Boss or NpcKind.Friendly or NpcKind.Summon or NpcKind.TrainingDummy);
@@ -1004,13 +1007,136 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
 
     private void EnsureResolveCaches()
     {
-        if (_resolveCacheIdentityRevision == entities.IdentityRevision)
+        sameCharacters?.Refresh();
+        var characters = sameCharacters?.Version ?? 0;
+        if (_resolveCacheIdentityRevision == entities.IdentityRevision && _resolveCacheSameCharacters == characters)
             return;
 
         _resolvedCombatantIds.Clear();
         _knownSummons.Clear();
         _resolveCacheIdentityRevision = entities.IdentityRevision;
+        _resolveCacheSameCharacters = characters;
     }
+
+    // What the resolution reads: the entities' identities and which ids are one character's (FightEventsCheckpoint).
+    private (long Entities, long SamePlayers) IdentityStamp => (entities.IdentityRevision, sameCharacters?.Version ?? 0);
+
+    // Which ids are one character's, as now (CombatDetailContextKey).
+    internal long SameCharactersVersion
+    {
+        get
+        {
+            PrepareProjectionCaches();
+            return sameCharacters?.Version ?? 0;
+        }
+    }
+
+    // A row of one character's ids takes the class any of them shows: the one it's kept under can show none (named only by a
+    // kill message or group rows: 6 of 37 such groups in the recordings), and the meter leaves out a row without one.
+    private CharacterClass? ClassOfSamePlayer(int id)
+    {
+        if (sameCharacters?.MembersOf(id) is not { } members)
+            return null;
+
+        foreach (var (each, _) in members)
+        {
+            if (entities.TryGet(each, out var entity) && entity.CharacterClass is { } known)
+                return known;
+            if (_classEvidence.TryGetValue(each, out var evidence) && evidence.Resolve() is { } shown)
+                return shown;
+        }
+
+        return null;
+    }
+
+    // One character's later id goes to their row (SameCharacterIds); after PrepareProjectionCaches.
+    private int SamePlayerOf(int entityId) => sameCharacters?.RowOf(entityId) ?? entityId;
+
+    // A target as the meter counts it: one character's id goes to their row; a summon stays itself, as hits on it aren't its
+    // owner's.
+    internal int ResolveSamePlayer(int entityId)
+    {
+        PrepareProjectionCaches();
+        return SamePlayerOf(entityId);
+    }
+
+    // Each id of a character that isn't their row's, to the row's, for the meter's Time alive (SceneReadModelFrame) and a
+    // history entry's details (SceneArchivePayload); never changed after it's handed out.
+    internal Dictionary<int, int> SamePlayers
+    {
+        get
+        {
+            PrepareProjectionCaches();
+            return sameCharacters?.Rows ?? NoSameCharacters;
+        }
+    }
+
+    // HP missing below max over the window while it counted (GroupPresence), of all of one character's ids: each up to the
+    // next one's first doing, as an id that left keeps its last HP otherwise (EntityVitalStore runs it on to the window's
+    // end). In HP·ms over all the pieces, rounded to seconds once.
+    private long UnhealedHealthSecondsOf(int id, long start, long end)
+    {
+        if (sameCharacters?.MembersOf(id) is not { } members)
+            return MissingHpWhileCounted(id, start, end) / 1000;
+
+        var sum = 0L;
+        for (var i = 0; i < members.Length; i++)
+        {
+            var until = i + 1 < members.Length ? Math.Min(end, members[i + 1].First) : end;
+            if (until > start)
+                sum += MissingHpWhileCounted(members[i].Id, start, until);
+        }
+
+        return sum / 1000;
+    }
+
+    private long MissingHpWhileCounted(int id, long start, long end)
+    {
+        var count = UhsCountOf(id);
+        if (count.Toggles.Length == 0)
+            return count.AtStart ? entityVitals.GetMissingHpMilliseconds(id, start, end) : 0;
+
+        var sum = 0L;
+        foreach (var (from, to) in count.Stretches(start, end))
+            sum += entityVitals.GetMissingHpMilliseconds(id, from, to);
+        return sum;
+    }
+
+    // Each pair's damage taken while its target counted, hit by hit by each hit's time, kept from build to build: a build
+    // reads the events that came since the last one, and all of them again when who counts when changed (version: a flip,
+    // a join or leave, you, ids merged) or the store's journal was started anew or holds fewer. A pair's count holds while
+    // the version does, so it's looked up once; a hit on an id that never counts is skipped by its header alone.
+    // ponytail: each change of who counts when reads the scene's events again from the first (a header each, the record
+    // only for a hit on an id that counts), where a pass like it ran at every build before (+2.5 ms over 259,786 events);
+    // read again only the pairs of ids whose count changed if such changes ever come often in a big scene.
+    private void ReadCountedTaken((long, long, long) version)
+    {
+        var records = combat.EventSpan;
+        if (!ReferenceEquals(_countedTakenJournal, combat.Events) || version != _countedTakenVersion || _countedTakenRead > records.Length)
+        {
+            _countedTaken.Clear();
+            (_countedTakenJournal, _countedTakenVersion, _countedTakenRead) = (combat.Events, version, 0);
+        }
+
+        var headers = _combatHeaders.Of(combat.Events, records, static (in CombatEventRecord record) => (record.SourceId, record.TargetId));
+        for (var i = _countedTakenRead; i < headers.Length; i++)
+        {
+            ref var pair = ref CollectionsMarshal.GetValueRefOrAddDefault(_countedTaken, headers[i], out var known);
+            if (!known)
+                pair.Count = UhsCountOf(headers[i].TargetId);
+            if (!pair.Count.AtStart && pair.Count.Toggles.Length == 0)
+                continue;
+
+            ref readonly var record = ref records[i];
+            if (record.ContributesDamage && pair.Count.Counts(record.ObservedAtMilliseconds))
+                pair.Amount += record.Contribution.Amount;
+        }
+
+        _countedTakenRead = headers.Length;
+    }
+
+    // Whether and when an id's missing HP and the damage it takes count; without a presence, everyone's always.
+    private UhsCount UhsCountOf(int id) => presence?.UhsCountOf(id, sameCharacters) ?? UhsCount.Always;
 
     private NpcRuntimeObservationSnapshot? BuildTargetObservation(int targetId)
     {

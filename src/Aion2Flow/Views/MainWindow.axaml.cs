@@ -9,7 +9,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
@@ -1024,8 +1023,7 @@ public partial class MainWindow : Window
     // grid at hand if it ever shows up in a profile.
     private void MeasureColumns()
     {
-        var table = MeterBody.GetVisualDescendants().OfType<Grid>().FirstOrDefault(static grid => grid.IsEffectivelyVisible
-            && grid.ColumnDefinitions is [_, { SharedSizeGroup: "CombatantMetricPrimary" }, ..]);
+        var table = MeterGeometry.FirstTable(MeterBody);
         // Half a unit to spare for the layout's rounding, so a meter at its least width never follows it to and fro.
         if (table?.ColumnDefinitions.Skip(1).Sum(static column => column.ActualWidth) is { } width
             && Math.Abs(width - DataContext.CombatantColumns.MetricColumnsWidth) > 0.5)

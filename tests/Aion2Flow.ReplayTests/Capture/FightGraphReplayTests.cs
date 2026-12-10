@@ -50,7 +50,7 @@ public sealed class FightGraphReplayTests
             var replay = PacketLogReplayService.Replay(new StringReader(string.Join('\n', lines, 0, lines.Length * moment / moments)), Path.GetFileName(path));
             var owner = replay.SceneOwner;
             var frame = owner.CreateFrame();
-            var journal = owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
+            var journal = owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot();
             foreach (var fight in frame.BossFights)
             {
                 var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
@@ -73,29 +73,35 @@ public sealed class FightGraphReplayTests
 
                 var me = frame.MetadataRegistry?.LocalPlayerEntityId is int local && players.Contains(local) ? local : players.FirstOrDefault();
                 // The refresh a moment earlier, whose journal checkpoint the next one takes up.
-                var earlier = FightTimeline.Build(from, from + (to - from) / 2, fight.BossId, players, static _ => new FightEvents(static _ => []), journal, 0, true,
+                var earlier = FightTimeline.Build(from, from + (to - from) / 2, fight.BossId, players, static _ => new FightEvents(static _ => []), journal, counted, 0, true,
                     TestContext.Current.CancellationToken, null);
                 Assert.NotNull(earlier.Checkpoint);
                 foreach (var overhealing in (bool[])[true, false])
                 {
-                    var reference = FightTimeline.Build(from, to, fight.BossId, players, id => expected[id].MetricEvents, journal, me, overhealing, TestContext.Current.CancellationToken);
+                    var reference = FightTimeline.Build(from, to, fight.BossId, players, id => expected[id].MetricEvents, journal, counted, me, overhealing,
+                        TestContext.Current.CancellationToken);
                     AssertSameTimeline(reference,
-                        FightTimeline.Build(from, to, fight.BossId, players, _ => new FightEvents(id => events.TryGetValue(id, out var list) ? list : []), journal, me, overhealing,
-                            TestContext.Current.CancellationToken, earlier));
+                        FightTimeline.Build(from, to, fight.BossId, players, _ => new FightEvents(id => events.TryGetValue(id, out var list) ? list : []), journal, counted, me,
+                            overhealing, TestContext.Current.CancellationToken, earlier));
                     AssertSameTimeline(reference,
-                        FightTimeline.Build(from, to, fight.BossId, players, id => events.TryGetValue(id, out var list) ? list : [], journal, me, overhealing,
+                        FightTimeline.Build(from, to, fight.BossId, players, id => events.TryGetValue(id, out var list) ? list : [], journal, counted, me, overhealing,
                             TestContext.Current.CancellationToken));
 
                     // Refreshes up to a later end each, every one taking up the one before (the fight graphs while the pull
-                    // went on, but on the scene as it is now: hits after an end come in with the next).
+                    // went on, but on the scene as it is now: hits after an end come in with the next). From the fourth on
+                    // who counts has changed (the player missing the most HP stops counting a third of the way in): that
+                    // one reads the pull anew, the ones after take it up again.
+                    var top = players.OrderByDescending(id => reference.Values[id][(int)FightMetric.UnhealedHealth].Sum()).FirstOrDefault();
+                    var changed = new Dictionary<int, UhsCount>(counted) { [top] = new UhsCount(true, [from + (to - from) / 3]) };
                     FightTimeline? previous = null;
                     for (var step = 1; step <= 6; step++)
                     {
                         var end = step == 6 ? to : from + (to - from) * step / 6;
-                        previous = FightTimeline.Build(from, end, fight.BossId, players, since => owner.CreateFightEvents(frame.Snapshot, players, from, end, since), journal, me,
-                            overhealing, TestContext.Current.CancellationToken, previous);
+                        var counts = step >= 4 ? changed : counted;
+                        previous = FightTimeline.Build(from, end, fight.BossId, players, since => owner.CreateFightEvents(frame.Snapshot, players, from, end, since), journal, counts,
+                            me, overhealing, TestContext.Current.CancellationToken, previous);
                         AssertSameTimeline(FightTimeline.Build(from, end, fight.BossId, players, id => expected[id].MetricEvents.Where(e => e.ObservedAtMilliseconds <= end).ToList(),
-                            journal, me, overhealing, TestContext.Current.CancellationToken), previous);
+                            journal, counts, me, overhealing, TestContext.Current.CancellationToken), previous);
                     }
                 }
 
@@ -116,9 +122,9 @@ public sealed class FightGraphReplayTests
 
                     AssertSameTimeline(
                         FightTimeline.Build(from, to, fight.BossId, players, id => payload.CreateDetailDelta(id).Within(from, to).MetricEvents, payload.TimelineSegment,
-                            players.FirstOrDefault(), cancellationToken: TestContext.Current.CancellationToken),
+                            payload.UhsCounted, players.FirstOrDefault(), cancellationToken: TestContext.Current.CancellationToken),
                         FightTimeline.Build(from, to, fight.BossId, players, id => payload.CreateMetricEventsWithin(id, from, to), payload.TimelineSegment,
-                            players.FirstOrDefault(), cancellationToken: TestContext.Current.CancellationToken));
+                            payload.UhsCounted, players.FirstOrDefault(), cancellationToken: TestContext.Current.CancellationToken));
                     pulls++;
                 }
             }

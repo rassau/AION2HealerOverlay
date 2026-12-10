@@ -74,9 +74,13 @@ internal static class Packet3336NicknameParser
     // x, y, z][the number][current z][a 1]. Found by that shape from where the header ends: exactly one place fit in each
     // of the 128 own-character packets of 38 recordings (1 Dec 2026), with the number party lists, log-in packets and the
     // player's own loot named; none of the 42.5 million places in the other packets of all 58 recordings fit. 0 when
-    // not exactly one place fits. packet and tailOffset as TryParse took and gave them.
-    public static long ReadCharacterNumber(ReadOnlySpan<byte> packet, int tailOffset)
+    // not exactly one place fits. packet and tailOffset as TryParse took and gave them. The record also says where the
+    // player is (build 122): map, its current map (the scene's in 87 of 87 own packets of 14 recordings), and instance, the
+    // 4 bytes after it, which copy of that map (the one members in sight named in 80,622 of 80,622 of their heartbeats,
+    // 0x1C92/0x2C96 @16); both 0 with no number.
+    public static long ReadCharacterNumber(ReadOnlySpan<byte> packet, int tailOffset, out uint map, out uint instance)
     {
+        (map, instance) = (0, 0);
         var reader = new PacketSpanReader(packet);
         if (!reader.TryReadVarInt(out _)) return 0;
 
@@ -85,16 +89,19 @@ internal static class Packet3336NicknameParser
         for (var k = tailOffset + 32; k + 20 <= payload.Length; k++)
         {
             var number = BinaryPrimitives.ReadInt64LittleEndian(payload[k..]);
-            var map = BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 32)..]);
+            var current = BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 32)..]);
             if ((ulong)number >> 48 is < 1000 or > 2999 || (number & 0xFFFF_FFFF_FFFF) == 0 || payload[k + 12] != 0x01
-                || map == 0 || BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 24)..]) != map
+                || current == 0 || BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 24)..]) != current
                 || !IsPlace(payload, k - 12) || !IsPlace(payload, k - 8) || !IsPlace(payload, k - 4) || !IsPlace(payload, k + 8))
                 continue;
 
             if (found != 0)
+            {
+                (map, instance) = (0, 0);
                 return 0;
+            }
 
-            found = number;
+            (found, map, instance) = (number, current, BinaryPrimitives.ReadUInt32LittleEndian(payload[(k - 28)..]));
         }
 
         return found;

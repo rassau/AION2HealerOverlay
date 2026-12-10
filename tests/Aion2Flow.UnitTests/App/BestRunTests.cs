@@ -2,6 +2,7 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
@@ -631,9 +632,10 @@ public sealed class BestRunTests
         }
     }
 
-    // A cleric's kill keeps the group's recovery time, from everyone's events: the boss hits the tank for 1,000 at 1.5 s,
-    // and the cleric heals it back to full at 2.5 s (1,000 HP missing for a second). The cleric took nothing, so has no
-    // recovery time of their own, and that curve of none is read back as such.
+    // A cleric's kill keeps the group's recovery time, from everyone's events: the boss hits the tank of their party for
+    // 1,000 at 1.5 s, and the cleric heals it back to full at 2.5 s (1,000 HP missing for a second). The cleric took
+    // nothing, so has no recovery time of their own, and that curve of none is read back as such. Only you and your party
+    // counted in it (build 123 on), so it's a best in that too.
     [Fact]
     public async Task A_Kill_Keeps_The_Groups_Recovery_Time()
     {
@@ -641,6 +643,7 @@ public sealed class BestRunTests
         try
         {
             var (scene, sink) = BossFight();
+            sink.AppendPlayerGroupMember(Source(10), 100, PlayerGroupMembership.Party(1));
             sink.AppendNpcHp(Source(500), 100, 10_000, 10_000);
             Damage(sink, 100, 300, 5_000_000, 1_000);
             Damage(sink, 300, 100, 1_000, 1_500, skillCode: 1_802_520);
@@ -659,7 +662,59 @@ public sealed class BestRunTests
             Assert.Equal([0.5, 1], best.Curves[BestRunKeys.GroupRecoveryTime]);
             Assert.Equal(1, best.Values[BestRunKeys.GroupRecoveryTime]);
             Assert.False(best.Values.ContainsKey("RecoveryTime"));
-            Assert.All(Assert.Single(new BestRunStore(directory).Runs).Curves["RecoveryTime"], static value => Assert.True(double.IsNaN(value)));
+            var reread = Assert.Single(new BestRunStore(directory).Runs);
+            Assert.All(reread.Curves["RecoveryTime"], static value => Assert.True(double.IsNaN(value)));
+            Assert.Equal(2, reread.UhsRule);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // A run kept before build 122 (UhsRule 0) counted everyone's missing HP in the group's UHS and recovery time
+    // (strangers' in PvP areas, members' on other maps), one kept by 1.0.122 (UhsRule 1) the force's other parties': it's
+    // never a best in those beside runs that count only yours and your party's, and a cleric's runs tables show none there
+    // ("–", last however the column sorts). Your own came out as they do now, so it stays the best in your own UHS and
+    // recovery time (less missing HP, a shorter recovery time), as in everything else it's better in. A newer run is the
+    // best in the group's without a new best to tell (it beat no earlier value).
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task A_Run_From_Before_Build_123_Is_No_Best_In_The_Groups_Uhs_Or_Recovery_Time(int uhsRule)
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var store = new BestRunStore(directory);
+            var older = Run(damage: 1_000, healing: 500, taken: 500, missing: 100, aggro: 0.2, stagger: 10);
+            older.UhsRule = uhsRule;
+            Assert.Equal(["Damage", "Healing", BestRunKeys.EffectiveHealing, "DamageTaken", "Aggro", "Stagger"],
+                (await store.ConsiderAsync(older, Entry, cancellationToken)).Select(static improvement => improvement.Key));
+            Assert.Null(store.BestOf(Server, Name, Npc, BestRunKeys.GroupUnhealedHealth));
+            Assert.Same(older, store.BestOf(Server, Name, Npc, "RecoveryTime"));
+
+            // Worse in all the rest, more missing HP and a longer recovery time too.
+            var newer = Run(damage: 900, healing: 400, taken: 600, missing: 300, aggro: 0.3, stagger: 5, at: 1);
+            Assert.Equal([(BestRunKeys.GroupUnhealedHealth, (double?)null), (BestRunKeys.GroupRecoveryTime, null)],
+                (await store.ConsiderAsync(newer, Entry, cancellationToken)).Select(static improvement => (improvement.Key, improvement.Previous)));
+            Assert.Equal([older, newer], store.Runs);
+
+            var reread = new BestRunStore(directory);
+            Assert.Equal(older.Id, reread.BestOf(Server, Name, Npc, "UnhealedHealth")?.Id);
+            Assert.Equal(older.Id, reread.BestOf(Server, Name, Npc, "RecoveryTime")?.Id);
+            Assert.Equal(newer.Id, reread.BestOf(Server, Name, Npc, BestRunKeys.GroupUnhealedHealth)?.Id);
+            Assert.Equal(newer.Id, reread.BestOf(Server, Name, Npc, BestRunKeys.GroupRecoveryTime)?.Id);
+            Assert.Equal(older.Id, reread.BestOf(Server, Name, Npc, "Damage")?.Id);
+
+            var runs = new FightGraphRunsViewModel(store, Settings(directory), new GameResourceService(new LanguageService()), () => (Server, Name), (_, _) => { });
+            runs.Refresh();
+            runs.SortBy("UnhealedHealth");
+            Assert.Equal([newer.Id, older.Id], runs.BestRows.Select(static row => row.Run.Id));
+            Assert.Equal(["–", "–"], runs.BestRows[1].Cells.Skip(3).Take(2).Select(static cell => cell.Text));
+            runs.SortBy("UnhealedHealth");
+            Assert.Equal([newer.Id, older.Id], runs.BestRows.Select(static row => row.Run.Id));
         }
         finally
         {
@@ -849,6 +904,7 @@ public sealed class BestRunTests
             MapId = mapId,
             At = Started.AddHours(at),
             EncounterId = encounter ?? Guid.NewGuid(),
+            UhsRule = 2,
             Values = new()
             {
                 ["Damage"] = damage,

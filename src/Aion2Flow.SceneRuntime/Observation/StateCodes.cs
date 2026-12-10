@@ -42,4 +42,13 @@ public static class StateCodes
     // spawn gave (empty: not known). The scene keeps counting them on this map and carries them to no later one
     // (RuntimeMetadataRegistry.MarkPlayerGroupLeft); the group frame drops them.
     public const int PlayerGroupLeft = -114;
+    // Where you are, as your own-character packet's record says (0x3336, at log-in and every map change; only from a frame
+    // as the stream brings it): EntityId you, Value0 the map, Value1 which copy of it (instance: a dungeon's, a channel's).
+    // With MemberPlace, for whose missing HP counts (UHS, recovery time: you, and your party while on your map, build 122;
+    // in a force only your own party of it from build 123).
+    public const int OwnPlace = -115;
+    // Where a member of your party or force is, from their heartbeats (0x1C92, 0x2C96; GroupLeaves), when it changed:
+    // EntityId their entity on this map, Value0 the map (0: between maps, or gone: their character's tie moved to another
+    // entity), Value1 which copy of it, DetailRaw 1 while they're in your sight (so in your copy), else 0. Read as OwnPlace.
+    public const int MemberPlace = -116;
 }

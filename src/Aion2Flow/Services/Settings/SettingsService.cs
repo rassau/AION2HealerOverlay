@@ -6,10 +6,19 @@ namespace Cloris.Aion2Flow.Services.Settings;
 public sealed class SettingsService
 {
     private const string SettingsFileName = "settings.json";
+    // A failed save is tried again 10 s, 1 min and 5 min after it failed (the user's wish, 10 Dec 2026), each time with
+    // the settings as they are then: until build 123 only the next change or the exit (Flush) saved them again, so a crash
+    // in between lost them. A save that works meanwhile (the next change's) ends the retries; after the third fails they
+    // wait for the next change, whose failed save starts them over. One timer, set for the next retry.
+    private static readonly TimeSpan[] RetryAfter = [TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)];
     private readonly Lock _writeLock = new();
+    private readonly TimeProvider _time;
     private AppSettings _current;
     // The last save failed, mostly as another process (OneDrive, a virus scanner) held settings.json for a moment.
     private bool _unsaved;
+    private ITimer? _retry;
+    // The retries made since the save that failed (RetryAfter); null while none is due.
+    private int? _retried;
 
     public AppSettings Current => _current;
 
@@ -21,9 +30,10 @@ public sealed class SettingsService
     {
     }
 
-    public SettingsService(string filePath)
+    public SettingsService(string filePath, TimeProvider? timeProvider = null)
     {
         FilePath = filePath;
+        _time = timeProvider ?? TimeProvider.System;
         _current = Load();
     }
 
@@ -70,30 +80,64 @@ public sealed class SettingsService
 
     private void Save(AppSettings settings)
     {
+        lock (_writeLock)
+        {
+            if (Write(settings))
+            {
+                _retried = null;
+                _retry?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            }
+            else if (_retried is null)
+            {
+                _retried = 0;
+                _retry ??= _time.CreateTimer(_ => Retry(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _retry.Change(RetryAfter[0], Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    // On the timer's thread: the newest settings, read under the lock, so a change saved meanwhile is never overwritten
+    // with older ones.
+    private void Retry()
+    {
+        lock (_writeLock)
+        {
+            // Saved (also meanwhile), or the third retry failed: none is due until a change's save fails.
+            if (_retried is not { } retried || Write(_current) || ++retried == RetryAfter.Length)
+                _retried = null;
+            else
+            {
+                _retried = retried;
+                _retry!.Change(RetryAfter[retried] - RetryAfter[retried - 1], Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    private bool Write(AppSettings settings)
+    {
         try
         {
-            lock (_writeLock)
+            var directory = Path.GetDirectoryName(FilePath);
+            if (!string.IsNullOrWhiteSpace(directory))
             {
-                var directory = Path.GetDirectoryName(FilePath);
-                if (!string.IsNullOrWhiteSpace(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                var tempPath = FilePath + ".tmp";
-                using (var stream = File.Create(tempPath))
-                {
-                    JsonSerializer.Serialize(stream, settings, AppSettingsJsonContext.Default.AppSettings);
-                }
-
-                File.Move(tempPath, FilePath, overwrite: true);
-                _unsaved = false;
+                Directory.CreateDirectory(directory);
             }
+
+            var tempPath = FilePath + ".tmp";
+            using (var stream = File.Create(tempPath))
+            {
+                JsonSerializer.Serialize(stream, settings, AppSettingsJsonContext.Default.AppSettings);
+            }
+
+            File.Move(tempPath, FilePath, overwrite: true);
+            _unsaved = false;
+            return true;
         }
         catch (Exception ex)
         {
             _unsaved = true;
             AppLog.Write(AppLogLevel.Warning, $"Failed to save settings to '{FilePath}': {ex}");
+            return false;
         }
     }
 

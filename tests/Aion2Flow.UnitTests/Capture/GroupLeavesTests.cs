@@ -16,7 +16,8 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 // Who left your party or force, for the map's blue ring (GroupLeaves), from made-up group frames through the frame parser:
 // characters with their server on top (Ijkl of server 2001, whose list row says 1001; Abcd is you), two parties and a force
 // (none shaped like a character), and entities no other test uses. The map reads it as GroupLeaves.Mark sets it. Since
-// build 113 it also tells the scene, through the journal: who is a member at their spawn or heartbeat, and who left.
+// build 113 it also tells the scene, through the journal: who is a member at their spawn or heartbeat, and who left; since
+// build 122 where they are (their heartbeats' map and copy, in sight or not), as the 0x3336 tells where you are.
 [Collection(CaptureStoresCollection.Name)]
 public sealed class GroupLeavesTests
 {
@@ -624,11 +625,196 @@ public sealed class GroupLeavesTests
         }
     }
 
-    // The 0x0092s and 0x3336s parsed here feed PetProgress too.
+    // Where a member is (build 122), for their entity here, from their heartbeats' map @12 and copy @16 and whether they're in
+    // your sight: journaled when it changed, whichever heartbeat said it (0x1C92 and 0x2C96 alike), so not before their tie
+    // nor for a character tied to no one here (Mnop). A new map's first heartbeat tells anew, also the same place for the
+    // same entity.
+    [Fact]
+    public void A_Members_Place_Is_Journaled_Only_When_It_Changes()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_188));
+            Parse(parser, Spawn(7591, "Ijkl", Ijkl));
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_188));
+            Parse(parser, Position(0x2c, 0x96, Ijkl, 1_110, 4_188));
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_188));
+            Assert.True(Parse(parser, LeftSight(7591)));
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_188));
+            Parse(parser, Position(0x2c, 0x96, Ijkl, 1_110, 4_190));
+            Parse(parser, Spawn(7591, "Ijkl", Ijkl));
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_190));
+            Parse(parser, Position(0x1c, 0x92, Mnop, 1_110, 4_188));
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_011)));
+            Assert.True(Parse(parser, MapArrivalTests.Arrival()));
+            Parse(parser, Spawn(7591, "Ijkl", Ijkl));
+            Parse(parser, Position(0x1c, 0x92, Ijkl, 1_110, 4_190));
+
+            Assert.Equal(
+                [
+                    new Place(0x1C92, StateCodes.MemberPlace, 7591, 1_110, 4_188, true),
+                    new Place(0x1C92, StateCodes.MemberPlace, 7591, 1_110, 4_188, false),
+                    new Place(0x2C96, StateCodes.MemberPlace, 7591, 1_110, 4_190, false),
+                    new Place(0x1C92, StateCodes.MemberPlace, 7591, 1_110, 4_190, true),
+                    new Place(0x1C92, StateCodes.MemberPlace, 7591, 1_110, 4_190, true)
+                ],
+                Places(scene));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A tie moving a character to another entity here leaves the old one gone (map 0, as one between maps), journaled with
+    // what moved it: a status row naming their entity on the map they went to (tied by a list row), a spawn under another
+    // entity (before that one's membership and name). The new entity's place comes with the next heartbeat.
+    [Fact]
+    public void A_Tie_Moving_To_Another_Entity_Journals_The_Old_One_Gone()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+            Parse(parser, Spawn(7581, "Efgh", Efgh));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+            Parse(parser, List(P1, 5, [(7580, Abcd, "Abcd"), (7582, Efgh, "Efgh")]));
+            Assert.True(Parse(parser, Status(0x1b, 0x92, 7582)));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_010, 77));
+            Parse(parser, Spawn(7583, "Efgh", Efgh));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+
+            Assert.Equal(
+                [
+                    new Place(0x1C92, StateCodes.MemberPlace, 7581, 1_110, 4_188, true),
+                    new Place(0x1B92, StateCodes.MemberPlace, 7581, 0, 0, false),
+                    new Place(0x1C92, StateCodes.MemberPlace, 7582, 1_010, 77, false),
+                    new Place(0x4536, StateCodes.MemberPlace, 7582, 0, 0, false),
+                    new Place(0x1C92, StateCodes.MemberPlace, 7583, 1_110, 4_188, true)
+                ],
+                Places(scene));
+            var states = States(scene);
+            var named = states.FindIndex(static state => state is { Code: StateCodes.PlayerIdentity, Entity: 7583 });
+            Assert.Equal(new State(0x4536, StateCodes.MemberPlace, 7582, PlayerGroupKind.None, 0, ""), states[named - 2]);
+            Assert.Equal(new State(0x4536, StateCodes.PlayerGroupMembership, 7583, PlayerGroupKind.Party, 0, ""), states[named - 1]);
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A replay's probe pass (GroupLeaves.Probing) places no one and moves no tie: the scene's pass tells the place then.
+    [Fact]
+    public void Nothing_Is_Placed_While_A_Replay_Probes()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Parse(parser, Position(0x1c, 0x92, Qrst, 1_110, 4_188));
+            Parse(parser, Spawn(7585, "Qrst", Qrst));
+            GroupLeaves.Probing = true;
+            try
+            {
+                Parse(parser, Position(0x1c, 0x92, Qrst, 1_110, 4_188));
+                Parse(parser, Spawn(7586, "Qrst", Qrst));
+                Parse(parser, Position(0x1c, 0x92, Qrst, 1_010, 77));
+            }
+            finally
+            {
+                GroupLeaves.Probing = false;
+            }
+
+            Assert.Empty(Places(scene));
+            Parse(parser, Position(0x1c, 0x92, Qrst, 1_110, 4_188));
+            Assert.Equal([new Place(0x1C92, StateCodes.MemberPlace, 7585, 1_110, 4_188, true)], Places(scene));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // Where you are (the 0x3336's record: map 1110, copy 4188; you are entity 42) is journaled from a frame as the stream
+    // brings it, also in an LZ4 container, never from a slice the parser tries out (the body of a frame no case reads),
+    // which still names you and your character.
+    [Fact]
+    public void Your_Place_Comes_Only_From_A_Frame_As_The_Stream_Brings_It()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            var own = OwnCharacterNumberTests.Frame(Abcd);
+            Parse(parser, BuildFrame(0x7c, 0xa5, own));
+            Assert.Contains(States(scene), static state => state is { Opcode: 0x3336, Code: StateCodes.PlayerIdentity, Entity: 42 });
+            Assert.Equal(Abcd, GroupLeaves.OwnCharacter);
+            Assert.Empty(Places(scene));
+
+            Assert.True(Parse(parser, own));
+            Assert.True(Parse(parser, BuildCompressedFrame(own)));
+            Assert.Equal([new Place(0x3336, StateCodes.OwnPlace, 42, 1_110, 4_188, false), new Place(0x3336, StateCodes.OwnPlace, 42, 1_110, 4_188, false)], Places(scene));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A member in your sight is in your copy of the map, so one on your map (your 0x3336's) in another copy means yours
+    // changed without a 0x3336 (a channel switch?): the log (app.log) says so, once a map. Not before your place is known,
+    // nor for a member out of sight.
+    [Fact]
+    public void A_Member_In_Sight_In_Another_Copy_Of_Your_Map_Is_Logged_Once()
+    {
+        Reset();
+        List<string> logged = [];
+        var log = CaptureLog.Sink;
+        CaptureLog.Sink = (level, message) =>
+        {
+            if (message.Contains("channel switch", StringComparison.Ordinal))
+                logged.Add($"{level}: {message}");
+        };
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Parse(parser, Position(0x2c, 0x96, Mnop, 1_110, 4_190));
+            Parse(parser, Spawn(7599, "Mnop", Mnop));
+            Parse(parser, Position(0x2c, 0x96, Mnop, 1_110, 4_190));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Parse(parser, Position(0x2c, 0x96, Mnop, 1_110, 4_188));
+            Assert.True(Parse(parser, LeftSight(7599)));
+            Parse(parser, Position(0x2c, 0x96, Mnop, 1_110, 4_190));
+            Assert.Empty(logged);
+
+            Parse(parser, Spawn(7599, "Mnop", Mnop));
+            Parse(parser, Position(0x2c, 0x96, Mnop, 1_110, 4_190));
+            Parse(parser, Position(0x1c, 0x92, Mnop, 1_110, 4_191));
+            Assert.Equal(["Warning: A group member in sight is in instance 4190 of map 1110, the last 0x3336 said 4188: a channel switch without a 0x3336?"], logged);
+        }
+        finally
+        {
+            CaptureLog.Sink = log;
+            Reset();
+        }
+    }
+
+    // The 0x0092s and 0x3336s parsed here feed PetProgress too, the spawns who is in sight (PlayerPositions).
     private static void Reset()
     {
         GroupLeaves.Clear();
         PetProgress.Clear();
+        PlayerPositions.Clear();
     }
 
     private static PacketFrameParser Parser() => Parser(new SceneLiveReadModel());
@@ -642,10 +828,23 @@ public sealed class GroupLeavesTests
     // the text (a name).
     private readonly record struct State(ushort Opcode, int Code, int Entity, PlayerGroupKind Kind, uint GroupId, string Text);
 
+    // A place entry (StateCodes.OwnPlace, MemberPlace) as these tests look at it: the raw opcode, the code, the entity, the
+    // map, the instance, in sight.
+    private readonly record struct Place(ushort Opcode, int Code, int Entity, uint Map, uint Instance, bool InSight);
+
     // The scene's state entries so far, in order.
-    private static List<State> States(SceneLiveReadModel scene)
+    private static List<State> States(SceneLiveReadModel scene) =>
+        [.. Journaled(scene).Select(static entry => new State(entry.Opcode, entry.State.StateCode, entry.State.EntityId, entry.State.GroupMembership.Kind, entry.State.GroupMembership.GroupId, entry.State.Text ?? ""))];
+
+    // Where the scene was told you and your group's members are so far, in order.
+    private static List<Place> Places(SceneLiveReadModel scene) =>
+        [.. Journaled(scene).Where(static entry => entry.State.StateCode is StateCodes.OwnPlace or StateCodes.MemberPlace)
+            .Select(static entry => new Place(entry.Opcode, entry.State.StateCode, entry.State.EntityId, (uint)entry.State.Value0, (uint)entry.State.Value1, entry.State.DetailRaw == 1))];
+
+    // The scene's state entries so far, in order, each with the raw opcode it came in.
+    private static List<(ushort Opcode, StateObservation State)> Journaled(SceneLiveReadModel scene)
     {
-        List<State> states = [];
+        List<(ushort Opcode, StateObservation State)> states = [];
         var journal = scene.Journal;
         var cursor = journal.CreateCursor(journal.FirstObservationOrdinal);
         while (cursor.NextObservationOrdinal < journal.NextObservationOrdinal)
@@ -656,7 +855,7 @@ public sealed class GroupLeavesTests
                 {
                     var entry = entries[i];
                     if (entry.Domain == ObservedEventDomain.State)
-                        states.Add(new State(entry.Opcode, entry.State.StateCode, entry.State.EntityId, entry.State.GroupMembership.Kind, entry.State.GroupMembership.GroupId, entry.State.Text ?? ""));
+                        states.Add((entry.Opcode, entry.State));
                 }
             });
             cursor = result.Cursor;
@@ -727,8 +926,18 @@ public sealed class GroupLeavesTests
     // 0x1F93's and 0x2E96's: [u64 party or force][u8 why].
     private static byte[] EndBody(long group, byte last) => [.. BitConverter.GetBytes(group), last];
 
-    // 0x1C92 or 0x2C96, a member's position: [u64 character], then 28 bytes (x, y, z at 24: here 0, 0, 0).
-    private static byte[] Position(byte opcode0, byte opcode1, long character) => BuildFrame(opcode0, opcode1, [.. BitConverter.GetBytes(character), .. new byte[28]]);
+    // 0x1C92 or 0x2C96, a member's heartbeat: [u64 character][u32][u32 map][u32 instance], then 16 bytes (x, y, z at 24:
+    // here 0, 0, 0).
+    private static byte[] Position(byte opcode0, byte opcode1, long character, uint map = 0, uint instance = 0) =>
+        BuildFrame(opcode0, opcode1, [.. BitConverter.GetBytes(character), 0, 0, 0, 0, .. BitConverter.GetBytes(map), .. BitConverter.GetBytes(instance), .. new byte[16]]);
+
+    // 0x4736, a player left our sight: [varint entity][why: 1, too far][a byte].
+    private static byte[] LeftSight(int entity)
+    {
+        var varint = new byte[5];
+        Assert.True(PacketTransportCodec.TryWriteVarInt(entity, varint, out var length));
+        return BuildFrame(0x47, 0x36, [.. varint[..length], 1, 0]);
+    }
 
     // 0x1B92 or 0x2B96, a member's status: [varint entity][varint HP][varint max HP][25 bytes].
     private static byte[] Status(byte opcode0, byte opcode1, int entity)

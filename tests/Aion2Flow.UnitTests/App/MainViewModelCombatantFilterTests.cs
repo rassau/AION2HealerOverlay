@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Capture;
@@ -371,6 +372,42 @@ public sealed class MainViewModelCombatantFilterTests
                 Tab = FightGraphsTab.Best,
             };
         }
+    }
+
+    // A pull that's over is worked out once, and again when who counts in it changes, as its row in the meter is: Efgh,
+    // 400 HP short from 1.5 s to the last blow at 3 s, is named a member of your party only after the kill (a membership
+    // from the scene's start, as one carried in from the map before), and the party's UHS line then has their 600.
+    [Fact]
+    public void A_Pull_That_Is_Over_Is_Worked_Out_Anew_When_Who_Counts_Changes()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            var settingsService = new SettingsService(MainViewModelFixture.NewSettingsPath());
+            var graphs = new FightGraphsViewModel(fixture.ViewModel, fixture.Settings, new PlayerNameDisplayService(settingsService, fixture.ViewModel.Localization), settingsService);
+            fixture.AppendSceneIdentity(301, "Abcd", isLocalPlayer: true, characterClass: CharacterClass.Cleric);
+            fixture.AppendSceneIdentity(300, "Efgh", characterClass: CharacterClass.Gladiator);
+            fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 500);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 1_000, 1);
+            fixture.AppendSceneGroupStatus(300, 600, 1_000, 1_500, 2);
+            fixture.AppendSceneDamage(301, 900_002, 11000010, 1_000, 3_000, 3);
+            fixture.AppendSceneHp(900_002, 0, 3_100, 4);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            var now = Environment.TickCount64;
+            graphs.RefreshIfDue(now);
+            RunUntil(() => PartyUhs(graphs) is not null);
+            Assert.Equal(0, PartyUhs(graphs));
+
+            fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Party(1));
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            graphs.RefreshIfDue(now + 1_000);
+            RunUntil(() => PartyUhs(graphs) > 0);
+            Assert.Equal(600, PartyUhs(graphs));
+        });
+
+        static double? PartyUhs(FightGraphsViewModel graphs) =>
+            graphs.Graphs.Single(static graph => graph.Metric == FightMetric.UnhealedHealth).Model?.Series
+                .Single(series => series.Label == graphs.Settings.Localization["FightGraphs_Party"]).Values.Sum();
     }
 
     [Fact]
@@ -931,6 +968,87 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Null(fixture.ViewModel.Combatants[1].BarSegment);
     }
 
+    // One player on more than one id (build 121): the game gives one who comes back a new id, and the meter counts all of a
+    // character's as one row under the one that came last: Abcd's (305 first, 300 at 9 s) is one row of both hits without a
+    // number, in the table and the boss fight; Efgh and the Abcd of another server are rows of their own. A history entry
+    // saved before, with a row per id (here Abcd's server came only after the save), numbers such rows beside the name, by
+    // id, and the live meter never does.
+    [Fact]
+    public async Task One_Players_Ids_Are_One_Row_And_Older_Entries_Number_Theirs()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(305, "Abcd", originServerId: 2304);
+        fixture.AppendSceneIdentity(300, "Abcd", originServerId: 2304);
+        fixture.AppendSceneIdentity(301, "Efgh", originServerId: 2304);
+        fixture.AppendSceneIdentity(302, "Abcd", originServerId: 2303);
+        fixture.AppendSceneIdentity(306, "Qrst", originServerId: 2304);
+        fixture.AppendSceneIdentity(307, "Qrst", originServerId: 2304);
+        fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 500);
+        fixture.AppendSceneDamage(305, 900_002, 11000010, 1_000, 1_000, 1);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_000, 1_500, 2);
+        fixture.AppendSceneDamage(302, 900_002, 11000010, 1_000, 1_800, 3);
+        fixture.AppendSceneDamage(306, 900_002, 11000010, 1_000, 2_000, 4);
+        fixture.AppendSceneDamage(307, 900_002, 11000010, 1_000, 3_000, 5);
+        fixture.AppendSceneDamage(306, 900_002, 11000010, 1_000, 8_000, 6);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 9_000, 7);
+
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        // Qrst's two ids hit at the same time: two players of one name, two rows, and no number live.
+        (int, double, int)[] merged = [(300, 2_000d, 0), (301, 1_000d, 0), (302, 1_000d, 0), (306, 2_000d, 0), (307, 1_000d, 0)];
+        Assert.Equal(merged, fixture.ViewModel.Combatants.OrderBy(static row => row.Id).Select(static row => (row.Id, row.Damage, row.Repeat)));
+        Assert.Equal(merged, fixture.ViewModel.CurrentBossFight.Rows.OrderBy(static row => row.Id).Select(static row => (row.Id, row.Damage, row.Repeat)));
+
+        var older = MainViewModelFixture.Create();
+        older.AppendSceneIdentity(305, "Abcd");
+        older.AppendSceneIdentity(300, "Abcd");
+        older.AppendSceneIdentity(301, "Efgh", originServerId: 2304);
+        older.AppendSceneDamage(305, 900_002, 11000010, 1_000, 1_000, 1);
+        older.AppendSceneDamage(301, 900_002, 11000010, 1_000, 1_500, 2);
+        older.AppendSceneDamage(300, 900_002, 11000010, 1_000, 9_000, 3);
+        older.ViewModel.RefreshCombatStatsForTesting();
+        older.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        var token = TestContext.Current.CancellationToken;
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [Assert.Single(older.ViewModel.EncounterHistory).Record], token);
+        // As saved before build 121: no SamePlayers, and the server of both of Abcd's ids, each a row.
+        var json = Gunzip(file.ToArray()).Replace("\"Nickname\":\"Abcd\"", "\"Nickname\":\"Abcd\",\"OriginServerId\":2304", StringComparison.Ordinal)
+            .Replace(",\"SamePlayers\":{}", string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"SamePlayers\"", json, StringComparison.Ordinal);
+        var entry = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(Gzip(json)), token));
+        fixture.ViewModel.ImportEncounterHistory([entry]);
+        fixture.ViewModel.SelectedEncounterHistory = fixture.ViewModel.EncounterHistory.Single(history => history.Record.Id == entry.Id);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Equal([(300, 1), (301, 0), (305, 2)], fixture.ViewModel.Combatants.OrderBy(static row => row.Id).Select(static row => (row.Id, row.Repeat)));
+    }
+
+    // A history entry as an older build saved it: its file's JSON with edit's changes, read back.
+    internal static async Task<ArchivedEncounterRecord> Resaved(ArchivedEncounterRecord record, Action<JsonObject> edit)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [record], token);
+        var json = JsonNode.Parse(Gunzip(file.ToArray()))!;
+        edit(json[0]!.AsObject());
+        return Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(Gzip(json.ToJsonString())), token));
+    }
+
+    private static string Gunzip(byte[] bytes)
+    {
+        using var gzip = new System.IO.Compression.GZipStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
+        using var reader = new StreamReader(gzip, System.Text.Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    private static byte[] Gzip(string text)
+    {
+        using var file = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+            gzip.Write(System.Text.Encoding.UTF8.GetBytes(text));
+        return file.ToArray();
+    }
+
     // Time alive (build 120), in the main table's rows and the boss fight's: hidden at first and not worked out ("–"); shown,
     // each player's seconds alive over what the row counts, as their details show it: Abcd (300) dead from 8 s to 10 s, so
     // 2 s less of the table's time and 8 of the fight's 10 s; Efgh (301) alive throughout; Ijkl (302) with no HP "–". The
@@ -1006,12 +1124,14 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Equal(0, Assert.Single(fixture.ViewModel.Combatants, static row => row.Id == 302).DamageTaken);
     }
 
+    // 300 is of your party (only you and your group's members have UHS).
     [Fact]
     public void RefreshCombatStats_SceneMode_RowShowsUnhealedHealthSeconds()
     {
         var fixture = MainViewModelFixture.Create();
         fixture.AppendSceneNickname(300, "Gladiator");
         fixture.AppendSceneNickname(302, "Cleric");
+        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Party(1));
         fixture.AppendSceneGroupStatus(300, 1_000, 1_000, 1_000, 1);
         fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 3_000, 2);
         fixture.AppendSceneGroupStatus(300, 600, 1_000, 3_500, 3);
@@ -1032,9 +1152,9 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Equal(300, fixture.ViewModel.TotalUnhealedHealthSeconds);
     }
 
-    // UHS ÷ damage taken: 300 is 400 HP short for a second after the boss's 400. 301 took 700 but its max HP never came (a
-    // stranger: no UHS), 302 took nothing: none for both ("–"), left out of the bottom bar's and last however the column
-    // sorts, without a bar.
+    // UHS ÷ counted damage taken: 300, of your party, is 400 HP short for a second after the boss's 400. 301 took 700 but
+    // isn't of your group (no UHS, no counted damage taken), 302 took nothing: none for both ("–"), left out of the bottom
+    // bar's and last however the column sorts, without a bar.
     [Fact]
     public void RefreshCombatStats_SceneMode_RowShowsRecoveryTime()
     {
@@ -1042,6 +1162,7 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.AppendSceneNickname(300, "Gladiator");
         fixture.AppendSceneNickname(301, "Stranger");
         fixture.AppendSceneNickname(302, "Cleric");
+        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Party(1));
         fixture.AppendSceneGroupStatus(300, 1_000, 1_000, 1_000, 1);
         fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 3_000, 2);
         fixture.AppendSceneDamage(900_002, 300, 1802520, 400, 3_500, 3);
@@ -1070,6 +1191,80 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.ViewModel.RefreshCombatStatsForTesting();
         Assert.True(fixture.Settings.CombatantSortAscending);
         Assert.Equal(new[] { 300, 301, 302 }, rows.Select(static row => row.Id));
+    }
+
+    // The row's and the bottom bar's recovery time go by the damage taken while one counted: Abcd (300) takes 600 at 3.2 s,
+    // healed by 3.25 s, before a membership row names them of your party at 3.3 s, then the boss's 400 at 3.5 s, 400 HP
+    // short for a second: 400 ÷ 400, not ÷ all 1,000. Efgh (301), of no group, takes 700 at 3.6 s and misses it to the end
+    // with their max HP known (0x008D, as in PvP areas): no UHS, no recovery time, nothing in the bottom bar's.
+    [Fact]
+    public void A_Members_Recovery_Time_Leaves_Out_What_They_Took_Before_They_Counted()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneNickname(300, "Abcd");
+        fixture.AppendSceneNickname(301, "Efgh");
+        fixture.AppendSceneGroupStatus(300, 1_000, 1_000, 1_000, 1);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 3_000, 2);
+        fixture.AppendSceneDamage(900_002, 300, 1802520, 600, 3_200, 3);
+        fixture.AppendSceneGroupStatus(300, 400, 1_000, 3_200, 4);
+        fixture.AppendSceneGroupStatus(300, 1_000, 1_000, 3_250, 5);
+        fixture.CreateLiveSink().AppendPlayerGroupMember(SyntheticObservationExtensions.Source(fixture.SceneStartedMilliseconds + 3_300), 300, PlayerGroupMembership.Party(1));
+        fixture.AppendSceneDamage(900_002, 300, 1802520, 400, 3_500, 6);
+        fixture.AppendSceneGroupStatus(300, 600, 1_000, 3_500, 7);
+        fixture.AppendSceneDamage(900_002, 301, 1802520, 700, 3_600, 8);
+        fixture.CreateLiveSink().AppendNpcHp(SyntheticObservationExtensions.Source(fixture.SceneStartedMilliseconds + 3_600, 0x008D), 301, 300, 1_000);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 100, 4_000, 9);
+        fixture.AppendSceneGroupStatus(300, 1_000, 1_000, 4_500, 10);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 5_000, 11);
+
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        var rows = fixture.ViewModel.Combatants;
+        var member = Assert.Single(rows, static row => row.Id == 300);
+        Assert.Equal((400d, 1_000d, 400d, 1d), (member.UnhealedHealthSeconds, member.DamageTaken, member.CountedDamageTaken, member.RecoveryTime));
+        var stranger = Assert.Single(rows, static row => row.Id == 301);
+        Assert.Equal(0, stranger.UnhealedHealthSeconds);
+        Assert.True(double.IsNaN(stranger.RecoveryTime));
+        Assert.Equal(1, fixture.ViewModel.TotalRecoveryTime);
+    }
+
+    // A history entry saved before build 122 kept no damage taken while UHS counted (nor who counted when): its recovery time
+    // goes by all of the damage taken, as then. Abcd (300), of your party, is 400 HP short for a second after the boss's
+    // 400: 1 s, in the row, the bottom bar and the boss fight.
+    [Fact]
+    public async Task A_History_Entry_Saved_Before_Build_122_Keeps_Its_Recovery_Time()
+    {
+        var older = MainViewModelFixture.Create();
+        older.AppendSceneNickname(300, "Abcd");
+        older.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Party(1));
+        older.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
+        older.AppendSceneGroupStatus(300, 1_000, 1_000, 1_000, 1);
+        older.AppendSceneDamage(300, 900_002, 11000010, 500, 3_000, 2);
+        older.AppendSceneDamage(900_002, 300, 1802520, 400, 3_500, 3);
+        older.AppendSceneGroupStatus(300, 600, 1_000, 3_500, 4);
+        older.AppendSceneGroupStatus(300, 1_000, 1_000, 4_500, 5);
+        older.AppendSceneDamage(300, 900_002, 11000010, 500, 5_000, 6);
+        older.ViewModel.RefreshCombatStatsForTesting();
+        older.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+        var token = TestContext.Current.CancellationToken;
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [Assert.Single(older.ViewModel.EncounterHistory).Record], token);
+        var saved = Gunzip(file.ToArray());
+        Assert.Contains("\"CountedDamageTakenAmount\":400", saved, StringComparison.Ordinal);
+        var json = System.Text.RegularExpressions.Regex.Replace(saved, ",\"(UhsCounted\":\\{(?:[^{}]|\\{[^{}]*\\})*\\}|CountedDamageTakenAmount\":\\d+)", string.Empty);
+        Assert.DoesNotContain("UhsCounted", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("CountedDamageTakenAmount", json, StringComparison.Ordinal);
+        var entry = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(Gzip(json)), token));
+        Assert.True(entry.ScenePayload.SavedBeforeUhsRule);
+
+        var fixture = MainViewModelFixture.Create();
+        fixture.ViewModel.ImportEncounterHistory([entry]);
+        fixture.ViewModel.SelectedEncounterHistory = fixture.ViewModel.EncounterHistory.Single(history => history.Record.Id == entry.Id);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.Equal(1, Assert.Single(fixture.ViewModel.Combatants, static row => row.Id == 300).RecoveryTime);
+        Assert.Equal(1, fixture.ViewModel.TotalRecoveryTime);
+        Assert.Equal(1, fixture.ViewModel.CurrentBossFight.Rows.Single(static row => row.Id == 300).RecoveryTime);
     }
 
     [Theory]

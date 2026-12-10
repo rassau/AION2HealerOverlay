@@ -238,7 +238,8 @@ public sealed class DeathsTests
 
         var members = new List<GroupFrameMember>();
         scene.CopyGroupFrameTo(members, []);
-        var timeline = FightTimeline.Build(5_000, 12_000, Boss, [Abcd, Efgh], static _ => [], scene.Owner.CreateLiveTimelineSegment(),
+        var segment = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted);
+        var timeline = FightTimeline.Build(5_000, 12_000, Boss, [Abcd, Efgh], static _ => [], segment, counted,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, members.Single(static member => member.EntityId == Efgh).Deaths);
@@ -250,8 +251,8 @@ public sealed class DeathsTests
     // the pull and killed by the first hit they take in it, counts (until then their 0 was the first HP the scene saw);
     // Ijkl, dead since before the pull, doesn't, and is dead from the scene's first moment for Time alive. All fights, which
     // saw Ijkl alive at 2 s, counts both, as before. Players only: not a monster, not Efgh's spirit, and not Mnop's id once
-    // another spawn on it made it a new creature. A frozen scene its boss is hit in again goes on without a seed: Efgh's
-    // revive while it was frozen isn't in it.
+    // another spawn on it made it a new creature. A pull paused (its boss left alone 10 s) journals on, so Efgh's revive
+    // while it was paused is in it when its boss is hit again.
     [Theory]
     [InlineData(SceneKind.Boss)]
     [InlineData(SceneKind.Standard)]
@@ -293,7 +294,7 @@ public sealed class DeathsTests
         Hit(sink, Abcd, Boss, 1_000, 27);
 
         Assert.Equal((BossSceneState.Recording, frozen), (scene.BossState, scene.SessionId));
-        Assert.Equal(18_000, TimeAlive.DeadMilliseconds(scene.Owner.CreateLiveTimelineSegment(), Efgh, 0, 20_000, token));
+        Assert.Equal(14_000, TimeAlive.DeadMilliseconds(scene.Owner.CreateLiveTimelineSegment(), Efgh, 0, 20_000, token));
     }
 
     // A pull's seed is the HP update the death rule took last: party status still showing the HP from before (within 2 s of

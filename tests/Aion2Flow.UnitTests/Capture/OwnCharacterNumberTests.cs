@@ -7,9 +7,10 @@ using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 namespace Cloris.Aion2Flow.Tests.Capture;
 
 // The player's character number from the own-character packet (Packet3336NicknameParser.ReadCharacterNumber). It has no
-// fixed place, so it's found by the record around it: [current map, 4 bytes, current map again, 4 bytes, a saved place's
+// fixed place, so it's found by the record around it: [current map, instance, current map again, 4 bytes, a saved place's
 // map, x, y, z][the number][current z][a 1], laid out as in the 128 own-character packets of 38 recordings (1 Dec 2026);
-// name, numbers and places made up. And the player's legion from the same packet (TryParse), found by its shape too.
+// name, numbers and places made up. The record's map and instance say where the player is. And the player's legion from
+// the same packet (TryParse), found by its shape too.
 public sealed class OwnCharacterNumberTests
 {
     private const long Number = 0x0900_0000_0003_1234;
@@ -61,10 +62,24 @@ public sealed class OwnCharacterNumberTests
         Assert.Equal("", parsed.LegionName);
     }
 
-    private static long Read(byte[] frame)
+    // The same record says where the player is (build 122): its current map and the 4 bytes after it, which copy of the map
+    // (instance); nothing without a number, also when two places fit.
+    [Theory]
+    [InlineData(1, 1_110u, 4_188u)]
+    [InlineData(0, 0u, 0u)]
+    [InlineData(2, 0u, 0u)]
+    public void The_Record_Says_Which_Map_And_Copy_Of_It_You_Are_In(int records, uint map, uint instance)
+    {
+        Read(Frame(Number, records: records), out var readMap, out var readInstance);
+        Assert.Equal((map, instance), (readMap, readInstance));
+    }
+
+    private static long Read(byte[] frame) => Read(frame, out _, out _);
+
+    private static long Read(byte[] frame, out uint map, out uint instance)
     {
         Assert.True(Packet3336NicknameParser.TryParse(frame, out var parsed));
-        return Packet3336NicknameParser.ReadCharacterNumber(frame, parsed.TailOffset);
+        return Packet3336NicknameParser.ReadCharacterNumber(frame, parsed.TailOffset, out map, out instance);
     }
 
     // The header, filler, the records, then the rest of the packet (some 520 bytes in the recordings).
@@ -78,11 +93,12 @@ public sealed class OwnCharacterNumberTests
         return BuildFrame(0x33, 0x36, [.. body]);
     }
 
-    // [current map][4 bytes][current map][4 bytes][saved map][x][y][z][number][current z][1]; broken: which check fails.
+    // [current map][instance][current map][4 bytes][saved map][x][y][z][number][current z][1]; broken: which check fails.
     private static byte[] Record(long number, string broken)
     {
         var record = new byte[45];
         BinaryPrimitives.WriteUInt32LittleEndian(record, 1_110);
+        BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(4), 4_188);
         BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(8), broken == "map" ? 1_111u : 1_110u);
         BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(16), 1_001);
         BinaryPrimitives.WriteSingleLittleEndian(record.AsSpan(20), broken == "place" ? float.NaN : 61_250f);

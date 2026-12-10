@@ -1,5 +1,6 @@
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
@@ -438,7 +439,7 @@ public sealed class BossFightSceneTests
         var fight = Assert.Single(frame.BossFights);
         var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
         var timeline = FightTimeline.Build(from, to, fight.BossId, [100, 101], id => scene.CreateDetailDeltaWithin(frame.Snapshot, id, from, to).MetricEvents,
-            scene.Owner.CreateLiveTimelineSegment(), sourcesOf: 101, cancellationToken: TestContext.Current.CancellationToken);
+            scene.Owner.CreateLiveTimelineSegment(), frame.UhsCounted, sourcesOf: 101, cancellationToken: TestContext.Current.CancellationToken);
 
         foreach (var player in (int[])[100, 101])
         {
@@ -450,6 +451,38 @@ public sealed class BossFightSceneTests
 
         Assert.Equal(700, timeline.Values[101][(int)FightMetric.Damage].Sum());
         Assert.Equal((to - from) / 1000d, timeline.Values[100][(int)FightMetric.Aggro].Sum(), 6);
+    }
+
+    // Also the UHS and the recovery time, when someone's count flips in the fight: the tank, of your party from the start
+    // and 4,000 HP short from 0.5 s, is on another map from 3 s (their heartbeat's place), so their UHS stops there and the
+    // boss's hit on them at 3.5 s doesn't count for their recovery time; the one at 2.5 s does. Their damage taken curve
+    // keeps both hits; the group's damage taken (Taken*) adds up only the counted one.
+    [Fact]
+    public void A_Fights_Uhs_And_Recovery_Time_Are_Its_Columns_When_A_Count_Flips_In_It()
+    {
+        var (scene, sink) = CreateBossFight();
+        sink.SetCurrentMap(Source(40), 1_110);
+        sink.AppendPlayerGroupMember(Source(50), 100, PlayerGroupMembership.Party(1));
+        sink.AppendNpcHp(Source(500) with { Opcode = 0x008D }, 100, 6_000, 10_000);
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        AppendDamage(sink, 300, 100, 2_000, 2_500);
+        sink.AppendMemberPlace(Source(3_000), 100, 1_120, 1, inSight: false);
+        AppendDamage(sink, 300, 100, 1_000, 3_500);
+        AppendDamage(sink, 100, 300, 3_000, 4_200);
+        sink.AppendNpcHp(Source(5_000), 300, 0, 10_000_000);
+
+        var frame = scene.CreateFrame();
+        var fight = Assert.Single(frame.BossFights);
+        var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
+        var timeline = FightTimeline.Build(from, to, fight.BossId, [100], id => scene.CreateDetailDeltaWithin(frame.Snapshot, id, from, to).MetricEvents,
+            scene.Owner.CreateLiveTimelineSegment(), frame.UhsCounted, cancellationToken: TestContext.Current.CancellationToken);
+        var columns = fight.Snapshot.Combatants[100];
+
+        Assert.Equal((8_000L, 3_000L, 2_000L), (columns.UnhealedHealthSeconds, columns.DamageTakenAmount, columns.CountedDamageTakenAmount));
+        Assert.Equal(columns.UnhealedHealthSeconds, timeline.Values[100][(int)FightMetric.UnhealedHealth].Sum(), 3);
+        Assert.Equal(FightTimeline.RecoveryTime(columns.UnhealedHealthSeconds, columns.CountedDamageTakenAmount), timeline.Values[100][(int)FightMetric.RecoveryTime][^1], 6);
+        Assert.Equal(columns.DamageTakenAmount, timeline.Values[100][(int)FightMetric.DamageTaken].Sum());
+        Assert.Equal(columns.CountedDamageTakenAmount, timeline.TakenWhileCounted(100).Sum());
     }
 
     // A stretch's events, made only for that stretch (the fight graphs, a fight's details, best runs, a history entry's
@@ -748,7 +781,8 @@ public sealed class BossFightSceneTests
 
     // A refresh of the pull up to its end (or an earlier one) in two chains, overhealing on and off, each taking up its last
     // build (previous) as the fight graphs do, and each the same as a build from scratch: the scene's whole events cut to
-    // the pull, the journal from its start. Returns the first second the first chain read the events from again.
+    // the pull, the journal from its start, with who counts when as the scene has it. Returns the first second the first
+    // chain read the events from again.
     private static int RefreshAndCompare(SceneLiveReadModel scene, FightTimeline?[] previous, string label, long? end = null, int bossId = 300, int me = 100,
         int[]? players = null)
     {
@@ -756,7 +790,7 @@ public sealed class BossFightSceneTests
         var frame = scene.CreateFrame();
         var fight = Assert.Single(frame.BossFights);
         var (from, to) = (fight.Snapshot.EncounterStartTime, end ?? fight.Snapshot.EncounterEndTime);
-        var journal = scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
+        var journal = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot();
         var firstSecond = 0;
         for (var chain = 0; chain < previous.Length; chain++)
         {
@@ -767,12 +801,12 @@ public sealed class BossFightSceneTests
                 if (overhealing)
                     firstSecond = events.FirstSecond;
                 return events;
-            }, journal, me, overhealing, TestContext.Current.CancellationToken, previous[chain]);
+            }, journal, counted, me, overhealing, TestContext.Current.CancellationToken, previous[chain]);
             var expected = FightTimeline.Build(from, to, bossId, players, id =>
             {
                 var whole = scene.Owner.ReadLocked((_, _, _, _, _, _, adapter) => adapter.CreateDetailEvents(frame.Snapshot, id));
                 return new CombatDetailDelta { MetricEvents = whole.MetricEvents }.Within(from, to).MetricEvents;
-            }, journal, me, overhealing, TestContext.Current.CancellationToken);
+            }, journal, counted, me, overhealing, TestContext.Current.CancellationToken);
             Assert.Equal(expected.Seconds, timeline.Seconds);
             foreach (var (player, values) in expected.Values)
             {

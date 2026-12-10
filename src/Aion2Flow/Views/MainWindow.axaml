@@ -24,9 +24,12 @@
     <Window.Resources>
         <!-- Column headings over the main table and over each boss fight's rows: the shared size groups line them up with the
              values below. A click on one sorts every table by its column, the highest first; another click the other way
-             round. The column the rows go by has the arrow, as in the fight graphs' runs tables. -->
+             round. The column the rows go by has the arrow, as in the fight graphs' runs tables. This Grid and those of a pull's
+             rows, its Sum row and the main table's rows have the class MeterTable: only they are asked for their columns while
+             a meter width is set (MeterGeometry.FirstTable). -->
         <DataTemplate x:Key="CombatantColumnHeaderTemplate" x:DataType="vm:MainViewModel">
-            <Grid Margin="5,0,5,1"
+            <Grid Classes="MeterTable"
+                  Margin="5,0,5,1"
                   IsVisible="{Binding SettingsFlyout.ShowColumnHeaders}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -309,7 +312,7 @@
 
                                 <Border Classes="OverlayRowHover" IsHitTestVisible="False" />
 
-                                <Grid Margin="5,0">
+                                <Grid Classes="MeterTable" Margin="5,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricPrimary" />
@@ -328,15 +331,22 @@
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                                     </Grid.ColumnDefinitions>
-                                    <!-- The name, then a grave cross with their deaths in this fight as the group frame has
-                                         it (Settings → DPS meter → Deaths beside the name); the name gives way first. -->
-                                    <Grid Grid.Column="0" ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                    <!-- The name, its number while the player is on more than one row (a history entry saved
+                                         before build 121), then a grave cross with their deaths in this fight as the group
+                                         frame has it (Settings → DPS meter → Deaths beside the name); the name gives way first. -->
+                                    <Grid Grid.Column="0" ColumnDefinitions="*,Auto,Auto" HorizontalAlignment="Left">
                                         <controls:PcDisplay Classes="BossSectionName"
                                                             IconSize="20"
                                                             IconSpacing="4"
                                                             EntityId="{Binding Id}"
                                                             VerticalAlignment="Stretch" />
-                                        <Panel Grid.Column="1" IsVisible="{Binding Columns.ShowDeathsBesideName}">
+                                        <Border Grid.Column="1"
+                                                Classes="MeterSamePlayer"
+                                                IsVisible="{Binding IsRepeated}"
+                                                ToolTip.Tip="{markups:Translate Meter_SamePlayerTip}">
+                                            <TextBlock Text="{Binding Repeat}" />
+                                        </Border>
+                                        <Panel Grid.Column="2" IsVisible="{Binding Columns.ShowDeathsBesideName}">
                                             <StackPanel Classes="GroupFrameDeaths"
                                                         IsVisible="{Binding HasDeaths}"
                                                         ToolTip.Tip="{markups:Translate BossFight_DeathsTip}">
@@ -492,7 +502,8 @@
                 <Border Classes="BossFightSum"
                         IsVisible="{Binding IsSumVisible}"
                         ToolTip.Tip="{markups:Translate BossFight_SumTip}">
-                    <Grid Height="22"
+                    <Grid Classes="MeterTable"
+                          Height="22"
                           Margin="5,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -1006,7 +1017,7 @@
 
                                     <Border Classes="OverlayRowHover" IsHitTestVisible="False" />
 
-                                    <Grid Margin="5,0">
+                                    <Grid Classes="MeterTable" Margin="5,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricPrimary" />
@@ -1025,16 +1036,23 @@
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTimeAlive" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="CombatantMetricTertiary" />
                                         </Grid.ColumnDefinitions>
-                                        <!-- The name, then a grave cross with their deaths in what the table counts as the
-                                             group frame has it (Settings → DPS meter → Deaths beside the name); the name
-                                             gives way first. -->
-                                        <Grid Grid.Column="0" ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                        <!-- The name, its number while the player is on more than one row (a history entry
+                                             saved before build 121), then a grave cross with their deaths in what the table
+                                             counts as the group frame has it (Settings → DPS meter → Deaths beside the name);
+                                             the name gives way first. -->
+                                        <Grid Grid.Column="0" ColumnDefinitions="*,Auto,Auto" HorizontalAlignment="Left">
                                             <controls:PcDisplay Classes="OverlayRowName"
                                                                 IconSize="36"
                                                                 IconSpacing="4"
                                                                 EntityId="{Binding Id}"
                                                                 VerticalAlignment="Stretch" />
-                                            <Panel Grid.Column="1" IsVisible="{Binding Columns.ShowDeathsBesideName}">
+                                            <Border Grid.Column="1"
+                                                    Classes="MeterSamePlayer"
+                                                    IsVisible="{Binding IsRepeated}"
+                                                    ToolTip.Tip="{markups:Translate Meter_SamePlayerTip}">
+                                                <TextBlock Text="{Binding Repeat}" />
+                                            </Border>
+                                            <Panel Grid.Column="2" IsVisible="{Binding Columns.ShowDeathsBesideName}">
                                                 <StackPanel Classes="GroupFrameDeaths"
                                                             IsVisible="{Binding HasDeaths}"
                                                             ToolTip.Tip="{markups:Translate Meter_DeathsTip}">

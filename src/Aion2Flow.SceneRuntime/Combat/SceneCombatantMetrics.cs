@@ -47,7 +47,13 @@ public readonly record struct SceneCombatantMetrics
 
     public long DamageTakenAmount { get; init; }
 
-    // HP missing below max, summed over every second of the encounter.
+    // The part of DamageTakenAmount taken while their missing HP counted (UnhealedHealthSeconds), which the recovery time
+    // goes by: one who joined brings no damage from before, one who left in sight adds none after. 0 in history entries
+    // saved before build 122 (SceneArchivePayload.SavedBeforeUhsRule).
+    public long CountedDamageTakenAmount { get; init; }
+
+    // HP missing below max, summed over every second of the encounter in which it counted: yours, and your party's members'
+    // while on your map (GroupPresence; in a force only your own party of it from build 123); 0 for anyone else.
     public long UnhealedHealthSeconds { get; init; }
 
     // Share of the casts enemies aimed at players that went to this one.
@@ -99,6 +105,7 @@ internal struct SceneCombatantMetricsAccumulator
     public long HealingAmount;
     public long EffectiveHealingAmount;
     public long DamageTakenAmount;
+    public long CountedDamageTakenAmount;
     public long UnhealedHealthSeconds;
     public double AggroShare;
     public double StaggerShare;
@@ -140,6 +147,7 @@ internal struct SceneCombatantMetricsAccumulator
     {
         return new SceneCombatantMetrics(CharacterClass, IsVisiblePlayerCombatant, DamagePerSecond, HealingPerSecond, DamageAmount, HealingAmount, PeriodicHealingAmount, DrainDamageAmount, DrainHealingAmount, RegenerationHealingAmount, ShieldAmount, ShieldTimes, ShieldAbsorbedAmount, ShieldAbsorbedTimes, DamageContribution, EffectiveHealingPerSecond, EffectiveHealingAmount, DamageTakenAmount, UnhealedHealthSeconds, AggroShare, StaggerShare)
         {
+            CountedDamageTakenAmount = CountedDamageTakenAmount,
             Kills = Kills,
             LastHits = LastHits,
             Credited = Credited,

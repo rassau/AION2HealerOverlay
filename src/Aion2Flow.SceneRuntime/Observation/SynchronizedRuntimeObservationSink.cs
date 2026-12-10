@@ -261,6 +261,16 @@ public sealed class SynchronizedRuntimeObservationSink(IRuntimeObservationSink i
         lock (gate) inner.AppendPlayerGroupLeft(in packet, entityId, nickname);
     }
 
+    public void AppendOwnPlace(in PacketObservationSource packet, int entityId, uint map, uint instance)
+    {
+        lock (gate) inner.AppendOwnPlace(in packet, entityId, map, instance);
+    }
+
+    public void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight)
+    {
+        lock (gate) inner.AppendMemberPlace(in packet, entityId, map, instance, inSight);
+    }
+
     public void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0)
     {
         lock (gate) inner.AppendNpc2136State(in packet, instanceId, sequence, value0);

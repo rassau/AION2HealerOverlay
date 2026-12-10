@@ -45,11 +45,11 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>Spalte für erlittenen Schaden</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>Der Schaden, den jeder Spieler erlitten hat. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>Spalte für ungeheilte LP-Sekunden (UHS)</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Fehlende LP × Sekunden: wie viel Gesundheit eines Spielers wie lange fehlte. Für einen Heiler ist weniger besser; die Summe aller steht in der unteren Leiste. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Fehlende LP × Sekunden: wie viel Gesundheit eines Spielers wie lange fehlte. Gezählt für dich und deine Gruppe, solange sie auf deiner Karte sind (im Korps nur deine eigene Gruppe darin), 0 für alle anderen. Für einen Heiler ist weniger besser; die Summe steht in der unteren Leiste. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>Aggro (Anteil der gegnerischen Angriffe, die auf den Spieler zielen)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>Auto: angezeigt, solange dein Charakter ein Gladiator oder Templer ist. Ein Klick wechselt zwischen Auto, Anzeigen und Ausblenden.</value></data>
-  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>Spalte für Erholungszeit (UHS ÷ erlittener Schaden)</value></data>
+  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>Spalte für Erholungszeit (UHS ÷ erlittener Schaden, solange die UHS zählten)</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>Auto: angezeigt, solange dein Charakter ein Kleriker ist. Ein Klick wechselt zwischen Auto, Anzeigen und Ausblenden.</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>Zeitlimit für Bosse</value></data>
   <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>Mit einem Limit zeigt jeder Bosskampf die DPS, die noch nötig sind, um den Boss rechtzeitig zu töten (seine restlichen LP ÷ die restliche Zeit), gegen die DPS der Gruppe auf ihn: grün voraus, rot zurück, auch in der unteren Leiste. Anfangs aus.</value></data>
@@ -364,7 +364,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Wächst nach oben</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>Nach unten (anfangs): Die Oberkante des Fensters bleibt, wo sie ist, und es wächst und schrumpft unten, sein Ziehpunkt unten rechts. Nach oben: Seine untere rechte Ecke bleibt, wo sie ist (für Kampfdiagramme weit unten auf dem Bildschirm), und es wächst und schrumpft oben, sein Ziehpunkt oben links in der Titelzeile; mit einer per Ziehpunkt festgelegten Höhe bleibt die Titelzeile beim Wechsel von Tab oder Pull, wo sie ist. In beiden Fällen ragt es nie über den Bildschirmrand hinaus: Was nicht hineinpasst, wird gescrollt.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistikumfang</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Welche Spieler das DPS-Meter auflistet: nur dich, deine Gruppe, dein ganzes Korps oder alle im Kampf (anfangs).</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Welche Spieler das DPS-Meter auflistet: nur dich, deine Gruppe, dein ganzes Korps oder alle im Kampf (anfangs). Er bestimmt auch, wen die Summen zusammenzählen: die DPS der unteren Leiste, die Summenzeilen der Bosskämpfe und die Summenlinie der Kampfdiagramme bei Schaden, Heilung, Aggro und Stagger. UHS, erlittener Schaden und Erholungszeit zählen immer für dich und deine Gruppe.</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Nur ich</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>Gruppe</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>Korps</value></data>
@@ -572,7 +572,7 @@
   <data name="Twin_SeenLevelsNote" xml:space="preserve"><value>So, wie das Spiel sie mit den Buffs, Debuffs, HoTs und DoTs, Schilden und Passiven dieses Spielers gesendet hat, inklusive Ausrüstung und Daevanion. Fähigkeiten, die nur treffen oder heilen, senden ihre nie; schlag den Spieler für diese nach. Ein Stigma zeigt stattdessen einen Bereich (etwa 15–19), ermittelt aus den Spezialisierungen, die laut seinen Treffern freigeschaltet sind.</value></data>
   <data name="Settings_FightGraphs" xml:space="preserve"><value>Kampfdiagramme</value></data>
   <data name="Settings_FightGraphs_Members" xml:space="preserve"><value>Jedes Gruppenmitglied</value></data>
-  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>In jedem Diagramm eine Kurve für jedes Gruppenmitglied, neben deiner und der der Gruppe. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>In jedem Diagramm eine Kurve für jedes Gruppenmitglied, neben deiner und der Summenlinie. Anfangs ausgeblendet.</value></data>
   <data name="Settings_FightGraphs_OtherDeaths" xml:space="preserve"><value>Tode der anderen</value></data>
   <data name="Settings_FightGraphs_OtherDeathsTip" xml:space="preserve"><value>Markiert in den Diagrammen auch die Tode der anderen Mitglieder, nicht nur deine; die Übersicht hat eine eigene Einstellung dafür. Anfangs ausgeblendet.</value></data>
   <data name="Settings_FightGraphs_Smooth" xml:space="preserve"><value>Geglättete Kurven</value></data>
@@ -620,11 +620,11 @@
   <data name="FightGraphs_OpenFailed" xml:space="preserve"><value>Der Verlaufseintrag dieses Runs konnte nicht gelesen werden.</value></data>
   <data name="FightGraphs_DeleteTip" xml:space="preserve"><value>Entfernt ihn aus deinen gespeicherten Runs (eine Bestleistung bleibt eine Bestleistung).</value></data>
   <data name="FightGraphs_Delete" xml:space="preserve"><value>Löschen?</value></data>
-  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* Als Kleriker werden deine Runs nach den UHS und der Erholungszeit der ganzen Gruppe gewertet, nicht nach deinen eigenen: Die LP aller hochzuhalten ist deine Aufgabe.</value></data>
-  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* Als Kleriker ist das der Wert der ganzen Gruppe (die fehlenden LP aller bzw. ihre Erholungszeit), nicht dein eigener: Deine Runs werden danach gewertet, denn die LP aller hochzuhalten ist deine Aufgabe.</value></data>
+  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* Als Kleriker werden deine Runs nach den UHS und der Erholungszeit der ganzen Gruppe gewertet, nicht nach deinen eigenen: Die LP deiner Gruppe hochzuhalten ist deine Aufgabe.</value></data>
+  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* Als Kleriker ist das der Wert der ganzen Gruppe (die fehlenden LP von dir und deiner Gruppe, solange sie auf deiner Karte sind, bzw. ihre Erholungszeit), nicht dein eigener: Deine Runs werden danach gewertet, denn ihre LP hochzuhalten ist deine Aufgabe.</value></data>
   <data name="FightGraphs_GroupNote" xml:space="preserve"><value>* Der Wert der ganzen Gruppe, nicht dein eigener, wie in den Einstellungen der Kampfdiagramme gewählt: Deine Runs werden danach gewertet.</value></data>
   <data name="FightGraphs_GroupTakenNote" xml:space="preserve"><value>* Erlitten* in der Übersicht ist der erlittene Schaden der ganzen Gruppe, nicht deiner. Deine besten Runs werden trotzdem nach deinem eigenen erlittenen Schaden gewertet, denn wie viel die Gruppe abbekommt, liegt nicht bei dir.</value></data>
-  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>In den Runs: pro Sekunde des Pulls im Schnitt (Aggro: der Anteil des Pulls, in dem der Boss hinter dir her war; Erholungszeit: die UHS des Pulls ÷ sein erlittener Schaden).</value></data>
+  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>In den Runs: pro Sekunde des Pulls im Schnitt (Aggro: der Anteil des Pulls, in dem der Boss hinter dir her war; Erholungszeit: die UHS des Pulls ÷ sein erlittener Schaden, solange sie zählten).</value></data>
   <data name="FightGraphs_BestGroup" xml:space="preserve"><value>Dein bester Pull (Gruppe)</value></data>
   <data name="Settings_ClickableWithoutFocus" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
   <data name="Settings_ClickableWithoutFocusTip" xml:space="preserve"><value>Ein: Das Fenster nimmt Klicks an, während das Spiel den Fokus hat. Aus: Die Maus geht hindurch zum Spiel, bis das Overlay den Fokus hat, außer über seiner Titelzeile, solange „Titelzeile immer klickbar“ ein ist (standardmäßig nur beim DPS-Meter: Ein Klick auf seine Titelleiste gibt dem Overlay den Fokus).</value></data>
@@ -654,12 +654,12 @@
   <data name="FightGraphs_Healing" xml:space="preserve"><value>Heilung pro Sekunde</value></data>
   <data name="FightGraphs_DamageTaken" xml:space="preserve"><value>Erlittener Schaden pro Sekunde</value></data>
   <data name="FightGraphs_UnhealedHealth" xml:space="preserve"><value>Ungeheilte LP (fehlende LP)</value></data>
-  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>Erholungszeit (UHS ÷ erlittener Schaden bis dahin)</value></data>
+  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>Erholungszeit (UHS ÷ erlittener Schaden, solange die UHS zählten, jeweils bis dahin)</value></data>
   <data name="FightGraphs_Aggro" xml:space="preserve"><value>Aggro (der Boss ist hinter ihnen her)</value></data>
   <data name="FightGraphs_Stagger" xml:space="preserve"><value>Stagger pro Sekunde</value></data>
   <data name="FightGraphs_You" xml:space="preserve"><value>Du</value></data>
   <data name="FightGraphs_Party" xml:space="preserve"><value>Gruppe</value></data>
-  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>Die ganze Gruppe, du eingeschlossen</value></data>
+  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>Schaden, Heilung, Aggro und Stagger: alle, die der Statistikumfang des DPS-Meters einschließt, du eingeschlossen (bei „Nur ich“ keine Linie). UHS, erlittener Schaden und Erholungszeit: immer du und deine Gruppe, jeweils nur solange sie in deiner Gruppe und auf deiner Karte sind.</value></data>
   <data name="FightGraphs_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="FightGraphs_LegendTip" xml:space="preserve"><value>Klicken zum Ein- oder Ausblenden</value></data>
   <data name="FightGraphs_Died" xml:space="preserve"><value>{0} ist gestorben</value></data>
@@ -693,8 +693,8 @@
   <data name="Metric_Dps" xml:space="preserve"><value>DPS</value></data>
   <data name="Metric_Hps" xml:space="preserve"><value>HPS</value></data>
   <data name="Metric_Duration" xml:space="preserve"><value>Dauer</value></data>
-  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>Erholungszeit der Spieler im DPS-Meter, deren fehlende LP das Overlay kennt (deine Gruppe): ihre UHS ÷ ihr erlittener Schaden, wie viele Sekunden Schaden im Schnitt ungeheilt blieb</value></data>
-  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden aller Spieler im DPS-Meter, zusammengezählt: fehlende LP × Sekunden</value></data>
+  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>Erholungszeit von dir und deiner Gruppe, solange sie auf deiner Karte sind, unabhängig vom Statistikumfang: ihre UHS ÷ der Schaden, den sie in dieser Zeit erlitten, wie viele Sekunden Schaden im Schnitt ungeheilt blieb</value></data>
+  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden von dir und deiner Gruppe zusammengezählt, unabhängig vom Statistikumfang: fehlende LP × Sekunden, solange sie auf deiner Karte sind</value></data>
   <data name="Footer_DpsTip" xml:space="preserve"><value>Schaden pro Sekunde aller Spieler im DPS-Meter, zusammengezählt</value></data>
   <data name="Footer_DurationTip" xml:space="preserve"><value>Zeit seit dem ersten Treffer nach dem letzten Reset oder Kartenwechsel: Sie läuft zwischen den Pulls und nach dem letzten Boss weiter, bis du die Karte verlässt, und die Werte pro Sekunde richten sich nach ihr. Bei „Nur Bosskämpfe“ ist es die Zeit des Bosskampfs.</value></data>
   <data name="Metric_TotalHealing" xml:space="preserve"><value>Gesamtheilung</value></data>
@@ -797,11 +797,12 @@
   <data name="BossFight_HpLeft" xml:space="preserve"><value>{0:P0} LP übrig</value></data>
   <data name="BossFight_List" xml:space="preserve"><value>Bosskämpfe ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>Summe</value></data>
-  <data name="BossFight_SumTip" xml:space="preserve"><value>Die Spieler oben, für diesen Kampf zusammengezählt. Erholungszeit: wie in der unteren Leiste, nur für Spieler, deren fehlende LP das Overlay kennt (deine Gruppe)</value></data>
+  <data name="BossFight_SumTip" xml:space="preserve"><value>Die Spieler oben, für diesen Kampf zusammengezählt. UHS, Erlitten und Erholung gelten wie in der unteren Leiste für dich und deine Gruppe, solange sie auf deiner Karte sind, unabhängig vom Statistikumfang: Erlitten ist der Schaden, den sie erlitten, solange ihre UHS zählten (der Teiler der Erholungszeit), nicht die Spalte oben zusammengezählt</value></data>
   <data name="BossFight_DeathsTip" xml:space="preserve"><value>Wie oft der Spieler in diesem Bosskampf gestorben ist</value></data>
   <data name="Meter_DeathsTip" xml:space="preserve"><value>Wie oft der Spieler in dem Zeitraum gestorben ist, den die Tabelle zählt: seit dem letzten Reset oder Kartenwechsel, bei „Nur Bosskämpfe“ im Bosskampf oder im angezeigten Verlaufseintrag</value></data>
+  <data name="Meter_SamePlayerTip" xml:space="preserve"><value>Derselbe Spieler in mehreren Zeilen: Das Spiel gibt einem Spieler eine neue ID, wenn er zurückkommt (etwa von einer anderen Karte oder nach dem Ausloggen), und dieser Verlaufseintrag wurde gespeichert, bevor die Anzeige seine IDs zusammenzählte.</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>Summenzeile für Bosskämpfe</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jedes Bosskampfs (ab zwei Spielern), live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte über den Kampf zusammengezählt (Zeit am Leben bleibt leer), Aggro, Stagger und Boss als Anteil der Gruppe und die Erholungszeit wie in der unteren Leiste (nur deine Gruppe).</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jedes Bosskampfs (ab zwei Spielern), live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte über den Kampf zusammengezählt (Zeit am Leben bleibt leer), Aggro, Stagger und Boss als Anteil der Gruppe. UHS, erlittener Schaden und Erholungszeit gelten wie in der unteren Leiste für dich und deine Gruppe, solange sie auf deiner Karte sind, unabhängig vom Statistikumfang; der erlittene Schaden ist der, den sie erlitten, solange ihre UHS zählten (der Teiler der Erholungszeit).</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>Tode neben dem Namen</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>Neben dem Namen jedes Spielers ein Grabkreuz und wie oft er gestorben ist, wie im Gruppenfenster: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf; nur bei Spielern, die gestorben sind. Als Tod zählt, wenn die LP auf 0 fallen: für dich und alle in Sicht sowie für deine Gruppe und dein Korps, wo sie auch sind. Bei „Nur Bosskämpfe“ zählt in einem Bosskampf nicht, wer erst nach dem Boss stirbt. Verlaufseinträge, die vor dieser Version gespeichert wurden, zeigen keine. Anfangs angezeigt.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>Stagger (Anteil an der Stagger-Leiste des Bosses, nach Timing zugeordnet)</value></data>
@@ -834,9 +835,9 @@
   <data name="ColumnHeader_DamageTaken" xml:space="preserve"><value>Erlitten</value></data>
   <data name="ColumnHeader_DamageTakenTip" xml:space="preserve"><value>Erlittener Schaden</value></data>
   <data name="ColumnHeader_UnhealedHealth" xml:space="preserve"><value>UHS</value></data>
-  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden: fehlende LP × Sekunden</value></data>
+  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden: fehlende LP × Sekunden von dir und deiner Gruppe, solange sie auf deiner Karte sind; 0 für alle anderen</value></data>
   <data name="ColumnHeader_RecoveryTime" xml:space="preserve"><value>Erholung</value></data>
-  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>Erholungszeit: UHS ÷ erlittener Schaden, wie viele Sekunden Schaden im Schnitt ungeheilt blieb</value></data>
+  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>Erholungszeit: UHS ÷ der Schaden, der erlitten wurde, während die UHS zählten, wie viele Sekunden Schaden im Schnitt ungeheilt blieb</value></data>
   <data name="ColumnHeader_Aggro" xml:space="preserve"><value>Aggro</value></data>
   <data name="ColumnHeader_AggroTip" xml:space="preserve"><value>Aggro: Anteil der gegnerischen Angriffe, die auf diesen Spieler zielen</value></data>
   <data name="ColumnHeader_Stagger" xml:space="preserve"><value>Stagger</value></data>
@@ -1012,7 +1013,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>Fügt einen Workflow hinzu: Wenn ein Bosskampf beginnt, wendet er deine erste Szene an. Beides änderst du unten in seinem Kasten.</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>Ein Workflow wendet eine Szene an: zuerst unter Szenen eine hinzufügen.</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>Wenn</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>Was den Workflow auslöst: ein Bosskampf, der beginnt oder endet, oder dass du einen Dungeon betrittst.</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>Was den Workflow auslöst: ein Bosskampf, der beginnt oder endet, dass du einen Dungeon betrittst, oder dass du ein PvP-Gebiet betrittst oder verlässt.</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>Anwenden</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>Die Szene, die der Workflow anwendet. Wird diese Szene gelöscht, tut er nichts, bis du eine andere wählst.</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>Aktiv</value></data>
@@ -1021,9 +1022,12 @@
   <data name="Workflows_Trigger_BossFightStarted" xml:space="preserve"><value>ein Bosskampf beginnt</value></data>
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>ein Bosskampf endet</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>du einen Dungeon betrittst</value></data>
-  <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons sind die Karten mit den Nummern 600000-699999 (Kraohöhle bis Vakrons Luftinsel, Schwer-Modi, Ludra) und die gestuften Instanzen 910000-919999. Städte, Gebiete, die Legions-Luftschiffe und die Karten des Shugo-Festivals nicht.</value></data>
+  <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>du ein PvP-Gebiet betrittst</value></data>
+  <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>du ein PvP-Gebiet verlässt</value></data>
+  <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons sind die Karten mit den Nummern 600000-699999 (Kraohöhle bis Vakrons Luftinsel, Schwer-Modi, Ludra), die gestuften Instanzen 910000-919999 und der Abysskorridor. Städte, Gebiete, die Legions-Luftschiffe und die Karten des Shugo-Festivals nicht.</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP-Gebiete sind der Abyss (Chaotische Untere und Mittlere Ebene von Reshanta, Chaotisches Äußeres Reshanta), die Arenen (Arena am Feuertempel, Arena des Impetusiums) und die Schlachtfelder (Wiege der Odsplitter, Schneefeld des schlummernden Sturms, Tempel des Sandsturms). Wer von einem direkt ins nächste wechselt, etwa vom Abyss auf ein Schlachtfeld, löst weder das Betreten noch das Verlassen aus.</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>Nicht in PvP-Gebieten</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Angekreuzt (anfangs): Ein Bosskampf in einem PvP-Gebiet löst diesen Workflow nicht aus. PvP-Gebiete sind der Abyss mit seinen Bosskämpfen, wo das Spiel sagt, auf welcher Seite jeder Spieler steht, und die Schlachtfelder. Das Ende eines Kampfes zählt dort, wo der Kampf begonnen hat. Nicht angekreuzt: Jeder Bosskampf löst ihn aus.</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Angekreuzt (anfangs): Ein Bosskampf in einem PvP-Gebiet löst diesen Workflow nicht aus. PvP-Gebiete sind der Abyss, die Arenen und die Schlachtfelder sowie jede Karte, auf der das Spiel sagt, auf welcher Seite jeder Spieler steht. Das Ende eines Kampfes zählt dort, wo der Kampf begonnen hat. Nicht angekreuzt: Jeder Bosskampf löst ihn aus.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>Bossbeteiligung (Beute)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>Bei zu geringer Bossbeteiligung warnen</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>Ein (anfangs): In einem Bosskampf zeigt das Gruppenfenster einen Beutebeutel mit deinem Anteil am Boss gegen das, was seine Beute verlangt: rot, solange du in diesem Tempo darunter bliebest, gelb, solange du auf Kurs bist, grün, sobald er erreicht ist. Braucht das eingeschaltete Gruppenfenster.</value></data>
@@ -1049,7 +1053,7 @@
   <data name="Tutorial_Sorting_Title" xml:space="preserve"><value>Nach einer Spalte sortieren</value></data>
   <data name="Tutorial_Sorting_Text" xml:space="preserve"><value>Ein Klick auf eine Spaltenüberschrift sortiert danach, ein zweiter dreht die Reihenfolge um. Fahr über einen Wert, um zu sehen, was er bedeutet. Die Spalten wählst du unter Einstellungen → DPS-Meter.</value></data>
   <data name="Tutorial_Uhs_Title" xml:space="preserve"><value>Ungeheilte Gesundheit (UHS)</value></data>
-  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>Fehlende HP mal Sekunden: wie viel Gesundheit wie lange fehlte. Für einen Heiler ist weniger besser; der Wert der ganzen Gruppe steht in der unteren Leiste. Die Erholungszeit (für Kleriker angezeigt) ist UHS ÷ erlittener Schaden: wie viele Sekunden Schaden im Schnitt ungeheilt blieb.</value></data>
+  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>Fehlende HP mal Sekunden: wie viel Gesundheit wie lange fehlte. Für einen Heiler ist weniger besser; der Wert der ganzen Gruppe steht in der unteren Leiste. Die Erholungszeit (für Kleriker angezeigt) ist UHS ÷ erlittener Schaden, solange die UHS zählten: wie viele Sekunden Schaden im Schnitt ungeheilt blieb.</value></data>
   <data name="Tutorial_Details_Title" xml:space="preserve"><value>Spielerdetails</value></data>
   <data name="Tutorial_Details_Text" xml:space="preserve"><value>Ein Klick auf eine Zeile öffnet die Details: Fertigkeiten mit Treffern, Krits und Zielen, Heilung, erlittenen Schaden und Buffs. Hier die von HappyCat, mit ihren Heilungen, HoT-Ticks und Schilden.</value></data>
   <data name="Tutorial_BossSection_Title" xml:space="preserve"><value>Der Bosskampf</value></data>
@@ -1079,7 +1083,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>Szenen</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>Speichere, wie deine Fenster angeordnet sind (offen, eingeklappt oder geschlossen, und wo) und wo sie Klicks annehmen, und wechsle dann per Klick oder Tastenkürzel zwischen Szenen.</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>Workflows</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>Lass das Overlay Szenen von selbst wechseln: wenn ein Bosskampf beginnt oder endet, oder wenn du einen Dungeon betrittst.</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>Lass das Overlay Szenen von selbst wechseln: wenn ein Bosskampf beginnt oder endet, wenn du einen Dungeon betrittst oder wenn du ein PvP-Gebiet betrittst oder verlässt.</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>Tasten, die wirken, während das Spiel den Fokus hat: Reset, die Hand des DPS-Meters (Klickbar ohne Fokus), alle Fenster minimieren und eine Szene speichern oder anwenden.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>Das war's</value></data>

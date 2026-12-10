@@ -27,7 +27,10 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // only a group packet naming them a member again (a list, join, detail or roster row, their party or force status) gives
 // it back, never the scene's memory of their server and name. Only frames as the stream brings them count
 // (PacketOpcodeDispatcher), as for the arrival's backup. The capture thread writes; the map and Players in sight read
-// (Mark).
+// (Mark). Since build 122 the scene also learns where each member tied here is, from their heartbeats, whenever it
+// changes (StateCodes.MemberPlace: map, copy, in your sight), and an entity a character's tie moved off as gone: whose
+// missing HP counts (UHS, recovery time) is only yours and your party's on your map (in a force your own party of it,
+// build 123).
 // ponytail: kicks, disbanding, logouts and leaving a force others stay in were never recorded: without one of the four, no
 // mark and the ring stays.
 // ponytail: a party or force that ends without one of the four signals (never recorded) keeps its ids: their spawns are
@@ -62,6 +65,15 @@ internal static class GroupLeaves
     // Arrived): entity ids and the scene's registry are the map's.
     private static readonly Dictionary<long, int> Here = [];
     private static readonly Dictionary<long, int> Unclaimed = [];
+    // The place last journaled for each character tied here (MemberPlace), whichever heartbeat named it: only a change is
+    // journaled (by map and copy 0.1-3.3 a minute in 14 recordings, against a beat per member every ~2 s). Gone with Here,
+    // so each new map hears it anew.
+    private static readonly Dictionary<long, (int Entity, uint Map, uint Instance, bool InSight)> Places = [];
+    // Your place as your last 0x3336 from the stream gave it (SetOwnPlace), and the map an instance warning was written
+    // for (Positioned): 0 for none.
+    private static uint s_ownMap;
+    private static uint s_ownInstance;
+    private static uint s_warnedMap;
     // The scene began a map since the last arrival, or none came yet: the next arrival wipes the ties again (Arrived).
     private static bool s_mapBegan = true;
     // The name each group character's spawn gave: a leave names them for the scene's carried memory of server and name.
@@ -93,11 +105,11 @@ internal static class GroupLeaves
                 break;
             case (0x1b, 0x92):
                 if (PacketPlayerGroupParser.TryParsePartyStatusMember(packet, out var partyMember, out _))
-                    Rejoined(partyMember.EntityId, Party);
+                    Rejoined(partyMember.EntityId, Party, sink, in source);
                 break;
             case (0x2b, 0x96):
                 if (PacketPlayerGroupParser.TryParseForceStatusMember(packet, out var forceMember, out _))
-                    Rejoined(forceMember.EntityId, Force);
+                    Rejoined(forceMember.EntityId, Force, sink, in source);
                 break;
             case (0x1c, 0x92):
                 Positioned(packet, Party, sink, in source);
@@ -113,13 +125,14 @@ internal static class GroupLeaves
 
     // A player's spawn (0x4536): whose character they are, decided anew at each spawn, your group's first (a spawn holding
     // two would keep the ring); none, the tie goes (their id reused, a new map) and the character ids it holds wait for a
-    // heartbeat (Unclaimed). Returns what the scene must learn, once per entity and map (Journal, before their name).
+    // heartbeat (Unclaimed). Returns what the scene must learn, once per entity and map, and the entity this spawn took
+    // their character's tie from, gone (0: none; Journal, before their name).
     // ponytail: a pass over every known id per player spawn (tens, a few hundred in a long session); key them by id if a
     // zerg shows it.
-    internal static Tie Spawned(int entityId, ReadOnlySpan<byte> spawn, string nickname = "")
+    internal static (Tie Tie, int Gone) Spawned(int entityId, ReadOnlySpan<byte> spawn, string nickname = "")
     {
         if (entityId <= 0 || Probing)
-            return Tie.None;
+            return default;
 
         Span<byte> bytes = stackalloc byte[sizeof(long)];
         lock (Gate)
@@ -142,22 +155,23 @@ internal static class GroupLeaves
                         Unclaimed[id] = entityId;
                 }
 
-                return Tie.None;
+                return default;
             }
 
             CharacterOf[entityId] = character;
             if (nickname.Length > 0)
                 Names[character] = nickname;
-            var known = Here.TryGetValue(character, out var was) && was == entityId;
-            Here[character] = entityId;
-            return known ? Tie.None : tie;
+            return Here.GetValueOrDefault(character) == entityId ? default : (tie, TieHere(character, entityId));
         }
     }
 
-    // What the scene must learn, as journal entries (so replays, playback and archives have it too): a member of your party
-    // or force on this map from now (slot 0, group 0: no row said more), or one who left (StateCodes.PlayerGroupLeft).
-    internal static void Journal(IRuntimeObservationSink sink, in PacketObservationSource source, int entityId, Tie tie, string name)
+    // What the scene must learn, as journal entries (so replays, playback and archives have it too): an entity no longer
+    // their character's here, gone (a MemberPlace on map 0: counted no more, as one between maps), then a member of your
+    // party or force on this map from now (slot 0, group 0: no row said more), or one who left (StateCodes.PlayerGroupLeft).
+    internal static void Journal(IRuntimeObservationSink sink, in PacketObservationSource source, int entityId, Tie tie, string name, int gone = 0)
     {
+        if (gone > 0)
+            sink.AppendMemberPlace(in source, gone, 0, 0, false);
         switch (tie)
         {
             case Tie.Party:
@@ -183,6 +197,7 @@ internal static class GroupLeaves
         {
             Here.Clear();
             Unclaimed.Clear();
+            Places.Clear();
             s_mapBegan = true;
         }
     }
@@ -203,6 +218,7 @@ internal static class GroupLeaves
 
             Here.Clear();
             Unclaimed.Clear();
+            Places.Clear();
             s_mapBegan = false;
         }
     }
@@ -224,6 +240,16 @@ internal static class GroupLeaves
             Force.Remove(character);
             Left.Remove(character);
         }
+    }
+
+    // Your place, as the 0x3336 that journaled it (StateCodes.OwnPlace) gave it: for the instance warning (Positioned).
+    internal static void SetOwnPlace(uint map, uint instance)
+    {
+        if (Probing)
+            return;
+
+        lock (Gate)
+            (s_ownMap, s_ownInstance) = (map, instance);
     }
 
     // The map's players in sight (CopyInSight's): who of them left your party or force.
@@ -278,6 +304,7 @@ internal static class GroupLeaves
         {
             ClearCore();
             s_own = 0;
+            (s_ownMap, s_ownInstance, s_warnedMap) = (0, 0, 0);
         }
     }
 
@@ -323,18 +350,22 @@ internal static class GroupLeaves
             Joined(rows, group);
     }
 
-    // 0x1C92 and 0x2C96, a member's position [u64 character]...: in the group, but never back in it: they stopped at every
-    // recorded leave (22 of 22, 31 of 31). Only the id is read here; 0x2C96's position is kept nowhere.
+    // 0x1C92 and 0x2C96, a member's heartbeat [u64 character][u32][u32 map][u32 instance][u32][x, y, z]...: in the group,
+    // but never back in it: they stopped at every recorded leave (22 of 22, 31 of 31). Their place goes to the scene for
+    // their entity here when it changed (Places); 0x2C96's position is kept nowhere.
     private static void Positioned(ReadOnlySpan<byte> packet, HashSet<long> group, IRuntimeObservationSink sink, in PacketObservationSource source)
     {
         var reader = new PacketSpanReader(packet);
         if (!reader.TryReadVarInt(out _) || !reader.TryAdvance(2) || reader.Remaining < 36)
             return;
 
-        var character = BinaryPrimitives.ReadInt64LittleEndian(reader.RemainingSpan);
+        var body = reader.RemainingSpan;
+        var character = BinaryPrimitives.ReadInt64LittleEndian(body);
         if (!PetProgress.IsCharacter(character))
             return;
 
+        var map = BinaryPrimitives.ReadUInt32LittleEndian(body[12..]);
+        var instance = BinaryPrimitives.ReadUInt32LittleEndian(body[16..]);
         lock (Gate)
         {
             // New to the group: its entity on this map, tied already (a spawn, a status row) or an untied spawn holding the
@@ -348,13 +379,32 @@ internal static class GroupLeaves
             }
 
             s_partyKnown |= group == Party;
+            if (!Here.TryGetValue(character, out var here))
+                return;
+
+            var inSight = PlayerPositions.IsInSight(here);
+            if (!Places.TryGetValue(character, out var last) || last != (here, map, instance, inSight))
+            {
+                Places[character] = (here, map, instance, inSight);
+                sink.AppendMemberPlace(in source, here, map, instance, inSight);
+            }
+
+            // In your sight they're in your copy of the map: another one than your 0x3336's on your map means yours changed
+            // without a 0x3336 (a channel switch?), which the scene can't tell. Never recorded; app.log tells, once a map.
+            if (inSight && map == s_ownMap && map != s_warnedMap && instance != s_ownInstance && s_ownMap != 0)
+            {
+                s_warnedMap = map;
+                CaptureLog.Write(CaptureLogLevel.Warning, $"A group member in sight is in instance {instance} of map {map}, the last 0x3336 said {s_ownInstance}: a channel switch without a 0x3336?");
+            }
         }
     }
 
     // A party or force status row of a tied entity: a member again, and their entity on this map (a leave names it then).
     // Every row counts, not only a map's first as for the scene (PacketPlayerGroupState). Not journaled: the scene never
-    // drops a member on their map, and on later maps their spawn's tie or the map's first status row tells it.
-    private static void Rejoined(int entityId, HashSet<long> group)
+    // drops a member on their map, and on later maps their spawn's tie or the map's first status row tells it. Only an
+    // entity it takes their tie from is (gone): members gone to town send their town entity's rows (the only 3 ties that
+    // moved within a map in 14 recordings, Dec 2026).
+    private static void Rejoined(int entityId, HashSet<long> group, IRuntimeObservationSink sink, in PacketObservationSource source)
     {
         lock (Gate)
         {
@@ -362,9 +412,22 @@ internal static class GroupLeaves
             {
                 Left.Remove(character);
                 group.Add(character);
-                Here[character] = entityId;
+                Journal(sink, in source, entityId, Tie.None, string.Empty, TieHere(character, entityId));
             }
         }
+    }
+
+    // Under Gate. The character's entity here from now on; returns the one before if another (0: none), no longer theirs
+    // here, which the scene must learn is gone (Journal). The new one's place comes with their next heartbeat (Places).
+    private static int TieHere(long character, int entity)
+    {
+        var was = Here.GetValueOrDefault(character);
+        Here[character] = entity;
+        if (was == entity)
+            return 0;
+
+        Places.Remove(character);
+        return was;
     }
 
     private static void ReadLeave(byte opcode0, ReadOnlySpan<byte> packet, IRuntimeObservationSink sink, in PacketObservationSource source)
@@ -473,6 +536,7 @@ internal static class GroupLeaves
         CharacterOf.Clear();
         Here.Clear();
         Unclaimed.Clear();
+        Places.Clear();
         Names.Clear();
         s_party = 0;
         s_partyKnown = false;

@@ -42,8 +42,11 @@ public sealed class DomainEventApplier
     // (null: none yet), for the players' deaths (Died).
     private readonly Dictionary<int, (long? DirectAt, bool? Alive)> _lives = [];
     private readonly Func<int, bool> _bossFocusActivitySourcePredicate;
+    // Whose missing HP counts when: the map's (SceneProjectionState hands it every applier of the map), else this one's own.
+    private readonly GroupPresence _presence;
 
-    public DomainEventApplier(EntityStore entities, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry, CombatStore combat, ICombatOccurrenceObserver? combatOccurrenceObserver = null, IAuraLifecycleObserver? auraLifecycleObserver = null)
+    public DomainEventApplier(EntityStore entities, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry, CombatStore combat, ICombatOccurrenceObserver? combatOccurrenceObserver = null, IAuraLifecycleObserver? auraLifecycleObserver = null,
+        GroupPresence? presence = null)
     {
         _entities = entities;
         _boundary = boundary;
@@ -55,7 +58,9 @@ public sealed class DomainEventApplier
         _auraLifecycleObserver = auraLifecycleObserver;
         _ownerTargetSummonResource = new OwnerTargetSummonResourceCanonicalizer(entities);
         _bossFocus = new BossFocusStore(entities, _entityVitals);
-        _bossFights = new BossFightTracker(entities, _entityVitals, boundary, metadataRegistry);
+        _presence = presence ?? new GroupPresence(metadataRegistry, boundary);
+        SameCharacters = new SameCharacterIds(entities, metadataRegistry, combat, _mechanics);
+        _bossFights = new BossFightTracker(entities, _entityVitals, boundary, metadataRegistry, SameCharacters, _presence);
         _bossFocusActivitySourcePredicate = IsBossFocusActivitySource;
         _killerOf = KillerOf;
         _recapPlayerOf = RecapPlayerOf;
@@ -87,6 +92,8 @@ public sealed class DomainEventApplier
     public AuraStore Auras => _auras;
     public BossFocusStore BossFocus => _bossFocus;
     internal BossFightTracker BossFights => _bossFights;
+    // One character's ids as one row, for the scene's snapshots and its boss fights' alike.
+    internal SameCharacterIds SameCharacters { get; }
     public bool TrackBossFocus { get; set; } = true;
     private CombatantStatisticsScope _combatantStatisticsScope = CombatantStatisticsScope.All;
 
@@ -168,7 +175,7 @@ public sealed class DomainEventApplier
                 TryApplyBossCombatActivity(vital.EntityId);
                 break;
             case ObservedEventDomain.Scene:
-                ApplyScene(in entry.Scene);
+                ApplyScene(in entry.Scene, observedAtMilliseconds);
                 break;
             case ObservedEventDomain.Aura:
                 auraLifecycle = _auras.Apply(entry);
@@ -699,9 +706,13 @@ public sealed class DomainEventApplier
             _entities.ApplyNpc2C38State(aura.EntityId, aura.InstanceSequenceId, aura.ResultCode);
     }
 
-    private void ApplyScene(in SceneObservation scene)
+    private void ApplyScene(in SceneObservation scene, long observedAtMilliseconds)
     {
+        var map = _boundary.CurrentMapId;
         _boundary.ApplySceneObservation(in scene);
+        // Members' places are judged against the scene's map: known now (0 decided nothing) or another.
+        if (_boundary.CurrentMapId != map)
+            _presence.Rejudge(observedAtMilliseconds);
 
         switch (scene.Kind)
         {
@@ -750,6 +761,8 @@ public sealed class DomainEventApplier
                 AssignKillCredits(entry.ObservedAtMilliseconds);
             }
             ReconcileBossFocusActivity();
+            // A profile of your group carried from the map before makes them a member at their name.
+            _presence.Sync(entry.ObservedAtMilliseconds);
             return;
         }
 
@@ -766,13 +779,30 @@ public sealed class DomainEventApplier
                 _metadataRegistry.UpsertPlayerGroupProfile(state.OriginServerId.Value, state.Text, state.GroupMembership);
             }
             ReconcileBossFocusActivity();
+            _presence.Sync(entry.ObservedAtMilliseconds);
             return;
         }
 
-        // One who left your party or force (GroupLeaves): still counted on this map, carried to no later one.
+        // One who left your party or force (GroupLeaves): still in the meter on this map, carried to no later one; their
+        // missing HP counts no more (GroupPresence).
         if (state.StateCode == StateCodes.PlayerGroupLeft)
         {
             _metadataRegistry.MarkPlayerGroupLeft(entry.SourceEntityId, state.Text ?? string.Empty);
+            _presence.Sync(entry.ObservedAtMilliseconds);
+            return;
+        }
+
+        // Where you and your group's members are, for whose missing HP counts: facts about players met already, never an
+        // entity of their own.
+        if (state.StateCode == StateCodes.OwnPlace)
+        {
+            _presence.PlaceYou((uint)state.Value0, (uint)state.Value1, entry.ObservedAtMilliseconds);
+            return;
+        }
+
+        if (state.StateCode == StateCodes.MemberPlace)
+        {
+            _presence.Place(state.EntityId, (uint)state.Value0, (uint)state.Value1, state.DetailRaw != 0, entry.ObservedAtMilliseconds);
             return;
         }
 

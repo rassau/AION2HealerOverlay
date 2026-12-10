@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
 
@@ -79,6 +80,28 @@ public sealed class MeterGeometryTests
         // Automatic again: as the twelve columns make it (334 + 10 × 40).
         columns.GripWidth = 0;
         Assert.Equal(734d, columns.OverlayWidth);
+    }
+
+    // While a width is set the meter measures its columns on the first table that shows: only a Grid with the class
+    // MeterTable, so no other Grid is asked for its columns. Asked, a Grid without any (a boss name's marquee) threw at its
+    // next arrange at another width (Avalonia#13509, the crash of 10 Dec 2026); this one, walked over first, still
+    // arranges wider. Plain layout, no window.
+    [Fact]
+    public void Only_The_Meters_Tables_Are_Asked_For_Their_Columns()
+    {
+        var plain = new Grid { Children = { new Border { Width = 10, Height = 10 } } };
+        var table = new Grid
+        {
+            Classes = { "MeterTable" },
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "CombatantMetricPrimary" }]
+        };
+        var body = new StackPanel { Children = { plain, table } };
+        body.Measure(Size.Infinity);
+        body.Arrange(new Rect(body.DesiredSize));
+
+        Assert.Same(table, MeterGeometry.FirstTable(body));
+        plain.Arrange(new Rect(0, 0, 50, 10));
+        Assert.Equal(new Rect(0, 0, 50, 10), plain.Bounds);
     }
 
     // The table's rows (36 high, 3 apart) and a pull's (22 high, 2 apart), as the meter has them.

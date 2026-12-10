@@ -183,6 +183,7 @@ public sealed class SceneTestHarness : IDisposable
             int side = 0, int rank = 0, int combatPower = 0) => inner.AppendNickname(in packet, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower);
         public void AppendPlayerGroupMember(in PacketObservationSource packet, int uid, in PlayerGroupMembership membership) => inner.AppendPlayerGroupMember(in packet, uid, in membership);
         public void AppendPlayerGroupProfile(in PacketObservationSource packet, int originServerId, string nickname, in PlayerGroupMembership membership) => inner.AppendPlayerGroupProfile(in packet, originServerId, nickname, in membership);
+        public void AppendPlayerGroupLeft(in PacketObservationSource packet, int entityId, string nickname) => inner.AppendPlayerGroupLeft(in packet, entityId, nickname);
         public void AppendNpcCode(in PacketObservationSource packet, int instanceId, int npcCode) => inner.AppendNpcCode(in packet, instanceId, npcCode);
         public void AppendNpcName(in PacketObservationSource packet, int npcCode, string name) => inner.AppendNpcName(in packet, npcCode, name);
         public void AppendNpcKind(in PacketObservationSource packet, int instanceId, NpcKind kind) => inner.AppendNpcKind(in packet, instanceId, kind);
@@ -192,6 +193,8 @@ public sealed class SceneTestHarness : IDisposable
         public void ToggleNpcBattle(in PacketObservationSource packet, int instanceId) => inner.ToggleNpcBattle(in packet, instanceId);
         public void AppendStaggerGauge(in PacketObservationSource packet, int instanceId, long current, long max) => inner.AppendStaggerGauge(in packet, instanceId, current, max);
         public void AppendBossTarget(in PacketObservationSource packet, int targetId) => inner.AppendBossTarget(in packet, targetId);
+        public void AppendOwnPlace(in PacketObservationSource packet, int entityId, uint map, uint instance) => inner.AppendOwnPlace(in packet, entityId, map, instance);
+        public void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight) => inner.AppendMemberPlace(in packet, entityId, map, instance, inSight);
         public void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0) => inner.AppendNpc2136State(in packet, instanceId, sequence, value0);
         public void AppendNpc0140Value(in PacketObservationSource packet, int instanceId, long value0) => inner.AppendNpc0140Value(in packet, instanceId, value0);
         public void AppendNpc0240Value(in PacketObservationSource packet, int instanceId, long value0) => inner.AppendNpc0240Value(in packet, instanceId, value0);

@@ -21,7 +21,8 @@ namespace Cloris.Aion2Flow.ViewModels;
 
 // The boss fights of the encounter the meter shows (live, or a history entry), with what it takes to work one out second
 // by second off the UI thread: the players' metric events in a stretch of it (by player; live, only what can have changed
-// since a checkpoint of an earlier read), and its journal.
+// since a checkpoint of an earlier read), and its journal with whose missing HP counted when (FightTimeline.Counted; live
+// read with the journal, as a frame's can be a pull behind it; null for an entry saved before build 122).
 internal sealed record FightGraphSource(
     Guid EncounterId,
     DateTimeOffset SceneStarted,
@@ -29,10 +30,15 @@ internal sealed record FightGraphSource(
     IReadOnlyList<SceneBossFight> Fights,
     IReadOnlyList<string> Titles,
     Func<IReadOnlyCollection<int>, long, long, FightEventsCheckpoint?, FightEvents> EventsOf,
-    Func<SceneJournalSegment> Journal,
+    Func<(SceneJournalSegment Segment, IReadOnlyDictionary<int, UhsCount>? Counted)> Journal,
+    // Who counts when as the meter has it now, a new one with each change: a pull worked out already is worked out anew
+    // when it changes, as its row in the meter is.
+    IReadOnlyDictionary<int, UhsCount>? UhsCounted,
     // The pull's history entry, to store it with: the live scene so far, or the history entry shown.
     Func<ArchivedEncounterRecord> HistoryEntry,
     SceneDisplayContext? Context,
+    // One character's other ids and the row each counts under (SameCharacterIds), for whom the sum line adds up.
+    IReadOnlyDictionary<int, int> SamePlayers,
     // The tutorial's demo fight: shown like any, never stored.
     bool IsTutorial = false);
 
@@ -123,8 +129,8 @@ public sealed partial class FightGraphViewModel(FightMetric metric, bool isFolde
 
 // The fight graphs frame: one boss fight (pull) of what the meter shows, second by second. On top the overview, the user's
 // own metrics each scaled to its peak (in thousands: the amounts on one scale), metrics picked in its legend; below a graph
-// per metric with the user's area, the party's total, each member's curve if wanted, the ping on its own scale, and grave
-// crosses where someone died.
+// per metric with the user's area, the sum line (PartyTotal), each member's curve if wanted, the ping on its own scale, and
+// grave crosses where someone died.
 public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
 {
     internal const string YouKey = "You";
@@ -359,12 +365,12 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             var players = BestRunRecorder.PlayersOf(fight);
             var me = CharacterOf(source.Context, players, run);
             var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
-            var journal = source.Journal();
+            var (journal, counted) = source.Journal();
             try
             {
-                var timeline = await Task.Run(() => FightTimeline.Build(from, to, fight.BossId, players, source.EventsOf(players, from, to, null).Of, journal, me,
+                var timeline = await Task.Run(() => FightTimeline.Build(from, to, fight.BossId, players, source.EventsOf(players, from, to, null).Of, journal, counted, me,
                     includeOverhealing, cancellation.Token), cancellation.Token);
-                built.Add((run, new FightData(timeline, players, me, source.Context)));
+                built.Add((run, new FightData(timeline, players, me, source.Context, source.SamePlayers)));
             }
             catch (OperationCanceledException)
             {
@@ -438,7 +444,10 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             Dummy = fight.IsTrainingDummy,
         };
         var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
-        var journal = source.Journal();
+        var (journal, counted) = source.Journal();
+        // The group's values are you and your party's (UhsRule 2, MainViewModel.InHealerGroup): a history entry saved by
+        // 1.0.122 counted the force's other parties too.
+        var group = counted?.Where(pair => MainViewModel.InHealerGroup(pair.Key, counted, context, source.SamePlayers)).ToDictionary();
         StoreStatus = null;
         IsStoring = true;
         try
@@ -448,7 +457,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             var players = BestRunRecorder.PlayersOf(fight);
             await Task.Run(async () =>
             {
-                BestRunRecorder.WorkOut(run, me, players, fight, source.EventsOf(players.Contains(me) ? players : [.. players, me], from, to, null).Of, journal);
+                BestRunRecorder.WorkOut(run, me, players, fight, source.EventsOf(players.Contains(me) ? players : [.. players, me], from, to, null).Of, journal, group);
                 await store.StoreAsync(run, source.HistoryEntry).ConfigureAwait(false);
             });
             IsPullStored = true;
@@ -600,7 +609,8 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         var characterClass = me > 0 && fight.Snapshot.Combatants.TryGetValue(me, out var mine) && mine.CharacterClass is { } known
             ? known
             : me > 0 && context is not null && context.TryResolvePcMetadata(me, out var pc) ? pc.CharacterClass : null;
-        var key = (source.EncounterId, index, fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime, fight.Outcome, includeOverhealing, me, characterClass);
+        var key = (source.EncounterId, index, fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime, fight.Outcome, includeOverhealing, me, characterClass,
+            source.UhsCounted);
         if (Equals(key, _builtKey))
         {
             // Shown as wanted: a build under way is for something no longer wanted (a pull picked and left again).
@@ -621,13 +631,13 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         var cancellation = _building = new CancellationTokenSource();
         _buildingFight = (source.EncounterId, index);
         var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
-        var journal = source.Journal();
+        var (journal, counted) = source.Journal();
         // A pull still going: the last build is taken up, so only what can have changed since is read again each second.
         var previous = _data?.Timeline;
         Task.Run(() => new FightData(
-            FightTimeline.Build(from, to, fight.BossId, players, since => source.EventsOf(players, from, to, since), journal, me, includeOverhealing,
+            FightTimeline.Build(from, to, fight.BossId, players, since => source.EventsOf(players, from, to, since), journal, counted, me, includeOverhealing,
                 cancellation.Token, previous),
-            players, me, context, characterClass) { Pull = (source.EncounterId, index) }, cancellation.Token).ContinueWith(task => Dispatcher.UIThread.Post(() =>
+            players, me, context, source.SamePlayers, characterClass) { Pull = (source.EncounterId, index) }, cancellation.Token).ContinueWith(task => Dispatcher.UIThread.Post(() =>
         {
             if (!ReferenceEquals(_building, cancellation))
                 return;
@@ -729,11 +739,17 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             var series = SeriesOf(data, graph.Metric, shown, member => (MemberKey(member), MemberColor(members, member), NameOf(data, member)));
 
             // The best pull in full, however long: the axis takes the longer of the two. A cleric's missing HP and recovery
-            // time are the group's (as the switches say), next to the party's line.
+            // time are the group's (as the switches say), next to the party's line; only a best of the newest rule
+            // (BestRun.UhsRule 2: you and your party alone) beside a pull that knows who counted, as the party's line goes by
+            // that (InHealerGroup): a best kept before build 122 counted players outside the group and members on other maps
+            // too, one kept by 1.0.122 the force's other parties, and a history entry saved before build 122 knows no one who
+            // counted, so its line is the party's now, not everyone's. Your own count alike under all.
             var bestKey = _best is { } best ? BestRunKeys.Of(graph.Metric, Settings.IncludeOverhealing, best.Class, Settings.FightGraphsUhs, Settings.FightGraphsRec) : null;
-            if (data.Me > 0 && _best is { } shownBest && bestKey is not null && shown.Contains(BestKey) && shownBest.Curves.TryGetValue(bestKey, out var bestCurve))
+            var groupKey = bestKey is BestRunKeys.GroupUnhealedHealth or BestRunKeys.GroupRecoveryTime;
+            if (data.Me > 0 && _best is { } shownBest && bestKey is not null && shown.Contains(BestKey) && shownBest.Curves.TryGetValue(bestKey, out var bestCurve) &&
+                (!groupKey || shownBest.UhsRule >= 2 && timeline.Counted is not null))
             {
-                var label = localization[bestKey is BestRunKeys.GroupUnhealedHealth or BestRunKeys.GroupRecoveryTime ? "FightGraphs_BestGroup" : "FightGraphs_Best"];
+                var label = localization[groupKey ? "FightGraphs_BestGroup" : "FightGraphs_Best"];
                 series.Add(new FightGraphSeries(label, bestCurve, YouColor, FightGraphStyle.Dotted, FormatOf(graph.Metric)));
                 seconds = Math.Max(seconds, bestCurve.Length);
             }
@@ -762,7 +778,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         OverviewModel = data.Me > 0
             ? new FightGraphModel(timeline.Seconds, [.. overview
                 .Select(definition => (group.Contains(definition.Metric)
-                    ? new FightGraphSeries(localization[definition.Short] + "*", PartyTotal(timeline, data.Players, (int)definition.Metric), definition.Color, FightGraphStyle.Line, FormatOf(definition.Metric))
+                    ? new FightGraphSeries(localization[definition.Short] + "*", PartyTotal(data, definition.Metric), definition.Color, FightGraphStyle.Line, FormatOf(definition.Metric))
                     : new FightGraphSeries(localization[definition.Short], timeline.Values[data.Me][(int)definition.Metric], definition.Color, FightGraphStyle.Line, FormatOf(definition.Metric)))
                     with { RightAxis = thousands && !IsAmount(definition.Metric), OwnPeak = thousands && !IsAmount(definition.Metric) })],
                 overviewMarks)
@@ -773,8 +789,8 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             : null;
     }
 
-    // A metric's curves of a worked-out pull, as the legend wants them: the ping on its own scale, the party's total, each
-    // member (member gives their legend key, colour and name) and the user's area with the skills it came from.
+    // A metric's curves of a worked-out pull, as the legend wants them: the ping on its own scale, the sum line, each member
+    // (member gives their legend key, colour and name) and the user's area with the skills it came from.
     private List<FightGraphSeries> SeriesOf(FightData data, FightMetric metric, HashSet<string> shown, Func<int, (string Key, Color Color, string Name)> member)
     {
         var localization = Settings.Localization;
@@ -784,8 +800,10 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         var series = new List<FightGraphSeries>();
         if (shown.Contains(PingKey) && timeline.Ping.Any(static value => !double.IsNaN(value)))
             series.Add(new FightGraphSeries(localization["FightGraphs_Ping"], timeline.Ping, PingColor, FightGraphStyle.Line, Milliseconds) { RightAxis = true });
-        if (shown.Contains(PartyKey))
-            series.Add(new FightGraphSeries(localization["FightGraphs_Party"], PartyTotal(timeline, data.Players, index), PartyColor, FightGraphStyle.Line, format));
+        // Named after whom it adds up; with Self none, as it would be the user's area again.
+        var scope = ScopeOf(metric);
+        if (shown.Contains(PartyKey) && scope != CombatantStatisticsScope.Self)
+            series.Add(new FightGraphSeries(localization[NameKeyOf(scope)], PartyTotal(data, metric), PartyColor, FightGraphStyle.Line, format));
         if (Settings.FightGraphsShowMembers)
         {
             foreach (var id in data.Players)
@@ -1085,22 +1103,55 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         return result;
     }
 
-    private static double[] PartyTotal(FightTimeline timeline, int[] players, int metric)
+    // The sum line of a metric (and the overview's UHS*, Taken*, Rec.*), as the meter's sums have it (the user's wish, 10 Dec
+    // 2026): the players the Statistics scope takes in, by the pull's own context (the live scene's, a history entry's, a
+    // compared run's); UHS, the damage taken and the recovery time always you and your party, as the bottom bar has them
+    // (MainViewModel.InHealerGroup, by whose missing HP counted in the pull's journal), which also leaves the force's other
+    // parties out of entries saved by 1.0.122 and anyone else out of those saved before. Each player's own curve stays
+    // whole.
+    private double[] PartyTotal(FightData data, FightMetric metric)
     {
-        // A ratio doesn't add up: the party's UHS ÷ its damage taken.
-        if (metric == (int)FightMetric.RecoveryTime)
+        var timeline = data.Timeline;
+        var players = data.Players.Where(player => IsHealerValue(metric)
+            ? MainViewModel.InHealerGroup(player, timeline.Counted, data.Context, data.SamePlayers)
+            : MainViewModel.InStatisticsScope(player, Settings.CombatantStatisticsScope, data.Context, data.SamePlayers)).ToArray();
+        // A ratio doesn't add up: the party's UHS ÷ its damage taken while it counted.
+        if (metric == FightMetric.RecoveryTime)
             return FightTimeline.RecoveryTime(timeline, players);
 
         var total = new double[timeline.Seconds];
         foreach (var player in players)
         {
-            var values = timeline.Values[player][metric];
+            // The party's damage taken (Taken*): what each took while their missing HP counted (GroupPresence), of those who
+            // missed HP in the pull, as Rec.* beside it, the bottom bar and the Sum row go by (one whose max HP isn't known
+            // has none); all of it in an entry saved before build 122.
+            if (metric == FightMetric.DamageTaken && timeline.Values[player][(int)FightMetric.UnhealedHealth].Sum() <= 0)
+                continue;
+
+            var values = metric == FightMetric.DamageTaken ? timeline.TakenWhileCounted(player) : timeline.Values[player][(int)metric];
             for (var second = 0; second < total.Length; second++)
                 total[second] += values[second];
         }
 
         return total;
     }
+
+    // Whom a metric's sum line adds up: the healer values (UHS, damage taken, recovery time) you and your party, whatever the
+    // scope; the others whom the meter's Statistics scope takes in.
+    private CombatantStatisticsScope ScopeOf(FightMetric metric) =>
+        IsHealerValue(metric) ? CombatantStatisticsScope.Party : Settings.CombatantStatisticsScope;
+
+    private static bool IsHealerValue(FightMetric metric) =>
+        metric is FightMetric.UnhealedHealth or FightMetric.DamageTaken or FightMetric.RecoveryTime;
+
+    // A sum line's name: the scope's; the party's as the graphs always called it ("Party", also for Self, whose line only the
+    // healer values' graphs draw).
+    private static string NameKeyOf(CombatantStatisticsScope scope) => scope switch
+    {
+        CombatantStatisticsScope.All => "Settings_CombatantStatisticsScope_All",
+        CombatantStatisticsScope.Force => "Settings_CombatantStatisticsScope_Force",
+        _ => "FightGraphs_Party",
+    };
 
     private static string MemberKey(int member) => "member:" + member.ToString(CultureInfo.InvariantCulture);
 
@@ -1167,6 +1218,12 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             case nameof(SettingsFlyoutViewModel.FightGraphsOverviewOtherDeaths):
                 RebuildModels();
                 break;
+            // Whom the sum line adds up, and its name: picked when summing, so no pull is worked out anew.
+            case nameof(SettingsFlyoutViewModel.CombatantStatisticsScope):
+                ApplyLanguage();
+                RebuildModels();
+                RebuildCompareModels();
+                break;
             case nameof(SettingsFlyoutViewModel.IncludeOverhealing):
                 Refresh();
                 Runs?.Refresh();
@@ -1225,7 +1282,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             (item.Label, item.Tip) = item.Key switch
             {
                 YouKey => (localization["FightGraphs_You"], localization["FightGraphs_LegendTip"]),
-                PartyKey => (localization["FightGraphs_Party"], localization["FightGraphs_PartyTip"]),
+                PartyKey => (localization[NameKeyOf(Settings.CombatantStatisticsScope)], localization["FightGraphs_PartyTip"]),
                 BestKey => (localization["FightGraphs_Best"], item.Tip),
                 PingKey => (localization["FightGraphs_Ping"], localization["FightGraphs_LegendTip"]),
                 _ => (item.Label, localization["FightGraphs_LegendTip"]),
@@ -1235,7 +1292,8 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(OverviewToggleText));
     }
 
-    private sealed record FightData(FightTimeline Timeline, int[] Players, int Me, SceneDisplayContext? Context, CharacterClass? Class = null)
+    private sealed record FightData(FightTimeline Timeline, int[] Players, int Me, SceneDisplayContext? Context, IReadOnlyDictionary<int, int> SamePlayers,
+        CharacterClass? Class = null)
     {
         // The pull it is (the shown one's; none for a compared run).
         public (Guid Encounter, int Fight) Pull { get; init; }

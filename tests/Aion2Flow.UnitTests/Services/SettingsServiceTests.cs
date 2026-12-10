@@ -37,6 +37,78 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // A save that met a held settings.json is tried again 10 s, 1 min and 5 min after it failed (the user's wish, 10 Dec
+    // 2026: the timer set for 10 s, then 50 s and 4 min more), each time with the newest settings: a change whose save
+    // fails meanwhile sets no timer of its own, and once the file is free the third retry saves the last change.
+    [Fact]
+    public void A_Failed_Save_Is_Tried_Again_10_Seconds_1_Minute_And_5_Minutes_After()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var clock = new TimerClock();
+            var settings = new SettingsService(path, clock);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+            Assert.Null(clock.Due);
+
+            // Held without sharing: nothing can replace it meanwhile.
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+                Assert.Equal(TimeSpan.FromSeconds(10), clock.Due);
+                settings.Update(static s => s.MaxVisibleCombatantRows = 9);
+                clock.Fire();
+                clock.Fire();
+            }
+
+            Assert.Equal(7, new SettingsService(path).Current.MaxVisibleCombatantRows);
+            clock.Fire();
+            Assert.Equal((9, (TimeSpan?)null), (new SettingsService(path).Current.MaxVisibleCombatantRows, clock.Due));
+            Assert.Equal([TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(50), TimeSpan.FromMinutes(4)], clock.Set);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // After the third retry fails nothing more is tried until a change's save fails again, which starts them over; a
+    // change saved meanwhile ends them.
+    [Fact]
+    public void After_The_Third_Failed_Retry_A_Change_Starts_Them_Over_And_A_Save_That_Works_Ends_Them()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var clock = new TimerClock();
+            var settings = new SettingsService(path, clock);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+                clock.Fire();
+                clock.Fire();
+                clock.Fire();
+                Assert.Null(clock.Due);
+                settings.Update(static s => s.MaxVisibleCombatantRows = 9);
+                Assert.Equal(TimeSpan.FromSeconds(10), clock.Due);
+            }
+
+            settings.Update(static s => s.MaxVisibleCombatantRows = 10);
+            Assert.Equal((10, (TimeSpan?)null), (new SettingsService(path).Current.MaxVisibleCombatantRows, clock.Due));
+            Assert.Equal([TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(50), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(10), null], clock.Set);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // "Use last battle's skill levels" is on at first, also in a settings file from before it; turned off, it stays off
     // through the other saves (each copies the settings first) and the next start.
     [Fact]
@@ -81,6 +153,30 @@ public sealed class SettingsServiceTests
             settings.Update(static s => s.MaxVisibleCombatantRows = 7);
             var workflow = Assert.Single(new SettingsService(path).Current.Workflows);
             Assert.Equal((WorkflowTrigger.BossFightStarted, 1, false), (workflow.Trigger, workflow.SceneId, workflow.NotInPvpAreas));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The PvP areas' workflows (build 123) are kept by their triggers' names, as the others are: read from the file and
+    // written back the same.
+    [Fact]
+    public void PvP_Area_Workflows_Are_Kept_By_Name()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            File.WriteAllText(path, """{"Workflows":[{"Trigger":"EnteredPvpArea","SceneId":1},{"Trigger":"LeftPvpArea","SceneId":2}]}""");
+            new SettingsService(path).Update(static s => s.MaxVisibleCombatantRows = 7);
+
+            var json = File.ReadAllText(path);
+            Assert.Contains("\"EnteredPvpArea\"", json);
+            Assert.Contains("\"LeftPvpArea\"", json);
+            Assert.Equal([WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea], new SettingsService(path).Current.Workflows.Select(static workflow => workflow.Trigger));
         }
         finally
         {
@@ -661,6 +757,49 @@ public sealed class SettingsServiceTests
         finally
         {
             Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // A clock whose one timer goes off only when the test says (Fire): when it's due (null: stopped), and each time it was
+    // set.
+    private sealed class TimerClock : TimeProvider
+    {
+        private TimerCallback? _callback;
+        private object? _state;
+
+        public TimeSpan? Due { get; private set; }
+
+        public List<TimeSpan?> Set { get; } = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            (_callback, _state, Due) = (callback, state, dueTime == Timeout.InfiniteTimeSpan ? null : dueTime);
+            return new HeldTimer(this);
+        }
+
+        public void Fire()
+        {
+            Assert.NotNull(Due);
+            Due = null;
+            _callback!(_state);
+        }
+
+        private sealed class HeldTimer(TimerClock clock) : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                clock.Due = dueTime == Timeout.InfiniteTimeSpan ? null : dueTime;
+                clock.Set.Add(clock.Due);
+                return true;
+            }
+
+            public void Dispose() => clock.Due = null;
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
         }
     }
 }

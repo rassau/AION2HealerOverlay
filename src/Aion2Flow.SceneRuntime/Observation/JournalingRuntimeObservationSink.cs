@@ -703,6 +703,30 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
             });
     }
 
+    // Like a leave, boss scenes take them too: who counts spans a boss scene's wait (the map's 0x3336 comes while it waits).
+    public void AppendOwnPlace(in PacketObservationSource packet, int entityId, uint map, uint instance) =>
+        AppendPlace(in packet, entityId, StateCodes.OwnPlace, map, instance, 0);
+
+    public void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight) =>
+        AppendPlace(in packet, entityId, StateCodes.MemberPlace, map, instance, inSight ? 1 : 0);
+
+    // No target in the header: a state naming its entity as the target is read as a summon.
+    private void AppendPlace(in PacketObservationSource packet, int entityId, int stateCode, uint map, uint instance, long inSight)
+    {
+        entityId = ResolveLifecycleId(entityId);
+        var stamp = CreateStamp(in packet);
+        journal.Append(
+            CreateHeader(in stamp, entityId, 0, packet.Raw),
+            new StateObservation
+            {
+                EntityId = entityId,
+                StateCode = stateCode,
+                Value0 = map,
+                Value1 = instance,
+                DetailRaw = inSight
+            });
+    }
+
     public void AppendNpcCode(in PacketObservationSource packet, int instanceId, int npcCode)
     {
         instanceId = ResolveLifecycleId(instanceId);

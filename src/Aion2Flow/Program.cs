@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Themes.Simple;
+using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Diagnostics;
@@ -87,6 +88,23 @@ internal static class Program
         // first thread to touch it owns it, and the setup below fails on any other. Making the services already posts to
         // it from a worker (the twin library's preload); those posts wait for the UI and run once it's up.
         _ = Avalonia.Threading.Dispatcher.UIThread;
+        // An exception on the UI thread no longer ends the overlay (the crash of 10 Dec 2026, a layout pass that threw on
+        // Avalonia#13509): logged, then every window laid out anew (RelayoutWindows). The first 3 within a minute of the
+        // first of them go on; a 4th in that minute ends it as before (logged by OnUnhandledException): a fault coming back
+        // faster doesn't go on forever, a slower one is logged each time.
+        // ponytail: only what the dispatcher runs (posted work, timers, the render loop's layout passes); a layout pass run
+        // straight from WM_SIZE (WindowBase.HandleResized) and input handlers called from the window procedure still end
+        // the overlay. Catching those takes wrapping Avalonia's window procedure: only if one turns up in app.log.
+        var (since, count) = (0L, 0);
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            if (!UiThreadGoesOn(ref since, ref count, Environment.TickCount64))
+                return;
+
+            AppLog.Write(AppLogLevel.Error, $"UI thread exception, the overlay goes on: {e.Exception}");
+            e.Handled = true;
+            Avalonia.Threading.Dispatcher.UIThread.Post(RelayoutWindows, Avalonia.Threading.DispatcherPriority.Background);
+        };
         // The language-free game data decodes on a worker while the services are made; GameResourceService waits for the
         // same load (Lazy: run once, an exception kept and thrown there as before).
         _ = Task.Run(Cloris.Aion2Flow.Resources.Catalog.ResourceCatalog.LoadShared);
@@ -195,6 +213,31 @@ internal static class Program
                 }
             }
         });
+    }
+
+    // Whether the overlay goes on after an exception on the UI thread at now (Environment.TickCount64): the first 3 within
+    // a minute of the first of them. since, count: when that minute began and how many came in it.
+    internal static bool UiThreadGoesOn(ref long since, ref int count, long now)
+    {
+        if (now - since > 60_000)
+            (since, count) = (now, 0);
+        return ++count <= 3;
+    }
+
+    // After such an exception: a layout pass that threw leaves its window without another until it's resized (Avalonia's
+    // LayoutManager stays queued), and a Grid armed by Avalonia#13509 throws at each arrange until it's measured again.
+    // Every Grid measured and every window laid out anew heals both.
+    private static void RelayoutWindows()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+            return;
+
+        foreach (var window in desktop.Windows.ToArray())
+        {
+            foreach (var grid in window.GetVisualDescendants().OfType<Avalonia.Controls.Grid>())
+                grid.InvalidateMeasure();
+            window.UpdateLayout();
+        }
     }
 
     // Another start of the overlay while it runs shows the meter, as its row in the settings and a scene do (MeterShown;

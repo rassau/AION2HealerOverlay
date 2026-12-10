@@ -38,6 +38,11 @@ public sealed class BestRun
     public bool Complete { get; set; } = true;
     // A training dummy pull: ranked by damage alone, against pulls of the same length only (its Milliseconds).
     public bool Dummy { get; set; }
+    // Whose missing HP the group's UHS and recovery time count (WorkOut): 2, only yours and your party's on your map (build
+    // 123 on, GroupPresence); 1, also your force's other parties' (runs kept by 1.0.122); 0, everyone's with a max HP known
+    // (runs kept before, and one stored from a history entry saved before). Your own count alike under all, so a run of 0
+    // or 1 is no best only in the group's (BestRunStore.Ranks).
+    public int UhsRule { get; set; }
     public Dictionary<string, double> Values { get; set; } = [];
     public Dictionary<string, double[]> Curves { get; set; } = [];
 }
@@ -68,9 +73,11 @@ public enum GroupValueMode
 public static class BestRunKeys
 {
     public const string EffectiveHealing = "EffectiveHealing";
-    // Everyone's missing HP in the pull added up (the graphs' "Party" line): a cleric's runs go by it.
+    // Your and your party's missing HP in the pull added up, theirs while on your map (GroupPresence; the graphs' "Party"
+    // line): a cleric's runs go by it.
     public const string GroupUnhealedHealth = "GroupUnhealedHealth";
-    // The group's recovery time, their UHS ÷ their damage taken (the "Party" line): a cleric's runs go by it too.
+    // The group's recovery time, that UHS ÷ the damage they took while it counted (the "Party" line): a cleric's runs go by
+    // it too.
     public const string GroupRecoveryTime = "GroupRecoveryTime";
 
     // A training dummy is there to hit.
@@ -244,7 +251,7 @@ public sealed class BestRunStore
                 var ranked = RankedFor(run);
                 foreach (var key in KeptFor(run))
                 {
-                    if (!run.Values.TryGetValue(key, out var value))
+                    if (!Ranks(run, key) || !run.Values.TryGetValue(key, out var value))
                         continue;
 
                     var best = Best(runs, key);
@@ -345,12 +352,20 @@ public sealed class BestRunStore
         BestRun? best = null;
         foreach (var run in runs)
         {
-            if (run.Complete && run.Values.TryGetValue(key, out var value) && (best is null || BestRunKeys.Beats(value, best.Values[key], key, run.Class)))
+            if (run.Complete && Ranks(run, key) && run.Values.TryGetValue(key, out var value) && (best is null || BestRunKeys.Beats(value, best.Values[key], key, run.Class)))
                 best = run;
         }
 
         return best;
     }
+
+    // A run worked out before build 122 (UhsRule 0) also counted the missing HP of players outside the group (in PvP areas)
+    // and of members on other maps in the group's UHS and recovery time, one by 1.0.122 (UhsRule 1) the force's other
+    // parties' (in 8 of the 10 force kills recorded the group's UHS was 37-65 % lower without them): those don't compare
+    // with a newer run's, so it's never a best in them, and the runs tables show none. Your own UHS and recovery time came
+    // out as they do now (you count throughout, with all the damage you took), so they still count, as its other values do.
+    internal static bool Ranks(BestRun run, string key) =>
+        run.UhsRule >= 2 || key is not (BestRunKeys.GroupUnhealedHealth or BestRunKeys.GroupRecoveryTime);
 
     private List<BestRun> Load()
     {
@@ -433,14 +448,16 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
     ];
 
     // The user's seconds of a pull, as the fight graphs have them, healing also without overhealing, and the whole group's
-    // missing HP (everyone's from the journal) and recovery time (eventsOf gives everyone's events, the user's too); the
-    // values are their totals per second of the pull, a recovery time the whole pull's.
+    // missing HP (from the journal, of whoever counts when: counted, GroupPresence; null for a history entry saved before
+    // build 122, which counts as it did) and recovery time (eventsOf gives everyone's events, the user's too); the values
+    // are their totals per second of the pull, a recovery time the whole pull's.
     public static void WorkOut(BestRun run, int me, IReadOnlyCollection<int> players, SceneBossFight fight, Func<int, IReadOnlyList<CombatMetricDetailEvent>> eventsOf,
-        SceneJournalSegment journal)
+        SceneJournalSegment journal, IReadOnlyDictionary<int, UhsCount>? counted)
     {
         var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
         int[] everyone = players.Contains(me) ? [.. players] : [.. players, me];
-        var timeline = FightTimeline.Build(from, to, fight.BossId, everyone, eventsOf, journal);
+        var timeline = FightTimeline.Build(from, to, fight.BossId, everyone, eventsOf, journal, counted);
+        run.UhsRule = counted is null ? 0 : 2;
         var group = new double[timeline.Seconds];
         foreach (var player in everyone)
         {
@@ -465,7 +482,8 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
         var seconds = Math.Max(1, run.Milliseconds) / 1000d;
         foreach (var (key, curve) in run.Curves)
             run.Values[key] = curve.Sum() / seconds;
-        // Not an average: the pull's UHS ÷ its damage taken, its curve's last second. Without one it's none, never a best.
+        // Not an average: the pull's UHS ÷ the damage taken while it counted, its curve's last second. Without one it's none,
+        // never a best.
         foreach (var key in (string[])[nameof(FightMetric.RecoveryTime), BestRunKeys.GroupRecoveryTime])
         {
             if (double.IsNaN(run.Curves[key][^1]))
@@ -526,10 +544,10 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
             // The journal here, on the UI thread, as the fight graphs take theirs: taking it applies the newest entries under
             // the owner's lock alone, which on the pool raced the UI reading the registry. The capture thread's lock-free
             // reads race it on either thread, as they race the fight graphs'.
-            var journal = scene.Owner.CreateLiveTimelineSegment().CreateBoundedSnapshot();
+            var journal = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot();
             var players = PlayersOf(fight);
             await Task.Run(() => WorkOut(candidate, me, players, fight, scene.CreateMetricEventsWithin(snapshot, players.Contains(me) ? players : [.. players, me], from, to),
-                journal)).ConfigureAwait(false);
+                journal, counted)).ConfigureAwait(false);
             // The scene moved on meanwhile (a map change, the next pull in boss mode): what was read is the next scene's.
             if (scene.Owner.EncounterId != candidate.EncounterId)
             {

@@ -34,8 +34,9 @@ internal sealed class DetailsPanel(CombatantDetailsFlyoutViewModel view)
     public CancellationTokenSource? BuffUptimeCancellation { get; set; }
     public CancellationTokenSource? SpecializationsCancellation { get; set; }
     public CancellationTokenSource? TimeAliveCancellation { get; set; }
-    // Time alive's last read, which a live one goes on from.
+    // Time alive's last read, which a live one goes on from; everyone's for one character on several ids.
     public DeadStretches? TimeAliveRead { get; set; }
+    public AllDeadStretches? TimeAliveAllRead { get; set; }
     // The player the twin tab shows (server id, name).
     public (int ServerId, string Name)? TwinShown { get; set; }
 }

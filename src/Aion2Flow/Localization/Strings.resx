@@ -45,11 +45,11 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>Damage taken column</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>The damage each player took. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>Unhealed health seconds (UHS) column</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Missing HP × seconds: how much of a player's health stayed missing, and for how long. Lower is better for a healer; everyone's added up is in the bottom bar. Hidden at first.</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Missing HP × seconds: how much of a player's health stayed missing, and for how long. It counts for you and your party while they're on your map (in a force only your own party of it), 0 for anyone else. Lower is better for a healer; all of it added up is in the bottom bar. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>Aggro (share of enemy casts aimed at the player)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>Auto: shown while your character is a Gladiator or Templar. A click goes through Auto, Show and Hide.</value></data>
-  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>Recovery time (UHS ÷ damage taken) column</value></data>
+  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>Recovery time (UHS ÷ damage taken while it counted) column</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>Auto: shown while your character is a Cleric. A click goes through Auto, Show and Hide.</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>Boss time limit</value></data>
   <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>With a limit, each boss fight shows the DPS still needed to kill the boss in time (its HP left ÷ the time left) against the group's DPS on it: green ahead, red behind, also in the bottom bar. Off at first.</value></data>
@@ -364,7 +364,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Grows upward</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>Downward (at first): the frame's top edge stays put and it grows and shrinks at the bottom, its grip in the bottom right corner. Upward: its bottom right corner stays put, for fight graphs low on the screen, and it grows and shrinks at the top, its grip at the top left of its title line; with a height set by the grip, tabs and pulls leave its title line where it is. Either way it never runs past the screen's edge: what doesn't fit scrolls.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistics scope</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Which players the meter lists: only you, your party, your whole force, or everyone in the fight (at first).</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Which players the meter lists: only you, your party, your whole force, or everyone in the fight (at first). It also decides whom the sums add up: the bottom bar's DPS, the boss Sum rows and the fight graphs' sum line of damage, healing, aggro and stagger. UHS, damage taken and recovery time are always summed for you and your party.</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Self</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>Party</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>Force</value></data>
@@ -572,7 +572,7 @@
   <data name="Twin_SeenLevelsNote" xml:space="preserve"><value>As the game sent them with this player's buffs, debuffs, heals and damage over time, shields and passives, gear and Daevanion included. Skills that only hit or heal never send theirs, so look the player up for those. A stigma shows a range instead (such as 15–19), from the specializations its hits show unlocked.</value></data>
   <data name="Settings_FightGraphs" xml:space="preserve"><value>Fight graphs</value></data>
   <data name="Settings_FightGraphs_Members" xml:space="preserve"><value>Each party member</value></data>
-  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>A curve for each party member in every graph, besides yours and the party's. Hidden at first.</value></data>
+  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>A curve for each party member in every graph, besides yours and the sum line. Hidden at first.</value></data>
   <data name="Settings_FightGraphs_OtherDeaths" xml:space="preserve"><value>Other members' deaths</value></data>
   <data name="Settings_FightGraphs_OtherDeathsTip" xml:space="preserve"><value>Marks the other members' deaths in the graphs too, not only yours; the overview has a setting of its own. Hidden at first.</value></data>
   <data name="Settings_FightGraphs_Smooth" xml:space="preserve"><value>Smooth curves</value></data>
@@ -620,11 +620,11 @@
   <data name="FightGraphs_OpenFailed" xml:space="preserve"><value>This run's history entry couldn't be read.</value></data>
   <data name="FightGraphs_DeleteTip" xml:space="preserve"><value>Removes it from your stored runs (a best stays a best).</value></data>
   <data name="FightGraphs_Delete" xml:space="preserve"><value>Delete?</value></data>
-  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* As a cleric, your runs are ranked by the whole group's UHS and recovery time, not your own: keeping everyone's HP up is your job.</value></data>
-  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* As a cleric, this is the whole group's value (everyone's missing HP, or their recovery time), not your own: your runs are ranked by it, as keeping everyone's HP up is your job.</value></data>
+  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* As a cleric, your runs are ranked by the whole group's UHS and recovery time, not your own: keeping your group's HP up is your job.</value></data>
+  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* As a cleric, this is the whole group's value (the missing HP of you and your party while they're on your map, or their recovery time), not your own: your runs are ranked by it, as keeping their HP up is your job.</value></data>
   <data name="FightGraphs_GroupNote" xml:space="preserve"><value>* The whole group's value, not your own, as set in the fight graphs settings: your runs are ranked by it.</value></data>
   <data name="FightGraphs_GroupTakenNote" xml:space="preserve"><value>* Taken* in the overview is the whole group's damage taken, not yours. Your best runs still go by your own damage taken, as how much the group takes isn't up to you.</value></data>
-  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>In the runs: per second of the pull, on average (aggro: the share of the pull the boss was after you; recovery time: the pull's UHS ÷ its damage taken).</value></data>
+  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>In the runs: per second of the pull, on average (aggro: the share of the pull the boss was after you; recovery time: the pull's UHS ÷ the damage taken while it counted).</value></data>
   <data name="FightGraphs_BestGroup" xml:space="preserve"><value>Your best pull (group)</value></data>
   <data name="Settings_ClickableWithoutFocus" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Settings_ClickableWithoutFocusTip" xml:space="preserve"><value>On: the frame takes clicks while the game has focus. Off: the mouse goes through it to the game until the overlay has focus, except over its title line while "Title line always clickable" is on (by default only the DPS meter's: click its title bar to give the overlay focus).</value></data>
@@ -654,12 +654,12 @@
   <data name="FightGraphs_Healing" xml:space="preserve"><value>Healing per second</value></data>
   <data name="FightGraphs_DamageTaken" xml:space="preserve"><value>Damage taken per second</value></data>
   <data name="FightGraphs_UnhealedHealth" xml:space="preserve"><value>Unhealed health (missing HP)</value></data>
-  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>Recovery time (UHS ÷ damage taken so far)</value></data>
+  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>Recovery time (UHS ÷ damage taken while it counted, so far)</value></data>
   <data name="FightGraphs_Aggro" xml:space="preserve"><value>Aggro (the boss after them)</value></data>
   <data name="FightGraphs_Stagger" xml:space="preserve"><value>Stagger per second</value></data>
   <data name="FightGraphs_You" xml:space="preserve"><value>You</value></data>
   <data name="FightGraphs_Party" xml:space="preserve"><value>Party</value></data>
-  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>The whole party, you included</value></data>
+  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>Damage, healing, aggro and stagger: everyone the meter's Statistics scope takes in, you included (no line with Self). UHS, damage taken and recovery time: always you and your party, each only while in your party and on your map.</value></data>
   <data name="FightGraphs_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="FightGraphs_LegendTip" xml:space="preserve"><value>Click to show or hide</value></data>
   <data name="FightGraphs_Died" xml:space="preserve"><value>{0} died</value></data>
@@ -693,8 +693,8 @@
   <data name="Metric_Dps" xml:space="preserve"><value>DPS</value></data>
   <data name="Metric_Hps" xml:space="preserve"><value>HPS</value></data>
   <data name="Metric_Duration" xml:space="preserve"><value>Duration</value></data>
-  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>Recovery time of the players in the meter whose missing HP the overlay knows (your group): their UHS ÷ their damage taken, the seconds damage stayed unhealed on average</value></data>
-  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>Unhealed health seconds of everyone in the meter, added up: missing HP × seconds</value></data>
+  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>Recovery time of you and your party while they're on your map, whatever the Statistics scope: their UHS ÷ the damage they took meanwhile, the seconds damage stayed unhealed on average</value></data>
+  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>Unhealed health seconds of you and your party added up, whatever the Statistics scope: missing HP × seconds while they're on your map</value></data>
   <data name="Footer_DpsTip" xml:space="preserve"><value>Damage per second of everyone in the meter, added up</value></data>
   <data name="Footer_DurationTip" xml:space="preserve"><value>Time since the first hit after the last reset or map change: it runs on between pulls and after the last boss until you leave the map, and the per-second values go by it. With "Boss battles only" it is the boss fight's time.</value></data>
   <data name="Metric_TotalHealing" xml:space="preserve"><value>Total Healing</value></data>
@@ -797,11 +797,12 @@
   <data name="BossFight_HpLeft" xml:space="preserve"><value>{0:P0} HP left</value></data>
   <data name="BossFight_List" xml:space="preserve"><value>Boss fights ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>Sum</value></data>
-  <data name="BossFight_SumTip" xml:space="preserve"><value>The players above, added up for this fight. Recovery time: as in the bottom bar, only for players whose missing HP the overlay knows (your group)</value></data>
+  <data name="BossFight_SumTip" xml:space="preserve"><value>The players above, added up for this fight. UHS, Taken and Rec. are those of you and your party while they're on your map, whatever the Statistics scope, as in the bottom bar: Taken is the damage they took while their UHS counted, which Rec. divides by, not the column above added up</value></data>
   <data name="BossFight_DeathsTip" xml:space="preserve"><value>How often they died in this boss fight</value></data>
   <data name="Meter_DeathsTip" xml:space="preserve"><value>How often they died in what the table counts: from the last reset or map change on, the boss fight with "Boss battles only", or the history entry shown</value></data>
+  <data name="Meter_SamePlayerTip" xml:space="preserve"><value>The same player on more than one row: the game gives a player a new id when they come back (from another map or after logging out, for example), and this history entry was saved before the meter counted their ids as one.</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>Add boss sum row</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>A Sum row under the players of each boss fight (from two players on), live, for earlier pulls and in history entries: every column shown added up over the fight (Time alive left empty), the aggro, stagger and boss columns as the group's share, and the recovery time as in the bottom bar (your group only).</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>A Sum row under the players of each boss fight (from two players on), live, for earlier pulls and in history entries: every column shown added up over the fight (Time alive left empty), the aggro, stagger and boss columns as the group's share. UHS, damage taken and recovery time are those of you and your party while they're on your map, whatever the Statistics scope, as in the bottom bar; the damage taken is what they took while their UHS counted, which the recovery time divides by.</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>Deaths beside the name</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>Beside each player's name, a grave cross and how often they died, as in the group frame: in the table for what it counts, in a boss fight's rows for that fight; only for players who died. A death is their HP going down to 0, counted for you and anyone in sight, and for your party and force wherever they are. With "Boss battles only", someone who dies after the boss died isn't counted in that pull. History entries saved before this version show none. Shown at first.</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>Stagger (share of the boss stagger gauge, credited by timing)</value></data>
@@ -834,9 +835,9 @@
   <data name="ColumnHeader_DamageTaken" xml:space="preserve"><value>Taken</value></data>
   <data name="ColumnHeader_DamageTakenTip" xml:space="preserve"><value>Damage taken</value></data>
   <data name="ColumnHeader_UnhealedHealth" xml:space="preserve"><value>UHS</value></data>
-  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Unhealed health seconds: missing HP × seconds</value></data>
+  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Unhealed health seconds: missing HP × seconds of you and your party while they're on your map; 0 for anyone else</value></data>
   <data name="ColumnHeader_RecoveryTime" xml:space="preserve"><value>Rec.</value></data>
-  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>Recovery time: UHS ÷ damage taken, the seconds damage stayed unhealed on average</value></data>
+  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>Recovery time: UHS ÷ the damage taken while the UHS counted, the seconds damage stayed unhealed on average</value></data>
   <data name="ColumnHeader_Aggro" xml:space="preserve"><value>Aggro</value></data>
   <data name="ColumnHeader_AggroTip" xml:space="preserve"><value>Aggro: share of enemy casts aimed at this player</value></data>
   <data name="ColumnHeader_Stagger" xml:space="preserve"><value>Stagger</value></data>
@@ -1013,7 +1014,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>Adds a workflow: when a boss fight starts, it applies your first scene. Change both in its box below.</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>A workflow applies a scene: add one under Scenes first.</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>When</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>What sets the workflow off: a boss fight starting or ending, or you entering a dungeon.</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>What sets the workflow off: a boss fight starting or ending, you entering a dungeon, or you entering or leaving a PvP area.</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>The scene the workflow applies. If that scene is deleted, the workflow does nothing until you pick another.</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>Active</value></data>
@@ -1022,9 +1023,12 @@
   <data name="Workflows_Trigger_BossFightStarted" xml:space="preserve"><value>a boss fight starts</value></data>
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>a boss fight ends</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>you enter a dungeon</value></data>
-  <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons are the maps with ids 600000-699999 (Krao Cave to Vakron Sky Island, hard modes, Ludra) and the tiered instances 910000-919999. Towns, fields, the Legion airships and the Shugo Festival's maps are not.</value></data>
+  <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>you enter a PvP area</value></data>
+  <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>you leave a PvP area</value></data>
+  <data name="Workflows_DungeonTip" xml:space="preserve"><value>Dungeons are the maps with ids 600000-699999 (Krao Cave to Vakron Sky Island, hard modes, Ludra), the tiered instances 910000-919999 and the Abyss Corridor. Towns, fields, the Legion airships and the Shugo Festival's maps are not.</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP areas are the Abyss (Chaotic Lower, Middle and Outer Reshanta), the arenas (Fire Temple Arena, Impetusium Arena) and the battlefields (Odyle Shard Cradle, Stormslumber Snowfield, Sandstorm Temple). Going from one straight into another, such as from the Abyss to a battlefield, sets off neither entering nor leaving.</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>Not in PvP areas</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Ticked (at first): a boss fight in a PvP area doesn't set this workflow off: the Abyss and its boss fights, where the game gives every player a side, and battlefields. A fight's end counts where the fight started. Unticked: every boss fight does.</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>Ticked (at first): a boss fight in a PvP area doesn't set this workflow off: the Abyss, the arenas and the battlefields, and any map where the game gives the players a side. A fight's end counts where the fight started. Unticked: every boss fight does.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>Boss participation (loot)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>Warn for too low boss participation</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>On (at first): in a boss fight the group frame shows a loot bag with your share of the boss against what its loot needs: red while you'd end under it at this pace, yellow while you're on course, green once it's reached. Needs the group frame on.</value></data>
@@ -1050,7 +1054,7 @@
   <data name="Tutorial_Sorting_Title" xml:space="preserve"><value>Sort by a column</value></data>
   <data name="Tutorial_Sorting_Text" xml:space="preserve"><value>Click a column heading to sort by it, click it again to turn the order round. Hover over a value to see what it means. Settings → DPS meter chooses the columns.</value></data>
   <data name="Tutorial_Uhs_Title" xml:space="preserve"><value>Unhealed health (UHS)</value></data>
-  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>Missing HP times seconds: how much health stayed missing, and for how long. Lower is better for a healer; the whole group's is in the bottom bar. Recovery time (Rec., shown for clerics) is UHS ÷ damage taken: how many seconds damage stayed unhealed on average.</value></data>
+  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>Missing HP times seconds: how much health stayed missing, and for how long. Lower is better for a healer; the whole group's is in the bottom bar. Recovery time (Rec., shown for clerics) is UHS ÷ the damage taken while it counted: how many seconds damage stayed unhealed on average.</value></data>
   <data name="Tutorial_Details_Title" xml:space="preserve"><value>Player details</value></data>
   <data name="Tutorial_Details_Text" xml:space="preserve"><value>A click on a row opens the details: skills with hits, crits and targets, healing, damage taken and buffs. Here HappyCat's, with her heals, HoT ticks and shields.</value></data>
   <data name="Tutorial_BossSection_Title" xml:space="preserve"><value>The boss fight</value></data>
@@ -1080,7 +1084,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>Scenes</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>Save how your frames are laid out (open, folded or closed, and where) and where they take clicks, then switch between scenes with a click or a shortcut.</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>Workflows</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>Let the overlay switch scenes by itself: when a boss fight starts or ends, or when you enter a dungeon.</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>Let the overlay switch scenes by itself: when a boss fight starts or ends, when you enter a dungeon, or when you enter or leave a PvP area.</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>Hotkeys</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>Keys that work while the game has focus: the reset, the meter's hand (clickable without focus), minimizing all frames, and saving or applying a scene.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>That's it</value></data>

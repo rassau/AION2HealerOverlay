@@ -160,7 +160,7 @@ public sealed partial class MvpViewModel : ObservableObject
             players.Add(new MvpPlayer(id, metrics.CharacterClass, metrics.DamageAmount, metrics.DamageTakenAmount));
         }
 
-        return players.Count > 0 ? new MvpPick(fight, registry, me, players) : null;
+        return players.Count > 0 ? new MvpPick(fight, registry, me, players, frame.SamePlayers) : null;
     }
 
     // A fight to show, its players' moves added (ShowAsync; the tests give them).
@@ -195,23 +195,43 @@ public sealed partial class MvpViewModel : ObservableObject
             : value.ToString("N0", CultureInfo.InvariantCulture);
     }
 
+    // A player's moves over all their ids: the dodges and metres added, died if they died on any.
+    internal static MvpPlayer WithMoves(MvpPlayer player, IReadOnlyList<int> ids, IReadOnlyDictionary<int, FightMoves.Moves> moves)
+    {
+        var (seen, evades, meters, died) = (false, 0, (double?)null, false);
+        foreach (var id in ids)
+        {
+            if (!moves.TryGetValue(id, out var moved))
+                continue;
+
+            (seen, evades, died) = (true, evades + moved.Evades, died || moved.Died);
+            if (moved.Meters is { } walked)
+                meters = (meters ?? 0) + walked;
+        }
+
+        return seen ? player with { Evades = evades, Meters = meters, Died = died } : player;
+    }
+
     private async Task ShowAsync(MvpPick pick, SceneJournalSegment journal, EventSegment<CombatMechanicEventRecord> mechanics, Guid encounter, CancellationToken token)
     {
         try
         {
             var (from, to) = (pick.Fight.Snapshot.EncounterStartTime, pick.Fight.Snapshot.EncounterEndTime);
-            int[] players = [.. pick.Players.Select(static player => player.Id)];
+            // A row of one character's ids (SameCharacterIds) moved on all of them.
+            var idsOf = pick.Players.ToDictionary(static player => player.Id, static player => new List<int> { player.Id });
+            foreach (var (id, row) in pick.SamePlayers ?? new Dictionary<int, int>())
+            {
+                if (idsOf.TryGetValue(row, out var ids))
+                    ids.Add(id);
+            }
+
+            int[] players = [.. idsOf.Values.SelectMany(static ids => ids)];
             var moves = await Task.Run(() => FightMoves.Read(journal, mechanics, from, to, players, token), token);
             // The scene moved on meanwhile (a map change, the next pull in boss mode): what was read may be the next one's.
             if (token.IsCancellationRequested || _capture.Scene.Owner.EncounterId != encounter)
                 return;
 
-            Show(pick with
-            {
-                Players = [.. pick.Players.Select(player => moves.TryGetValue(player.Id, out var moved)
-                    ? player with { Evades = moved.Evades, Meters = moved.Meters, Died = moved.Died }
-                    : player)]
-            });
+            Show(pick with { Players = [.. pick.Players.Select(player => WithMoves(player, idsOf[player.Id], moves))] });
         }
         catch (OperationCanceledException)
         {
@@ -293,7 +313,9 @@ internal readonly record struct MvpPlayer(int Id, CharacterClass? Class, long Da
 internal readonly record struct MvpRow(MvpPlayer Player, double Value);
 
 // The fight shown: its registry names the players (also after a map change), Me is your entity (0: not known).
-internal sealed record MvpPick(SceneBossFight Fight, RuntimeMetadataRegistry Registry, int Me, IReadOnlyList<MvpPlayer> Players);
+// SamePlayers: one character's ids and the row each counts under (SceneReadModelFrame.SamePlayers), for their moves.
+internal sealed record MvpPick(SceneBossFight Fight, RuntimeMetadataRegistry Registry, int Me, IReadOnlyList<MvpPlayer> Players,
+    IReadOnlyDictionary<int, int>? SamePlayers = null);
 
 // A card: its title, its hover text, first place (null: no one placed) and the second and third.
 public sealed record MvpCategory(string Title, string Tip, MvpPlace? First, IReadOnlyList<MvpPlace> Others);

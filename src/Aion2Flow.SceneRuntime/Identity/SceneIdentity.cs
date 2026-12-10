@@ -75,6 +75,7 @@ public sealed class RuntimeMetadataRegistry
     private int _ownPacketPlayerEntityId;
     private PlayerIdentityProfileKey? _localPlayerIdentity;
     private long _revision;
+    private long _groupRevision;
 
     public RuntimeMetadataRegistry()
     {
@@ -124,6 +125,33 @@ public sealed class RuntimeMetadataRegistry
     public (int OriginServerId, string Nickname)? LocalPlayerIdentity =>
         _localPlayerIdentity is { } identity ? (identity.OriginServerId, identity.Nickname) : null;
     public long Revision => _revision;
+
+    // Goes up whenever who is you or of your group changes: a player's IsLocalPlayer or group relation, the player's id, a
+    // left mark. Names, servers and NPC codes (Revision, several a second in a crowd) don't move it: who counts (UHS,
+    // GroupPresence) follows this.
+    public long GroupRevision => _groupRevision;
+
+    // Your party's members as their relations have them now (in a force your own party of it: a force row of your
+    // sub-party makes a PartyMember too), those who left too (IsLeftGroup). Not the force's other parties: whose missing HP
+    // counts is only your party's (GroupPresence; the user's wish, 10 Dec 2026). In the 13 force scenes of 69 recordings
+    // party rows named every member of your party and no one else. A relation is only ever given to an id with a
+    // membership, so the memberships are all there is to go through.
+    public void CopyPartyMembers(HashSet<int> into)
+    {
+        foreach (var entityId in _partyMembershipByEntityId.Keys)
+            Add(entityId);
+        foreach (var entityId in _forceMembershipByEntityId.Keys)
+            Add(entityId);
+
+        void Add(int entityId)
+        {
+            if (_pcMetadataByEntityId.TryGetValue(entityId, out var metadata) && metadata.GroupRelation == PlayerGroupRelation.PartyMember)
+                into.Add(entityId);
+        }
+    }
+
+    // Left your party or force on this map (MarkPlayerGroupLeft), until a group packet names them a member again.
+    public bool IsLeftGroup(int entityId) => _leftGroupEntityIds.Contains(entityId);
 
     // A player's spawn on this map carried a side (PcMetadata.Side), so it is a PvP area (WorkflowTriggerTracker.IsPvpArea);
     // your own character never carries one. The registry is the map's, so the next map starts without. Only ever turns on:
@@ -231,6 +259,7 @@ public sealed class RuntimeMetadataRegistry
                 }
 
                 changed = true;
+                _groupRevision++;
             }
 
             if (_localPlayerEntityId != entityId)
@@ -238,16 +267,36 @@ public sealed class RuntimeMetadataRegistry
                 _localPlayerEntityId = entityId;
                 _nextLocalPlayerEntityId = 0;
                 recalculateGroupRelations = true;
+                _groupRevision++;
             }
         }
         else if (supersedesStaleLocalBinding && _localPlayerEntityId == entityId)
         {
             _localPlayerEntityId = 0;
             recalculateGroupRelations = true;
+            _groupRevision++;
+        }
+
+        // Named as another player than before, and not you: the group rows on the id go, and the new one's own profile
+        // decides (ApplyProfileGroupMembership). A stranger on the map before's own id, carried over, kept your own list
+        // row's membership (a member's relation once the 0x3336 named you on a new id), and their server and name were
+        // carried to later maps as a member's. By name alone: a spawn can give another server than the rows did
+        // (MarkPlayerGroupLeft). An id that only stops being you keeps them: the meter's party and force views show your
+        // earlier id through them.
+        // ponytail: a member's spawn journals their tie (GroupLeaves) just before their name, so on an id the registry knew
+        // under another name (no such rename in 69 recordings) that tie goes too, and comes back only through their (server,
+        // name) profile, or their next group row when the spawn's server differs from the rows'; re-apply the spawn's tie
+        // after its name if that shows.
+        var namedAsAnother = !resolvedIsLocalPlayer && exists && existing.HasNickname && !string.IsNullOrWhiteSpace(resolvedNickname) &&
+                             !string.Equals(resolvedNickname, existing.Nickname, StringComparison.Ordinal);
+        if (namedAsAnother)
+        {
+            _partyMembershipByEntityId.Remove(entityId);
+            _forceMembershipByEntityId.Remove(entityId);
         }
 
         ref var current = ref CollectionsMarshal.GetValueRefOrAddDefault(_pcMetadataByEntityId, entityId, out var existed);
-        var resolvedGroupRelation = resolvedIsLocalPlayer
+        var resolvedGroupRelation = resolvedIsLocalPlayer || namedAsAnother
             ? PlayerGroupRelation.Unknown
             : exists
                 ? existing.GroupRelation
@@ -257,6 +306,8 @@ public sealed class RuntimeMetadataRegistry
             side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower);
         if (!exists || !current.Equals(next))
         {
+            if (exists ? current.IsLocalPlayer != next.IsLocalPlayer || current.GroupRelation != next.GroupRelation : next.IsLocalPlayer || next.HasGroupRelation)
+                _groupRevision++;
             current = next;
             changed = true;
         }
@@ -349,7 +400,8 @@ public sealed class RuntimeMetadataRegistry
 
         if (entityId > 0)
         {
-            _leftGroupEntityIds.Add(entityId);
+            if (_leftGroupEntityIds.Add(entityId))
+                _groupRevision++;
             if (string.IsNullOrWhiteSpace(nickname) && _pcMetadataByEntityId.TryGetValue(entityId, out var metadata))
                 nickname = metadata.Nickname;
         }
@@ -359,8 +411,8 @@ public sealed class RuntimeMetadataRegistry
 
         foreach (var (id, metadata) in _pcMetadataByEntityId)
         {
-            if (id != _localPlayerEntityId && metadata.Nickname == nickname)
-                _leftGroupEntityIds.Add(id);
+            if (id != _localPlayerEntityId && metadata.Nickname == nickname && _leftGroupEntityIds.Add(id))
+                _groupRevision++;
         }
 
         foreach (var key in _profileMembershipByKey.Keys)
@@ -538,6 +590,7 @@ public sealed class RuntimeMetadataRegistry
         _localPlayerIdentity = null;
         SidesSeen = false;
         _revision++;
+        _groupRevision++;
     }
 
     // The player's own character as the app remembers it (server and name): until the game's own-character packet (0x3336,
@@ -625,7 +678,8 @@ public sealed class RuntimeMetadataRegistry
             return false;
 
         // A group packet naming them a member (a row, a profile, status, a tie): back in your group (MarkPlayerGroupLeft).
-        _leftGroupEntityIds.Remove(entityId);
+        if (_leftGroupEntityIds.Remove(entityId))
+            _groupRevision++;
         var changed = membership.Kind switch
         {
             PlayerGroupKind.Party => UpsertMembership(_partyMembershipByEntityId, entityId, membership),
@@ -727,6 +781,8 @@ public sealed class RuntimeMetadataRegistry
         if (exists && metadata.Equals(next))
             return false;
 
+        if (metadata.GroupRelation != relation)
+            _groupRevision++;
         metadata = next;
         if (!exists)
             Volatile.Write(ref _pcEntityIds, [.. _pcEntityIds, entityId]);

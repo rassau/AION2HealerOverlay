@@ -268,10 +268,10 @@ public sealed class KillColumnsTests
         Assert.Equal((0, 1, 1), Counts(Assert.Single(archived.BossFights).Snapshot.Combatants[Efgh]));
     }
 
-    // A boss scene waiting between pulls (the boss left alone a while) leaves out the credits for trash killed meanwhile:
-    // back on the same boss, the next credit counts one, not those.
+    // A pull paused (its boss left alone 10 s) keeps the credits for trash killed meanwhile, as it keeps everything then:
+    // back on the same boss, they count with the next one (1 + 2 + 1).
     [Fact]
-    public void A_Boss_Scene_Leaves_Out_The_Credits_While_It_Waits()
+    public void A_Paused_Boss_Scene_Keeps_The_Credits_Meanwhile()
     {
         var (scene, sink, clock) = CreateBossScene();
         sink.AppendNpcHp(Source(30), Boss, 99_500, 100_000);
@@ -294,7 +294,7 @@ public sealed class KillColumnsTests
         var snapshot = scene.CreateFrame().Snapshot;
 
         Assert.Equal(BossSceneState.Recording, scene.BossState);
-        Assert.Equal(2, snapshot.Combatants[Efgh].Credited);
+        Assert.Equal(4, snapshot.Combatants[Efgh].Credited);
     }
 
     private static (int Kills, int LastHits, int Credited) Counts(SceneCombatantMetrics metrics) => (metrics.Kills, metrics.LastHits, metrics.Credited);

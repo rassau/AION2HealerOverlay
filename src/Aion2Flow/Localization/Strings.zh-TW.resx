@@ -45,11 +45,11 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>承受傷害列</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>每位玩家承受的傷害。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>未治療生命秒數 (UHS) 列</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>損失生命 × 秒數：玩家缺了多少生命、缺了多久。對治療者而言越低越好；所有人的合計在底部列。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>損失生命 × 秒數：玩家缺了多少生命、缺了多久。只計你與你的組隊成員在你的地圖上的時間（部隊中只計你自己的組隊），其他人一律為 0。對治療者而言越低越好；合計在底部列。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>仇恨 (敵方施放指向該玩家的比例)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>自動</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>自動：你的角色是劍星或守護星時顯示。點擊依序切換自動、顯示、隱藏。</value></data>
-  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>恢復時間 (UHS ÷ 承受傷害) 列</value></data>
+  <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>恢復時間 (UHS ÷ 計入 UHS 期間承受的傷害) 列</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>自動：你的角色是治癒星時顯示。點擊依序切換自動、顯示、隱藏。</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>首領時限</value></data>
   <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>設定時限後，每場首領戰會顯示在時限內擊殺首領還需要的 DPS（剩餘生命 ÷ 剩餘時間），並與隊伍對首領的 DPS 比較：領先綠、落後紅，底部列也會顯示。預設關閉。</value></data>
@@ -364,7 +364,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>向上延伸</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>向下（預設）：視窗上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕下方的戰鬥圖表，在上方變長或變短，拖曳把手在標題列左上；用拖曳把手設定高度後，切換分頁或戰鬥時標題列也不會移動。兩種方式下都不會超出螢幕邊緣：放不下的部分可捲動。</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>統計範圍</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。它也決定合計加總哪些人：底部列的 DPS、首領戰的合計列，以及戰鬥圖表中傷害、治療、仇恨與失衡的合計線。UHS、承受傷害與恢復時間的合計則一律只計你與你的隊伍。</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>自己</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>組隊</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>部隊</value></data>
@@ -572,7 +572,7 @@
   <data name="Twin_SeenLevelsNote" xml:space="preserve"><value>遊戲隨此玩家的增益、減益、持續治療與持續傷害、護盾及被動技能傳送的等級，含裝備與守護力加成。只造成傷害或治療的技能不會傳送等級，這些技能請查詢該玩家。烙印則依其攻擊顯示已解鎖的特化，改為顯示等級範圍（例如 15–19）。</value></data>
   <data name="Settings_FightGraphs" xml:space="preserve"><value>戰鬥圖表</value></data>
   <data name="Settings_FightGraphs_Members" xml:space="preserve"><value>各隊員曲線</value></data>
-  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>在每張圖表中，除了你和隊伍的曲線外，再為每位隊員畫一條曲線。預設隱藏。</value></data>
+  <data name="Settings_FightGraphs_MembersTip" xml:space="preserve"><value>在每張圖表中，除了你的曲線和合計線外，再為每位隊員畫一條曲線。預設隱藏。</value></data>
   <data name="Settings_FightGraphs_OtherDeaths" xml:space="preserve"><value>其他隊員死亡</value></data>
   <data name="Settings_FightGraphs_OtherDeathsTip" xml:space="preserve"><value>在圖表中也標出其他隊員的死亡，不只你的；總覽另有自己的設定。預設隱藏。</value></data>
   <data name="Settings_FightGraphs_Smooth" xml:space="preserve"><value>平滑曲線</value></data>
@@ -620,11 +620,11 @@
   <data name="FightGraphs_OpenFailed" xml:space="preserve"><value>無法讀取此紀錄的戰鬥紀錄。</value></data>
   <data name="FightGraphs_DeleteTip" xml:space="preserve"><value>從已存紀錄中移除（最佳紀錄仍會保留）。</value></data>
   <data name="FightGraphs_Delete" xml:space="preserve"><value>刪除？</value></data>
-  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* 身為治癒星，你的紀錄依全隊的 UHS 與恢復時間排名，而不是你自己的：維持所有人的血量是你的職責。</value></data>
-  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* 身為治癒星，這裡顯示的是全隊的數值（所有人損失的血量或恢復時間），而不是你自己的：維持所有人的血量是你的職責，你的紀錄也依此排名。</value></data>
+  <data name="FightGraphs_ClericUhsNote" xml:space="preserve"><value>* 身為治癒星，你的紀錄依全隊的 UHS 與恢復時間排名，而不是你自己的：維持全隊的血量是你的職責。</value></data>
+  <data name="FightGraphs_ClericUhsOverviewNote" xml:space="preserve"><value>* 身為治癒星，這裡顯示的是全隊的數值（你與你的組隊成員在你的地圖上時損失的血量，或恢復時間），而不是你自己的：維持他們的血量是你的職責，你的紀錄也依此排名。</value></data>
   <data name="FightGraphs_GroupNote" xml:space="preserve"><value>* 這是全隊的數值，而不是你自己的（於戰鬥圖表設定中選擇）：你的紀錄也依此排名。</value></data>
   <data name="FightGraphs_GroupTakenNote" xml:space="preserve"><value>* 總覽中的承傷*是全隊承受的傷害，而不是你自己的。你的最佳紀錄仍依你自己承受的傷害排名，因為全隊承受多少傷害不是你能決定的。</value></data>
-  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>紀錄中為整場戰鬥的每秒平均值（仇恨：首領鎖定你的時間比例；恢復時間：整場戰鬥的 UHS ÷ 承受傷害）。</value></data>
+  <data name="FightGraphs_RunValuesNote" xml:space="preserve"><value>紀錄中為整場戰鬥的每秒平均值（仇恨：首領鎖定你的時間比例；恢復時間：整場戰鬥的 UHS ÷ 計入 UHS 期間承受的傷害）。</value></data>
   <data name="FightGraphs_BestGroup" xml:space="preserve"><value>你的最佳戰鬥（全隊）</value></data>
   <data name="Settings_ClickableWithoutFocus" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Settings_ClickableWithoutFocusTip" xml:space="preserve"><value>開啟：遊戲在焦點時視窗也能點擊。關閉：在覆蓋層取得焦點前，滑鼠會穿過視窗到遊戲；但「標題列永遠可點擊」開啟時，標題列仍能點擊（預設只有 DPS 統計表：點它的標題列會讓覆蓋層取得焦點）。</value></data>
@@ -654,12 +654,12 @@
   <data name="FightGraphs_Healing" xml:space="preserve"><value>每秒治療</value></data>
   <data name="FightGraphs_DamageTaken" xml:space="preserve"><value>每秒承受傷害</value></data>
   <data name="FightGraphs_UnhealedHealth" xml:space="preserve"><value>未治療生命 (損失生命)</value></data>
-  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>恢復時間 (截至當時的 UHS ÷ 承受傷害)</value></data>
+  <data name="FightGraphs_RecoveryTime" xml:space="preserve"><value>恢復時間 (截至當時的 UHS ÷ 計入 UHS 期間承受的傷害)</value></data>
   <data name="FightGraphs_Aggro" xml:space="preserve"><value>仇恨 (首領的目標)</value></data>
   <data name="FightGraphs_Stagger" xml:space="preserve"><value>每秒失衡</value></data>
   <data name="FightGraphs_You" xml:space="preserve"><value>你</value></data>
   <data name="FightGraphs_Party" xml:space="preserve"><value>隊伍</value></data>
-  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>整個隊伍，包含你</value></data>
+  <data name="FightGraphs_PartyTip" xml:space="preserve"><value>傷害、治療、仇恨與失衡：統計表的統計範圍所包含的所有人，包含你（選「自己」時不畫此線）。UHS、承受傷害與恢復時間：一律只計你與你的隊伍，各自只在隊伍中且在你的地圖上的時候。</value></data>
   <data name="FightGraphs_Ping" xml:space="preserve"><value>延遲</value></data>
   <data name="FightGraphs_LegendTip" xml:space="preserve"><value>點擊以顯示或隱藏</value></data>
   <data name="FightGraphs_Died" xml:space="preserve"><value>{0} 死亡</value></data>
@@ -693,8 +693,8 @@
   <data name="Metric_Dps" xml:space="preserve"><value>DPS</value></data>
   <data name="Metric_Hps" xml:space="preserve"><value>HPS</value></data>
   <data name="Metric_Duration" xml:space="preserve"><value>戰鬥時長</value></data>
-  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>統計表中覆蓋層知道其損失生命的玩家（你的隊伍）的恢復時間：UHS 總和 ÷ 承受傷害總和，傷害平均多少秒未被治療</value></data>
-  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>統計表中所有人的未治療生命秒數總和：損失生命 × 秒數</value></data>
+  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>你與你的組隊成員在你的地圖上時的恢復時間，不論統計範圍為何：UHS 總和 ÷ 這段期間承受的傷害總和，傷害平均多少秒未被治療</value></data>
+  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>你與你的組隊成員的未治療生命秒數總和，不論統計範圍為何：他們在你的地圖上時的損失生命 × 秒數</value></data>
   <data name="Footer_DpsTip" xml:space="preserve"><value>統計表中所有人的每秒傷害總和</value></data>
   <data name="Footer_DurationTip" xml:space="preserve"><value>上次重置或換地圖後第一擊以來的時間：開怪之間與最後一個首領之後也會繼續計時，直到你離開地圖，每秒數值都以此為準。「僅 Boss 戰」時則是首領戰的時間。</value></data>
   <data name="Metric_TotalHealing" xml:space="preserve"><value>總治療</value></data>
@@ -797,11 +797,12 @@
   <data name="BossFight_HpLeft" xml:space="preserve"><value>剩餘 HP {0:P0}</value></data>
   <data name="BossFight_List" xml:space="preserve"><value>首領戰 ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>合計</value></data>
-  <data name="BossFight_SumTip" xml:space="preserve"><value>上方玩家在此戰鬥的合計。恢復時間與底部列相同，只計入覆蓋層知道其損失生命的玩家（你的隊伍）</value></data>
+  <data name="BossFight_SumTip" xml:space="preserve"><value>上方玩家在此戰鬥的合計。UHS、承傷與恢復與底部列相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間：承傷是他們的 UHS 計入期間承受的傷害，也就是恢復時間的分母，而不是上方欄位的合計</value></data>
   <data name="BossFight_DeathsTip" xml:space="preserve"><value>在此首領戰中死亡的次數</value></data>
   <data name="Meter_DeathsTip" xml:space="preserve"><value>在表格計算的範圍內死亡的次數：上次重置或換地圖之後、「僅 Boss 戰」時的首領戰，或顯示中的歷史紀錄</value></data>
+  <data name="Meter_SamePlayerTip" xml:space="preserve"><value>同一位玩家出現在多列：玩家回來時（例如從其他地圖回來或重新登入後），遊戲會給予新的 ID，而此歷史紀錄是在統計表將這些 ID 合併計算之前儲存的。</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>新增首領戰合計列</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計（存活時間留空），仇恨、失衡與首領欄為隊伍的占比，恢復時間則與底部列相同（只計你的隊伍）。</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計（存活時間留空），仇恨、失衡與首領欄為隊伍的占比。UHS、承受傷害與恢復時間則與底部列相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間；承受傷害是他們的 UHS 計入期間承受的傷害，恢復時間以此為分母。</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>名稱旁顯示死亡</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>與隊伍框架相同，在每位玩家名稱旁顯示墓碑十字與死亡次數：表格中為表格計算的範圍，首領戰中為該場戰鬥，死亡過才會顯示。HP 降到 0 即算死亡，計入你與視野內所有人，以及無論身在何處的組隊與部隊成員。「僅 Boss 戰」時，在首領死亡之後才死亡的玩家不計入該場首領戰。此版本之前儲存的歷史紀錄不會顯示。預設顯示。</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>失衡 (對首領失衡量表的貢獻比例，依時間推算)</value></data>
@@ -834,9 +835,9 @@
   <data name="ColumnHeader_DamageTaken" xml:space="preserve"><value>承傷</value></data>
   <data name="ColumnHeader_DamageTakenTip" xml:space="preserve"><value>承受傷害</value></data>
   <data name="ColumnHeader_UnhealedHealth" xml:space="preserve"><value>UHS</value></data>
-  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>未治療生命秒數：損失生命 × 秒數</value></data>
+  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>未治療生命秒數：你與你的組隊成員在你的地圖上時的損失生命 × 秒數，其他人一律為 0</value></data>
   <data name="ColumnHeader_RecoveryTime" xml:space="preserve"><value>恢復</value></data>
-  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>恢復時間：UHS ÷ 承受傷害，傷害平均多少秒未被治療</value></data>
+  <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>恢復時間：UHS ÷ 計入 UHS 期間承受的傷害，傷害平均多少秒未被治療</value></data>
   <data name="ColumnHeader_Aggro" xml:space="preserve"><value>仇恨</value></data>
   <data name="ColumnHeader_AggroTip" xml:space="preserve"><value>仇恨：敵方施放指向該玩家的比例</value></data>
   <data name="ColumnHeader_Stagger" xml:space="preserve"><value>失衡</value></data>
@@ -1012,7 +1013,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>新增工作流程：首領戰開始時套用你的第一個場景。兩者都可在下方修改。</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>工作流程會套用場景：請先在「場景」中新增一個。</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>當</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>觸發工作流程的事件：首領戰開始或結束，或你進入地下城。</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>觸發工作流程的事件：首領戰開始或結束、你進入地下城，或你進入或離開 PvP 區域。</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>套用</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>工作流程套用的場景。該場景被刪除後，在你選擇其他場景前不會動作。</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>啟用</value></data>
@@ -1021,9 +1022,12 @@
   <data name="Workflows_Trigger_BossFightStarted" xml:space="preserve"><value>首領戰開始</value></data>
   <data name="Workflows_Trigger_BossFightEnded" xml:space="preserve"><value>首領戰結束</value></data>
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>進入地下城</value></data>
-  <data name="Workflows_DungeonTip" xml:space="preserve"><value>地下城是 ID 600000-699999 的地圖（Krao Cave 到 Vakron Sky Island、困難模式、Ludra）以及分級副本 910000-919999。城鎮、野外、軍團飛船與舒古慶典地圖不算。</value></data>
+  <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>進入 PvP 區域</value></data>
+  <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>離開 PvP 區域</value></data>
+  <data name="Workflows_DungeonTip" xml:space="preserve"><value>地下城是 ID 600000-699999 的地圖（Krao Cave 到 Vakron Sky Island、困難模式、Ludra）、分級副本 910000-919999 以及 Abyss Corridor。城鎮、野外、軍團飛船與舒古慶典地圖不算。</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 區域指深淵（Chaotic Lower、Middle、Outer Reshanta）、競技場（Fire Temple Arena、Impetusium Arena）與戰場（Odyle Shard Cradle、Stormslumber Snowfield、Sandstorm Temple）。從一個 PvP 區域直接前往另一個（例如從深淵到戰場）不會觸發進入或離開。</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 區域除外</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>勾選（預設）：PvP 區域內的首領戰不會觸發此工作流程。PvP 區域指深淵及其首領戰（遊戲會告知每位玩家屬於哪一方）以及戰場。戰鬥結束依戰鬥開始的地點判斷。取消勾選：每場首領戰都會觸發。</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>勾選（預設）：PvP 區域內的首領戰不會觸發此工作流程。PvP 區域指深淵、競技場與戰場，以及遊戲會告知每位玩家屬於哪一方的任何地圖。戰鬥結束依戰鬥開始的地點判斷。取消勾選：每場首領戰都會觸發。</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>首領參與度（戰利品）</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>首領參與度過低時警告</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>開啟（預設）：首領戰時，隊伍框架會顯示戰利品袋，比較你對首領的貢獻與戰利品門檻：照此速度可能不到時為紅色，有望達成時為黃色，達成後為綠色。需要開啟隊伍框架。</value></data>
@@ -1049,7 +1053,7 @@
   <data name="Tutorial_Sorting_Title" xml:space="preserve"><value>依欄位排序</value></data>
   <data name="Tutorial_Sorting_Text" xml:space="preserve"><value>點欄位標題即依此排序，再點一次反轉順序。將滑鼠移到數值上可看說明。欄位在 設定 → DPS 統計表 中選擇。</value></data>
   <data name="Tutorial_Uhs_Title" xml:space="preserve"><value>未治療生命值 (UHS)</value></data>
-  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>缺少的 HP × 秒數：缺了多少生命值、缺了多久。對治療者而言越低越好；整個隊伍的數值在下方列。恢復時間（治癒星會顯示）是 UHS ÷ 承受傷害：傷害平均多少秒未被治療。</value></data>
+  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>缺少的 HP × 秒數：缺了多少生命值、缺了多久。對治療者而言越低越好；整個隊伍的數值在下方列。恢復時間（治癒星會顯示）是 UHS ÷ 計入 UHS 期間承受的傷害：傷害平均多少秒未被治療。</value></data>
   <data name="Tutorial_Details_Title" xml:space="preserve"><value>玩家詳情</value></data>
   <data name="Tutorial_Details_Text" xml:space="preserve"><value>點一列會打開詳情：技能的命中、暴擊與目標、治療、承受傷害與增益。這裡是 HappyCat 的，包括她的治療、持續治療跳數與護盾。</value></data>
   <data name="Tutorial_BossSection_Title" xml:space="preserve"><value>首領戰</value></data>
@@ -1079,7 +1083,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>場景</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>儲存視窗的版面（開啟、摺疊或關閉，以及位置）和它們在哪裡能點擊，並用點擊或快捷鍵切換場景。</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>工作流程</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>讓覆蓋層自行切換場景：首領戰開始或結束時，或進入地下城時。</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>讓覆蓋層自行切換場景：首領戰開始或結束時、進入地下城時，或進入或離開 PvP 區域時。</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>快捷鍵</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>遊戲有焦點時也能用的按鍵：重置、DPS 統計表的手（未聚焦時可點擊）、最小化所有視窗，以及儲存或套用場景。</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>就是這樣</value></data>

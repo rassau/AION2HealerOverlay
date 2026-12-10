@@ -40,8 +40,8 @@ internal static class PacketOpcodeDispatcher
             (0x23, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             // The map arrival since the game update of 11 Nov 2026 (see Packet2336ArrivalParser).
             (0x51, 0x96) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
-            // And since the ones of 18 and 25 Nov and 2 Dec 2026.
-            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
+            // And since the ones of 18 and 25 Nov and 2 Dec 2026, and the one first seen on 10 Dec 2026.
+            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             (0x2e, 0x92) => PacketStateHandler.ParseMap2E92Packet(packet, ref context),
             (0x2f, 0x92) => PacketStateHandler.ParseMap2F92Packet(packet, ref context),
             (0x01, 0x40) => PacketStateHandler.ParseState0140Packet(packet, ref context),

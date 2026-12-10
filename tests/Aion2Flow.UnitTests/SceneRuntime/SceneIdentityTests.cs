@@ -465,6 +465,38 @@ public sealed class SceneIdentityTests
         Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7632));
     }
 
+    // The map before's own id, carried to the next map without a claim, can be another player's there. With your own row of
+    // your party (its membership, and your server and name carried as a member's), the 0x3336 naming you on a new id leaves
+    // it of your party, as your earlier id. Qrst, named on it, takes none of that over: no relation, none either when your
+    // group's relations are worked out anew (a force row of yours), and no server and name of theirs carried on as a
+    // member's. Efgh, a member a spawn names with another server (spawns and rows can differ there), keeps theirs.
+    // Your own row of a party, or of a force's sub-party (the earlier id then of your sub-party, through the force row).
+    // Made-up players of server 2304.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_Id_Named_As_Another_Player_Loses_The_Group_Rows_Of_The_One_Before(bool force)
+    {
+        var map = new RuntimeMetadataRegistry();
+        map.UpsertPcMetadata(7641, "Abcd", isLocalPlayer: true, originServerId: 2304);
+        map.UpsertPlayerGroupMembership(7641, force ? PlayerGroupMembership.Force(5, 1, 0) : PlayerGroupMembership.Party(0));
+        var registry = new RuntimeMetadataRegistry(map.CreateContinuity());
+        registry.UpsertPcMetadata(7642, "Abcd", isLocalPlayer: true, originServerId: 2304);
+        registry.UpsertPcMetadata(7643, "Efgh", originServerId: 2304);
+        registry.UpsertPlayerGroupMembership(7643, PlayerGroupMembership.Party(1));
+        Assert.Equal((PlayerGroupRelation.PartyMember, PlayerGroupRelation.PartyMember), (RelationOf(registry, 7641), RelationOf(registry, 7643)));
+
+        var groupRevision = registry.GroupRevision;
+        registry.UpsertPcMetadata(7641, "Qrst", originServerId: 2304);
+        Assert.NotEqual(groupRevision, registry.GroupRevision);
+        registry.UpsertPcMetadata(7643, "Efgh", originServerId: 2305);
+        Assert.Equal((PlayerGroupRelation.Unknown, PlayerGroupRelation.PartyMember), (RelationOf(registry, 7641), RelationOf(registry, 7643)));
+
+        registry.UpsertPlayerGroupMembership(7642, PlayerGroupMembership.Force(0, 0, 1));
+        Assert.Equal((PlayerGroupRelation.Unknown, PlayerGroupRelation.PartyMember), (RelationOf(registry, 7641), RelationOf(registry, 7643)));
+        Assert.DoesNotContain("Qrst", Carried(registry));
+    }
+
     private static PlayerGroupRelation RelationOf(RuntimeMetadataRegistry registry, int entityId) =>
         registry.TryGetPcMetadata(entityId, out var metadata) ? metadata.GroupRelation : PlayerGroupRelation.Unknown;
 

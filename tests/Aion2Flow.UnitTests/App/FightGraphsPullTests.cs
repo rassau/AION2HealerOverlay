@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
@@ -93,8 +95,9 @@ public sealed class FightGraphsPullTests
     }
 
     // A cleric's overview (Auto): UHS*, Taken* and Rec.* are the party's lines, with their notes; Taken* the damage taken
-    // added up (the tank's 2,000, missed for half a second; the cleric took none). A switch on Own shows the user's own
-    // line instead, one on Group the group's with the switch's note.
+    // added up (the tank's 2,000, missed for half a second; the cleric took none). Someone outside the group in the same
+    // fight (build 122) or of the force's other party (build 123) adds nothing to any of them, though their max HP is
+    // known. A switch on Own shows the user's own line instead, one on Group the group's with the switch's note.
     [Fact]
     public void The_Overview_Shows_The_Groups_Values_Where_The_Switches_Say()
     {
@@ -103,7 +106,7 @@ public sealed class FightGraphsPullTests
         {
             AvaloniaTestHost.Run(() =>
             {
-                using var graphs = Graphs(new BestRunStore(directory), directory);
+                using var graphs = Graphs(new BestRunStore(directory), directory, stranger: true, force: true);
                 graphs.Refresh();
                 WaitFor(() => graphs.OverviewModel?.Seconds == 4);
                 var localization = graphs.Settings.Localization;
@@ -124,6 +127,155 @@ public sealed class FightGraphsPullTests
                 Assert.Equal([0d, 0, 0, 0], Overview(graphs, uhs));
                 Assert.All(Overview(graphs, rec), static value => Assert.True(double.IsNaN(value)));
                 Assert.Null(Legend(graphs, FightMetric.RecoveryTime).Note);
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Taken* and the damage taken graph's Party line are the damage taken while it counted, which Rec.* divides by: the tank
+    // leaves the party 1.2 s into the second pull and takes 1,000 more at 1.5 s, which neither adds up. Nor do the user's
+    // 300, as their HP isn't known (no UHS): like the bottom bar and the Sum row, they add up only those who missed HP.
+    [Fact]
+    public void The_Groups_Damage_Taken_Is_What_Was_Taken_While_It_Counted()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-pulls-{Guid.NewGuid():N}");
+        try
+        {
+            AvaloniaTestHost.Run(() =>
+            {
+                using var graphs = Graphs(new BestRunStore(directory), directory, leaves: true, hitYou: true);
+                graphs.Refresh();
+                WaitFor(() => graphs.OverviewModel?.Seconds == 4);
+                var localization = graphs.Settings.Localization;
+                Assert.Equal([2_000d, 0, 0, 0], Overview(graphs, localization["ColumnHeader_DamageTaken"] + "*"));
+                Assert.Equal([0.5, 0.5, 0.5, 0.5], Overview(graphs, localization["ColumnHeader_RecoveryTime"] + "*"));
+                Assert.Equal([2_000d, 0, 0, 0], graphs.Graphs.Single(static graph => graph.Metric == FightMetric.DamageTaken).Model!.Series
+                    .Single(series => series.Label == localization["FightGraphs_Party"]).Values);
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The sum line of damage, healing, aggro and stagger adds up whom the meter's Statistics scope takes in, named after it
+    // in the legend and the hover (the user's wish, 10 Dec 2026): in the second pull All has the tank's, Ijkl's (of no
+    // group: 1,000) and Mnop's (of the force's other party: 2,000) damage in its first second, Force the tank's and Mnop's,
+    // Party the tank's alone; Self none, as it would be the user's area again. The UHS graph's line is you and your
+    // party's whatever the scope, named Party.
+    [Fact]
+    public void The_Sum_Line_Adds_Up_Whom_The_Statistics_Scope_Takes_In()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-pulls-{Guid.NewGuid():N}");
+        try
+        {
+            AvaloniaTestHost.Run(() =>
+            {
+                using var graphs = Graphs(new BestRunStore(directory), directory, stranger: true, force: true);
+                graphs.Refresh();
+                WaitFor(() => Damage(graphs) is { } model && You(model)?.Values.Length == 4);
+                var localization = graphs.Settings.Localization;
+                var legend = graphs.Legend.Single(static item => item.Key == FightGraphsViewModel.PartyKey);
+                foreach (var (scope, name, damage) in ((CombatantStatisticsScope, string, double[]?)[])
+                [
+                    (CombatantStatisticsScope.All, "Settings_CombatantStatisticsScope_All", [5_003_000, 0, 0, 4_600_000]),
+                    (CombatantStatisticsScope.Force, "Settings_CombatantStatisticsScope_Force", [5_002_000, 0, 0, 4_600_000]),
+                    (CombatantStatisticsScope.Party, "FightGraphs_Party", [5_000_000, 0, 0, 4_600_000]),
+                    (CombatantStatisticsScope.Self, "FightGraphs_Party", null),
+                ])
+                {
+                    graphs.Settings.CombatantStatisticsScope = scope;
+                    Assert.Equal(localization[name], legend.Label);
+                    var line = Line(Damage(graphs)!);
+                    Assert.Equal(damage, line?.Values);
+                    Assert.Equal(damage is null ? null : localization[name], line?.Label);
+                    var uhs = Line(graphs.Graphs.Single(static graph => graph.Metric == FightMetric.UnhealedHealth).Model!)!;
+                    Assert.Equal(localization["FightGraphs_Party"], uhs.Label);
+                    Assert.Equal([1_000d, 0, 0, 0], uhs.Values);
+                }
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // A best pull kept before build 122 (UhsRule 0) counted players outside the group too in the group's UHS and recovery
+    // time, one kept by 1.0.122 (UhsRule 1) the force's other parties: its dotted line leaves those two out and keeps the
+    // rest, its damage here. A best of the newest rule has them, but not beside a history entry saved before build 122,
+    // which knows no one who counted: its Party line is your party's, a best of then everyone's. There Ijkl (of no group)
+    // misses 500 all through the pull, and UHS* leaves them out all the same (MainViewModel.InHealerGroup).
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(1, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(0, false, true)]
+    [InlineData(2, false, true)]
+    public async Task A_Best_Pulls_Group_Uhs_And_Recovery_Time_Show_Only_From_The_Newest_Rule_Beside_A_Pull_That_Knows_Who_Counted(int uhsRule, bool drawn,
+        bool savedBefore122)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-pulls-{Guid.NewGuid():N}");
+        try
+        {
+            var best = Best(SecondBoss, 4);
+            best.UhsRule = uhsRule;
+            (best.Curves[BestRunKeys.GroupUnhealedHealth], best.Curves[BestRunKeys.GroupRecoveryTime]) = (new double[4], new double[4]);
+            var store = new BestRunStore(directory);
+            await store.ConsiderAsync(best, Entry, TestContext.Current.CancellationToken);
+            AvaloniaTestHost.Run(() =>
+            {
+                using var graphs = Graphs(store, directory, stranger: savedBefore122, saved: savedBefore122 ? static entry => entry.Remove("UhsCounted") : null);
+                graphs.Refresh();
+                WaitFor(() => Damage(graphs) is { } model && You(model)?.Values.Length == 4);
+                Assert.NotNull(Dotted(Damage(graphs)!));
+                foreach (var metric in (FightMetric[])[FightMetric.UnhealedHealth, FightMetric.RecoveryTime])
+                    Assert.Equal(drawn, Dotted(graphs.Graphs.Single(graph => graph.Metric == metric).Model!) is not null);
+                Assert.Equal([1_000d, 0, 0, 0], Overview(graphs, graphs.Settings.Localization["ColumnHeader_UnhealedHealth"] + "*"));
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // A history entry saved by 1.0.122 counted the force's other parties too: Mnop (of its second party) misses 500 all
+    // through the second pull, as their own curve shows. The overview's UHS*, Taken* and Rec.* and the UHS graph's Party
+    // line leave them out all the same (MainViewModel.InHealerGroup), and a run stored from it its group's values: the
+    // tank's alone.
+    [Fact]
+    public void An_Entry_Saved_By_1_0_122_Leaves_The_Forces_Other_Party_Out_Of_The_Groups_Values()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-pulls-{Guid.NewGuid():N}");
+        try
+        {
+            var store = new BestRunStore(directory);
+            AvaloniaTestHost.Run(() =>
+            {
+                using var graphs = Graphs(store, directory, stranger: true, force: true,
+                    saved: static entry => entry["UhsCounted"]!["103"] = new JsonObject { ["AtStart"] = true, ["Toggles"] = new JsonArray() });
+                graphs.Refresh();
+                WaitFor(() => graphs.OverviewModel?.Seconds == 4);
+                var localization = graphs.Settings.Localization;
+                Assert.Equal([1_000d, 0, 0, 0], Overview(graphs, localization["ColumnHeader_UnhealedHealth"] + "*"));
+                Assert.Equal([2_000d, 0, 0, 0], Overview(graphs, localization["ColumnHeader_DamageTaken"] + "*"));
+                Assert.Equal([0.5, 0.5, 0.5, 0.5], Overview(graphs, localization["ColumnHeader_RecoveryTime"] + "*"));
+                Assert.Equal([1_000d, 0, 0, 0], Line(graphs.Graphs.Single(static graph => graph.Metric == FightMetric.UnhealedHealth).Model!)!.Values);
+                graphs.Settings.FightGraphsShowMembers = true;
+                Assert.Contains(graphs.Graphs.Single(static graph => graph.Metric == FightMetric.UnhealedHealth).Model!.Series,
+                    static series => series.Values.SequenceEqual((double[])[500, 500, 500, 500]));
+
+                graphs.StoreRunCommand.Execute(null);
+                WaitFor(() => graphs.IsPullStored);
+                Assert.Equal([1_000d, 0, 0, 0], Assert.Single(store.Runs).Curves[BestRunKeys.GroupUnhealedHealth]);
             });
         }
         finally
@@ -251,10 +403,17 @@ public sealed class FightGraphsPullTests
         }
     }
 
-    // The fight graphs over a history entry with two kills by the user (101, a cleric) and a tank: the first boss's in 2 s,
-    // the second boss's in 4 s. Each boss hits the tank for 2,000 half a second in, healed back to full half a second later.
-    // With deaths, the user dies 1.5 s into the second pull and the tank at 2 s, each raised before the other falls.
-    private static FightGraphsViewModel Graphs(BestRunStore store, string directory, bool deaths = false)
+    // The fight graphs over a history entry with two kills by the user (101, a cleric) and a tank of their party: the first
+    // boss's in 2 s, the second boss's in 4 s. Each boss hits the tank for 2,000 half a second in, healed back to full half a
+    // second later. With deaths, the user dies 1.5 s into the second pull and the tank at 2 s, each raised before the other
+    // falls. With a stranger, Ijkl (102, of no group) hits each boss too and takes 500 from it, missing that from then on
+    // (their max HP known, as in PvP areas). With a leave, the tank leaves the party 1.2 s into the second pull and takes
+    // another 1,000 from its boss at 1.5 s (no HP of theirs after it). With a force, the user and the tank are its first
+    // party and Mnop (103) of its second: Mnop hits each boss for 2,000 and takes 500 from it, missing that from then on.
+    // With hitYou, each boss hits the user for 300 at 1.5 s, their HP not known. With saved, the entry goes through its
+    // file once, edited as an older build saved it.
+    private static FightGraphsViewModel Graphs(BestRunStore store, string directory, bool deaths = false, bool stranger = false, bool leaves = false, bool force = false,
+        bool hitYou = false, Action<JsonObject>? saved = null)
     {
         var language = new LanguageService();
         var localization = new LocalizationService(language);
@@ -274,6 +433,16 @@ public sealed class FightGraphsPullTests
         var sink = SceneSinkFactory.CreateForLive(scene)();
         sink.AppendNickname(Source(10), 100, "Tank", characterClass: CharacterClass.Gladiator, originServerId: Server);
         sink.AppendNickname(Source(10), 101, Name, characterClass: CharacterClass.Cleric, isLocalPlayer: true, originServerId: Server);
+        sink.AppendPlayerGroupMember(Source(10), 100, PlayerGroupMembership.Party(1));
+        if (stranger)
+            sink.AppendNickname(Source(10), 102, "Ijkl", characterClass: CharacterClass.Gladiator, originServerId: Server);
+        if (force)
+        {
+            sink.AppendNickname(Source(10), 103, "Mnop", characterClass: CharacterClass.Gladiator, originServerId: Server);
+            sink.AppendPlayerGroupMember(Source(10), 101, PlayerGroupMembership.Force(7, 1, 1));
+            sink.AppendPlayerGroupMember(Source(10), 103, PlayerGroupMembership.Force(7, 2, 1));
+        }
+
         foreach (var (boss, npcCode, at, seconds) in ((int, int, long, int)[])[(300, FirstBoss, 0, 2), (301, SecondBoss, 10_000, 4)])
         {
             sink.AppendNpcCode(Source(at + 20), boss, npcCode);
@@ -282,10 +451,32 @@ public sealed class FightGraphsPullTests
             sink.AppendNpcHp(Source(at + 30), boss, 10_000_000, 10_000_000);
             sink.AppendNpcHp(Source(at + 500), 100, 10_000, 10_000);
             Hit(sink, 100, boss, 5_000_000, 11_000_010, at + 1_000);
+            if (stranger)
+            {
+                Hit(sink, 102, boss, 1_000, 11_000_010, at + 1_200);
+                Hit(sink, boss, 102, 500, 1_802_520, at + 1_500);
+                sink.AppendNpcHp(Source(at + 1_500), 102, 9_500, 10_000);
+            }
+
+            if (force)
+            {
+                Hit(sink, 103, boss, 2_000, 11_000_010, at + 1_300);
+                Hit(sink, boss, 103, 500, 1_802_520, at + 1_500);
+                sink.AppendNpcHp(Source(at + 1_500), 103, 9_500, 10_000);
+            }
+
             Hit(sink, boss, 100, 2_000, 1_802_520, at + 1_500);
             sink.AppendNpcHp(Source(at + 1_500), 100, 8_000, 10_000);
+            if (hitYou)
+                Hit(sink, boss, 101, 300, 1_802_520, at + 1_500);
             Hit(sink, 101, 100, 1_500, 17_010_000, at + 2_000);
             sink.AppendNpcHp(Source(at + 2_000), 100, 10_000, 10_000);
+            if (leaves && boss == 301)
+            {
+                sink.AppendPlayerGroupLeft(Source(at + 2_200), 100, string.Empty);
+                Hit(sink, boss, 100, 1_000, 1_802_520, at + 2_500);
+            }
+
             if (deaths && boss == 301)
             {
                 sink.AppendNpcHp(Source(at + 500), 101, 10_000, 10_000);
@@ -301,7 +492,11 @@ public sealed class FightGraphsPullTests
 
         var payload = scene.CreateArchivePayload();
         Assert.Equal(2, payload.BossFights.Count);
-        main.ShowHistoryEntry(new ArchivedEncounterRecord { ScenePayload = payload });
+        var record = new ArchivedEncounterRecord { ScenePayload = payload };
+        // On the pool, the UI thread waiting: the file's reads and writes need nothing of it.
+        if (saved is not null)
+            record = Task.Run(() => MainViewModelCombatantFilterTests.Resaved(record, saved)).GetAwaiter().GetResult();
+        main.ShowHistoryEntry(record);
         return new FightGraphsViewModel(main, settings, names, settingsService, new BestRunRecorder(store, capture.Scene, resources), resources);
     }
 
@@ -316,6 +511,8 @@ public sealed class FightGraphsPullTests
     private static FightGraphSeries? You(FightGraphModel model) => model.Series.SingleOrDefault(static series => series.Style == FightGraphStyle.Area);
 
     private static FightGraphSeries? Dotted(FightGraphModel model) => model.Series.SingleOrDefault(static series => series.Style == FightGraphStyle.Dotted);
+
+    private static FightGraphSeries? Line(FightGraphModel model) => model.Series.SingleOrDefault(static series => series.Style == FightGraphStyle.Line);
 
     // The pull is worked out off the UI thread and lands through the dispatcher.
     private static void WaitFor(Func<bool> condition)
