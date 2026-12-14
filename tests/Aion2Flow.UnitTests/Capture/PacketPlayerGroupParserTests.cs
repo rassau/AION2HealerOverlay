@@ -7,6 +7,10 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 
 public sealed class PacketPlayerGroupParserTests
 {
+    // Made-up characters: the 6-byte number, the server on top (Ijkl of server 2001).
+    private const long Abcd = 0x03E9_0000_0000_1001, Efgh = 0x03E9_0000_0000_1002, Ijkl = 0x07D1_0000_0000_1003, Mnop = 0x03E9_0000_0000_1004,
+        Qrst = 0x03E9_0000_0000_1005;
+
     [Fact]
     public void PartyProfile_UsesPostUuidRepeatedServerWhenLegacyPrefixDiffers()
     {
@@ -100,14 +104,193 @@ public sealed class PacketPlayerGroupParserTests
 
         body.Add(3);
         var packet = BuildPacket(0x00, 0x92, [.. body]);
-        var read = new (int EntityId, long CharacterId)[8];
-        Assert.Equal([(77, abcd), (78, efgh), (0, ijkl)], read[..PacketPlayerGroupParser.ReadMemberRows(packet, read)]);
+        Assert.Equal([(77, abcd, (byte)0, 0L), (78, efgh, (byte)0, 0L), (0, ijkl, (byte)0, 0L)], Cores(packet));
         var members = new PacketPlayerGroupMember[6];
         Assert.Equal([(77, 1001), (78, 1001)], members[..PacketPlayerGroupParser.ParsePartyMemberList(packet, members)].Select(static member => (member.EntityId, member.OriginServerId)));
 
         var join = BuildPartyIdentityRow(rowHeader: 0x03, entityId: 42, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Qrst");
         BinaryPrimitives.WriteInt32LittleEndian(join.AsSpan(47), 0x1005);
-        Assert.Equal([(42, 0x03E9_0000_0000_1005L)], read[..PacketPlayerGroupParser.ReadMemberRows(BuildPacket(0x0D, 0x92, join), read)]);
+        Assert.Equal([(42, 0x03E9_0000_0000_1005L, (byte)0, 0L)], Cores(BuildPacket(0x0D, 0x92, join)));
+    }
+
+    // What follows a row's name in all eight row packets (b126): [i32 class][varint HP][varint max HP], read with the row's
+    // slot, server and name by ReadMemberRows (GroupLeaves keeps them per character): a party list's row (0x0092), a member's
+    // details (0x2292) and a force roster's row (0x0296). A row with zeros after its name has no class and no HP; one whose
+    // name runs past the body has no name.
+    [Fact]
+    public void A_Rows_Slot_Server_Name_Class_And_Hp_Are_Read_In_Every_Row_Packet()
+    {
+        var listRow = BuildProfileListRow(0x01, entityId: 77, memberSlotIndex: 3, originServerId: 1001, nickname: "Efgh");
+        BinaryPrimitives.WriteInt64LittleEndian(listRow.AsSpan(48), Efgh);
+        var bare = BuildProfileListRow(0x01, entityId: 76, memberSlotIndex: 1, originServerId: 1001, nickname: "Abcd");
+        BinaryPrimitives.WriteInt64LittleEndian(bare.AsSpan(48), Abcd);
+        var list = BuildPacket(0x00, 0x92, [.. new byte[25], 2, .. bare, .. new byte[91], .. listRow, .. RowTail(29, 9_000, 10_000), .. new byte[85], 5]);
+        var detail = BuildPartyIdentityRow(rowHeader: 0x03, entityId: 78, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Ijkl");
+        BinaryPrimitives.WriteInt64LittleEndian(detail.AsSpan(47), Ijkl);
+        var roster = BuildPartyIdentityRow(rowHeader: 0x03, entityId: 79, memberSlotIndex: 4, originServerId: 1001, legacyServerId: 1001, nickname: "Mnop");
+        BinaryPrimitives.WriteInt64LittleEndian(roster.AsSpan(47), Mnop);
+        var tooLong = BuildPartyIdentityRow(rowHeader: 0x03, entityId: 80, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Qrst");
+        tooLong[55] = 9;
+
+        Assert.Equal([(1, 1001, "Abcd", 0, 0, 0), (3, 1001, "Efgh", 29, 9_000, 10_000)], Tails(list));
+        Assert.Equal([(2, 1001, "Ijkl", 29, 9_000, 10_000)], Tails(BuildPacket(0x22, 0x92, [.. detail, .. RowTail(29, 9_000, 10_000)])));
+        Assert.Equal([(4, 1001, "Mnop", 29, 9_000, 10_000)],
+            Tails(BuildPacket(0x02, 0x96, [0, .. new byte[16], 0, .. BitConverter.GetBytes(10), 2, 1, 0, 1, .. BitConverter.GetBytes(0x47FE_0000_0000_0001), 1, .. BitConverter.GetBytes(5), 1,
+                .. roster, .. RowTail(29, 9_000, 10_000)])));
+        Assert.Equal([(2, 1001, "", 0, 0, 0)], Tails(BuildPacket(0x22, 0x92, tooLong)));
+
+        static (int, int, string, int, int, int)[] Tails(byte[] packet) => [.. Rows(packet).Select(static row => ((int)row.Slot, row.Server, row.Name, row.ClassCode, row.Hp, row.MaxHp))];
+    }
+
+    // A row's first byte is a mask of what follows its name (b126: 0 for a member without a legion, 3, 7): every reader of a
+    // join, a member's details, a profile and a force row takes 0 to 7, none 8. Until build 126 the join and detail rows took
+    // only 3, the profile rows 0 and 3, the force rows 0 to 4.
+    [Theory]
+    [InlineData(0x00, true)]
+    [InlineData(0x03, true)]
+    [InlineData(0x07, true)]
+    [InlineData(0x08, false)]
+    public void A_Row_Without_A_Legion_Is_Read_In_Every_Reader(byte mask, bool read)
+    {
+        var member = BuildPartyIdentityRow(mask, entityId: 42, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Efgh");
+        var profile = BuildPartyIdentityRow(mask, entityId: 0, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Efgh");
+
+        bool[] parsed =
+        [
+            PacketPlayerGroupParser.TryParsePartyMember(BuildPacket(0x0D, 0x92, member), out _),
+            PacketPlayerGroupParser.TryParsePartyMemberDetail(BuildPacket(0x22, 0x92, member), out _),
+            PacketPlayerGroupParser.TryParsePartyProfile(BuildPacket(0x0D, 0x92, profile), out _),
+            PacketPlayerGroupParser.TryParseForceProfile(BuildPacket(0x1B, 0x96, member), out _),
+        ];
+        Assert.Equal(Enumerable.Repeat(read, 4), parsed);
+    }
+
+    // A force roster (0x0296) in party blocks (b124): the block before a party's first row, [u64 party][u8 number][u32
+    // size][u8 rows], gives that party's rows its number: #2 holds Abcd and Efgh (not on your map: a profile only), #1
+    // Ijkl, Mnop (in state 00, as 2 of 33 roster rows) and Qrst. A profile never carries a number (GroupLeaves carries
+    // numbers); the rows read by their uuid (ReadMemberRows, for GroupLeaves) do, Efgh's too, each with its block's party
+    // id (b125).
+    [Fact]
+    public void A_Force_Rosters_Rows_Take_Their_Partys_Number_From_Its_Block()
+    {
+        const long p1 = 0x47FE_0000_0000_0001, p2 = 0x47FE_0000_0000_0002;
+        var packet = BuildPacket(0x02, 0x96, ForceRosterBody(
+            (p2, 2, [(0x03, 101, Abcd, "Abcd"), (0x03, 0, Efgh, "Efgh")]),
+            (p1, 1, [(0x03, 103, Ijkl, "Ijkl"), (0x00, 104, Mnop, "Mnop"), (0x03, 105, Qrst, "Qrst")])));
+        var members = new PacketPlayerGroupMember[32];
+        var profiles = new PacketPlayerGroupProfile[32];
+
+        var result = PacketPlayerGroupParser.ParseForceRosterSnapshot(packet, members, profiles);
+
+        Assert.Equal((5, 4), (result.ProfileCount, result.MemberCount));
+        Assert.Equal(
+            [
+                PlayerGroupRow(101, 2, 1, "Abcd"),
+                PlayerGroupRow(103, 1, 1, "Ijkl"),
+                PlayerGroupRow(104, 1, 2, "Mnop"),
+                PlayerGroupRow(105, 1, 3, "Qrst"),
+            ],
+            members[..result.MemberCount]);
+        Assert.All(profiles[..result.ProfileCount], static profile => Assert.Equal((PacketPlayerGroupKind.Force, 0u, (byte)0), (profile.Kind, profile.GroupId, profile.SubPartyIndex)));
+        Assert.Equal([(101, Abcd, (byte)2, p2), (0, Efgh, (byte)2, p2), (103, Ijkl, (byte)1, p1), (104, Mnop, (byte)1, p1), (105, Qrst, (byte)1, p1)], Cores(packet));
+    }
+
+    // A block's number goes to as many rows as it declares, never further: #2's first row refused by the roster's reader (a
+    // state over 7, as a name it rejects or a server outside 1000-2999 would be) leaves #2's other rows no number, not
+    // #1's; read by their uuid, #2's rows have their header's, and its party id. After a full #1 a block numbered 5 (no
+    // party's) leaves its rows none, nor a party id, by either reader.
+    [Fact]
+    public void A_Blocks_Number_Goes_To_No_Row_Past_Its_Declared_Rows()
+    {
+        const long p1 = 0x47FE_0000_0000_0001, p2 = 0x47FE_0000_0000_0002;
+        var refused = BuildPacket(0x02, 0x96, ForceRosterBody(
+            (p1, 1, [(0x03, 101, Abcd, "Abcd"), (0x03, 102, Efgh, "Efgh")]),
+            (p2, 2, [(0x08, 103, Ijkl, "Ijkl"), (0x03, 104, Mnop, "Mnop"), (0x03, 105, Qrst, "Qrst")])));
+        var members = new PacketPlayerGroupMember[32];
+        var profiles = new PacketPlayerGroupProfile[32];
+
+        var result = PacketPlayerGroupParser.ParseForceRosterSnapshot(refused, members, profiles);
+
+        Assert.Equal((4, 4), (result.ProfileCount, result.MemberCount));
+        Assert.Equal([PlayerGroupRow(101, 1, 1, "Abcd"), PlayerGroupRow(102, 1, 2, "Efgh"), PlayerGroupRow(104, 0, 2, "Mnop"), PlayerGroupRow(105, 0, 3, "Qrst")],
+            members[..result.MemberCount]);
+        Assert.Equal([(101, Abcd, (byte)1, p1), (102, Efgh, (byte)1, p1), (103, Ijkl, (byte)2, p2), (104, Mnop, (byte)2, p2), (105, Qrst, (byte)2, p2)], Cores(refused));
+
+        var unnumbered = BuildPacket(0x02, 0x96, ForceRosterBody(
+            (p1, 1, [(0x03, 101, Abcd, "Abcd"), (0x03, 102, Efgh, "Efgh")]),
+            (p2, 5, [(0x03, 103, Ijkl, "Ijkl"), (0x03, 104, Mnop, "Mnop")])));
+        result = PacketPlayerGroupParser.ParseForceRosterSnapshot(unnumbered, members, profiles);
+        Assert.Equal([1, 1, 0, 0], members[..result.MemberCount].Select(static member => (int)member.SubPartyIndex));
+        Assert.Equal([(1, p1), (1, p1), (0, 0), (0, 0)], Rows(unnumbered).Select(static row => ((int)row.Party, row.PartyId)));
+    }
+
+    // 0x0A96, a member joining a party of your force (b125: a refill, or one moved there): [u64 party id], then their row at
+    // 8, which has no block, so neither a number nor a party id of its own. ReadJoinParty reads the id (GroupLeaves numbers
+    // it as a block numbered that id); 0 from a shorter body and from any other packet, here a 0x1D96 of the same bytes.
+    [Fact]
+    public void A_Joins_Party_Id_Is_Its_First_Eight_Bytes()
+    {
+        const long p2 = 0x47FE_0000_0000_0002;
+        var row = BuildPartyIdentityRow(rowHeader: 0x03, entityId: 0, memberSlotIndex: 5, originServerId: 1001, legacyServerId: 1001, nickname: "Qrst");
+        BinaryPrimitives.WriteInt64LittleEndian(row.AsSpan(47), Qrst);
+        byte[] body = [.. BitConverter.GetBytes(p2), .. row];
+
+        Assert.Equal(p2, PacketPlayerGroupParser.ReadJoinParty(BuildPacket(0x0A, 0x96, body)));
+        Assert.Equal([(0, Qrst, (byte)0, 0L)], Cores(BuildPacket(0x0A, 0x96, body)));
+        Assert.Equal(0L, PacketPlayerGroupParser.ReadJoinParty(BuildPacket(0x0A, 0x96, body[..7])));
+        Assert.Equal(0L, PacketPlayerGroupParser.ReadJoinParty(BuildPacket(0x1D, 0x96, body)));
+    }
+
+    // 0x1D96, a party joining your force or a member moved to another party of it: the party's block, then one member's row
+    // (here in state 00, of a block declaring 4 rows of 5): a force row with the block's number and group 0 (b124; until then
+    // the u32 at 4, the party id's high half, and only 1-2 row blocks in state 03). Not one not on your map (entity 0:
+    // GroupLeaves ties them at their spawn), nor after a block numbered outside 1-4 or declaring more rows than its size.
+    // Read by its uuid, the row has the block's number and party id (b125: a later 0x0A96 names only that id).
+    [Fact]
+    public void A_Force_Member_Row_Takes_The_Number_Of_The_Block_Before_It()
+    {
+        Assert.True(PacketPlayerGroupParser.TryParseForceMember(Joined(number: 3, rows: 4, entity: 77), out var member));
+        Assert.Equal(PlayerGroupRow(77, 3, 2, "Efgh"), member);
+        Assert.Equal([(77, (byte)3, 0x47FE_0000_0000_0003)], Rows(Joined(number: 3, rows: 4, entity: 77)).Select(static row => (row.EntityId, row.Party, row.PartyId)));
+        Assert.False(PacketPlayerGroupParser.TryParseForceMember(Joined(number: 3, rows: 4, entity: 0), out _));
+        Assert.False(PacketPlayerGroupParser.TryParseForceMember(Joined(number: 5, rows: 4, entity: 77), out _));
+        Assert.False(PacketPlayerGroupParser.TryParseForceMember(Joined(number: 3, rows: 6, entity: 77), out _));
+
+        static byte[] Joined(byte number, byte rows, int entity) =>
+            BuildPacket(0x1D, 0x96, [.. BitConverter.GetBytes(0x47FE_0000_0000_0003), number, .. BitConverter.GetBytes(5), rows,
+                .. BuildPartyIdentityRow(rowHeader: 0x00, entityId: entity, memberSlotIndex: 2, originServerId: 1001, legacyServerId: 1001, nickname: "Efgh")]);
+    }
+
+    // 0x1E96, the force's member list: [u8 count of blocks], then each party's block and rows as in 0x0296. Every row is a
+    // force row with its block's number (b124): until then rows after a block's first were read as party rows (another
+    // party's members became PartyMember) and the rows of a block of three were lost. Rows are found by their shape, however
+    // long what follows each one is; each comes as a profile too, as a roster's, and read by its uuid with its block's party
+    // id (b125).
+    [Fact]
+    public void A_Member_Lists_Rows_Are_Force_Rows_With_Their_Blocks_Number()
+    {
+        var packet = BuildPacket(0x1E, 0x96,
+        [
+            2,
+            .. PartyBlock(0x47FE_0000_0000_0001, 1, [(0x03, 101, Abcd, "Abcd"), (0x03, 102, Efgh, "Efgh"), (0x03, 103, Ijkl, "Ijkl")]),
+            .. PartyBlock(0x47FE_0000_0000_0002, 2, [(0x03, 104, Mnop, "Mnop"), (0x03, 105, Qrst, "Qrst")]),
+        ]);
+        var members = new PacketPlayerGroupMember[32];
+
+        var result = PacketPlayerGroupParser.ParseMemberList(packet, members, new PacketPlayerGroupProfile[32]);
+
+        Assert.Equal((5, 5), (result.ProfileCount, result.MemberCount));
+        Assert.Equal(
+            [
+                PlayerGroupRow(101, 1, 1, "Abcd"),
+                PlayerGroupRow(102, 1, 2, "Efgh"),
+                PlayerGroupRow(103, 1, 3, "Ijkl"),
+                PlayerGroupRow(104, 2, 1, "Mnop"),
+                PlayerGroupRow(105, 2, 2, "Qrst"),
+            ],
+            members[..result.MemberCount]);
+        Assert.Equal([0x47FE_0000_0000_0001, 0x47FE_0000_0000_0001, 0x47FE_0000_0000_0001, 0x47FE_0000_0000_0002, 0x47FE_0000_0000_0002],
+            Rows(packet).Select(static row => row.PartyId));
     }
 
     // A member from another server: their row says your server (1001), the id inside it their own (2001). Every row reader
@@ -186,7 +369,66 @@ public sealed class PacketPlayerGroupParserTests
         Assert.False(PacketPlayerGroupParser.TryReadPartyListHeader(BuildPacket(0x00, 0x92, body[..25]), out _, out _, out _));
     }
 
-    private static byte[] BuildPartyIdentityRow(
+    // A force row as these readers give it: group 0, the row's server (1001) and name.
+    private static PacketPlayerGroupMember PlayerGroupRow(int entity, byte number, byte slot, string name) =>
+        new(PacketPlayerGroupKind.Force, entity, 0, number, slot, 1001, name);
+
+    // Every row of a packet as ReadMemberRows reads it (for GroupLeaves), and their cores: entity, character, party number,
+    // the block's party id.
+    private static PacketGroupRow[] Rows(byte[] packet)
+    {
+        var read = new PacketGroupRow[8];
+        return read[..PacketPlayerGroupParser.ReadMemberRows(packet, read)];
+    }
+
+    private static (int, long, byte, long)[] Cores(byte[] packet) => [.. Rows(packet).Select(static row => (row.EntityId, row.CharacterId, row.Party, row.PartyId))];
+
+    // What follows a member row's name: [i32 class][varint HP][varint max HP].
+    internal static byte[] RowTail(int classCode, int hp, int maxHp) => [.. BitConverter.GetBytes(classCode), .. VarInts(hp, maxHp)];
+
+    // Values as varints, as the game writes HP.
+    internal static byte[] VarInts(params int[] values)
+    {
+        List<byte> bytes = [];
+        var varint = new byte[5];
+        foreach (var value in values)
+        {
+            Assert.True(PacketTransportCodec.TryWriteVarInt(value, varint, out var length));
+            bytes.AddRange(varint[..length]);
+        }
+
+        return [.. bytes];
+    }
+
+    // A force roster's body (0x0296): [u8 0][u64 force][u64 leader][u8 0][u32 size 10][02 01 00][u8 count of blocks], then
+    // each party's block and rows (PartyBlock).
+    internal static byte[] ForceRosterBody(params (long Party, byte Number, (byte State, int Entity, long Character, string Name)[] Rows)[] blocks)
+    {
+        List<byte> body = [0, .. new byte[16], 0, .. BitConverter.GetBytes(10), 2, 1, 0, (byte)blocks.Length];
+        foreach (var (party, number, rows) in blocks)
+            body.AddRange(PartyBlock(party, number, rows));
+        return [.. body];
+    }
+
+    // A party's block [u64 party][u8 number][u32 size 5][u8 rows], then its rows: the compact row (state, slot, entity, the
+    // row's server 1001, uuid, character, name), each with bytes of its own length after it, as names and what follows them
+    // vary in length.
+    internal static byte[] PartyBlock(long party, byte number, (byte State, int Entity, long Character, string Name)[] rows)
+    {
+        List<byte> block = [.. BitConverter.GetBytes(party), number, .. BitConverter.GetBytes(5), (byte)rows.Length];
+        byte slot = 0;
+        foreach (var (state, entity, character, name) in rows)
+        {
+            var row = BuildPartyIdentityRow(state, entity, ++slot, 1001, 1001, name);
+            BinaryPrimitives.WriteInt64LittleEndian(row.AsSpan(47), character);
+            block.AddRange(row);
+            block.AddRange(new byte[11 * slot]);
+        }
+
+        return [.. block];
+    }
+
+    internal static byte[] BuildPartyIdentityRow(
         byte rowHeader,
         int entityId,
         byte memberSlotIndex,

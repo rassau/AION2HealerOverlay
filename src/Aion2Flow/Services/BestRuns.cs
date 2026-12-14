@@ -4,12 +4,14 @@ using System.Text.Json.Serialization;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
 using Cloris.Aion2Flow.SceneRuntime.Combat;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Services.Logging;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Services;
 
@@ -39,9 +41,10 @@ public sealed class BestRun
     // A training dummy pull: ranked by damage alone, against pulls of the same length only (its Milliseconds).
     public bool Dummy { get; set; }
     // Whose missing HP the group's UHS and recovery time count (WorkOut): 2, only yours and your party's on your map (build
-    // 123 on, GroupPresence); 1, also your force's other parties' (runs kept by 1.0.122); 0, everyone's with a max HP known
-    // (runs kept before, and one stored from a history entry saved before). Your own count alike under all, so a run of 0
-    // or 1 is no best only in the group's (BestRunStore.Ranks).
+    // 123 on: GroupPresence's, filtered to you and your party by MainViewModel.InHealerGroup from build 124, as the scene
+    // counts the force's other parties again); 1, also your force's other parties' (runs kept by 1.0.122); 0, everyone's
+    // with a max HP known (runs kept before, and one stored from a history entry saved before). Your own count alike under
+    // all, so a run of 0 or 1 is no best only in the group's (BestRunStore.Ranks).
     public int UhsRule { get; set; }
     public Dictionary<string, double> Values { get; set; } = [];
     public Dictionary<string, double[]> Curves { get; set; } = [];
@@ -503,7 +506,7 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
                 continue;
 
             if (Candidate(frame, i) is var (candidate, me))
-                Pending = Task.WhenAll(Pending, RecordAsync(candidate, me, fights[i], frame.Snapshot));
+                Pending = Task.WhenAll(Pending, RecordAsync(candidate, me, fights[i], frame));
         }
     }
 
@@ -536,7 +539,7 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
         }, me);
     }
 
-    private async Task RecordAsync(BestRun candidate, int me, SceneBossFight fight, SceneCombatSnapshot snapshot)
+    private async Task RecordAsync(BestRun candidate, int me, SceneBossFight fight, SceneReadModelFrame frame)
     {
         try
         {
@@ -545,9 +548,13 @@ public sealed class BestRunRecorder(BestRunStore store, SceneLiveReadModel scene
             // the owner's lock alone, which on the pool raced the UI reading the registry. The capture thread's lock-free
             // reads race it on either thread, as they race the fight graphs'.
             var journal = scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot();
+            // The group's values are you and your party's (UhsRule 2), as a stored run's (FightGraphsViewModel.StoreRun): the
+            // scene counts the force's other parties too (build 124).
+            var context = new SceneDisplayContext(SceneIdentityScope.Empty, frame.MetadataRegistry, frame.Snapshot, resources, string.Empty);
+            var group = counted?.Where(pair => MainViewModel.InHealerGroup(pair.Key, counted, context, frame.SamePlayers)).ToDictionary();
             var players = PlayersOf(fight);
-            await Task.Run(() => WorkOut(candidate, me, players, fight, scene.CreateMetricEventsWithin(snapshot, players.Contains(me) ? players : [.. players, me], from, to),
-                journal, counted)).ConfigureAwait(false);
+            await Task.Run(() => WorkOut(candidate, me, players, fight, scene.CreateMetricEventsWithin(frame.Snapshot, players.Contains(me) ? players : [.. players, me], from, to),
+                journal, group)).ConfigureAwait(false);
             // The scene moved on meanwhile (a map change, the next pull in boss mode): what was read is the next scene's.
             if (scene.Owner.EncounterId != candidate.EncounterId)
             {

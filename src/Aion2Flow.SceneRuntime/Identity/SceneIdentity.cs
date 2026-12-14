@@ -11,9 +11,15 @@ public enum Faction : byte
 }
 
 // Side, Rank and CombatPower as the player's latest spawn (0x4536) with them sent them (see StateCodes.PlayerIdentity), 0
-// until one did.
+// until one did. Party: the party (1-4) of your force, from the latest force row naming this id with one (b124); 0 unknown;
+// apart from GroupRelation: a row without one keeps it.
+// ponytail: a number stays on the map it ended on (a leave, the force's end), as the leaver's membership does; a force
+// formed anew on that map leaves the old one's leavers their old number there, and a member who was away at its roster
+// and comes back with the same entity too (their spawn journals nothing then). A map that starts with no map scope and
+// no combat yet keeps the whole registry (SceneSinkFactory's StartMapContext), the old ids' relations and numbers with
+// it, as relations always did.
 public readonly record struct PcMetadata(int EntityId, string Nickname, Faction Faction = Faction.Unknown, CharacterClass? CharacterClass = null, bool IsLocalPlayer = false, int? OriginServerId = null, string LegionName = "", PlayerGroupRelation GroupRelation = PlayerGroupRelation.Unknown,
-    int Side = 0, int Rank = 0, int CombatPower = 0)
+    int Side = 0, int Rank = 0, int CombatPower = 0, byte Party = 0)
 {
     public bool HasNickname => !string.IsNullOrWhiteSpace(Nickname);
     public bool HasFaction => Faction != Faction.Unknown;
@@ -131,12 +137,12 @@ public sealed class RuntimeMetadataRegistry
     // GroupPresence) follows this.
     public long GroupRevision => _groupRevision;
 
-    // Your party's members as their relations have them now (in a force your own party of it: a force row of your
-    // sub-party makes a PartyMember too), those who left too (IsLeftGroup). Not the force's other parties: whose missing HP
-    // counts is only your party's (GroupPresence; the user's wish, 10 Dec 2026). In the 13 force scenes of 69 recordings
-    // party rows named every member of your party and no one else. A relation is only ever given to an id with a
+    // Your party's and your force's members as their relations have them now, those who left too (IsLeftGroup): whose
+    // missing HP counts (GroupPresence), every party of a force in its own rows (the user's wish, 10 Dec 2026: UHS and
+    // recovery time per party, build 124, as 1.0.122 counted them; 1.0.123 took only your own party of it). The healer
+    // values stay you and your party's (MainViewModel.InHealerGroup). A relation is only ever given to an id with a
     // membership, so the memberships are all there is to go through.
-    public void CopyPartyMembers(HashSet<int> into)
+    public void CopyGroupMembers(HashSet<int> into)
     {
         foreach (var entityId in _partyMembershipByEntityId.Keys)
             Add(entityId);
@@ -145,7 +151,7 @@ public sealed class RuntimeMetadataRegistry
 
         void Add(int entityId)
         {
-            if (_pcMetadataByEntityId.TryGetValue(entityId, out var metadata) && metadata.GroupRelation == PlayerGroupRelation.PartyMember)
+            if (_pcMetadataByEntityId.TryGetValue(entityId, out var metadata) && metadata.GroupRelation is PlayerGroupRelation.PartyMember or PlayerGroupRelation.ForceMember)
                 into.Add(entityId);
         }
     }
@@ -301,9 +307,10 @@ public sealed class RuntimeMetadataRegistry
             : exists
                 ? existing.GroupRelation
                 : PlayerGroupRelation.Unknown;
-        // Only a spawn sends them; the other identity packets (0 for each) leave the spawn's.
+        // Only a spawn sends them; the other identity packets (0 for each) leave the spawn's. The party number goes with the
+        // group rows of an id named as another player.
         var next = new PcMetadata(entityId, resolvedNickname, resolvedFaction, resolvedClass, resolvedIsLocalPlayer, resolvedOriginServerId, resolvedLegionName, resolvedGroupRelation,
-            side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower);
+            side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower, namedAsAnother ? (byte)0 : existing.Party);
         if (!exists || !current.Equals(next))
         {
             if (exists ? current.IsLocalPlayer != next.IsLocalPlayer || current.GroupRelation != next.GroupRelation : next.IsLocalPlayer || next.HasGroupRelation)
@@ -345,6 +352,15 @@ public sealed class RuntimeMetadataRegistry
             return false;
 
         var changed = UpsertPlayerGroupMembershipCore(entityId, membership);
+        // A force row's party number (b124), apart from the kind: a row without one (status, a tie, a party row) keeps it. Only
+        // here, never in UpsertPlayerGroupMembershipCore, which carried profiles go through: GroupLeaves carries numbers.
+        if (membership is { Kind: PlayerGroupKind.Force, SubPartyIndex: > 0 } &&
+            _pcMetadataByEntityId.TryGetValue(entityId, out var player) && player.Party != membership.SubPartyIndex)
+        {
+            _pcMetadataByEntityId[entityId] = player with { Party = membership.SubPartyIndex };
+            changed = true;
+        }
+
         if (_pcMetadataByEntityId.TryGetValue(entityId, out var metadata) &&
             TryCreateIdentityProfile(metadata.OriginServerId, metadata.Nickname, out var identityProfile))
         {
@@ -683,17 +699,11 @@ public sealed class RuntimeMetadataRegistry
         var changed = membership.Kind switch
         {
             PlayerGroupKind.Party => UpsertMembership(_partyMembershipByEntityId, entityId, membership),
-            // A force row's group and sub-party stay: status and a tie (group 0) say no more than "of your force".
-            PlayerGroupKind.Force when membership.GroupId == 0 && _forceMembershipByEntityId.TryGetValue(entityId, out var known) && known.GroupId != 0 => false,
             PlayerGroupKind.Force => UpsertMembership(_forceMembershipByEntityId, entityId, membership),
             _ => false
         };
 
         changed |= ApplyCurrentGroupRelation(entityId);
-
-        if (entityId == _localPlayerEntityId && membership.Kind == PlayerGroupKind.Force)
-            changed |= RecalculateGroupRelations();
-
         return changed;
     }
 
@@ -730,31 +740,11 @@ public sealed class RuntimeMetadataRegistry
         if (_partyMembershipByEntityId.ContainsKey(entityId))
             return SetGroupRelation(entityId, PlayerGroupRelation.PartyMember);
 
-        return _forceMembershipByEntityId.TryGetValue(entityId, out var membership) &&
-               ApplyForceGroupRelation(entityId, membership);
-    }
-
-    private bool ApplyForceGroupRelation(int entityId, in PlayerGroupMembership membership)
-    {
-        if (entityId == _localPlayerEntityId)
-            return SetGroupRelation(entityId, PlayerGroupRelation.Unknown);
-
-        if (_partyMembershipByEntityId.ContainsKey(entityId))
-            return SetGroupRelation(entityId, PlayerGroupRelation.PartyMember);
-
-        if (membership.GroupId == 0)
-            return SetGroupRelation(entityId, PlayerGroupRelation.ForceMember);
-
-        if (!_forceMembershipByEntityId.TryGetValue(_localPlayerEntityId, out var localMembership) ||
-            localMembership.GroupId == 0 ||
-            membership.GroupId != localMembership.GroupId)
-            return false;
-
-        return SetGroupRelation(
-            entityId,
-            membership.SubPartyIndex != 0 && membership.SubPartyIndex == localMembership.SubPartyIndex
-                ? PlayerGroupRelation.PartyMember
-                : PlayerGroupRelation.ForceMember);
+        // Any force row makes ForceMember, a party row PartyMember first (b123: party rows named every member of your party
+        // and no one else in 13 force scenes). Since build 124 no force row carries a group (GroupId 0: the party id's high
+        // half the game sent was one value for every party and force) and numbers live apart (PcMetadata.Party), so your own
+        // force row decides no one else's relation.
+        return _forceMembershipByEntityId.ContainsKey(entityId) && SetGroupRelation(entityId, PlayerGroupRelation.ForceMember);
     }
 
     private bool RecalculateGroupRelations()

@@ -110,8 +110,8 @@ public sealed class MvpWindowTests
         });
     }
 
-    // Abcd's picture came: it covers their class icon where they place (first for dodges, second for damage taken); the
-    // others keep their icons. "Pictures from the official website" off shows the icons again.
+    // Abcd's picture came: it covers their class icon where they place (first for perfect dodges, second for damage
+    // taken); the others keep their icons. "Pictures from the official website" off shows the icons again.
     [Fact]
     public void A_Picture_Takes_The_Class_Icons_Place()
     {
@@ -158,8 +158,8 @@ public sealed class MvpWindowTests
         });
     }
 
-    // A boss fight of you and three of your group: damage taken 76.3k, 120k, 150k, 200k; damage dealt; dodges; metres (Mnop's
-    // unknown). Only Abcd's character number is known.
+    // A boss fight of you and three of your group: damage taken 76.3k, 120k, 150k, 200k; damage dealt; perfect dodges; metres
+    // (Mnop's unknown). Only Abcd's character number is known.
     private static MvpPick Pick()
     {
         var registry = new RuntimeMetadataRegistry();
@@ -169,9 +169,9 @@ public sealed class MvpWindowTests
         registry.UpsertPcMetadata(Mnop, "Mnop", characterClass: CharacterClass.Ranger);
         MvpPlayer[] players =
         [
-            new(Qrst, CharacterClass.Cleric, Damage: 5_000, Taken: 76_300, Evades: 3, Meters: 412),
-            new(Abcd, CharacterClass.Ranger, Damage: 120_000, Taken: 120_000, Number: AbcdNumber, Evades: 23, Meters: 300),
-            new(Efgh, CharacterClass.Gladiator, Damage: 1_250_000, Taken: 150_000, Evades: 1, Meters: 12),
+            new(Qrst, CharacterClass.Cleric, Damage: 5_000, Taken: 76_300, PerfectDodges: 3, Meters: 412),
+            new(Abcd, CharacterClass.Ranger, Damage: 120_000, Taken: 120_000, Number: AbcdNumber, PerfectDodges: 23, Meters: 300),
+            new(Efgh, CharacterClass.Gladiator, Damage: 1_250_000, Taken: 150_000, PerfectDodges: 1, Meters: 12),
             new(Mnop, CharacterClass.Ranger, Damage: 90_000, Taken: 200_000),
         ];
         var snapshot = SceneSnapshotTestFactory.Create(encounterStartTime: 10_000, encounterEndTime: 190_000, encounterTime: 180_000,

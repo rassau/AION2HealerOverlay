@@ -435,20 +435,22 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal(0x49u, loaded.OverlayInteractionHotkeyVirtualKey);
     }
 
-    // Which frames take clicks while the game has focus: the meter, the twin library, the rotation explorer and the playback,
-    // the others not; a toggle adds or takes one away, and it's kept.
+    // Which frames take clicks while the game has focus: the meter, the twin library, the player history, the rotation
+    // explorer and the playback, the others not; a toggle adds or takes one away, and it's kept.
     [Fact]
     public void ClickableWithoutFocus_Is_Per_Frame_And_Kept()
     {
         using var fixture = new SettingsViewModelFixture(static _ => { });
         var settings = fixture.ViewModel;
-        Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.PlaybackKey],
+        Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.PlayerHistoryKey, SettingsFlyoutViewModel.RotationExplorerKey,
+                SettingsFlyoutViewModel.PlaybackKey],
             SettingsFlyoutViewModel.ClickableFrames.Where(settings.IsClickableWithoutFocus));
 
         settings.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.FightGraphsKey);
         settings.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.TwinLibraryKey);
 
-        Assert.Equal([SettingsFlyoutViewModel.PlaybackKey, SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.FightGraphsKey],
+        Assert.Equal([SettingsFlyoutViewModel.PlaybackKey, SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.PlayerHistoryKey,
+                SettingsFlyoutViewModel.FightGraphsKey],
             new SettingsService(fixture.SettingsPath).Current.ClickableWithoutFocus);
     }
 
@@ -496,6 +498,31 @@ public sealed class SettingsFlyoutViewModelTests
         using var nextStart = new SettingsViewModelFixture(json: saved);
         Assert.False(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey));
         Assert.True(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.MeterKey));
+    }
+
+    // The player history came into "Clickable without focus" on (build 128), like the twin library: in a new install, and
+    // once in settings saved before it (their list hasn't got it). Turned off, it stays off at the next start.
+    [Fact]
+    public void The_Player_History_Is_Clickable_Without_Focus_Unless_Turned_Off()
+    {
+        using (var newInstall = new SettingsViewModelFixture())
+            Assert.True(newInstall.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.PlayerHistoryKey));
+
+        string saved;
+        using (var before = new SettingsViewModelFixture(json: """
+            {"ClickableWithoutFocus":["TwinLibrary","Meter","RotationExplorer"],"MeterClickableAdded":true,"RotationExplorerClickableAdded":true,"OverlayOpacityPercent":80}
+            """))
+        {
+            Assert.Equal(80, before.ViewModel.OverlayOpacityPercent);
+            Assert.True(before.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.PlayerHistoryKey));
+
+            before.ViewModel.ToggleClickableWithoutFocus(SettingsFlyoutViewModel.PlayerHistoryKey);
+            saved = File.ReadAllText(before.SettingsPath);
+        }
+
+        using var nextStart = new SettingsViewModelFixture(json: saved);
+        Assert.False(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.PlayerHistoryKey));
+        Assert.True(nextStart.ViewModel.IsClickableWithoutFocus(SettingsFlyoutViewModel.RotationExplorerKey));
     }
 
     // "Title line always clickable": the meter's only, in a new install and in settings saved before it was there; a toggle
@@ -561,13 +588,14 @@ public sealed class SettingsFlyoutViewModelTests
         // Its shortcut (and a workflow) apply it by its id.
         Assert.True(vm.ApplyScene(scene.Id));
 
-        Assert.Equal([SettingsFlyoutViewModel.GroupFrameKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey],
+        Assert.Equal([SettingsFlyoutViewModel.GroupFrameKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.PlayerHistoryKey, SettingsFlyoutViewModel.RotationExplorerKey],
             SettingsFlyoutViewModel.Frames.Where(vm.IsClickableWithoutFocus));
         Assert.False(vm.IsClickableWithoutFocus(SettingsFlyoutViewModel.PlaybackKey));
         Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.FightGraphsKey], SettingsFlyoutViewModel.Frames.Where(vm.IsTitleClickable));
         var kept = new SettingsService(fixture.SettingsPath).Current;
         Assert.Equal([SettingsFlyoutViewModel.MeterKey, SettingsFlyoutViewModel.FightGraphsKey], kept.TitleClickable);
-        Assert.Equal([SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.GroupFrameKey], kept.ClickableWithoutFocus);
+        Assert.Equal([SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey, SettingsFlyoutViewModel.PlayerHistoryKey, SettingsFlyoutViewModel.GroupFrameKey],
+            kept.ClickableWithoutFocus);
 
         vm.ToggleTitleClickable(SettingsFlyoutViewModel.SkillMonitorKey);
         Assert.Same(scene, vm.AddScene("raid"));
@@ -927,7 +955,7 @@ public sealed class SettingsFlyoutViewModelTests
         vm.RecoveryTimeColumn = AggroColumnMode.Hide;
         Assert.False(vm.ShowRecoveryTimeColumn);
         Assert.Equal(AggroColumnMode.Hide, new SettingsService(fixture.SettingsPath).Current.RecoveryTimeColumn);
-        Assert.EndsWith("/16", vm.MainMetricVisibilityDisplay);
+        Assert.EndsWith("/17", vm.MainMetricVisibilityDisplay);
     }
 
     // A frame's eye minimizes it, again brings it back; the shortcut minimizes every frame, or with all of them minimized

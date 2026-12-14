@@ -50,6 +50,8 @@ public sealed partial class SkillDetailSectionViewModel(UiFrameBatchService fram
     public int Attempts { get; set => SetFrameProperty(ref field, value); }
     public int PeriodicHits { get; set => SetFrameProperty(ref field, value); }
     public int Evades { get; set => SetFrameProperty(ref field, value); }
+    // The section's perfect dodges, each once (PerfectDodge; a count, no rate).
+    public int PerfectDodges { get; set => SetFrameProperty(ref field, value); }
     public int Invincible { get; set => SetFrameProperty(ref field, value); }
     public int Criticals { get; set => SetFrameProperty(ref field, value); }
     public int PerfectCount { get; set => SetFrameProperty(ref field, value); }
@@ -209,6 +211,7 @@ public sealed partial class SkillDetailSectionViewModel(UiFrameBatchService fram
         Attempts = 0;
         PeriodicHits = 0;
         Evades = 0;
+        PerfectDodges = 0;
         Invincible = 0;
         Criticals = 0;
         PerfectCount = 0;

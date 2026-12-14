@@ -29,6 +29,9 @@ public struct SkillMetrics(CombatEventKey eventKey)
     public int AttemptTimes { get; set; }
     public int EvadeTimes { get; set; }
     public int InvincibleTimes { get; set; }
+    // Perfect dodges first seen in this skill's records (PerfectDodge); only the players' details count them, the snapshot
+    // leaves them out.
+    public int PerfectDodgeTimes { get; set; }
     public int MultiHitTimes { get; set; }
     public int FrontTimes { get; set; }
     public int BackTimes { get; set; }

@@ -445,8 +445,8 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         };
         var (from, to) = (fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime);
         var (journal, counted) = source.Journal();
-        // The group's values are you and your party's (UhsRule 2, MainViewModel.InHealerGroup): a history entry saved by
-        // 1.0.122 counted the force's other parties too.
+        // The group's values are you and your party's (UhsRule 2, MainViewModel.InHealerGroup): the scene counts the force's
+        // other parties too, as 1.0.122 did and again from build 124.
         var group = counted?.Where(pair => MainViewModel.InHealerGroup(pair.Key, counted, context, source.SamePlayers)).ToDictionary();
         StoreStatus = null;
         IsStoring = true;
@@ -1107,8 +1107,8 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
     // 2026): the players the Statistics scope takes in, by the pull's own context (the live scene's, a history entry's, a
     // compared run's); UHS, the damage taken and the recovery time always you and your party, as the bottom bar has them
     // (MainViewModel.InHealerGroup, by whose missing HP counted in the pull's journal), which also leaves the force's other
-    // parties out of entries saved by 1.0.122 and anyone else out of those saved before. Each player's own curve stays
-    // whole.
+    // parties out of the live scene and of entries saved by 1.0.122 or from build 124 on, all of which count them, and
+    // anyone else out of those saved before 1.0.122. Each player's own curve stays whole.
     private double[] PartyTotal(FightData data, FightMetric metric)
     {
         var timeline = data.Timeline;

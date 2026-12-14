@@ -154,6 +154,10 @@ internal static class Program
             provider.GetRequiredService<SettingsService>()));
         services.AddSingleton(provider => new BestRunRecorder(
             provider.GetRequiredService<BestRunStore>(), provider.GetRequiredService<WinDivertCaptureService>().Scene, provider.GetRequiredService<GameResourceService>()));
+        // The player history too: everyone met in a dungeon run, in one file.
+        services.AddSingleton(provider => new PlayerHistoryStore(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(provider.GetRequiredService<SettingsService>().FilePath)) ?? ".", "player-history.json")));
+        services.AddSingleton(provider => new PlayerHistoryRecorder(provider.GetRequiredService<PlayerHistoryStore>()));
         services.AddSingleton<AvaloniaFrameClockService>();
         services.AddSingleton<UiFrameBatchService>();
         services.AddSingleton<IScenePlaybackTickSourceFactory, AvaloniaScenePlaybackTickSourceFactory>();
@@ -174,6 +178,7 @@ internal static class Program
         services.AddSingleton(provider => new ProfilePictures(() => TimeSpan.FromSeconds(provider.GetRequiredService<SettingsFlyoutViewModel>().TwinLookupPauseSeconds)));
         services.AddSingleton<MvpViewModel>();
         services.AddSingleton<MvpWindowController>();
+        services.AddSingleton<PlayerRecapWindowController>();
         services.AddSingleton<SettingsFlyoutViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainAppWindow>();

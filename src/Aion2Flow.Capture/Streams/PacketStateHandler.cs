@@ -251,8 +251,10 @@ internal sealed class PacketStateHandler
             return false;
         }
 
-        // Where it sends the player (x, y, z), for the arrival's backup (ParseMapArrivalByPosition).
+        // Where it sends the player (x, y, z), for the arrival's backup (ParseMapArrivalByPosition), and when, for the group rows
+        // naming the next map's entities (GroupLeaves.Announced).
         context.ArmArrivalBackup(parsed.Value3, parsed.Value4, parsed.Value5);
+        GroupLeaves.Announced(context.TimestampMilliseconds);
 
         if (mapScopeStarted)
         {
@@ -320,12 +322,14 @@ internal sealed class PacketStateHandler
         PlayerPositions.ClearSight();
         HiddenCubes.Clear();
         NpcSight.Clear();
-        if (context.Sink.ConfirmDestinationMapArrival(context.CreateObservationSource(0x2336, packetLength)))
+        var source = context.CreateObservationSource(0x2336, packetLength);
+        if (context.Sink.ConfirmDestinationMapArrival(source))
         {
             context.ResetPlayerGroupStatus();
         }
 
-        GroupLeaves.Arrived();
+        // After the scene's own map change, so what GroupLeaves journals for the map entered lands in its scene.
+        GroupLeaves.Arrived(context.Sink, in source);
     }
 
     public static bool ParseMap2E92Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
@@ -402,14 +406,14 @@ internal sealed class PacketStateHandler
         {
             PlayerPositions.LinkSpawn(pcMetadata.EntityId, packet, pcMetadata.Position, context.TimestampMilliseconds);
             // Whose character they are (GroupLeaves): of your party or force a member from now, by the ids the group's packets
-            // name (the heartbeats' too); one who left, no member here. Journaled before their name, so the scene's carried
-            // memory of server and name is written for a member and never applied to one who left; an entity of theirs here
-            // before this one, gone.
-            var (tie, gone) = GroupLeaves.Spawned(pcMetadata.EntityId, packet, pcMetadata.Nickname);
+            // name (the heartbeats' too), with their party's number in your force when one is known (b124); one who left, no
+            // member here. Journaled before their name, so the scene's carried memory of server and name is written for a
+            // member and never applied to one who left; an entity of theirs here before this one, gone.
+            var (tie, gone, party) = GroupLeaves.Spawned(pcMetadata.EntityId, packet, pcMetadata.Nickname);
             if (pcMetadata.Position is { } standing)
                 context.JournalPosition(0x4536, packet.Length, pcMetadata.EntityId, standing);
             var source = context.CreateObservationSource(0x4536, packet.Length);
-            GroupLeaves.Journal(context.Sink, in source, pcMetadata.EntityId, tie, pcMetadata.Nickname, gone);
+            GroupLeaves.Journal(context.Sink, in source, pcMetadata.EntityId, tie, pcMetadata.Nickname, gone, party);
             // The rank at the spawn's end: `packet` ends where the 0x4536 does (the embedded scanner's payloads don't).
             var (rank, combatPower) = Packet4536PcMetadataParser.ReadRank(packet);
             context.Sink.AppendNickname(

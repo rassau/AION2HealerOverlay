@@ -70,6 +70,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private readonly List<BossFocusDisplayGroup> _killedBossShareGroups = [];
     private readonly List<SceneBossFocusSnapshot> _archivedBossFocusSnapshots = [];
     private readonly List<BossDamageContribution> _archivedBossDamageContributions = [];
+    // The main table's parties (Settings → DPS meter: Party numbers, Group rows by party, Add party sum rows), a count that
+    // moves whenever a row's block or Counted does (the earlier pulls fill again with it), and each row's facts while
+    // they're worked out (ResolvePartyGroups).
+    private readonly PartyRows _meterParty;
+    private int _partyVersion;
+    private readonly List<(byte Number, bool IsYou, PlayerGroupRelation Relation, bool Counted)> _partyFacts = [];
     private Guid _bossFightListEncounterId;
     private int _currentBossFightIndex = -1;
     // A row of a boss fight section opens the detail of that fight (by its index in the encounter) instead of the
@@ -78,7 +84,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // The details flyout and what its tabs worked out; each frame of Open details in own frame has a panel of its own.
     private readonly DetailsPanel _flyoutPanel;
     private readonly List<DetailsPanel> _popOuts = [];
-    // The Time alive column (RefreshTimeAliveColumn): everyone's dead stretches in the entry the meter shows, which its rows
+    // The Time alive and DPS alive columns (RefreshTimeAliveColumn): everyone's dead stretches in the entry the meter shows, which its rows
     // and its boss fights' share; that entry (its id, and the history entry or null live), when its last read started, the
     // read under way, and a count of the reads that came in (a boss fight of the list fills again with each).
     private AllDeadStretches? _timeAliveRead;
@@ -92,6 +98,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private readonly BestRunRecorder? _bestRuns;
     // The MVP frame's (null in tests without it).
     private readonly MvpViewModel? _mvp;
+    // The player history's runs (null in tests without it).
+    private readonly PlayerHistoryRecorder? _playerHistory;
     // The live frames as the workflows' triggers (Settings → Workflows).
     private readonly WorkflowTriggerTracker _workflowTriggers = new();
     private readonly List<Cloris.Aion2Flow.Services.Settings.WorkflowTrigger> _firedWorkflows = [];
@@ -152,6 +160,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     } = string.Empty;
     public ObservableCollection<BossFocusViewModel> BossFocuses { get; } = [];
     public KeyedObservableCollection<int, CombatantRowViewModel> Combatants { get; } = new(x => x.Id);
+
+    // What the main table shows: its players (Combatants, which everything else reads), with each party's Sum row after its
+    // last player while Add party sum rows is on (PartyRows.Show).
+    public KeyedObservableCollection<int, CombatantRowViewModel> MeterRows => _meterParty.SumsShown ? _meterParty.List : Combatants;
+
     public ObservableCollection<EncounterHistoryItemViewModel> EncounterHistory { get; } = [];
 
     public SceneDisplayContext? DisplayContext
@@ -332,9 +345,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     [ObservableProperty]
     public partial bool IsMeterFolded { get; set; }
 
-    // How many players each list of the meter shows at once (the table, the current pull, each open earlier pull): as many
-    // as fit while the grip sets how tall the meter may grow, or growing upward once Visible rows don't fit in the room
-    // above it (FittedRows, worked out by the meter, MainWindow.FitRows), otherwise Settings → DPS meter → Visible rows.
+    // How many rows each list of the meter shows at once (the table, the current pull, each open earlier pull; a party's Sum
+    // row is one): as many as fit while the grip sets how tall the meter may grow, or growing upward once Visible rows don't
+    // fit in the room above it (FittedRows, worked out by the meter, MainWindow.FitRows), otherwise Settings → DPS meter →
+    // Visible rows.
     public int VisibleRows => FittedRows ?? SettingsFlyout.MaxVisibleCombatantRows;
 
     [ObservableProperty]
@@ -356,12 +370,14 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         UiFrameBatchService frameBatchService,
         DigitalTwinService? digitalTwins = null,
         BestRunRecorder? bestRuns = null,
-        MvpViewModel? mvp = null)
+        MvpViewModel? mvp = null,
+        PlayerHistoryRecorder? playerHistory = null)
         : base(frameBatchService)
     {
         _digitalTwins = digitalTwins;
         _bestRuns = bestRuns;
         _mvp = mvp;
+        _playerHistory = playerHistory;
         _captureService = captureService;
         _processPortDiscoveryService = processPortDiscoveryService;
         _languageService = languageService;
@@ -402,6 +418,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         if (SettingsFlyout.RememberedLocalPlayer is { } localPlayer)
             _captureService.Scene.RememberLocalPlayer(localPlayer.ServerId, localPlayer.Nickname);
         CombatantColumns = new CombatantColumnLayoutViewModel(frameBatchService);
+        _meterParty = new PartyRows(frameBatchService, CombatantColumns);
         CurrentBossFight = new BossFightViewModel(frameBatchService, CombatantColumns, -1, SettingsFlyout.BossSectionExpanded, expanded => SettingsFlyout.BossSectionExpanded = expanded)
         {
             ShowSum = SettingsFlyout.ShowBossSumRow,
@@ -542,7 +559,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private void OnSettingsFlyoutPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.CombatantSortMetric) or nameof(SettingsFlyoutViewModel.CombatantSortAscending)
-            or nameof(SettingsFlyoutViewModel.BarColorsByClass))
+            or nameof(SettingsFlyoutViewModel.BarColorsByClass) or nameof(SettingsFlyoutViewModel.MeterShowPartyNumbers)
+            or nameof(SettingsFlyoutViewModel.MeterGroupByParty) or nameof(SettingsFlyoutViewModel.ShowPartySumRows))
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.LookUpDigitalTwins) && _digitalTwins is not null)
         {
@@ -568,10 +586,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.SceneKind))
             Dispatcher.UIThread.Post(ChangeSceneKind);
-        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn))
+        else if (e.PropertyName is nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn) or nameof(SettingsFlyoutViewModel.ShowDamagePerSecondAliveColumn))
         {
             ApplyCombatantMetricDisplaySettings();
-            // Worked out only while shown (RefreshTimeAliveColumn).
+            // Worked out only while one is shown (RefreshTimeAliveColumn).
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.UseCompactMainMetrics) ||
@@ -590,7 +608,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowDeathsColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.MeterShowDeaths) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowBossShareColumn) ||
-                 e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond))
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.MeterColumnOrder))
             ApplyCombatantMetricDisplaySettings();
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.EncounterTimeDisplayFormat))
         {
@@ -820,6 +839,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         SettingsFlyout.BossParticipation.Update(nextLiveFrame.BossFights, nextLiveFrame.MetadataRegistry?.LocalPlayerEntityId ?? 0);
         // And the MVP frame: the best of your group in the last boss fight that ended.
         _mvp?.Observe(nextLiveFrame);
+        // And the player history: a dungeon run with your group, kept as you leave its map.
+        _playerHistory?.Observe(nextLiveFrame);
         // And the player's own twin, once the game names them (Update myself on overlay start).
         LookUpMyselfOnce(nextLiveFrame.MetadataRegistry);
         RefreshCaptureIndicators();
@@ -900,6 +921,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         using var deferral = Combatants.SuspendNotifications();
         SyncCombatantRows(Combatants, snapshot, onlyTableRows: false);
+        // Before the pulls copy the blocks and their fills go by _partyVersion.
+        ResolvePartyGroups();
 
         // A player whose row went over to another of their ids (they came back: SameCharacterIds) stays selected there, on
         // the fight the details show; they're read again in full below.
@@ -928,7 +951,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         RefreshBossFocus(liveFrame, snapshot);
 
         RefreshCombatantBars(Combatants, snapshot.EncounterId);
-        Combatants.Sort(CompareCombatantRows);
+        SortRows(Combatants, _meterParty);
+        // A toggle reloads the view, scrolled up; the players keep their containers.
+        if (_meterParty.Show(Combatants, ShowsPartySums))
+            QueueFramePropertyChanged(nameof(MeterRows));
         RefreshFooterTotals(snapshot);
 
         RefreshCombatantDetails(forceDetailRefresh);
@@ -957,6 +983,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // The rotation explorer's window is open (minimized too): its button in the title bar is gold.
     [ObservableProperty]
     public partial bool IsRotationExplorerOpen { get; set; }
+
+    // The player history's window likewise.
+    [ObservableProperty]
+    public partial bool IsPlayerHistoryOpen { get; set; }
 
     // The characters "Update myself on overlay start" looked up this session.
     private readonly HashSet<(int OriginServerId, string Nickname)> _myselvesLookedUp = [];
@@ -1222,7 +1252,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             row.LastHits = data.LastHits;
             row.Credited = data.Credited;
             row.Deaths = data.Deaths;
-            row.TimeAlive = TimeAliveOf(row.Id, snapshot);
+            row.ShowAlive(DeadMillisecondsOf(row.Id, snapshot), snapshot.EncounterTime);
         }
     }
 
@@ -1260,12 +1290,18 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         _samePlayerRows.Clear();
     }
 
-    // A boss fight's rows are the table's players: each shows its table row's number, so an id has one number everywhere. Run
-    // on every refresh, also for a finished fight that isn't filled again, as a name or server can come later.
+    // A boss fight's rows are the table's players: each shows its table row's number, so an id has one number everywhere, and
+    // its block and whether it counted (ResolvePartyGroups), so it's in the same party everywhere. Run on every refresh, also
+    // for a finished fight that isn't filled again, as a name or server can come later (a block's change fills it again).
     private void CopySamePlayerNumbers(KeyedObservableCollection<int, CombatantRowViewModel> rows)
     {
         for (var i = 0; i < rows.Count; i++)
-            rows[i].Repeat = Combatants.TryGetValue(rows[i].Id, out var tableRow) ? tableRow.Repeat : 0;
+        {
+            var row = rows[i];
+            (row.Repeat, row.PartyGroup, row.Counted) = Combatants.TryGetValue(row.Id, out var tableRow)
+                ? (tableRow.Repeat, tableRow.PartyGroup, tableRow.Counted)
+                : (0, 0, false);
+        }
     }
 
     private void RefreshDisplayedSnapshot(bool forceDetailRefresh = false)
@@ -1405,6 +1441,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         {
             if (CurrentBossFight.Rows.Count > 0)
                 CurrentBossFight.Rows.Clear();
+            // Its list shown empties too, its ItemsSource kept, so a pull's first rows come in with their entrance.
+            CurrentBossFight.Party.Clear();
             CurrentBossFight.HasDpsCheck = false; // the bottom bar's gap goes with the section
         }
 
@@ -1439,7 +1477,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 // could differ. The current fight's section is filled every time (it's also cleared outside FillBossFight).
                 var npcCode = DisplayContext is { } context && context.TryResolveNpcCode(fights[i].BossId, out var code) ? code : 0;
                 var fill = new BossFightFill(fights[i], encounterId, archived, Combatants.Version, npcCode, _displayContextVersion,
-                    _languageService.CurrentCulture, includeOverhealing, sortMetric, sortAscending, timeLimit, SettingsFlyout.BarColorsByClass, _timeAliveVersion);
+                    _languageService.CurrentCulture, includeOverhealing, sortMetric, sortAscending, timeLimit, SettingsFlyout.BarColorsByClass, _timeAliveVersion,
+                    GroupsByParty, ShowsPartySums, _partyVersion);
                 if (fight.FilledFrom == fill)
                 {
                     CopySamePlayerNumbers(fight.Rows);
@@ -1458,11 +1497,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // Everything FillBossFight reads for a fight of the list: the fight, the table's players (Version), the boss's name
-    // (its NPC code; game data and language go with _displayContextVersion, and at once with the culture), the settings
-    // and the Time alive column's read.
+    // (its NPC code; game data and language go with _displayContextVersion, and at once with the culture), the settings,
+    // the Time alive column's read, and the parties: grouped or not, their Sum rows shown or not, and the rows' blocks and
+    // Counted (PartyVersion).
     internal readonly record struct BossFightFill(SceneBossFight Fight, Guid EncounterId, bool Archived, int TableVersion, int NpcCode, int DisplayVersion,
         System.Globalization.CultureInfo Culture, bool IncludeOverhealing, CombatantSortMetric SortMetric, bool SortAscending, int TimeLimitMinutes,
-        bool BarColorsByClass, int TimeAliveVersion);
+        bool BarColorsByClass, int TimeAliveVersion, bool GroupsByParty, bool PartySums, int PartyVersion);
 
     private void FillBossFight(BossFightViewModel view, SceneBossFight fight, Guid encounterId, bool archived)
     {
@@ -1484,9 +1524,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             foreach (var row in view.Rows)
                 row.UpdateBossShare(bossHp > 0 ? row.Damage / bossHp : 0);
             RefreshCombatantBars(view.Rows, encounterId);
-            view.Rows.Sort(CompareCombatantRows);
+            SortRows(view.Rows, view.Party);
         }
 
+        view.ShowPartyRows(ShowsPartySums);
+        // The boss Sum row stays under all parties.
         view.RefreshSum(PartyHealerTotals(fight.Snapshot));
         var durationMilliseconds = fight.Snapshot.EncounterTime;
         view.Duration = TimeSpan.FromMilliseconds(durationMilliseconds);
@@ -1851,10 +1893,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             SettingsFlyout.ShowCreditedColumn,
             SettingsFlyout.ShowDeathsColumn,
             SettingsFlyout.ShowTimeAliveColumn,
+            SettingsFlyout.ShowDamagePerSecondAliveColumn,
             SettingsFlyout.ShowBossShareColumn,
             SettingsFlyout.ShowTotalDamagePerSecond,
             SettingsFlyout.UseCompactMainMetrics);
         CombatantColumns.ShowDeathsBesideName = SettingsFlyout.MeterShowDeaths;
+        CombatantColumns.Order = SettingsFlyout.MeterColumnOrder;
     }
 
     private void RefreshCombatantBars(IReadOnlyList<CombatantRowViewModel> rows, Guid encounterId)
@@ -1872,6 +1916,90 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         // A row without a value ("–", a recovery time without damage taken) has no bar.
         double BarMetric(CombatantRowViewModel row) => ResolveCombatantSortMetric(row) is var value && double.IsNaN(value) ? 0 : value;
+    }
+
+    // Settings → DPS meter: Group rows by party counts only with Party numbers on, Add party sum rows only with both (each
+    // keeps its own value while the one before is off).
+    private bool GroupsByParty => SettingsFlyout.MeterShowPartyNumbers && SettingsFlyout.MeterGroupByParty;
+
+    private bool ShowsPartySums => GroupsByParty && SettingsFlyout.ShowPartySumRows;
+
+    // Each table row's block (PartyRows.GroupOf) and whether its missing HP counted, from the facts of all its ids
+    // (SameCharacterIds), its own first: the number of the first with one (its own latest block first), you by any id, a
+    // member of your party if any id is, else of your force if any is (as InStatisticsScope takes any id), and counted if
+    // any id is in the frame's or entry's counted (all of them in an entry saved before build 122). Grouped at all once any
+    // row has a number or a relation: alone, every row is outside and the table looks as before. Your row's number goes to
+    // your party's members without one (b125). While Party numbers is off only a pass that puts the blocks to 0.
+    private void ResolvePartyGroups()
+    {
+        var (changed, numbered) = (false, false);
+        if (!SettingsFlyout.MeterShowPartyNumbers)
+        {
+            for (var i = 0; i < Combatants.Count; i++)
+            {
+                if (Combatants[i].PartyGroup != 0)
+                    (Combatants[i].PartyGroup, changed) = (0, true);
+            }
+        }
+        else
+        {
+            var (context, counted, samePlayers) = (DisplayContext, DisplayedUhsCounted, DisplayedSamePlayers);
+            var (grouped, yours) = (false, (byte)0);
+            _partyFacts.Clear();
+            for (var i = 0; i < Combatants.Count; i++)
+            {
+                var id = Combatants[i].Id;
+                // ponytail: SamePlayerIdsOf walks the whole same-character map for every row and makes a list for each row of
+                // several ids, every refresh (scope All in a crowded PvP scene: rows × entries); invert DisplayedSamePlayers
+                // once per refresh (first id → its ids) if that shows.
+                var ids = SamePlayerIdsOf(samePlayers, id);
+                var (number, isYou, relation, rowCounted) = ((byte)0, false, PlayerGroupRelation.Unknown, counted is null);
+                for (var j = 0; j < (ids?.Count ?? 1); j++)
+                {
+                    var each = ids?[j] ?? id;
+                    rowCounted |= counted?.ContainsKey(each) == true;
+                    if (context is null || !context.TryResolvePcMetadata(each, out var pc))
+                        continue;
+
+                    number = number != 0 ? number : pc.Party;
+                    isYou |= pc.IsLocalPlayer;
+                    relation = relation == PlayerGroupRelation.PartyMember || pc.GroupRelation == PlayerGroupRelation.Unknown ? relation : pc.GroupRelation;
+                }
+
+                grouped |= number != 0 || relation != PlayerGroupRelation.Unknown;
+                yours = isYou && yours == 0 ? number : yours;
+                _partyFacts.Add((number, isYou, relation, rowCounted));
+            }
+
+            for (var i = 0; i < Combatants.Count; i++)
+            {
+                var row = Combatants[i];
+                var (number, isYou, relation, rowCounted) = _partyFacts[i];
+                var group = PartyRows.GroupOf(number, isYou, relation, grouped, yours);
+                if (row.PartyGroup != group || row.Counted != rowCounted)
+                    (row.PartyGroup, row.Counted, changed) = (group, rowCounted, true);
+                numbered |= row.HasPartyNumber;
+            }
+        }
+
+        if (changed)
+            _partyVersion++;
+        // An emptied table (a new map) keeps the boxes' room, so the meter's width doesn't jump at every map.
+        CombatantColumns.ShowPartyNumbers = SettingsFlyout.MeterShowPartyNumbers && (Combatants.Count == 0 ? CombatantColumns.ShowPartyNumbers : numbered);
+    }
+
+    // The table's order, or a pull's: by the sorted column, and while Group rows by party counts block by block, the blocks
+    // by their Sum rows (PartyRows.Rank).
+    private void SortRows(KeyedObservableCollection<int, CombatantRowViewModel> rows, PartyRows party)
+    {
+        if (!GroupsByParty)
+        {
+            rows.Sort(CompareCombatantRows);
+            return;
+        }
+
+        party.Rank(rows, CompareCombatantRows);
+        rows.Sort(party.ByParty);
     }
 
     // By the column picked, the highest first or the lowest; ties the most damage first, then by id. Rows without a value
@@ -1906,6 +2034,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             CombatantSortMetric.Credited => row.Credited,
             CombatantSortMetric.Deaths => row.Deaths,
             CombatantSortMetric.TimeAlive => row.TimeAlive,
+            CombatantSortMetric.DamagePerSecondAlive => row.DamagePerSecondAlive,
             CombatantSortMetric.BossShare => row.BossShareRatio,
             _ => row.DamagePerSecond
         };
@@ -2086,12 +2215,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // Who the healer values add up (the bottom bar, a boss fight's Sum row, the fight graphs' UHS*, Taken* and Rec.*, a
-    // stored run's group values), whatever the Statistics scope: whose missing HP counted in the frame or entry (counted,
-    // GroupPresence: every id of yours on the map, your party's members), a row by any of its ids, but not one the registry
-    // has in the force's other parties, whom an entry saved by 1.0.122 counted. Not by who is you now: an id of yours the
-    // registry took another for (a group row naming your character on the next map's id just before the map change, two
-    // battlefield recordings: 915,905 and 396,021 HP·s) counts as it counted, as does a member's id another player was
-    // named on since. An entry saved before build 122 knows no one who counted: the Party scope's players.
+    // stored run's group values, a live best's), whatever the Statistics scope: whose missing HP counted in the frame or
+    // entry (counted, GroupPresence: every id of yours on the map, your party's and your force's members), a row by any of
+    // its ids, but not one the registry has in the force's other parties, whom the scene counts, as an entry saved by
+    // 1.0.122 did. Not by who is you now: an id of yours the registry took another for (a group row naming your character
+    // on the next map's id just before the map change, two battlefield recordings: 915,905 and 396,021 HP·s) counts as it
+    // counted, as does a member's id another player was named on since. An entry saved before build 122 knows no one who
+    // counted: the Party scope's players.
     internal static bool InHealerGroup(int combatantId, IReadOnlyDictionary<int, UhsCount>? counted, SceneDisplayContext? context, IReadOnlyDictionary<int, int> samePlayers)
     {
         if (counted is null)
@@ -2101,10 +2231,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         return Counts(combatantId) || SamePlayerIdsOf(samePlayers, combatantId) is { } ids && ids.Exists(Counts);
 
-        // ponytail: by the relation the registry has last, so a member who moved from your party to another party of the
-        // force drops out of the bottom bar, the Sum row, the fight graphs' healer values and a stored run (StoreRun) for
-        // the whole scene, their part in your party too, while a live best keeps that part (BestRunRecorder.RecordAsync
-        // takes the live counted as it is); no such move in the recordings. Count by the time of the move if they show up.
+        // ponytail: by the relation the registry has last. A member moved from your party to another party of the force keeps
+        // their party row, so they count in your party's values for the whole scene, also while in the other party (their box
+        // and that party's Sum row show the new one; fixture 20260702200648, and the user's force run of 11 Dec 2026, where
+        // from build 125 a member who left your party and came back into the other one shows there: your party's Sum row
+        // then adds up less than the bottom bar); one who came into your party from another brings their part from before; a
+        // force member's id another player was named on since counts as it counted (0 in 69 recordings). Count by the time of
+        // the move, or leave out an id whose own number isn't yours: due, now that moves showed up.
         bool Counts(int id) =>
             counted.ContainsKey(id) &&
             !(context is not null && context.TryResolvePcMetadata(id, out var metadata) && metadata.GroupRelation == PlayerGroupRelation.ForceMember);
@@ -2140,6 +2273,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
 
         _isDisposed = true;
+        // A run still on as the overlay ends is kept as far as it went, and a save that failed (that one, a note typed just
+        // before) is tried again.
+        _playerHistory?.End(DateTimeOffset.Now);
+        _playerHistory?.Store.Flush();
         _captureService.StatusChanged -= OnCaptureStatusChanged;
         _captureService.RttResolved -= OnRttResolved;
         _processPortDiscoveryService.Discovered -= OnProcessPortChanged;
@@ -2367,6 +2504,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         _displayedSnapshot = new SceneCombatSnapshot();
         _latestLiveFrame = new SceneReadModelFrame();
         Combatants.Clear();
+        // The table's list with the parties' Sum rows too: emptied without a refresh, while not capturing none follows.
+        _meterParty.Clear();
         TotalFilteredDamagePerSecond = 0;
         TotalUnhealedHealthSeconds = 0;
         TotalRecoveryTime = double.NaN;
@@ -2545,14 +2684,15 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             TaskScheduler.Default);
     }
 
-    // The meter's Time alive column (the user's wish, 8 Dec 2026), only while it's shown or the meter goes by it: everyone's
-    // dead stretches in the entry shown, read in one pass off the UI thread (TimeAlive.ReadAll), a history entry's once, the
-    // live scene's at most every 2 s, each read going on from the last; the table's rows and its boss fights' take their
-    // seconds from it, each over its own time (TimeAliveOf), and the meter shows again once one is in. Another entry shows
-    // "–" until its read is in; a read for an entry no longer shown is dropped.
+    // The meter's Time alive column (the user's wish, 8 Dec 2026) and DPS alive (13 Dec 2026), only while one is shown or the
+    // meter goes by one: everyone's dead stretches in the entry shown, read in one pass off the UI thread (TimeAlive.ReadAll), a
+    // history entry's once, the live scene's at most every 2 s, each read going on from the last; the table's rows and its
+    // boss fights' take theirs from it, each over its own time (DeadMillisecondsOf), and the meter shows again once one is in.
+    // Another entry shows "–" until its read is in; a read for an entry no longer shown is dropped.
     private void RefreshTimeAliveColumn(SceneCombatSnapshot snapshot)
     {
-        if (!SettingsFlyout.ShowTimeAliveColumn && SettingsFlyout.CombatantSortMetric != CombatantSortMetric.TimeAlive)
+        if (!SettingsFlyout.ShowTimeAliveColumn && !SettingsFlyout.ShowDamagePerSecondAliveColumn
+            && SettingsFlyout.CombatantSortMetric is not (CombatantSortMetric.TimeAlive or CombatantSortMetric.DamagePerSecondAlive))
         {
             if (_timeAliveShown is not null)
             {
@@ -2602,19 +2742,18 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             TaskScheduler.Default);
     }
 
-    // A row's Time alive over its snapshot's time (the table's, or a boss fight's), from the column's read, as the details
-    // show it; NaN ("–") without HP of theirs, without a time (the details show none then), or until the read is in. A row
-    // of one character on several ids goes by all of them (TimeAlive.DeadMilliseconds).
-    private double TimeAliveOf(int combatantId, SceneCombatSnapshot scope)
+    // A row's dead milliseconds of its snapshot's time (the table's, or a boss fight's), from the column's read, as the details
+    // count them (CombatantRowViewModel.ShowAlive); null ("–") without HP of theirs, without a time (the details show none
+    // then), or until the read is in. A row of one character on several ids goes by all of them (TimeAlive.DeadMilliseconds).
+    private long? DeadMillisecondsOf(int combatantId, SceneCombatSnapshot scope)
     {
         if (scope.EncounterTime <= 0 || _timeAliveRead is not { } read)
-            return double.NaN;
+            return null;
 
         var (from, to) = (scope.EncounterStartTime, scope.EncounterStartTime + scope.EncounterTime);
-        var dead = SamePlayerIdsOf(DisplayedSamePlayers, combatantId) is { } ids
+        return SamePlayerIdsOf(DisplayedSamePlayers, combatantId) is { } ids
             ? TimeAlive.DeadMilliseconds(ids.Select(id => read.Entities.GetValueOrDefault(id)).OfType<DeadStretches>(), from, to)
             : read.DeadMilliseconds(combatantId, from, to);
-        return dead is { } total ? CombatantDetailsFlyoutViewModel.AliveSeconds(total, scope.EncounterTime) : double.NaN;
     }
 
     private static readonly IReadOnlyDictionary<int, int> NoSamePlayers = new Dictionary<int, int>();

@@ -40,14 +40,16 @@ public sealed class GroupFrameTracker
     // a heal, while 0x008D comes on every change as long as the member is in sight. So status HP waits this long.
     internal const long StatusHpHoldMilliseconds = 2_000;
     // The party list (0x0092) comes only when the party changes (42 lists in 22 recordings, 6-29 Nov 2026, none on a timer
-    // or at a plain map entry). A member counts while in the newest list, or given party status since; status up to this
-    // long before it keeps them for this long after it. An older list doesn't count: a list can name everyone under the
-    // next map's ids 3-5 s before that map's arrival (5 lists in 4 recordings), and entering a dungeon everyone once showed
-    // twice. One who left goes at once (StateCodes.PlayerGroupLeft); one whose leave named no entity of this map (an
-    // overlay started mid-run) goes this long after the list without them.
+    // or at a plain map entry). A member counts while in the newest list, or given party status or tied here (GroupLeaves:
+    // their spawn, a heartbeat's claim, the rows sent before this map's teleport) since; status up to this long before it
+    // keeps them for this long after it. An older list doesn't count: a list can name everyone under the next map's ids
+    // 3-5 s before that map's arrival (5 lists in 4 recordings), and entering a dungeon everyone once showed twice. One who
+    // left goes at once (StateCodes.PlayerGroupLeft); one whose leave named no entity of this map (an overlay started
+    // mid-run) goes this long after the list without them.
     internal const long RosterGraceMilliseconds = 5_000;
-    // Party status pauses for up to ~50 s on idle members; a leave the game doesn't announce (never recorded) goes by the
-    // newest list or this timeout.
+    // Party status comes only when HP or MP change (565 of 693 silences over 10 s began at full HP and MP; median 17.8 s,
+    // p90 82 s): one their heartbeats place on your map stays (CopyMemberIdsTo's placedHere, b126); anyone else goes after
+    // this long without, as does a leave the game doesn't announce (never recorded) unless the newest list goes first.
     internal const long MemberTimeoutMilliseconds = 120_000;
     private const long AuraPruneMilliseconds = 30_000;
     // Shields come as pools (0x0438 periodic mode 9 grant, 11 what's left, 10 close). The pool's chain id is the instance
@@ -145,7 +147,12 @@ public sealed class GroupFrameTracker
     }
 
     // You first, then the party in its list order; members only seen in party status come after, as they showed up.
-    public void CopyMemberIdsTo(int localPlayerEntityId, long nowMilliseconds, List<int> destination)
+    // placedHere: whether a member's heartbeats place them on your map, in your copy of it (GroupPresence.IsPlacedHere): one
+    // stays without party status (b126; the timeout dropped members for 3.9 % of their time on your map).
+    // ponytail: one who left without any of GroupLeaves' four signals or logged out (never recorded), last placed on your
+    // map, stays until the map ends (before: 2 minutes after their last status); journal a place when their beats stop if
+    // that shows.
+    public void CopyMemberIdsTo(int localPlayerEntityId, long nowMilliseconds, List<int> destination, Func<int, bool>? placedHere = null)
     {
         destination.Clear();
         foreach (var (entityId, sighting) in _party)
@@ -153,7 +160,7 @@ public sealed class GroupFrameTracker
             if (entityId != localPlayerEntityId &&
                 (_rosterAt is not long rosterAt || sighting.ListSequence == _rosterSequence || sighting.StatusAt > rosterAt ||
                  sighting.StatusAt >= rosterAt - RosterGraceMilliseconds && nowMilliseconds - rosterAt <= RosterGraceMilliseconds) &&
-                nowMilliseconds - sighting.LastSeenAt <= MemberTimeoutMilliseconds)
+                (nowMilliseconds - sighting.LastSeenAt <= MemberTimeoutMilliseconds || placedHere?.Invoke(entityId) == true))
             {
                 destination.Add(entityId);
             }
@@ -455,7 +462,29 @@ public sealed class GroupFrameTracker
 
     private void ApplyPartyList(in StateObservation state, in RawPacketReference raw, long atMilliseconds)
     {
-        if (raw.Opcode != 0x0092 || state.GroupMembership.Kind != PlayerGroupKind.Party || state.EntityId <= 0)
+        if (state.GroupMembership.Kind != PlayerGroupKind.Party || state.EntityId <= 0)
+            return;
+
+        // A member tied here (GroupLeaves, b126): their spawn (they came into sight), a heartbeat's claim of it, or the rows the
+        // game sent before this map's teleport (journaled at its arrival, under 0x2336): a member from now, as party status makes
+        // one, without waiting for their HP to change. Not the scene's own row readers' (0x0D92, 0x2292, force rows): rows name
+        // the next map's ids 3-5 s before its arrival (the newest list below).
+        // ponytail: a tie counts as status does, so three never-recorded cases would show a member twice: a row naming a wrong
+        // next-map id (0 of 45), beside their real one until 2 minutes after it, or while their heartbeats place them on your
+        // map until their spawn ties the real one; a tie on the old map after a list naming the next map's ids (0 group spawns
+        // in the 7 recorded windows), until the arrival (at most 4.8 s); and at the first map change after a start, whose map
+        // begins at the announcement, a member's old-map spawn or party status row before the arrival, until 2 minutes after
+        // it, or to the map's end if their heartbeat already placed that old id on the new map (0 in 44 such changes, b126).
+        // Should one show, Arrived journals as gone each tie it wipes that was made since a map start at the announcement (a
+        // flag MapChanged sets while s_announcedAt is set; not every wiped tie: a first arrival keeping the map would stop
+        // those members' UHS until tied again).
+        if (raw.Opcode is 0x4536 or 0x1C92 or 0x2336)
+        {
+            SightPartyMember(state.EntityId, atMilliseconds, state.GroupMembership.MemberSlotIndex > 0 ? state.GroupMembership.MemberSlotIndex : null, listSequence: null);
+            return;
+        }
+
+        if (raw.Opcode != 0x0092)
             return;
 
         if (raw.CaptureSequence != _rosterSequence)

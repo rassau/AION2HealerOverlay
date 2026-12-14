@@ -46,6 +46,8 @@ public sealed class SkillDetailRowViewModel(UiFrameBatchService frameBatchServic
     public int Attempts { get; set => SetFrameProperty(ref field, value); }
     public int PeriodicHits { get; set => SetFrameProperty(ref field, value); }
     public int Evades { get; set => SetFrameProperty(ref field, value); }
+    // Perfect dodges first seen in this skill's hits (a count, no rate).
+    public int PerfectDodges { get; set => SetFrameProperty(ref field, value); }
     public int Invincible { get; set => SetFrameProperty(ref field, value); }
     public int Criticals { get; set => SetFrameProperty(ref field, value); }
     public int Back { get; set => SetFrameProperty(ref field, value); }
@@ -99,6 +101,7 @@ public sealed class SkillDetailRowViewModel(UiFrameBatchService frameBatchServic
         Attempts = data.Attempts;
         PeriodicHits = data.PeriodicHits;
         Evades = data.Evades;
+        PerfectDodges = data.PerfectDodges;
         Invincible = data.Invincible;
         Criticals = data.Criticals;
         Back = data.Back;
@@ -167,6 +170,7 @@ public struct SkillDetailRowData
     public int Attempts;
     public int PeriodicHits;
     public int Evades;
+    public int PerfectDodges;
     public int Invincible;
     public int Criticals;
     public int Back;
@@ -222,6 +226,7 @@ public struct SkillDetailRowData
         Attempts += other.Attempts;
         PeriodicHits += other.PeriodicHits;
         Evades += other.Evades;
+        PerfectDodges += other.PerfectDodges;
         Invincible += other.Invincible;
         Criticals += other.Criticals;
         Back += other.Back;

@@ -1,16 +1,18 @@
 using System.Numerics;
+using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Playback;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Stores;
 
-// What the MVP frame (the user's wish, 7 Dec 2026) reads of a boss fight besides its snapshot, live or from the history: the
-// attacks on each player the game marked evaded, how far they moved and whether they were dead at any moment of it. The
-// distance goes by the group positions the journal keeps (yours, your party's and your force's, at most one a second each):
-// a renewal's (0x2B38: where they stood up to seconds before) is left out, a position counts only once it is 3 m from the
-// last one counted (the kinds of positions agree to a metre or three), a step faster than 40 m/s is a teleport and counts
-// nothing, and an HP of 0 ends the walk until the first position alive again.
+// What the MVP frame (the user's wish, 7 Dec 2026) reads of a boss fight besides its snapshot, live or from the history: each
+// player's perfect dodges (PerfectDodge: each dodge once, however many hits it caught; evades don't count since 11 Dec 2026),
+// how far they moved and whether they were dead at any moment of it. The distance goes by the group positions the journal
+// keeps (yours, your party's and your force's, at most one a second each): a renewal's (0x2B38: where they stood up to
+// seconds before) is left out, a position counts only once it is 3 m from the last one counted (the kinds of positions agree
+// to a metre or three), a step faster than 40 m/s is a teleport and counts nothing, and an HP of 0 ends the walk until the
+// first position alive again.
 // ponytail: one pass over the scene's journal per fight end (as RememberSeenLevels); start at the fight's first ordinal if that lags.
 // ponytail: straight lines between positions about 1 s apart; curves read short.
 public static class FightMoves
@@ -21,8 +23,9 @@ public static class FightMoves
     // Entries come a little out of time order at most: the read stops this far past the fight's end.
     private const long PastEndMilliseconds = 10_000;
 
-    // Meters: null without a position of theirs in the fight. Died: dead at any moment of it, also from its start.
-    public readonly record struct Moves(int Evades, double? Meters, bool Died);
+    // PerfectDodges: the dodges that caught at least one attack on them. Meters: null without a position of theirs in the
+    // fight. Died: dead at any moment of it, also from its start.
+    public readonly record struct Moves(int PerfectDodges, double? Meters, bool Died);
 
     // The players' moves in [from, to] (scene ms).
     public static Dictionary<int, Moves> Read(SceneJournalSegment journal, EventSegment<CombatMechanicEventRecord> mechanics, long from, long to,
@@ -69,16 +72,19 @@ public static class FightMoves
             cursor = read.Cursor;
         }
 
-        var evades = new Dictionary<int, int>();
+        // Each perfect dodge on a player once, however many of its records (the hits it caught) are in the fight.
+        var dodges = new Dictionary<int, int>();
+        var seen = new HashSet<(int Target, int Marker)>();
         foreach (ref readonly var mechanic in mechanics)
         {
-            if (mechanic.Mechanic.EvadeCount > 0 && mechanic.ObservedAtMilliseconds >= from && mechanic.ObservedAtMilliseconds <= to && walks.ContainsKey(mechanic.TargetId))
-                evades[mechanic.TargetId] = evades.GetValueOrDefault(mechanic.TargetId) + mechanic.Mechanic.EvadeCount;
+            if (mechanic.ObservedAtMilliseconds >= from && mechanic.ObservedAtMilliseconds <= to && PerfectDodge.Is(mechanic.Observation) &&
+                walks.ContainsKey(mechanic.TargetId) && PerfectDodge.IsNew(seen, mechanic.TargetId, mechanic.Observation.Marker))
+                dodges[mechanic.TargetId] = dodges.GetValueOrDefault(mechanic.TargetId) + 1;
         }
 
         var moves = new Dictionary<int, Moves>();
         foreach (var (player, walk) in walks)
-            moves[player] = new Moves(evades.GetValueOrDefault(player), walk.Seen ? walk.Meters : null, walk.Died || walk.DeadAtStart);
+            moves[player] = new Moves(dodges.GetValueOrDefault(player), walk.Seen ? walk.Meters : null, walk.Died || walk.DeadAtStart);
         return moves;
     }
 

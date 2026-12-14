@@ -5,6 +5,185 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 14 Dec 2026 · build 132
+
+### In short
+
+- A boss's copies no longer get boss bars of their own: at Atiel, the last boss of a Transcendence run, extra Atiel bars showed up whenever one of her copies hit someone.
+
+### In detail
+
+**Boss fights**
+- Fixed: during her fight Atiel sends copies of herself, with her name and her HP, that the game data files as bosses. With **Statistics scope** on **All** (as at first), each copy that hit a player got a boss bar of its own for 10 seconds: six in a run of 13 Dec, up to four at once. Now a boss gets its bar once a player has hit it, which no one does to the copies; the other scopes already waited for a hit by a player they list. With **All**, a real boss's bar now comes with the first hit on it, instead of as soon as the boss starts fighting. [132]
+- While a copy had a bar, the **Boss** column counted its HP as boss HP too, so everyone's share dropped; that's gone with the bars. [132]
+- History entries show the bars the same way, also those saved before. [132]
+
+## 13 Dec 2026 · build 131
+
+### In short
+
+- You can now put the meter's columns in any order: drag a column heading sideways and drop it onto another one.
+
+### In detail
+
+**DPS meter**
+- Drag a column's heading sideways onto another heading and the column moves there: dragged to the right it lands after that column, to the left before it. Dropped past the last heading it goes last, over the names first. The heading follows the mouse while you drag. [131]
+- The new order applies to the main table, every boss fight's rows and Sum rows, and is kept for the next start. A click on a heading still sorts by it; a drag doesn't. To go back, drag the columns back. [131]
+- Columns turned off keep their place in the order and come back there. [131]
+
+## 13 Dec 2026 · build 130
+
+### In short
+
+- New meter column **DPS alive**: each player's damage per second over the time they were alive, so dying doesn't pull it down.
+- The **Time alive** column now shows the share of the fight after the seconds, like 80 s (40%) in a 200 s fight.
+
+### In detail
+
+**DPS meter**
+- New column **DPS alive** (hidden at first): each player's damage divided by their Time alive instead of the whole time. For anyone who never died it's the same as DPS. In the table for what it counts, in each boss fight's rows for that fight; a click on its heading sorts by it, and the Sum rows add it up. "–" while no HP of theirs came, or for no time alive. [130]
+- **Time alive** shows its share of the time after the seconds, as the details do: 80 s (40%) in a 200 s fight. The column is wider for it, so the meter makes more room for it. [130]
+
+**Texts**
+- DPS alive's column, settings entry, sort entry and hover texts, and Time alive's hover texts naming the share, in four languages. [130]
+
+## 13 Dec 2026 · build 129
+
+### In short
+
+- The player recap frame now also shows players you've played with before who ask to join your group finder listing.
+- A dungeon run in the player history now ends when the dungeon is cleared: its time stops there and it's in the history right away, not only once you leave.
+
+### In detail
+
+**Player history**
+- A run the game says is cleared ends there: its time stops at the game's word (a few seconds after the last boss falls) and it's kept right away, so it's in the history before you leave. The rest of that visit isn't a run, and players who join you after the clear aren't of it. [129]
+- In Nightmare and tiered dungeons, which never say so, a run cleared by its last boss fight's kill now counts its time until that kill, however long you stay after. A run that isn't cleared counts until you leave, as before. [129]
+- The runs' column **Time inside** is now **Time**, its hover text says how it's counted. Runs kept before this version keep their time until you left. [129]
+
+**Player recap**
+- Join requests to your group finder listing from players you've been in a dungeon with before are listed at the frame's bottom, under a line of their own (**Join requests**), in the order they came, with the same summary as your group's players; click one to open their page in the player history. A request shows while it's open: until the player is taken into your listing, the game answers your accept or decline (when it's the only open request; the game's answer doesn't say whose), or its 20 seconds run out. Requests from players you've never played with aren't listed. [129]
+
+**Texts**
+- The join requests' line in four languages; the recap's button hover text names them. [129]
+- The player history's note and empty list say runs are kept as a dungeon is cleared or as you leave it; the time column's new hover text, in four languages. [129]
+
+## 13 Dec 2026 · build 128
+
+### In short
+
+- New player history: everyone you've been in a dungeon with, how often, how the runs went and when, with a note of your own on each player.
+- New player recap frame: shows which players of your party or force you've played with before, with a short summary and your note.
+- Both open from two new buttons in the meter's title bar.
+- Scenes saved before keep the two new frames closed: open them and save your scenes again (Overwrite).
+
+### In detail
+
+**Player history**
+- A new window, opened and closed by a new button in the meter's title bar (a book with a person, right of the twin library's), that keeps everyone you've been in a dungeon run with. A run is one visit to a dungeon's map, from your arrival until you arrive on another map; teleports and wipes inside don't end it. It's kept as you leave, with every player who was in your party at any time of it, or else in your force, and which of the two they were; a run with no one else isn't kept. Dungeons are the maps 600000–699999, the tiered instances, the Abyss Corridor and Nightmare. The history starts empty with this version and records while the overlay runs. [128]
+- Each run keeps the dungeon, the day and time you arrived, the time inside, the bosses killed of its boss fights (every pull counts, wipes too) and whether it was cleared: when the game said so, which it does after a dungeon's last boss, and in the tiered instances and Nightmare, which never say so, when the run's last boss fight ended in a kill. A run still on when the overlay closes is kept as far as it went. If the game closes while you're inside, the time inside ends when the game last sent anything from there, not at your next login. [128]
+- The list shows each player with their server and class, the runs together, how many were cleared, when you last played together and the first line of your note. Search by name or server, and sort by last played (at first), runs together or name. [128]
+- A click opens a player's page: server and class, when you first and last met, the runs together (cleared, in your party or only in your force), your note (several lines if you like, kept when you click elsewhere) and every run, the newest first, with its dungeon, start, time inside, result, bosses and whether they were in your party or your force. **Forget this player** (click twice) takes them out of the history and out of every run. [128]
+- Like the twin library, it takes clicks while the game has focus at first (its hand), also with settings saved before this version. [128]
+- The history is kept in player-history.json next to the settings, and the file as each session found it in player-history.json.bak. A save that fails because another program holds the file for a moment is made with the next change or as the overlay closes. A file that can't be read is kept as player-history.json.unreadable and the history starts empty, so nothing is written over it. [128]
+
+**Player recap**
+- A new frame, turned on and off by a new button in the meter's title bar (a person with a tick, right of the MVP frame's). It lists the players in your party or force right now whom you've been in a dungeon with before, your party first and your force under a line of its own, each with server, class, the runs together and cleared, the day you last played together and the first line of your note; hover for the whole note, click to open their page in the player history (a history folded with its eye unfolds). Players you meet for the first time aren't listed; with no one known, only its title line shows. [128]
+- It follows your group as players join or leave, and keeps its place, its eye and its hand like the other frames; scenes open, fold and place both new windows too. **Settings → Visuals** has **Clickable without focus** and **Title line always clickable** for both, but no scale or opacity. [128]
+- Scenes saved before this version keep both closed, so applying one (also by a workflow) turns the recap off and closes the history until that scene is saved again. [128]
+
+**DPS meter**
+- For the two new buttons the meter is 44 px wider at 100 % UI scale wherever its title bar sets the width: with the two columns shown at first it's 530 px wide instead of 486, and 556 px instead of 512 while the tour's "?" is still in the title bar. A meter whose columns make it wider keeps its width. [128]
+
+**Texts**
+- The player history, the player recap and their buttons and hover texts, in four languages; the tour's step on the frame buttons names both. [128]
+
+## 11 Dec 2026 · build 127
+
+### In short
+
+- The MVP frame's dodge card is now Most perfect dodges: it counts each dodge that caught an attack at the right moment.
+- A player's details show their perfect dodges beside Evade, also in older history entries.
+- Invincible in the details now counts only invulnerability skills and immune phases, no longer the hits a perfect dodge caught.
+
+### In detail
+
+**MVP frame**
+- The card **Dodged the most attacks** is now **Most perfect dodges**: it counts a player's dodges that caught at least one attack at the right moment, each once, however many hits it caught (up to 123 in the recordings), in place of the attacks on them the game marked as evaded, which no longer count. The game tells such a hit by the short invulnerability that every class's dodge skill gives: in 71 recordings, 6,376 of the 7,171 hits on players that found them immune came during it. [127]
+
+**Player details**
+- The damage tiles get **Perfect dodge** after **Evade**, and the skill table a **Perfect dodge** column after **Evade**: under **Incoming** the player's own perfect dodges, under **Outgoing** those of their targets that caught their attacks, as in PvP. It's a count, without a rate. Each dodge counts once, in the row of the first of its hits shown, so the rows add up to the tile; with some attackers or targets picked, only their hits count. History entries saved before this version show them too. [127]
+- **Invincible** now counts only attacks on a target that was immune through an invulnerability skill or an immune phase, such as a boss's. A hit a perfect dodge caught still counts as an attack, but no longer as **Invincible**, so **Invincible** and its rate are lower wherever perfect dodges caught hits. [127]
+- The playback's list of events names such a hit **Perfect dodge** where it said **Invincible**. [127]
+
+**Texts**
+- The card's new name and hover text, the MVP frame's description in its settings, and hover texts for **Perfect dodge** and **Invincible** on their tiles and column heads, in four languages. [127]
+
+## 11 Dec 2026 · build 126
+
+### In short
+
+- When your group forms or you join one and are teleported into a dungeon or a battlefield, the group frame shows your party as soon as you arrive.
+- A party member who comes into sight now gets a row in the group frame at once, showing their last known HP in grey until a new one comes.
+- Party members on your map no longer drop out of the group frame after two minutes without an HP change.
+- Hover a member's HP bar to see their combat power and gear score.
+
+### In detail
+
+**Group frame**
+- Right after your group forms or someone joins, a few seconds before the teleport into a dungeon or a battlefield, the game names each member with their ids on the map you're about to enter. The overlay now keeps those messages for that map: your party is in the frame with names and classes from the moment you arrive. Until now the new map's frame started empty, filled up as each member's HP first changed, and showed a member out of sight as "?". A group that already existed gets no such messages; there the frame fills as each member comes into sight or their HP changes. [126]
+- A party member who comes into sight is now in the frame at once; until now only once their HP changed or a party list came, as the game sends a member's HP only when it changes. [126]
+- Until the game sends a member's HP on the map you're on, their bar shows the HP last known (from the map before, or from the game's party messages) in grey, and hovering it says so; a member of whom no HP is known shows "–". With Boss battles only, the bars stay grey until the map's first pull, as no HP is recorded before it, but they follow the game's party messages. [126]
+- A member whose position says they're on your map, in your copy of it, now stays in the frame however long their HP doesn't change; until now anyone without an HP update for two minutes dropped out. A member shown as "?", whom the overlay can't tie to a position, still goes after two minutes, as does everyone until your first map change or teleport after the overlay starts, which tells it your map. [126]
+- Hovering a member's HP bar now also shows their combat power and gear score, as the game sends them with the member's position every two seconds, also while the game has focus. [126]
+
+**DPS meter**
+- Players of your party and force named in those messages before a teleport have their names, classes and group from the moment you arrive, so the damage they take from then on counts for the recovery time too; and a member whose HP comes before they're in sight is named at once when an earlier message of your party or force named them. Until now both showed a number until they came into sight. [126]
+
+**Party members**
+- A member without a legion is now read from the game's join and detail messages, which skipped them until now. [126]
+
+**Texts**
+- The hover texts for the combat power and gear score and for a bar from before this map, in four languages. [126]
+
+## 11 Dec 2026 · build 125
+
+### In short
+
+- In a force, a player who fills a free place or is moved to another party after the force formed now gets that party's number in the DPS meter and is grouped with it.
+- History entries saved by 1.0.124 now show a player who filled a free place in your party with your party's number.
+
+### In detail
+
+**DPS meter**
+- A player who joins a party of your force after the force formed, to fill a free place or moved there from another party, now gets that party's number, in the table and every boss fight, live and in history entries saved from this version on, and **Group rows by party** puts them with it. A player has one row and one number per map, so one who changed parties shows the new number for that whole map, also in its fights before the change; one who changed while away from your map gets it once they are back on it. The game names only the party they join, not its number, so the overlay takes the number it learned when the force formed: started after that, it shows none, as before. Until now such a player got no number (a newcomer to your party stood apart from it) or kept their old party's. [125]
+- A member of your party without a number of their own now shows your number and is grouped with your party, also in history entries saved by 1.0.124, which kept no number for a player who filled a free place in your party. [125]
+
+## 10 Dec 2026 · build 124
+
+### In short
+
+- In a force, the DPS meter can show which party each player is in: a small box with the party's number before their class icon (Settings → **DPS meter** → **Party numbers**, hidden at first). The game sends the numbers only when the force forms, so start the overlay before you form or join the force.
+- **Group rows by party** puts each party's players together, in the table and in every boss fight, and orders the parties by their sum of the column you sort by: sorted by damage, the party that did the most comes first, even when another party has the top player.
+- **Add party sum rows** adds a **Sum** row under each party, like the one under a boss fight's players.
+- UHS and recovery time count again for your force's other parties in their own rows, as before version 1.0.123. The bottom bar, a boss fight's **Sum** row and the group's UHS and recovery time in the fight graphs and best runs still count only you and your party.
+
+### In detail
+
+**DPS meter**
+- **Party numbers** (Settings → **DPS meter**, hidden at first): in a force, a filled box with each player's party number (1 to 4, as the game numbers the force's parties) before their class icon, yours too, in the table and in every boss fight, live, for earlier pulls and in history entries saved from this version on. Rows without a number keep the box's room while any row has one, so the class icons stay in line, and the meter's automatic width grows by that room. [124]
+- The game sends the party numbers only when a force forms, a party joins it or a player is moved to another party, never on a map change, so the overlay keeps each player's number across maps until they leave the force or it ends. An overlay started after the force formed shows none: 6 of the 8 recorded forces were captured that way. [124]
+- **Group rows by party** (needs **Party numbers**, off at first): each party's players together, sorted inside the party by the column you sort by as before. The parties follow each other by their sum of that column (by recovery time: the party's UHS ÷ the damage it took while its UHS counted; by **Time alive**: its seconds added up), the highest first, or the lowest when you sort that way; a party without a value (–) goes after the others, and ties go by the party's damage, then its number. So the first party isn't always the top player's. [124]
+- Without numbers (an overlay started after the force formed, or a history entry saved before this version), **Group rows by party** puts your party and the rest of your force apart, without a number; outside a force it groups your party. Players outside your party and force come last; on your own nothing is grouped. [124]
+- **Add party sum rows** (needs both, off at first): a **Sum** row under each party's players from two players on, in the table and every boss fight, with every column shown added up (Time alive left empty) and the aggro, stagger and boss columns as the party's share. Its **Taken** is the column above added up and its recovery time the party's UHS ÷ the damage it took while its UHS counted, so both can differ from the boss fight's **Sum** row, which stays last and shows the damage you and your party took while your UHS counted. The rest of your force without numbers gets one only while it could be one party (five players at most); players outside your party and force get none. Each **Sum** row counts as a row for **Visible rows**, and a click on one selects no one and opens nothing. [124]
+- UHS, and with it the recovery time, count again for every party of your force in their own rows (1.0.123 showed them 0 and –), so each party's **Sum** row has its own. The bottom bar, a boss fight's **Sum** row, the fight graphs' "UHS*", "Taken*" and "Rec.*" and your best runs' group values still add up only you and your party; a best kept live now leaves the other parties out, as a stored run does. History entries saved by 1.0.123 kept no UHS for the other parties: there the **Sum** row of the rest of your force shows –. [124]
+
+**Force members**
+- A player named only when their party joins your force or they're moved to another party of it, or in the force's member list, now counts as a member of your force at once; until now they stayed a stranger until your own row of that list came. Every row of the member list is read now (rows of larger parties were lost). Seen only in test captures so far. [124]
+
+**Texts**
+- The hover texts of the UHS column and its setting say UHS counts for your force too (the setting's also that the bottom bar adds up you and your party), the one of **Visible rows** that a party's **Sum** row counts as a row, and the one of **Statistics scope** that a party's **Sum** row has that party's own UHS, damage taken and recovery time; the new settings, the party number box and the parties' **Sum** rows have hover texts of their own. All in four languages. [124]
+
 ## 10 Dec 2026 · build 123
 
 ### In short

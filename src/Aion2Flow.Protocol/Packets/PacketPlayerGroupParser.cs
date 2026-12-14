@@ -15,6 +15,13 @@ internal readonly record struct PacketPlayerGroupMember(PacketPlayerGroupKind Ki
     public bool HasIdentityProfile => OriginServerId > 0 && !string.IsNullOrEmpty(Nickname);
 }
 
+// A member row of any group packet as ReadMemberRows reads it: its core (entity 0 when not on your map; the character id;
+// in a force packet its party's number and block's party id, else 0) and, since build 126, its slot (place in its party)
+// and server, the name, and what follows the name in all eight row packets: the class code (0 when no valid one follows)
+// and HP and max HP (the map's the row came on: at a map change the old one's; 0 and 0 off your map).
+internal readonly record struct PacketGroupRow(int EntityId, long CharacterId, byte Party, long PartyId, byte Slot, int Server, string Name, int ClassCode, int Hp,
+    int MaxHp);
+
 internal readonly record struct PacketPlayerGroupProfile(PacketPlayerGroupKind Kind, int OriginServerId, string Nickname, uint GroupId, byte SubPartyIndex, byte MemberSlotIndex);
 
 internal readonly record struct PacketPlayerGroupRosterParseResult(int MemberCount, int ProfileCount)
@@ -24,7 +31,6 @@ internal readonly record struct PacketPlayerGroupRosterParseResult(int MemberCou
 
 internal static class PacketPlayerGroupParser
 {
-    private const int ForceRowFixedNamePrefixLength = 100;
     private const int PartyRowFixedNamePrefixLength = 110;
     private const int ExpectedUuidLength = 36;
     internal const int MaxForceMemberRows = 32;
@@ -105,13 +111,23 @@ internal static class PacketPlayerGroupParser
         return TryReadPartyProfileRow(body, 0, out profile, out _);
     }
 
+    // 0x1D96, a party joining your force or a member moved to another party of it: that party's block, then one of its
+    // members' row at 14, read as a roster's (a block of 1-5 rows, state 00 or 03), with their party's number (b124). One
+    // not on your map (entity 0) stays unread: GroupLeaves ties them at their spawn, with their number. Until build 124 the
+    // row's GroupId was the u32 at 4, the party id's high half: one value for every party and force of a source, which left
+    // the member Unknown until your own row of that list came; and only blocks of 1-2 rows in state 03 were read.
     public static bool TryParseForceMember(ReadOnlySpan<byte> packet, out PacketPlayerGroupMember member)
     {
         member = default;
-        if (!TryReadPayload(packet, 0x1D, 0x96, out var body))
+        if (!TryReadPayload(packet, 0x1D, 0x96, out var body) || !TryReadCompactForceProfileRow(body, 14, out var row, out _))
             return false;
 
-        return TryReadForceMemberRow(body, 0, out member, out _);
+        var number = PartyNumber(body, 14, default).Number;
+        if (number == 0)
+            return false;
+
+        member = row with { SubPartyIndex = number };
+        return true;
     }
 
     public static bool TryParseForceProfile(ReadOnlySpan<byte> packet, out PacketPlayerGroupMember member)
@@ -123,6 +139,9 @@ internal static class PacketPlayerGroupParser
         return TryReadCompactForceProfileRow(body, 0, out member, out _);
     }
 
+    // 0x0A96, a member joining a party of your force (a refill, or one moved there): [u64 party id], then their row at 8. The
+    // profile of one not on your map (entity 0); GroupLeaves reads every row by its uuid (ReadMemberRows) and the party id
+    // (ReadJoinParty).
     public static bool TryParseForceRosterProfile(ReadOnlySpan<byte> packet, out PacketPlayerGroupProfile profile)
     {
         profile = default;
@@ -131,6 +150,11 @@ internal static class PacketPlayerGroupParser
 
         return TryReadForceRosterProfileRow(body, 0, out profile, out _);
     }
+
+    // 0x0A96's party id, else 0. No number comes with it: GroupLeaves takes the one a block gave that id (a party id never
+    // changed its number: 0 of 51 blocks, b124; rec#28's 0x0A96s named its blocks' ids).
+    public static long ReadJoinParty(ReadOnlySpan<byte> packet) =>
+        TryReadPayload(packet, 0x0A, 0x96, out var body) && body.Length >= sizeof(long) ? BinaryPrimitives.ReadInt64LittleEndian(body) : 0;
 
     public static PacketPlayerGroupRosterParseResult ParseForceRosterSnapshot(
         ReadOnlySpan<byte> packet,
@@ -144,10 +168,21 @@ internal static class PacketPlayerGroupParser
         if (declaredProfileCount is <= 0 or > MaxForceMemberRows || profiles.Length < declaredProfileCount)
             return default;
 
+        // A snapshot can come with fewer rows than it declares (2 of 4 snapshot frames in 22 recordings, 6-29 Nov 2026): the
+        // rows it has count.
+        return ReadRosterRows(body, ForceRosterSnapshotRowsOffset, declaredProfileCount, members, profiles);
+    }
+
+    // The rows of a force roster (0x0296) or member list (0x1E96), found by their shape from offset on, at most maxRows: a
+    // profile for every row (never with a number: GroupLeaves carries numbers), a member for every row on your map (entity
+    // > 0) with its party's number (PartyNumber: the block's for as many rows as it declares).
+    private static PacketPlayerGroupRosterParseResult ReadRosterRows(ReadOnlySpan<byte> body, int offset, int maxRows, Span<PacketPlayerGroupMember> members,
+        Span<PacketPlayerGroupProfile> profiles)
+    {
         var memberCount = 0;
         var profileCount = 0;
-        var offset = ForceRosterSnapshotRowsOffset;
-        while (profileCount < declaredProfileCount && offset <= body.Length - CompactProfileNameLengthOffset - 1)
+        (byte Number, int Left, long Id) block = default;
+        while (profileCount < maxRows && offset <= body.Length - CompactProfileNameLengthOffset - 1)
         {
             if (!TryReadCompactForceRosterRow(body, offset, out var row, out var rowTailOffset))
             {
@@ -155,6 +190,7 @@ internal static class PacketPlayerGroupParser
                 continue;
             }
 
+            block = PartyNumber(body, offset, block);
             profiles[profileCount++] = new PacketPlayerGroupProfile(
                 PacketPlayerGroupKind.Force,
                 row.OriginServerId,
@@ -168,15 +204,27 @@ internal static class PacketPlayerGroupParser
                 if (memberCount >= members.Length)
                     return default;
 
-                members[memberCount++] = row;
+                members[memberCount++] = row with { SubPartyIndex = block.Number };
             }
 
             offset = Math.Max(rowTailOffset, offset + 1);
         }
 
-        // A snapshot can come with fewer rows than it declares (2 of 4 snapshot frames in 22 recordings, 6-29 Nov 2026): the
-        // rows it has count.
         return profileCount > 0 ? new PacketPlayerGroupRosterParseResult(memberCount, profileCount) : default;
+    }
+
+    // The party (1-4) of the force a row is in, from the block right before its party's first row: [u64 party][u8 number]
+    // [u32 size][u8 rows] (0x0296 after its head, 0x1D96 at 0, 0x1E96 after its count), and the block's rows left after
+    // this one. A row without one keeps the last block's number while that block has rows left, else 0: a refused row or
+    // header never lends the block before it its number. 115 blocks in 8 recordings and 37 fixtures: size 5, rows as
+    // declared, one number per party id, yours = your 0x0092 party's 45 of 45 (b124). The force's number of the party, not
+    // MemberSlotIndex (the row's place in its party). With it the block's party id (b125: a 0x0A96 names only that).
+    private static (byte Number, int Left, long Id) PartyNumber(ReadOnlySpan<byte> body, int row, (byte Number, int Left, long Id) last)
+    {
+        var at = row - 14;
+        return at >= 0 && body[at + 8] is >= 1 and <= 4 && BinaryPrimitives.ReadUInt32LittleEndian(body[(at + 9)..]) is >= 1 and <= 8 &&
+               body[at + 13] >= 1 && body[at + 13] <= body[at + 9] ? (body[at + 8], body[at + 13] - 1, BinaryPrimitives.ReadInt64LittleEndian(body[at..]))
+            : last.Left > 0 ? (last.Number, last.Left - 1, last.Id) : default;
     }
 
     public static int ParsePartyMemberList(ReadOnlySpan<byte> packet, Span<PacketPlayerGroupMember> destination)
@@ -228,40 +276,27 @@ internal static class PacketPlayerGroupParser
         return count;
     }
 
-    public static int ParseMemberList(ReadOnlySpan<byte> packet, Span<PacketPlayerGroupMember> destination)
+    // 0x1E96, the force's member list (fixtures only, none in the user's recordings): [u8 count of blocks], then each party's
+    // block and rows as in 0x0296. Every row is a force row with its block's number (b124): until then rows after a block's
+    // first were read as party rows, so another party's members became PartyMember, and rows of 3-5 row blocks or in state
+    // 00 were lost (3 of 5 in fixture 20261007155148). Rows are found by their shape, as 0x0296's (84 of 84 read), and take
+    // their block by position: the same as walking the declared counts.
+    // ponytail: no check that a block's rows are all there (0 of 115 short, b124); drop the frame's numbers if one is.
+    public static PacketPlayerGroupRosterParseResult ParseMemberList(ReadOnlySpan<byte> packet, Span<PacketPlayerGroupMember> members, Span<PacketPlayerGroupProfile> profiles)
     {
-        if (destination.Length == 0 || !TryReadPayload(packet, 0x1E, 0x96, out var body))
-            return 0;
+        if (members.Length == 0 || profiles.Length == 0 || !TryReadPayload(packet, 0x1E, 0x96, out var body))
+            return default;
 
-        var count = 0;
-        var offset = body.Length > 0 ? 1 : 0;
-        while (count < destination.Length && count < MaxForceMemberRows && offset <= body.Length - 25)
-        {
-            if (TryReadForceMemberRow(body, offset, out var member, out var rowLength))
-            {
-                destination[count++] = member;
-                offset += rowLength;
-                continue;
-            }
-
-            if (TryReadDirectPartyMemberRow(body, offset, out member, out rowLength))
-            {
-                destination[count++] = member;
-                offset += rowLength;
-                continue;
-            }
-
-            offset++;
-        }
-
-        return count;
+        return ReadRosterRows(body, 1, Math.Min(profiles.Length, MaxForceMemberRows), members, profiles);
     }
 
     // Every member row of a group packet by its core, [i32 entity][u16 server][u16][u8 36][uuid text][u64 character id]: the
     // same in 0x0092, 0x0D92, 0x2292, 0x0296, 0x0A96, 0x1B96, 0x1D96 and 0x1E96, also for a member from another server, whom
     // the readers above skipped until build 113 (14 of 132 list rows, 6-29 Nov 2026), or not on your map (entity 0). As many
-    // as fit.
-    public static int ReadMemberRows(ReadOnlySpan<byte> packet, Span<(int EntityId, long CharacterId)> into)
+    // as fit. In a force packet a row starts 10 bytes before its uuid's length, so each row's party number and its block's
+    // party id come with it (PartyNumber, b124; 0 for a row without a block); party packets' rows start elsewhere, so theirs
+    // mean nothing. Since build 126 also each row's slot, server, name, class and HP (ReadRowTail).
+    public static int ReadMemberRows(ReadOnlySpan<byte> packet, Span<PacketGroupRow> into)
     {
         var reader = new PacketSpanReader(packet);
         if (!reader.TryReadVarInt(out _) || !reader.TryAdvance(2))
@@ -269,16 +304,35 @@ internal static class PacketPlayerGroupParser
 
         var body = reader.RemainingSpan;
         var count = 0;
+        (byte Number, int Left, long Id) block = default;
         for (var at = 8; at + 1 + ExpectedUuidLength + sizeof(long) <= body.Length && count < into.Length; at++)
         {
             if (body[at] != ExpectedUuidLength || !IsUuidText(body.Slice(at + 1, ExpectedUuidLength)))
                 continue;
 
-            into[count++] = (BinaryPrimitives.ReadInt32LittleEndian(body[(at - 8)..]), BinaryPrimitives.ReadInt64LittleEndian(body[(at + 1 + ExpectedUuidLength)..]));
+            block = PartyNumber(body, at - 10, block);
+            var server = BinaryPrimitives.ReadUInt16LittleEndian(body[(at - 4)..]);
+            var (name, classCode, hp, maxHp) = ReadRowTail(body, at + 1 + ExpectedUuidLength + sizeof(long));
+            into[count++] = new PacketGroupRow(BinaryPrimitives.ReadInt32LittleEndian(body[(at - 8)..]), BinaryPrimitives.ReadInt64LittleEndian(body[(at + 1 + ExpectedUuidLength)..]),
+                block.Number, block.Id, at >= 9 ? body[at - 9] : (byte)0, IsKnownServerId(server) ? server : 0, name, classCode, hp, maxHp);
             at += ExpectedUuidLength + sizeof(long);
         }
 
         return count;
+    }
+
+    // A row's name ([u8 n][text], 45 bytes after its uuid's length) and what follows it in all eight row packets: [i32 class]
+    // [varint HP][varint max HP] (b126: 242 of 242 rows of 17 recordings; the class their spawn's 188 of 188). Empty and zeros
+    // where the name or the class isn't one.
+    private static (string Name, int ClassCode, int Hp, int MaxHp) ReadRowTail(ReadOnlySpan<byte> body, int nameAt)
+    {
+        if (!NicknameParserUtil.TryReadLengthPrefixedIdentityText(body, nameAt, out var name, out _, out var tail))
+            return (string.Empty, 0, 0, 0);
+        if (NicknameParserUtil.TryReadClassCode(body, tail) is not int classCode)
+            return (name, 0, 0, 0);
+
+        var reader = new PacketSpanReader(body[(tail + sizeof(int))..]);
+        return reader.TryReadVarInt(out var hp) && reader.TryReadVarInt(out var maxHp) && hp >= 0 && maxHp >= hp ? (name, classCode, hp, maxHp) : (name, classCode, 0, 0);
     }
 
     // 0x0092: [u8 flags][u64 party][u64 leader][8 bytes], 9 more with flags bit 0 and 121 more with bit 3, then the count of
@@ -326,58 +380,6 @@ internal static class PacketPlayerGroupParser
         return false;
     }
 
-    private static bool TryReadForceMemberRow(ReadOnlySpan<byte> body, int rowOffset, out PacketPlayerGroupMember member, out int rowLength)
-    {
-        member = default;
-        rowLength = 0;
-        if (rowOffset < 0 || rowOffset + 25 > body.Length)
-            return false;
-
-        var subPartyIndex = body[rowOffset + 8];
-        var memberSlotIndex = body[rowOffset + 15];
-        if (subPartyIndex is < 1 or > 4 ||
-            body[rowOffset + 9] != 0x05 ||
-            body[rowOffset + 10] != 0 ||
-            body[rowOffset + 11] != 0 ||
-            body[rowOffset + 12] != 0 ||
-            body[rowOffset + 13] is not (0x01 or 0x02) ||
-            body[rowOffset + 14] != 0x03 ||
-            memberSlotIndex is < 1 or > 6)
-        {
-            return false;
-        }
-
-        var entityId = BinaryPrimitives.ReadInt32LittleEndian(body[(rowOffset + 16)..]);
-        var originServerId = BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 20)..]);
-        var originServerIdCopy = BinaryPrimitives.ReadUInt16LittleEndian(body[(rowOffset + 22)..]);
-        if (entityId <= 0 || !IsKnownServerId(originServerId) || originServerId != originServerIdCopy)
-            return false;
-
-        var uuidLength = body[rowOffset + 24];
-        var nameLengthOffset = rowOffset + 25 + uuidLength + 8;
-        if (uuidLength != ExpectedUuidLength || nameLengthOffset >= body.Length)
-            return false;
-
-        var nameLength = body[nameLengthOffset];
-        if (nameLength == 0 || nameLengthOffset + 1 + nameLength > body.Length)
-            return false;
-
-        TryReadIdentityName(body, nameLengthOffset, requireValidText: false, out var nickname, out _);
-        rowLength = ForceRowFixedNamePrefixLength + uuidLength + nameLength;
-        if (rowOffset + rowLength > body.Length)
-            return false;
-
-        member = new PacketPlayerGroupMember(
-            PacketPlayerGroupKind.Force,
-            entityId,
-            BinaryPrimitives.ReadUInt32LittleEndian(body[(rowOffset + 4)..]),
-            subPartyIndex,
-            memberSlotIndex,
-            originServerId,
-            nickname);
-        return true;
-    }
-
     private static bool TryReadDirectPartyMemberRow(ReadOnlySpan<byte> body, int rowOffset, out PacketPlayerGroupMember member, out int rowLength)
     {
         member = default;
@@ -385,8 +387,12 @@ internal static class PacketPlayerGroupParser
         if (rowOffset < 0 || rowOffset + 11 > body.Length)
             return false;
 
+        // The row's first byte says which optional parts follow its name (bit 0 a legion's name, bit 1 the u32 after it, bit 2 a
+        // part before the combat power): 3 in 225 of 242 rows, 0 (no legion) in 13, 7 in 4 (b126). Until build 126 only 3 was
+        // read here, so a member without a legion lost their join and detail rows (1 seen); the profile and compact rows below
+        // start with the same mask.
         var memberSlotIndex = body[rowOffset + 1];
-        if (body[rowOffset] != 0x03 || memberSlotIndex is < 1 or > 5)
+        if (body[rowOffset] > 0x07 || memberSlotIndex is < 1 or > 5)
             return false;
 
         var entityId = BinaryPrimitives.ReadInt32LittleEndian(body[(rowOffset + 2)..]);
@@ -426,7 +432,7 @@ internal static class PacketPlayerGroupParser
             return false;
 
         var memberSlotIndex = body[rowOffset + 1];
-        if (body[rowOffset] is not (0x00 or 0x03) ||
+        if (body[rowOffset] > 0x07 ||
             memberSlotIndex is < 1 or > 6 ||
             BinaryPrimitives.ReadInt32LittleEndian(body[(rowOffset + 2)..]) != 0)
         {
@@ -548,7 +554,7 @@ internal static class PacketPlayerGroupParser
             return false;
 
         var memberSlotIndex = body[rowOffset + 1];
-        if (body[rowOffset] > 0x04 || memberSlotIndex is < 1 or > 6)
+        if (body[rowOffset] > 0x07 || memberSlotIndex is < 1 or > 6)
             return false;
 
         var entityId = BinaryPrimitives.ReadInt32LittleEndian(body[(rowOffset + 2)..]);

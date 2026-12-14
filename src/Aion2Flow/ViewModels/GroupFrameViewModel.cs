@@ -39,6 +39,9 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
     internal static readonly IBrush DistanceOrangeBrush = new ImmutableSolidColorBrush(Color.Parse("#F5A03C"));
     internal static readonly IBrush DistanceRedBrush = LowHpBrush;
     internal static readonly IBrush DistanceOutOfRangeBrush = new ImmutableSolidColorBrush(Color.Parse("#9AA0A6"));
+    // A bar of HP from before this map (GroupLeaves.MemberOf: another map's, a group row's) until this map sends theirs: the
+    // frame's grey, as past the range. Not faded: a member just come into sight is past the range too, their row faded already.
+    internal static readonly IBrush LastKnownHpBrush = DistanceOutOfRangeBrush;
     // A member's position also comes from 0x1C92, and while they're in sight it holds until they move or leave (yours: see
     // OwnHeading).
     private const long MemberPositionStaleMilliseconds = 30_000;
@@ -137,11 +140,17 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
             row.IsDead = member.CurrentHp == 0;
             row.IsBossTarget = member.IsBossTarget;
             row.Deaths = settings.GroupFrameShowDeaths ? member.Deaths : 0;
-            if (member.CurrentHp is long hp)
+            // What the capture knows of a member (GroupLeaves, b126): their HP as last known for a bar before this map sends
+            // theirs, and their combat power and gear score. Not yours, nor the tour's demo fight's.
+            var known = member.IsLocalPlayer || DemoScene is not null ? default : GroupLeaves.MemberOf(member.EntityId);
+            // No HP from this map yet: the last known, in grey; never a 0, a "Dead" they may be no more (6 of 111 last
+            // statuses before a new map were 0).
+            var fromBefore = member.CurrentHp is null && known.Hp > 0 && known.MaxHp > 0;
+            if ((fromBefore ? known.Hp : member.CurrentHp) is long hp)
             {
-                var maxHp = Math.Max(1, Math.Max(hp, member.MaxHp ?? hp));
+                var maxHp = Math.Max(1, Math.Max(hp, (fromBefore ? known.MaxHp : member.MaxHp) ?? hp));
                 var ratio = hp / (double)maxHp;
-                row.HpBar = new ProgressSegment(ratio, ratio > 0.6 ? HighHpBrush : ratio > 0.3 ? MidHpBrush : LowHpBrush);
+                row.HpBar = new ProgressSegment(ratio, fromBefore ? LastKnownHpBrush : ratio > 0.6 ? HighHpBrush : ratio > 0.3 ? MidHpBrush : LowHpBrush);
                 // Shields as parts of max HP over the HP bar, reading "5% + 75%".
                 CollectShields(member.EntityId, hp > 0 ? maxHp : 0, now);
                 var (segments, parts) = LayoutShields(ratio, _rowShields, settings.GroupFrameShieldOnRight, fadedNow);
@@ -150,14 +159,16 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
                 row.HpText = hp == 0
                     ? localization["GroupFrame_Dead"]
                     : string.Create(CultureInfo.InvariantCulture, $"{(_rowShields.Count > 0 ? "+ " : "")}{Math.Max(1, (int)(ratio * 100))}%");
-                row.HpToolTip = HpToolTip(hp, maxHp, _rowShieldAmounts, localization["GroupFrame_ShieldTip"], CultureInfo.CurrentCulture);
+                row.HpToolTip = MemberToolTip(HpToolTip(hp, maxHp, _rowShieldAmounts, localization["GroupFrame_ShieldTip"], CultureInfo.CurrentCulture),
+                    fromBefore ? localization["GroupFrame_HpFromBeforeTip"] : null, known.Power, known.Gear, localization["GroupFrame_PowerTip"], CultureInfo.CurrentCulture);
             }
             else
             {
                 row.HpBar = null;
                 row.SetShields([], []);
-                row.HpText = string.Empty;
-                row.HpToolTip = null;
+                // No HP of theirs came: the app's sign for it (Time alive's "–"), not an empty bar a healer reads as 0 %.
+                row.HpText = "–";
+                row.HpToolTip = MemberToolTip(null, null, known.Power, known.Gear, localization["GroupFrame_PowerTip"], CultureInfo.CurrentCulture);
             }
 
             // The purple frame shows a debuff even when their icons are turned off.
@@ -391,6 +402,23 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
         return text + "\n" + string.Format(culture, shieldFormat, amounts);
     }
 
+    // The bar's hover text: the HP and shields (HpToolTip), a note while that HP is from before this map, and their combat power
+    // and gear score as their heartbeats send them (b126; 0 for none, as yours). Null when there's nothing to say. Plain
+    // concatenation, as it runs on every frame.
+    internal static string? MemberToolTip(string? hp, string? note, int combatPower, int gearScore, string powerFormat, CultureInfo culture)
+    {
+        var text = hp;
+        if (note is not null)
+            text = text is null ? note : text + "\n" + note;
+        if (combatPower > 0 || gearScore > 0)
+        {
+            var power = string.Format(culture, powerFormat, combatPower, gearScore);
+            text = text is null ? power : text + "\n" + power;
+        }
+
+        return text;
+    }
+
     private static string Points(double part) =>
         Math.Max(1, (int)Math.Round(Math.Min(1, part) * 100)).ToString(CultureInfo.InvariantCulture);
 
@@ -470,7 +498,8 @@ public partial class GroupFrameMemberRow(int entityId) : ObservableObject
     [ObservableProperty]
     public partial string HpText { get; set; } = string.Empty;
 
-    // Shown on hover: the HP and shield amounts the bar stands for (null: no HP known, nothing to show).
+    // Shown on hover: the HP and shield amounts the bar stands for, a note while that HP is from before this map, and their
+    // combat power and gear score (null: nothing to show).
     [ObservableProperty]
     public partial string? HpToolTip { get; set; }
 

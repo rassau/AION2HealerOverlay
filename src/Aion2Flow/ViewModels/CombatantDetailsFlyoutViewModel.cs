@@ -980,6 +980,16 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
             skillMetrics = new SkillMetrics(eventKey);
 
         var mechanic = detailEvent.Mechanic;
+        var observation = detailEvent.Observation;
+        // A hit a perfect dodge caught (PerfectDodge, the user's wish, 11 Dec 2026) is an attempt, but no Invincible: that
+        // is for invulnerability skills and immune phases. The dodge counts once in the section, in its first record's row.
+        if (PerfectDodge.Is(in observation))
+        {
+            mechanic = mechanic with { InvincibleCount = 0 };
+            if (aggregation.IsNewPerfectDodge(detailEvent.TargetId, observation.Marker))
+                skillMetrics.PerfectDodgeTimes++;
+        }
+
         skillMetrics.ProcessMechanic(in mechanic);
         aggregation.CountOccurrence(eventKey, detailEvent.SourceId, detailEvent.TargetId, detailEvent.ObservedAtMilliseconds, detailEvent.SourceObservationOrdinal, detailEvent.Revision);
     }

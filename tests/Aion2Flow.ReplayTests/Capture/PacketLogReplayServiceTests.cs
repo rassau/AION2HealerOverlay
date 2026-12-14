@@ -881,7 +881,6 @@ public sealed class PacketLogReplayServiceTests
 
         const int selfId = 11531;
         const int targetId = 5515;
-        const uint forceGroupId = 690_480_796;
         var entries = ReadAllJournalEntries(replay);
 
         Assert.Contains(
@@ -894,19 +893,27 @@ public sealed class PacketLogReplayServiceTests
             static entry => entry.Raw.Opcode == 0x0D92 &&
                             entry.State is { EntityId: targetId, StateCode: StateCodes.PlayerGroupMembership, GroupMembership.Kind: PlayerGroupKind.Party, GroupMembership.SubPartyIndex: 0, GroupMembership.MemberSlotIndex: 2 });
 
+        // Force rows carry no group since build 124 (the u32 read as one was the party id's high half: one value for every
+        // party and force of a source); the block's number is the row's SubPartyIndex.
         Assert.Contains(
             entries,
             static entry => entry.Raw.Opcode == 0x1E96 &&
-                            entry.State is { EntityId: selfId, StateCode: StateCodes.PlayerGroupMembership, GroupMembership.Kind: PlayerGroupKind.Force, GroupMembership.GroupId: forceGroupId, GroupMembership.SubPartyIndex: 1, GroupMembership.MemberSlotIndex: 1 });
+                            entry.State is { EntityId: selfId, StateCode: StateCodes.PlayerGroupMembership, GroupMembership.Kind: PlayerGroupKind.Force, GroupMembership.GroupId: 0, GroupMembership.SubPartyIndex: 1, GroupMembership.MemberSlotIndex: 1 });
 
         Assert.Contains(
             entries,
             static entry => entry.Raw.Opcode == 0x1D96 &&
-                            entry.State is { EntityId: targetId, StateCode: StateCodes.PlayerGroupMembership, GroupMembership.Kind: PlayerGroupKind.Force, GroupMembership.GroupId: forceGroupId, GroupMembership.SubPartyIndex: 4 });
+                            entry.State is { EntityId: targetId, StateCode: StateCodes.PlayerGroupMembership, GroupMembership.Kind: PlayerGroupKind.Force, GroupMembership.GroupId: 0, GroupMembership.SubPartyIndex: 4 });
 
         Assert.True(replay.SceneOwner.MetadataRegistry.TryGetPcMetadata(targetId, out var targetMetadata));
         Assert.Equal("星昂", targetMetadata.Nickname);
         Assert.Equal(PlayerGroupRelation.PartyMember, targetMetadata.GroupRelation);
+
+        // The member moved through the parties keeps their party row (PartyMember) and has the number of their latest block;
+        // you, alone in your block, #1 (b124).
+        var moved = entries.Last(static entry => entry.Raw.Opcode is 0x1D96 or 0x1E96 && entry.State is { EntityId: targetId, StateCode: StateCodes.PlayerGroupMembership });
+        AssertLiveParty(replay, moved.State!.Value.GroupMembership.SubPartyIndex, targetId);
+        AssertLiveParty(replay, 1, selfId);
     }
 
     [Fact]
@@ -938,6 +945,8 @@ public sealed class PacketLogReplayServiceTests
 
         AssertLiveGroupRelations(replay, PlayerGroupRelation.PartyMember, 4327, 9183, 9429, 16102);
         AssertLiveGroupRelation(replay, 13028, PlayerGroupRelation.Unknown);
+        // A plain party: the game sends no party number (b124).
+        Assert.DoesNotContain(entries, static entry => entry.State is { StateCode: StateCodes.PlayerGroupMembership, GroupMembership.SubPartyIndex: > 0 });
     }
 
     [Fact]
@@ -963,6 +972,10 @@ public sealed class PacketLogReplayServiceTests
         AssertLiveGroupRelations(replay, PlayerGroupRelation.PartyMember, 3446, 3817, 13319, 15591);
         AssertLiveGroupRelations(replay, PlayerGroupRelation.ForceMember, 1307, 1549, 5142, 5193, 5927);
         AssertLiveGroupRelation(replay, 2204, PlayerGroupRelation.Unknown);
+        // The party numbers on the map after the force formed (b124): journaled again there with each tie and your 0x3336,
+        // as the roster came with the old map's ids (M1): you and your party #2, the other party #1.
+        AssertLiveParty(replay, 2, [replay.SceneOwner.MetadataRegistry.LocalPlayerEntityId, 3446, 3817, 13319, 15591]);
+        AssertLiveParty(replay, 1, 1307, 1549, 5142, 5193, 5927);
 
         Assert.All(
             new[] { 1549, 5142, 5927 },
@@ -1006,6 +1019,35 @@ public sealed class PacketLogReplayServiceTests
         AssertLiveGroupRelations(replay, PlayerGroupRelation.PartyMember, 1285, 2664, 9551, 15547);
         AssertLiveGroupRelations(replay, PlayerGroupRelation.ForceMember, 870, 6538, 8108, 9301, 15480);
         AssertLiveGroupRelation(replay, 9142, PlayerGroupRelation.Unknown);
+        // The party numbers on the map after the force formed (b124, M1): you and your party #2, the other party #1.
+        AssertLiveParty(replay, 2, [replay.SceneOwner.MetadataRegistry.LocalPlayerEntityId, 1285, 2664, 9551, 15547]);
+        AssertLiveParty(replay, 1, 870, 6538, 8108, 9301, 15480);
+    }
+
+    // A member list after each of two leaves (0x1E96; this capture starts inside a force) gives your block (#1): three rows,
+    // then two, all on your map, so each row a member (a profile too, as a roster's row) and a force row with number 1
+    // (b124; until then rows after a block's first were read as party rows and a block of three was refused: 3 of the 5
+    // rows were lost). Your live number is 1. Since build 125 GroupLeaves also journals a force row with the number (slot 0)
+    // for each member tied here whose number is new, before the list's own rows for them: two in the first list, no one in
+    // the second (the same numbers).
+    [Fact]
+    public void Replay_20261007155148_NumbersYourPartyFromTheMemberList()
+    {
+        SetResources();
+
+        var replay = PacketLogReplayService.Replay(FixtureHelper.GetPath($"logs/{ReplayScenarioCatalog.CurrentRoundTripShortUptime}"));
+        var frames = ReadAllJournalEntries(replay)
+            .Where(static entry => entry.Raw.Opcode == 0x1E96 && entry.State is { StateCode: StateCodes.PlayerGroupMembership })
+            .GroupBy(static entry => entry.Raw)
+            .Select(static frame => (
+                Profiles: frame.Count(static entry => entry.State!.Value.EntityId == 0),
+                Members: frame.Where(static entry => entry.State!.Value.EntityId > 0).Select(static entry => entry.State!.Value.GroupMembership).ToArray()))
+            .ToArray();
+
+        Assert.Equal([(3, 2), (2, 0)], frames.Select(static frame => (frame.Members.Count(static member => member.MemberSlotIndex > 0), frame.Members.Count(static member => member.MemberSlotIndex == 0))));
+        Assert.All(frames, static frame => Assert.Equal(frame.Profiles, frame.Members.Count(static member => member.MemberSlotIndex > 0)));
+        Assert.All(frames.SelectMany(static frame => frame.Members), static member => Assert.Equal((PlayerGroupKind.Force, 0u, (byte)1), (member.Kind, member.GroupId, member.SubPartyIndex)));
+        AssertLiveParty(replay, 1, replay.SceneOwner.MetadataRegistry.LocalPlayerEntityId);
     }
 
     [Fact]
@@ -1358,6 +1400,16 @@ public sealed class PacketLogReplayServiceTests
                          } &&
                          stateEntityId == entityId &&
                          stateKind == kind);
+        }
+    }
+
+    // Each of these players' party number in your force as the live registry has it (PcMetadata.Party, b124).
+    private static void AssertLiveParty(PacketLogReplayResult replay, byte number, params int[] entityIds)
+    {
+        foreach (var entityId in entityIds)
+        {
+            Assert.True(replay.SceneOwner.MetadataRegistry.TryGetPcMetadata(entityId, out var metadata), $"missing live PC metadata for {entityId}");
+            Assert.True(metadata.Party == number, $"party number {metadata.Party} for {entityId}, not {number}");
         }
     }
 

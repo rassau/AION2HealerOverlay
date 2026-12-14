@@ -45,7 +45,7 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>Spalte für erlittenen Schaden</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>Der Schaden, den jeder Spieler erlitten hat. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>Spalte für ungeheilte LP-Sekunden (UHS)</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Fehlende LP × Sekunden: wie viel Gesundheit eines Spielers wie lange fehlte. Gezählt für dich und deine Gruppe, solange sie auf deiner Karte sind (im Korps nur deine eigene Gruppe darin), 0 für alle anderen. Für einen Heiler ist weniger besser; die Summe steht in der unteren Leiste. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>Fehlende LP × Sekunden: wie viel Gesundheit eines Spielers wie lange fehlte. Gezählt für dich, deine Gruppe und dein Korps, solange sie auf deiner Karte sind, 0 für alle anderen. Für einen Heiler ist weniger besser; die Summe von dir und deiner Gruppe steht in der unteren Leiste. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>Aggro (Anteil der gegnerischen Angriffe, die auf den Spieler zielen)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>Auto: angezeigt, solange dein Charakter ein Gladiator oder Templer ist. Ein Klick wechselt zwischen Auto, Anzeigen und Ausblenden.</value></data>
@@ -353,7 +353,7 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyone" xml:space="preserve"><value>Debuffs von allen</value></data>
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>Ein: Die angekreuzten Debuffs auf deinem Ziel werden angezeigt, egal wer sie gewirkt hat. Aus: Nur deine eigenen dort. Auf dir ändert sich nichts: Ein Debuff auf dir zählt wie bisher als Buff. Die Spieldaten sagen, was Debuff und was Buff ist; nur wo sie eine Fähigkeit als beides oder keins von beiden führen, entscheidet die Seite dessen, der sie gewirkt hat: Eine von der anderen Seite ist ein Debuff, auf einem Gegner alle außer seinen eigenen und denen seiner Seite (deine Gruppe und dein Korps gehören immer zu dir; in PvP-Gebieten wie dem Abyss gehen die anderen nach der Seite, die das Spiel mit jedem Spieler schickt, sobald deine bekannt ist; anderswo und bis dahin gehört ein Spieler, der auf dieser Karte gegen dich, deine Gruppe oder dein Korps gekämpft hat, egal welcher Fraktion zur anderen Seite, die übrigen gehen nach Fraktion, und einer ohne bekannte Fraktion gehört zu dir). Dein Ziel ist, wem deine letzte gezielte Fähigkeit galt. Abklingzeiten sind immer deine eigenen. Anfangs aus.</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>Sichtbare Zeilen</value></data>
-  <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>Wie viele Spieler die Tabelle des DPS-Meters und jeder seiner Bosskämpfe auf einmal zeigen; die übrigen scrollst du mit dem Mausrad. Anfangs 5.</value></data>
+  <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>Wie viele Spieler die Tabelle des DPS-Meters und jeder seiner Bosskämpfe auf einmal zeigen (die Summenzeile einer Gruppe zählt mit); die übrigen scrollst du mit dem Mausrad. Anfangs 5.</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>Jetzt vom Ziehpunkt des DPS-Meters bestimmt: Es zeigt so viele Zeilen, wie in die gezogene Höhe passen. Ein Doppelklick auf den Ziehpunkt stellt diese Einstellung wieder her (und macht eine mit dem Ziehpunkt eingestellte Breite wieder automatisch).</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>Ziehpunkt</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>DPS-Meter anzeigen</value></data>
@@ -364,7 +364,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>Wächst nach oben</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>Nach unten (anfangs): Die Oberkante des Fensters bleibt, wo sie ist, und es wächst und schrumpft unten, sein Ziehpunkt unten rechts. Nach oben: Seine untere rechte Ecke bleibt, wo sie ist (für Kampfdiagramme weit unten auf dem Bildschirm), und es wächst und schrumpft oben, sein Ziehpunkt oben links in der Titelzeile; mit einer per Ziehpunkt festgelegten Höhe bleibt die Titelzeile beim Wechsel von Tab oder Pull, wo sie ist. In beiden Fällen ragt es nie über den Bildschirmrand hinaus: Was nicht hineinpasst, wird gescrollt.</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>Statistikumfang</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Welche Spieler das DPS-Meter auflistet: nur dich, deine Gruppe, dein ganzes Korps oder alle im Kampf (anfangs). Er bestimmt auch, wen die Summen zusammenzählen: die DPS der unteren Leiste, die Summenzeilen der Bosskämpfe und die Summenlinie der Kampfdiagramme bei Schaden, Heilung, Aggro und Stagger. UHS, erlittener Schaden und Erholungszeit zählen immer für dich und deine Gruppe.</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>Welche Spieler das DPS-Meter auflistet: nur dich, deine Gruppe, dein ganzes Korps oder alle im Kampf (anfangs). Er bestimmt auch, wen die Summen zusammenzählen: die DPS der unteren Leiste, die Summenzeilen der Bosskämpfe und die Summenlinie der Kampfdiagramme bei Schaden, Heilung, Aggro und Stagger. UHS, erlittener Schaden und Erholungszeit zählen immer für dich und deine Gruppe; die Summenzeile einer Gruppe zeigt die Werte dieser Gruppe.</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>Nur ich</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>Gruppe</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>Korps</value></data>
@@ -402,6 +402,8 @@
   <data name="GroupFrame_Title" xml:space="preserve"><value>Gruppe</value></data>
   <data name="GroupFrame_Dead" xml:space="preserve"><value>Tot</value></data>
   <data name="GroupFrame_ShieldTip" xml:space="preserve"><value>Schild: {0}</value></data>
+  <data name="GroupFrame_PowerTip" xml:space="preserve"><value>Kampfkraft {0:N0} · Ausrüstungswert {1}</value></data>
+  <data name="GroupFrame_HpFromBeforeTip" xml:space="preserve"><value>Zuletzt bekannt, auf dieser Karte noch nicht aktualisiert.</value></data>
   <data name="GroupFrame_EffectLevels" xml:space="preserve"><value>Werte für Fähigkeitsstufe 1 bis {0}.</value></data>
   <data name="GroupFrame_EffectLevel" xml:space="preserve"><value>Werte für Fähigkeitsstufe {0}, die Stufe von {1} auf der offiziellen Website.</value></data>
   <data name="GroupFrame_Specialization" xml:space="preserve"><value>Spezialisierung {0}: {1}</value></data>
@@ -731,6 +733,9 @@
   <data name="Stat_PerfectBlock" xml:space="preserve"><value>Perf. Schildblock</value></data>
   <data name="Stat_Evade" xml:space="preserve"><value>Ausweichen</value></data>
   <data name="Stat_Invincible" xml:space="preserve"><value>Unverwundbarkeit</value></data>
+  <data name="Stat_InvincibleTip" xml:space="preserve"><value>Angriffe auf ein unverwundbares Ziel: Fähigkeiten, die unverwundbar machen, und unverwundbare Phasen. Perfektes Ausweichen wird getrennt gezählt.</value></data>
+  <data name="Stat_PerfectDodge" xml:space="preserve"><value>Perf. Ausweichen</value></data>
+  <data name="Stat_PerfectDodgeTip" xml:space="preserve"><value>Ausweichmanöver, die im richtigen Moment einen Angriff vermieden haben; jedes zählt einmal, egal wie viele Treffer es vermieden hat.</value></data>
 
   <!-- UI-specific column headers -->
   <data name="Column_History" xml:space="preserve"><value>Verlauf</value></data>
@@ -774,6 +779,7 @@
   <data name="Settings_CombatantSortMetric_Credited" xml:space="preserve"><value>Angerechnete Kills</value></data>
   <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>Tode</value></data>
   <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>Zeit am Leben</value></data>
+  <data name="Settings_CombatantSortMetric_DamagePerSecondAlive" xml:space="preserve"><value>DPS lebend</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>Boss-Anteil</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>Sortierreihenfolge</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>Höchste zuerst (anfangs) oder niedrigste zuerst; ein Klick auf die Überschrift der sortierten Spalte dreht es ebenfalls um.</value></data>
@@ -805,6 +811,14 @@
   <data name="Settings_BossSumRowTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jedes Bosskampfs (ab zwei Spielern), live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte über den Kampf zusammengezählt (Zeit am Leben bleibt leer), Aggro, Stagger und Boss als Anteil der Gruppe. UHS, erlittener Schaden und Erholungszeit gelten wie in der unteren Leiste für dich und deine Gruppe, solange sie auf deiner Karte sind, unabhängig vom Statistikumfang; der erlittene Schaden ist der, den sie erlitten, solange ihre UHS zählten (der Teiler der Erholungszeit).</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>Tode neben dem Namen</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>Neben dem Namen jedes Spielers ein Grabkreuz und wie oft er gestorben ist, wie im Gruppenfenster: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf; nur bei Spielern, die gestorben sind. Als Tod zählt, wenn die LP auf 0 fallen: für dich und alle in Sicht sowie für deine Gruppe und dein Korps, wo sie auch sind. Bei „Nur Bosskämpfe“ zählt in einem Bosskampf nicht, wer erst nach dem Boss stirbt. Verlaufseinträge, die vor dieser Version gespeichert wurden, zeigen keine. Anfangs angezeigt.</value></data>
+  <data name="Settings_MeterPartyNumbers" xml:space="preserve"><value>Gruppennummern</value></data>
+  <data name="Settings_MeterPartyNumbersTip" xml:space="preserve"><value>In einem Korps vor dem Klassensymbol jedes Spielers, auch vor deinem, ein kleines Kästchen mit der Nummer seiner Gruppe (1 bis 4, wie das Spiel die Gruppen des Korps nummeriert), in der Tabelle und in jedem Bosskampf. Das Spiel sendet die Nummern nur, wenn sich das Korps bildet: Starte das Overlay also, bevor du ein Korps bildest oder einem beitrittst; später gestartet zeigt es keine. Keine außerhalb eines Korps und keine in Verlaufseinträgen, die vor dieser Version gespeichert wurden. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MeterGroupByParty" xml:space="preserve"><value>Zeilen nach Gruppen ordnen</value></data>
+  <data name="Settings_MeterGroupByPartyTip" xml:space="preserve"><value>Die Spieler jeder Gruppe beieinander, in der Tabelle und in jedem Bosskampf, innerhalb der Gruppe nach der Spalte sortiert, nach der du sortierst. Die Reihenfolge der Gruppen richtet sich nach ihrer Summe dieser Spalte (bei der Erholungszeit die UHS der Gruppe ÷ der Schaden, den sie erlitt, solange ihre UHS zählten, bei der Zeit am Leben ihre Sekunden zusammengezählt), die höchste oder die niedrigste zuerst, je nachdem, wie du sortierst; eine Gruppe ohne Wert (–) kommt nach den anderen. Ohne Nummern (das Overlay wurde erst nach der Bildung des Korps gestartet, oder der Verlaufseintrag wurde vor dieser Version gespeichert) bilden deine Gruppe und der Rest deines Korps je einen Block ohne Nummer, außerhalb eines Korps deine Gruppe. Spieler außerhalb deiner Gruppe und deines Korps kommen zuletzt. Wirkt nur, wenn „Gruppennummern“ angezeigt werden. Anfangs aus.</value></data>
+  <data name="Settings_PartySumRows" xml:space="preserve"><value>Summenzeilen für Gruppen</value></data>
+  <data name="Settings_PartySumRowsTip" xml:space="preserve"><value>Eine Summenzeile unter den Spielern jeder Gruppe (ab zwei Spielern), in der Tabelle und in jedem Bosskampf, live, bei früheren Pulls und in Verlaufseinträgen: jede angezeigte Spalte zusammengezählt (Zeit am Leben bleibt leer), Aggro, Stagger und Boss als Anteil der Gruppe. Erlitten ist dort die Spalte oben zusammengezählt und die Erholungszeit die UHS der Gruppe ÷ der Schaden, den sie erlitt, solange ihre UHS zählten; beides kann daher von der Summenzeile des Bosskampfs abweichen, die den von dir und deiner Gruppe erlittenen Schaden zeigt, solange eure UHS zählten. Der Rest deines Korps ohne Nummern bekommt nur eine, solange er eine Gruppe sein kann (höchstens fünf Spieler), Spieler außerhalb deiner Gruppe und deines Korps keine. Jede Summenzeile zählt bei „Sichtbare Zeilen“ als Zeile. Wirkt nur, wenn „Gruppennummern“ angezeigt werden und „Zeilen nach Gruppen ordnen“ an ist. Anfangs aus.</value></data>
+  <data name="Meter_PartyNumberTip" xml:space="preserve"><value>Die Gruppe des Spielers in deinem Korps, wie das Spiel die Gruppen des Korps nummeriert (1 bis 4)</value></data>
+  <data name="Meter_PartySumTip" xml:space="preserve"><value>Die Spieler dieser Gruppe oben, zusammengezählt. Erlitten ist die Spalte oben zusammengezählt; UHS und Erholung gelten für die, deren UHS zählten (Erholung = ihre UHS ÷ der Schaden, den sie in dieser Zeit erlitten), daher können sie von der unteren Leiste und der Summenzeile des Bosskampfs abweichen, die für dich und deine Gruppe gelten</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>Stagger (Anteil an der Stagger-Leiste des Bosses, nach Timing zugeordnet)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>Anteil jedes Spielers an der Stagger-Leiste des Bosses, nach dem Timing seiner Treffer zugeordnet (geschätzt). Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>Kills (gestorbene Gegner, nach dem meisten Schaden)</value></data>
@@ -816,7 +830,9 @@
   <data name="Settings_MainMetricVisibility_Deaths" xml:space="preserve"><value>Tode (LP auf 0)</value></data>
   <data name="Settings_MainMetricVisibility_DeathsTip" xml:space="preserve"><value>Wie oft jeder Spieler gestorben ist: Seine LP sind auf 0 gefallen, nachdem sie über 0 lagen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind. Bei „Nur Bosskämpfe“ zählt in einem Bosskampf nicht, wer erst nach dem Boss stirbt. Verlaufseinträge, die vor dieser Version gespeichert wurden, zeigen keine. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_TimeAlive" xml:space="preserve"><value>Zeit am Leben (Sekunden nicht bei 0 LP)</value></data>
-  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>Wie lange jeder Spieler am Leben war, in Sekunden, wie die Zeit am Leben in seinen Details: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf. LP auf 0 zählen als tot, bis sie wieder über 0 liegen; Gruppen- und Korpsstatus, der noch die LP von vorher zeigt (innerhalb von 2 s nach einer direkten Meldung), wird übergangen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind; wer nicht zu deiner Gruppe gehört und außer deiner Sicht wiederbelebt wird, zählt als tot, bis sich seine LP wieder ändern. –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>Wie lange jeder Spieler am Leben war, in Sekunden und mit dem Anteil an der Zeit dahinter (80 s (40%) in einem Kampf von 200 s), wie die Zeit am Leben in seinen Details: in der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf. LP auf 0 zählen als tot, bis sie wieder über 0 liegen; Gruppen- und Korpsstatus, der noch die LP von vorher zeigt (innerhalb von 2 s nach einer direkten Meldung), wird übergangen. Das Spiel sendet die LP von dir und allen in Sicht bei jeder Änderung, die deiner Gruppe und deines Korps etwa einmal pro Sekunde, wo sie auch sind; wer nicht zu deiner Gruppe gehört und außer deiner Sicht wiederbelebt wird, zählt als tot, bis sich seine LP wieder ändern. –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit. Anfangs ausgeblendet.</value></data>
+  <data name="Settings_MainMetricVisibility_DamagePerSecondAlive" xml:space="preserve"><value>DPS lebend (Schaden pro Sekunde am Leben)</value></data>
+  <data name="Settings_MainMetricVisibility_DamagePerSecondAliveTip" xml:space="preserve"><value>Der Schaden jedes Spielers geteilt durch seine Zeit am Leben statt durch die ganze Zeit: was er pro Sekunde machte, solange er lebte, sodass ein Tod den Wert nicht senkt. Für jeden, der nie starb, gleich der DPS-Spalte. In der Tabelle für den Zeitraum, den sie zählt, in den Zeilen eines Bosskampfs für diesen Kampf; Summenzeilen zählen ihn zusammen. –: Für ihn kamen keine LP, oder er war darin nie am Leben. Anfangs ausgeblendet.</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>Boss (Anteil der LP des Bosses, den der Spieler abgezogen hat)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>Anteil jedes Spielers an den LP des Bosses, den er abgezogen hat; angezeigt, solange ein Boss da ist, und nach einem Kill bis zum nächsten Boss. Anfangs angezeigt.</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>{0}× gestaggert</value></data>
@@ -835,7 +851,7 @@
   <data name="ColumnHeader_DamageTaken" xml:space="preserve"><value>Erlitten</value></data>
   <data name="ColumnHeader_DamageTakenTip" xml:space="preserve"><value>Erlittener Schaden</value></data>
   <data name="ColumnHeader_UnhealedHealth" xml:space="preserve"><value>UHS</value></data>
-  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden: fehlende LP × Sekunden von dir und deiner Gruppe, solange sie auf deiner Karte sind; 0 für alle anderen</value></data>
+  <data name="ColumnHeader_UnhealedHealthTip" xml:space="preserve"><value>Ungeheilte LP-Sekunden: fehlende LP × Sekunden von dir, deiner Gruppe und deinem Korps, solange sie auf deiner Karte sind; 0 für alle anderen</value></data>
   <data name="ColumnHeader_RecoveryTime" xml:space="preserve"><value>Erholung</value></data>
   <data name="ColumnHeader_RecoveryTimeTip" xml:space="preserve"><value>Erholungszeit: UHS ÷ der Schaden, der erlitten wurde, während die UHS zählten, wie viele Sekunden Schaden im Schnitt ungeheilt blieb</value></data>
   <data name="ColumnHeader_Aggro" xml:space="preserve"><value>Aggro</value></data>
@@ -851,7 +867,9 @@
   <data name="ColumnHeader_Deaths" xml:space="preserve"><value>Tode</value></data>
   <data name="ColumnHeader_DeathsTip" xml:space="preserve"><value>Tode: wie oft die LP dieses Spielers auf 0 gefallen sind</value></data>
   <data name="ColumnHeader_TimeAlive" xml:space="preserve"><value>Zeit am Leben</value></data>
-  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>Zeit am Leben: wie lange dieser Spieler am Leben war, in Sekunden; –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit</value></data>
+  <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>Zeit am Leben: wie lange dieser Spieler am Leben war, in Sekunden, und ihr Anteil an der Zeit der Zeile; –: Für ihn kamen keine LP, oder die Zeile umfasst keine Zeit</value></data>
+  <data name="ColumnHeader_DpsAlive" xml:space="preserve"><value>DPS lebend</value></data>
+  <data name="ColumnHeader_DpsAliveTip" xml:space="preserve"><value>DPS lebend: der Schaden dieses Spielers ÷ seine Zeit am Leben, sein Schaden pro Sekunde, solange er lebte; –: Für ihn kamen keine LP, oder er war keine Zeit am Leben</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Anteil der LP des Bosses, den dieser Spieler abgezogen hat</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>Werte der Spieler in diesem Kampf ein- oder ausblenden</value></data>
@@ -1067,7 +1085,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie jedes Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Fenster</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht, MVP-Fenster und die Zwillingsbibliothek. Gold heißt an.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht, MVP-Fenster, Spielerrückblick, die Zwillingsbibliothek und den Spielerverlauf. Gold heißt an.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Gruppenfenster</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>HP und Schilde deiner Gruppe, ein roter Rahmen um den, den der Boss anvisiert, violett für einen Debuff, ein Kreuz für Tode, und deine HoTs und Buffs mit ihrer Restzeit. Hier die Gruppe am Ende des Kampfes.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Beutebeutel</value></data>
@@ -1278,11 +1296,47 @@
   <data name="Mvp_LeastTakenTip" xml:space="preserve"><value>Der geringste im Kampf erlittene Schaden, so wie das DPS-Meter ihn zählt. Wer im Kampf gestorben ist, kommt nach allen, die nicht gestorben sind.</value></data>
   <data name="Mvp_MostDamage" xml:space="preserve"><value>Am meisten Schaden verursacht</value></data>
   <data name="Mvp_MostDamageTip" xml:space="preserve"><value>Der meiste Schaden am Boss im Kampf, Beschwörungen eingeschlossen, so wie ihn der Bosskampf im DPS-Meter zeigt.</value></data>
-  <data name="Mvp_MostDodged" xml:space="preserve"><value>Am häufigsten ausgewichen</value></data>
-  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>Die meisten Angriffe auf den Spieler, die das Spiel im Kampf als ausgewichen markiert hat.</value></data>
+  <data name="Mvp_MostDodged" xml:space="preserve"><value>Am häufigsten perfekt ausgewichen</value></data>
+  <data name="Mvp_MostDodgedTip" xml:space="preserve"><value>Die meisten Ausweichmanöver im Kampf, die im richtigen Moment einen Angriff vermieden haben (perfektes Ausweichen); jedes zählt einmal, egal wie viele Treffer es vermieden hat.</value></data>
   <data name="Mvp_Farthest" xml:space="preserve"><value>Den weitesten Weg zurückgelegt</value></data>
   <data name="Mvp_FarthestTip" xml:space="preserve"><value>Wie weit sich jemand im Kampf bewegt hat, nach den Positionen, die das Spiel geschickt hat: die deiner Gruppe etwa alle ein bis zwei Sekunden, die deines Korps, solange sie in Sicht sind, und deine mit deinen eigenen Auren und ab und zu auch sonst; bei Klassen mit wenigen Auren fällt der Weg daher zu kurz aus. Schritte unter 3 m, Teleports und Bewegungen rund um einen Tod zählen nicht.</value></data>
-  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>Das MVP-Fenster zeigt die besten Spieler von dir, deiner Gruppe und deinem Korps im letzten beendeten Bosskampf (ohne Trainingspuppen): wer am wenigsten Schaden erlitten und am meisten verursacht hat, wer am häufigsten ausgewichen ist und wer den weitesten Weg zurückgelegt hat; der erste Platz groß, der zweite und dritte darunter. Ein Workflow auf „ein Bosskampf endet“, der eine Szene mit offenem MVP-Fenster anwendet, zeigt es nach jedem Bosskampf, in PvP-Gebieten nur ohne Haken bei „Nicht in PvP-Gebieten“.</value></data>
+  <data name="Settings_Mvp_Hint" xml:space="preserve"><value>Das MVP-Fenster zeigt die besten Spieler von dir, deiner Gruppe und deinem Korps im letzten beendeten Bosskampf (ohne Trainingspuppen): wer am wenigsten Schaden erlitten und am meisten verursacht hat, wer am häufigsten perfekt ausgewichen ist und wer den weitesten Weg zurückgelegt hat; der erste Platz groß, der zweite und dritte darunter. Ein Workflow auf „ein Bosskampf endet“, der eine Szene mit offenem MVP-Fenster anwendet, zeigt es nach jedem Bosskampf, in PvP-Gebieten nur ohne Haken bei „Nicht in PvP-Gebieten“.</value></data>
   <data name="Settings_Mvp_Pictures" xml:space="preserve"><value>Bilder von der offiziellen Website</value></data>
   <data name="Settings_Mvp_PicturesTip" xml:space="preserve"><value>Die Charakterbilder von dir, deiner Gruppe und deinem Korps von der offiziellen Website des Spiels: jedes einmal pro Sitzung abgerufen, sobald der Charakter dazugehört (nur solange dieses Fenster an ist oder eine deiner Szenen es zeigt), eines nach dem anderen mit der Pause der Zwillingsbibliothek; ohne Bild das Klassensymbol. Anfangs an.</value></data>
+  <data name="PlayerHistory_Title" xml:space="preserve"><value>Spielerverlauf</value></data>
+  <data name="PlayerHistory_NavTip" xml:space="preserve"><value>Spielerverlauf: mit wem du in Dungeons warst, wie oft, wie es lief und deine Notizen</value></data>
+  <data name="PlayerHistory_CloseTip" xml:space="preserve"><value>Schließen: Den Spielerverlauf öffnest du über die Titelleiste des DPS-Meters wieder</value></data>
+  <data name="PlayerHistory_ListTab" xml:space="preserve"><value>Spieler</value></data>
+  <data name="PlayerHistory_Note" xml:space="preserve"><value>Alle, mit denen du in deiner Gruppe oder deinem Korps einen Dungeon gelaufen bist, gespeichert, sobald der Dungeon abgeschlossen ist oder du ihn verlässt. Ein Klick auf einen Spieler zeigt eure gemeinsamen Runs und deine Notiz.</value></data>
+  <data name="PlayerHistory_Search" xml:space="preserve"><value>Nach Name oder Server suchen</value></data>
+  <data name="PlayerHistory_SortBy" xml:space="preserve"><value>Sortieren nach</value></data>
+  <data name="PlayerHistory_LastPlayed" xml:space="preserve"><value>Zuletzt gespielt</value></data>
+  <data name="PlayerHistory_SortRuns" xml:space="preserve"><value>Gemeinsame Runs</value></data>
+  <data name="PlayerHistory_SortName" xml:space="preserve"><value>Name</value></data>
+  <data name="PlayerHistory_RunsColumn" xml:space="preserve"><value>Runs</value></data>
+  <data name="PlayerHistory_Cleared" xml:space="preserve"><value>Geschafft</value></data>
+  <data name="PlayerHistory_NotCleared" xml:space="preserve"><value>Nicht geschafft</value></data>
+  <data name="PlayerHistory_ClearedTip" xml:space="preserve"><value>Geschafft: Das Spiel hat den Dungeon als abgeschlossen gemeldet. Albtraum- und gestufte Dungeons melden das nie: Dort ist ein Run geschafft, wenn sein letzter Bosskampf mit einem Kill endete.</value></data>
+  <data name="PlayerHistory_Empty" xml:space="preserve"><value>Noch niemand. Spieler kommen hinzu, sobald ein Dungeon, in dem du mit einer Gruppe oder einem Korps bist, abgeschlossen ist oder du ihn verlässt.</value></data>
+  <data name="PlayerHistory_NoMatch" xml:space="preserve"><value>Kein Spieler passt zur Suche.</value></data>
+  <data name="PlayerHistory_Met" xml:space="preserve"><value>Zuerst getroffen {0} · zuletzt {1}</value></data>
+  <data name="PlayerHistory_Together" xml:space="preserve"><value>Gemeinsame Runs: {0}, geschafft {1} von {0} · in deiner Gruppe {2}, nur in deinem Korps {3}</value></data>
+  <data name="PlayerHistory_NotePlaceholder" xml:space="preserve"><value>Deine Notiz zu diesem Spieler (gespeichert, sobald du woanders hinklickst)</value></data>
+  <data name="PlayerHistory_Forget" xml:space="preserve"><value>Spieler vergessen</value></data>
+  <data name="PlayerHistory_ForgetArmed" xml:space="preserve"><value>Vergessen? Nochmal klicken</value></data>
+  <data name="PlayerHistory_ForgetTip" xml:space="preserve"><value>Nimmt diesen Spieler aus dem Verlauf und aus jedem Run, in dem er war (zweimal klicken). Ein Run, in dem danach niemand mehr ist, verschwindet auch.</value></data>
+  <data name="PlayerHistory_Started" xml:space="preserve"><value>Beginn</value></data>
+  <data name="PlayerHistory_TimeInside" xml:space="preserve"><value>Dauer</value></data>
+  <data name="PlayerHistory_TimeTip" xml:space="preserve"><value>Von deiner Ankunft, bis der Dungeon abgeschlossen war (in Albtraum- und gestuften Dungeons, bis ihr letzter Boss fiel), sonst bis du ihn verlassen hast. Runs von vor Version 1.0.129 zählen bis zum Verlassen.</value></data>
+  <data name="PlayerHistory_Result" xml:space="preserve"><value>Ergebnis</value></data>
+  <data name="PlayerHistory_BossesColumn" xml:space="preserve"><value>Bosse</value></data>
+  <data name="PlayerHistory_BossesTip" xml:space="preserve"><value>Getötete Bosse von den Bosskämpfen des Runs (jeder Pull zählt, Wipes auch)</value></data>
+  <data name="PlayerHistory_As" xml:space="preserve"><value>Zusammen in</value></data>
+  <data name="PlayerHistory_Bosses" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="PlayerHistory_Runs" xml:space="preserve"><value>{0} Runs, {1} geschafft</value></data>
+  <data name="PlayerHistory_RunsOne" xml:space="preserve"><value>1 Run, {1} geschafft</value></data>
+  <data name="PlayerRecap_Title" xml:space="preserve"><value>Spielerrückblick</value></data>
+  <data name="PlayerRecap_NavTip" xml:space="preserve"><value>Spielerrückblick: Spieler, mit denen du schon in einem Dungeon warst, in deiner Gruppe und deinem Korps oder mit einer Beitrittsanfrage an deine Gruppensuche; ein Klick zeigt eure gemeinsamen Runs</value></data>
+  <data name="PlayerRecap_CloseTip" xml:space="preserve"><value>Schließen: schaltet das Fenster aus (wieder an über die Titelleiste des DPS-Meters)</value></data>
+  <data name="PlayerRecap_JoinRequests" xml:space="preserve"><value>Beitrittsanfragen</value></data>
 </root>

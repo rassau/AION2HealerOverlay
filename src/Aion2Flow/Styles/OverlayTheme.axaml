@@ -33,6 +33,8 @@
         <SolidColorBrush x:Key="OverlayBrush.RowTrack">#9920252E</SolidColorBrush>
         <SolidColorBrush x:Key="OverlayBrush.RowHover">#14FFFFFF</SolidColorBrush>
         <SolidColorBrush x:Key="OverlayBrush.MainHudGold">#E6D39A</SolidColorBrush>
+        <!-- The digit on the meter's party number box, dark on its light fill. -->
+        <SolidColorBrush x:Key="OverlayBrush.PartyNumberText">#0A0D0F</SolidColorBrush>
         <LinearGradientBrush x:Key="OverlayBrush.MainHudFooterSeparator"
                              StartPoint="0%,50%"
                              EndPoint="100%,50%">
@@ -883,6 +885,26 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- A meter row's party in your force (CombatantRowViewModel.PartyGroup, Settings → DPS meter → Party numbers): a filled
+         box with a dark digit before the class icon, one colour for every party; filled and in front, it can't be taken for
+         the ringed number after the name. A boss fight's rows set a smaller box. -->
+    <Style Selector="Border.MeterPartyNumber">
+        <Setter Property="Background" Value="{StaticResource OverlayBrush.TextMuted}" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.MeterPartyNumber TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource OverlayBrush.PartyNumberText}" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="controls|NumericBlock.OverlayRowMetric">
         <Setter Property="Foreground" Value="{StaticResource OverlayBrush.RowMetricText}" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
@@ -1032,6 +1054,19 @@
     </Style>
 
     <Style Selector="Border.BossFightSum controls|NumericBlock">
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- A party's Sum row among the meter's rows (PartyRows) as a boss fight's: no card, the bottom bar's thin line over it
+         and the values in bold (after the rows' styles, so these win). -->
+    <Style Selector="controls|AnimatedItemsViewItem Border.OverlayRowCard.partySum">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudFooterSeparator}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+
+    <Style Selector="Border.OverlayRowCard.partySum controls|NumericBlock">
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 

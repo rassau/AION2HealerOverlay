@@ -58,6 +58,7 @@ internal static class SkillDetailSectionSummaryApplier
         section.Attempts = attempts;
         section.PeriodicHits = periodicHits;
         section.Evades = evades;
+        section.PerfectDodges = 0;
         section.Invincible = invincible;
         section.Criticals = criticals;
         section.PerfectCount = 0;
@@ -98,7 +99,7 @@ internal static class SkillDetailSectionSummaryApplier
         int critical = 0, perfect = 0, smite = 0, multiHit = 0, front = 0;
         int parry = 0, block = 0, endurance = 0, regeneration = 0, back = 0;
         int perfectParry = 0, perfectBlock = 0;
-        int evades = 0, invincible = 0;
+        int evades = 0, perfectDodges = 0, invincible = 0;
 
         foreach (var (_, skill) in skills)
         {
@@ -109,6 +110,7 @@ internal static class SkillDetailSectionSummaryApplier
             totalAttempts += skill.AttemptTimes;
             totalPeriodicHits += skill.PeriodicDamageTimes;
             evades += skill.EvadeTimes;
+            perfectDodges += skill.PerfectDodgeTimes;
             invincible += skill.InvincibleTimes;
             critical += skill.CriticalTimes;
             perfect += skill.PerfectTimes;
@@ -132,6 +134,7 @@ internal static class SkillDetailSectionSummaryApplier
         section.Attempts = totalAttempts;
         section.PeriodicHits = totalPeriodicHits;
         section.Evades = evades;
+        section.PerfectDodges = perfectDodges;
         section.Invincible = invincible;
         section.Criticals = critical;
         section.PerfectCount = perfect;

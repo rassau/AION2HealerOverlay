@@ -1,12 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Views;
 
 // The DPS meter under its grip or the room above it (MainWindow): which way the grip drags, the rows that fit in how
-// tall it may grow, and the bottom right corner it keeps while it grows upward.
+// tall it may grow, and the bottom right corner it keeps while it grows upward; and its columns dragged by their heads.
 internal static class MeterGeometry
 {
     private const uint SwpNoSize = 0x0001, SwpNoMove = 0x0002;
@@ -23,11 +27,80 @@ internal static class MeterGeometry
     // the hand's drift on a drag the other way, which leaves that axis as it was. A diagonal drag keeps both.
     internal static bool Meant(int along, int across) => along * 3 >= across;
 
+    // A column's head (a Button of the class OverlayColumnHeader, its column the CommandParameter) dragged sideways onto
+    // another in its row of heads: moved gets the column and the one it was dropped onto. The head follows the pointer once
+    // that went 4 units sideways, and the release then drops it onto the head under the pointer, or the nearest past the
+    // last head or before the first; a release before that is the head's click, which sorts by it. The window sees the
+    // presses before the heads do (tunnel): the main table's heads and each boss fight's.
+    internal static void AttachColumnDrag(Window window, Action<CombatantSortMetric, CombatantSortMetric> moved)
+    {
+        (Button Head, Panel Row, double PressX, bool Dragging)? drag = null;
+        void End()
+        {
+            if (drag is { Head: var head })
+                (head.RenderTransform, head.ZIndex) = (null, 0);
+            drag = null;
+        }
+
+        window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            End();
+            if (e.GetCurrentPoint(window).Properties.IsLeftButtonPressed
+                && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { CommandParameter: CombatantSortMetric, Parent: Panel row } head
+                && head.Classes.Contains("OverlayColumnHeader"))
+                drag = (head, row, e.GetPosition(row).X, false);
+        }, RoutingStrategies.Tunnel);
+        window.AddHandler(InputElement.PointerMovedEvent, (_, e) =>
+        {
+            if (drag is not { } now)
+                return;
+
+            // The button came up where the window didn't hear it.
+            if (!e.GetCurrentPoint(window).Properties.IsLeftButtonPressed)
+            {
+                End();
+                return;
+            }
+
+            var x = e.GetPosition(now.Row).X - now.PressX;
+            if (!now.Dragging)
+            {
+                if (Math.Abs(x) < 4)
+                    return;
+
+                // The head takes the pointer: the release comes to it, and its lost capture ends its pressed look.
+                drag = now with { Dragging = true };
+                e.Pointer.Capture(now.Head);
+                now.Head.ZIndex = 1;
+            }
+
+            now.Head.RenderTransform = new TranslateTransform(x, 0);
+        }, RoutingStrategies.Tunnel);
+        window.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            var was = drag;
+            End();
+            if (was is not { Dragging: true } dropped)
+                return;
+
+            // Not the head's click.
+            e.Handled = true;
+            e.Pointer.Capture(null);
+            var x = e.GetPosition(dropped.Row).X;
+            var onto = dropped.Row.Children.OfType<Button>()
+                .Where(static head => head is { IsVisible: true, CommandParameter: CombatantSortMetric })
+                .MinBy(head => Math.Max(0, Math.Max(head.Bounds.Left - x, x - head.Bounds.Right)));
+            if (dropped.Head.CommandParameter is CombatantSortMetric column && onto?.CommandParameter is CombatantSortMetric target && target != column)
+                moved(column, target);
+        }, RoutingStrategies.Tunnel);
+    }
+
     // The most rows each player list may show with which the rest (fixedHeight) and the lists stay within max, at least one:
     // as many as fit were every list full, so players coming and going change nothing; past that, as many as the lists'
-    // players fit (a short list holds no longer one back), up to the longest. A list of Count players shows min(rows, Count)
-    // of them, RowHeight high and Spacing apart. Null without a list of players (a reset's rows leaving, before a pull's
-    // first player): the rows stay as they were, so the leaving ones slide out and the first one comes in with them.
+    // rows fit (a short list holds no longer one back), up to the longest. A list of Count rows (its players and their
+    // parties' Sum rows) shows min(rows, Count) of them, RowHeight high and Spacing apart. Null without a list of rows (a
+    // reset's rows leaving, before a pull's first player): the rows stay as they were, so the leaving ones slide out and the
+    // first one comes in with them.
     internal static int? FitRows(double fixedHeight, IReadOnlyList<(int Count, double RowHeight, double Spacing)> lists, double max)
     {
         if (lists.Count == 0)
@@ -52,10 +125,11 @@ internal static class MeterGeometry
     private static bool Fits(double fixedHeight, IReadOnlyList<(int Count, double RowHeight, double Spacing)> lists, int shown, bool full, double max) =>
         fixedHeight + lists.Sum(list => (full ? shown : Math.Min(list.Count, shown)) * (list.RowHeight + list.Spacing) - list.Spacing) <= max + 0.5;
 
-    // The same for the player lists in body (each AnimatedItemsView shown with players in it), the rest of body as laid out
-    // (its parts one below the other, each as tall as it wants) and outside it (the title line and the bottom bar): the rows
-    // each list shows from now on, fitted (as they are) without a list of players; with visibleRows (automatic height) as
-    // FitAutomaticRows. The rows don't change what the rest needs, so the answer holds once the lists follow it.
+    // The same for the player lists in body (each AnimatedItemsView shown with rows in it, a party's Sum row one of them),
+    // the rest of body as laid out (its parts one below the other, each as tall as it wants) and outside it (the title line
+    // and the bottom bar): the rows each list shows from now on, fitted (as they are) without a list of rows; with
+    // visibleRows (automatic height) as FitAutomaticRows. The rows don't change what the rest needs, so the answer holds once
+    // the lists follow it.
     internal static int? FitRows(Panel body, double outside, double max, int? visibleRows = null, int? fitted = null)
     {
         // Automatic height at Visible rows (nothing fitted) with all of it within max: the lists are at least as tall as the
@@ -76,6 +150,17 @@ internal static class MeterGeometry
     // arrange at another width threw, the crash of 10 Dec 2026 (a boss name's marquee in the boss bar above the tables).
     internal static Grid? FirstTable(Visual body) =>
         body.GetVisualDescendants().OfType<Grid>().FirstOrDefault(static grid => grid.IsEffectivelyVisible && grid.Classes.Contains("MeterTable"));
+
+    // The meter's tables in body that don't show (a pull's section after its fight, a folded pull, the heads turned off),
+    // given their columns anew once the columns move (MainWindow): a Grid's columns learn their widths only in its measure,
+    // which a hidden one skips, so such a table still held in the shared size groups, which go by place, the widths of what
+    // stood at each place where it last showed, and a column moved past hidden ones left a gap that wide where it had stood
+    // until that table showed again. New columns hold nothing until then.
+    internal static void ForgetHiddenWidths(Visual body)
+    {
+        foreach (var table in body.GetVisualDescendants().OfType<Grid>().Where(static grid => !grid.IsEffectivelyVisible && grid.Classes.Contains("MeterTable")))
+            table.ColumnDefinitions = [.. table.ColumnDefinitions.Select(static column => new ColumnDefinition(column.Width) { SharedSizeGroup = column.SharedSizeGroup })];
+    }
 
     // A window being sized where it is (its top left corner kept: Avalonia's SetWindowPlacement, or SetWindowPos with
     // SWP_NOMOVE) as one move-and-resize that keeps its bottom right corner instead. now: its rectangle so far; to, width,

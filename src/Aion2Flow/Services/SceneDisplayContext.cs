@@ -301,7 +301,8 @@ public sealed class SceneDisplayContext(SceneIdentityScope identityScope, Runtim
         var legionName = scoped.HasLegionName ? scoped.LegionName : registered.LegionName;
         var entityId = scoped.EntityId > 0 ? scoped.EntityId : registered.EntityId;
         var groupRelation = scoped.HasGroupRelation ? scoped.GroupRelation : registered.GroupRelation;
-        return new PcMetadata(entityId, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, groupRelation);
+        var party = scoped.Party != 0 ? scoped.Party : registered.Party;
+        return new PcMetadata(entityId, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, groupRelation, Party: party);
     }
 
     private bool TryGetNpcCode(int instanceId, out int npcCode)

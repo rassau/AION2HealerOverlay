@@ -628,8 +628,15 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Mvp_Title}" />
                         <Menu x:Name="VisualsMvpMenu" Classes="SettingsMenu" />
                     </StackPanel>
+                    <!-- The player recap and the player history have no size or opacity of their own: only where they take clicks. -->
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerRecap_Title}" />
+                        <Menu x:Name="VisualsPlayerRecapMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
                     <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerHistory_Title}" />
+                    <Menu x:Name="VisualsPlayerHistoryMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
                     <Menu x:Name="VisualsRotationExplorerMenu" Classes="SettingsMenu" />
                 </StackPanel>
@@ -713,6 +720,7 @@
                     </Menu>
                     <Menu x:Name="MeterDeathsMenu" Classes="SettingsMenu" />
                     <Menu x:Name="MeterBossSumMenu" Classes="SettingsMenu" />
+                    <Menu x:Name="MeterPartyMenu" Classes="SettingsMenu" />
                     <Menu x:Name="MeterClickableMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate PingGraph_Ping}" />
                     <Menu x:Name="MeterPingMenu" Classes="SettingsMenu" />

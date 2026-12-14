@@ -35,8 +35,10 @@ public sealed partial class SettingsFlyoutViewModel
     // The twin library opened or closed by a scene; the meter opens it (it has what the library needs).
     public event Action<bool>? TwinLibraryWanted;
 
-    // The rotation explorer likewise.
+    // The rotation explorer likewise, and the player history.
     public event Action<bool>? RotationExplorerWanted;
+
+    public event Action<bool>? PlayerHistoryWanted;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SaveSceneHotkeyDisplay))]
@@ -63,7 +65,9 @@ public sealed partial class SettingsFlyoutViewModel
         PvpRecapKey => "PvpRecap_Title",
         PlayerListKey => "PlayerList_Title",
         MvpKey => "Mvp_Title",
+        PlayerRecapKey => "PlayerRecap_Title",
         TwinLibraryKey => "TwinLibrary_Title",
+        PlayerHistoryKey => "PlayerHistory_Title",
         RotationExplorerKey => "RotationExplorer_Title",
         _ => throw new ArgumentOutOfRangeException(nameof(frame), frame, "Not a frame.")
     };
@@ -312,7 +316,9 @@ public sealed partial class SettingsFlyoutViewModel
         PvpRecapKey => PvpRecapEnabled,
         PlayerListKey => PlayerListEnabled,
         MvpKey => MvpEnabled,
+        PlayerRecapKey => PlayerRecapEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
+        PlayerHistoryKey => _framePlacements.ContainsKey(PlayerHistoryKey),
         RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),
         _ => false
     };
@@ -354,8 +360,14 @@ public sealed partial class SettingsFlyoutViewModel
             case MvpKey:
                 MvpEnabled = on;
                 break;
+            case PlayerRecapKey:
+                PlayerRecapEnabled = on;
+                break;
             case TwinLibraryKey:
                 TwinLibraryWanted?.Invoke(on);
+                break;
+            case PlayerHistoryKey:
+                PlayerHistoryWanted?.Invoke(on);
                 break;
             case RotationExplorerKey:
                 RotationExplorerWanted?.Invoke(on);
@@ -375,6 +387,8 @@ public sealed partial class SettingsFlyoutViewModel
         PvpRecapKey => settings.PvpRecapPosition,
         PlayerListKey => settings.PlayerListPosition,
         MvpKey => settings.MvpPosition,
+        PlayerRecapKey => settings.PlayerRecapPosition,
+        PlayerHistoryKey => settings.PlayerHistoryPosition,
         RotationExplorerKey => settings.RotationExplorerPosition,
         _ => null
     };
@@ -413,6 +427,12 @@ public sealed partial class SettingsFlyoutViewModel
                 break;
             case MvpKey:
                 settings.MvpPosition = position;
+                break;
+            case PlayerRecapKey:
+                settings.PlayerRecapPosition = position;
+                break;
+            case PlayerHistoryKey:
+                settings.PlayerHistoryPosition = position;
                 break;
             case RotationExplorerKey:
                 settings.RotationExplorerPosition = position;

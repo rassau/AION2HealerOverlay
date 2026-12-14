@@ -203,6 +203,86 @@ public sealed class GroupFrameTests
         Assert.Equal([Me, Tank, Dps], members.Select(member => member.EntityId));
     }
 
+    // A member tied here (GroupLeaves, b126) is in the frame at once, as party status would make them, without waiting for
+    // their HP to change: by their spawn (0x4536), a heartbeat's claim (0x1C92) or the rows before this map's teleport (at
+    // its arrival, 0x2336, whose slot orders them). A party row of the scene's own readers (0x2292, 0x0D92: rows can name the
+    // next map's ids before its arrival) or a force row makes no one a member of the frame. Made-up names: Abcd is you.
+    [Fact]
+    public void A_Member_Tied_Here_Shows_At_Once_But_Not_By_Rows_Of_The_Next_Map()
+    {
+        const int Spawned = 201, Claimed = 202, EnteredSecond = 203, EnteredFirst = 204, Detailed = 205, Joined = 206, OfTheForce = 207;
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(5) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendPlayerGroupMember(Source(1, 0x4536), Spawned, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(1.5, 0x1C92), Claimed, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(2, 0x2336), EnteredSecond, PlayerGroupMembership.Party(2));
+        sink.AppendPlayerGroupMember(Source(2, 0x2336), EnteredFirst, PlayerGroupMembership.Party(1));
+        sink.AppendPlayerGroupMember(Source(2, 0x2292), Detailed, PlayerGroupMembership.Party(3));
+        sink.AppendPlayerGroupMember(Source(2, 0x0D92), Joined, PlayerGroupMembership.Party(4));
+        sink.AppendPlayerGroupMember(Source(2, 0x4536), OfTheForce, PlayerGroupMembership.Force(0, 1, 0));
+
+        scene.CopyGroupFrameTo(members, auras);
+
+        Assert.Equal([Me, EnteredFirst, EnteredSecond, Spawned, Claimed], members.Select(static member => member.EntityId));
+    }
+
+    // A member whose heartbeats place them on your map, in your copy of it (GroupPresence, as UHS has it), stays in the frame
+    // however long their HP doesn't change (b126; party status comes only on a change, and 2 minutes without dropped members
+    // for 3.9 % of their time on your map): one placed in your copy, one in sight in another copy (so in yours, the copy you
+    // were told of being out of date). One placed on another map or gone (map 0) goes 2 minutes after their last status as
+    // before; one the newest list misses goes after its 5 s grace despite their place, a leaver at their leave. You're on
+    // 1110, in its copy 4188; then on 1010, whose start swaps the scene's owner and with it the places. Made-up names: Abcd
+    // is you.
+    [Fact]
+    public void A_Member_Placed_On_Your_Map_Stays_Without_Status()
+    {
+        const int Here = 201, InSight = 202, Elsewhere = 203, Gone = 204, Missed = 205, Leaver = 206, OnTheNextMap = 207;
+        var clock = new SettableTimeProvider { Now = Started.AddSeconds(5) };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        sink.SetCurrentMap(Source(0, 0x5196), 1_110);
+        sink.AppendNickname(Source(0, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendOwnPlace(Source(0, 0x3336), Me, 1_110, 4_188);
+        foreach (var member in (int[])[Here, InSight, Elsewhere, Gone, Missed, Leaver])
+            sink.AppendNpcHp(Source(1, 0x1B92), member, 9_000, 10_000);
+        sink.AppendMemberPlace(Source(1, 0x1C92), Here, 1_110, 4_188, false);
+        sink.AppendMemberPlace(Source(1, 0x1C92), InSight, 1_110, 4_190, true);
+        sink.AppendMemberPlace(Source(1, 0x1C92), Elsewhere, 1_010, 77, false);
+        sink.AppendMemberPlace(Source(1, 0x1C92), Gone, 1_110, 4_188, false);
+        sink.AppendMemberPlace(Source(1, 0x1C92), Missed, 1_110, 4_188, false);
+        sink.AppendMemberPlace(Source(1, 0x1C92), Leaver, 1_110, 4_188, false);
+        byte slot = 0;
+        foreach (var member in (int[])[Me, Here, InSight, Elsewhere, Gone, Leaver])
+            sink.AppendPlayerGroupMember(Source(2, 0x0092, sequence: 1), member, PlayerGroupMembership.Party(slot++));
+        sink.AppendMemberPlace(Source(2.5, 0x4536), Gone, 0, 0, false);
+        sink.AppendPlayerGroupLeft(Source(3, 0x2296), Leaver, "Qrst");
+
+        Assert.Equal([Me, Here, InSight, Elsewhere, Gone, Missed], Shown(5));
+        Assert.Equal([Me, Here, InSight, Elsewhere, Gone], Shown(8));
+        Assert.Equal([Me, Here, InSight, Elsewhere, Gone], Shown(121));
+        Assert.Equal([Me, Here, InSight], Shown(200));
+
+        sink.SetCurrentMap(Source(201, 0x5196), 1_010);
+        sink.AppendNickname(Source(201, 0x048D), Me, "Abcd", isLocalPlayer: true);
+        sink.AppendOwnPlace(Source(201, 0x3336), Me, 1_010, 77);
+        sink.AppendNpcHp(Source(202, 0x1B92), OnTheNextMap, 9_000, 10_000);
+        sink.AppendMemberPlace(Source(202, 0x1C92), OnTheNextMap, 1_010, 77, false);
+        Assert.Equal([Me, OnTheNextMap], Shown(400));
+
+        int[] Shown(double atSeconds)
+        {
+            clock.Now = Started.AddSeconds(atSeconds);
+            scene.CopyGroupFrameTo(members, auras);
+            return [.. members.Select(static member => member.EntityId)];
+        }
+    }
+
     // One who left the party goes from the frame at their leave (StateCodes.PlayerGroupLeft, build 113), not at the next
     // list or two minutes later: here their status came 1 s before a list without them, inside the grace that keeps a
     // member the list missed. A leave of no one on the map (entity 0) or of someone not shown changes nothing. Made-up

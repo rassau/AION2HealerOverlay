@@ -95,7 +95,7 @@ public sealed class AnimatedItemsView : Panel
     public bool IsSelectionEnabled { get => GetValue(IsSelectionEnabledProperty); set => SetValue(IsSelectionEnabledProperty, value); }
     public bool FollowTail { get => GetValue(FollowTailProperty); set => SetValue(FollowTailProperty, value); }
 
-    // The items it lists (the meter's rows that fit, MeterGeometry.FitRows).
+    // The items it lists, for the meter's rows that fit (MeterGeometry.FitRows): its players and their parties' Sum rows.
     internal int ItemCount => _items.Count;
 
     public IEnumerable? ItemsSource

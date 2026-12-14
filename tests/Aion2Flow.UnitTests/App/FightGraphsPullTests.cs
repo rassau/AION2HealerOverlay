@@ -96,8 +96,9 @@ public sealed class FightGraphsPullTests
 
     // A cleric's overview (Auto): UHS*, Taken* and Rec.* are the party's lines, with their notes; Taken* the damage taken
     // added up (the tank's 2,000, missed for half a second; the cleric took none). Someone outside the group in the same
-    // fight (build 122) or of the force's other party (build 123) adds nothing to any of them, though their max HP is
-    // known. A switch on Own shows the user's own line instead, one on Group the group's with the switch's note.
+    // fight (build 122) or of the force's other party (build 123; counted in their own row again from build 124) adds
+    // nothing to any of them, though their max HP is known. A switch on Own shows the user's own line instead, one on Group
+    // the group's with the switch's note.
     [Fact]
     public void The_Overview_Shows_The_Groups_Values_Where_The_Switches_Say()
     {
@@ -247,10 +248,10 @@ public sealed class FightGraphsPullTests
         }
     }
 
-    // A history entry saved by 1.0.122 counted the force's other parties too: Mnop (of its second party) misses 500 all
-    // through the second pull, as their own curve shows. The overview's UHS*, Taken* and Rec.* and the UHS graph's Party
-    // line leave them out all the same (MainViewModel.InHealerGroup), and a run stored from it its group's values: the
-    // tank's alone.
+    // A history entry saved by 1.0.122 counted the force's other parties too, as the scene does again from build 124: Mnop
+    // (of its second party) misses 500 all through the second pull, as their own curve shows. The overview's UHS*, Taken*
+    // and Rec.* and the UHS graph's Party line leave them out all the same (MainViewModel.InHealerGroup), and a run stored
+    // from it its group's values: the tank's alone.
     [Fact]
     public void An_Entry_Saved_By_1_0_122_Leaves_The_Forces_Other_Party_Out_Of_The_Groups_Values()
     {
@@ -439,8 +440,9 @@ public sealed class FightGraphsPullTests
         if (force)
         {
             sink.AppendNickname(Source(10), 103, "Mnop", characterClass: CharacterClass.Gladiator, originServerId: Server);
-            sink.AppendPlayerGroupMember(Source(10), 101, PlayerGroupMembership.Force(7, 1, 1));
-            sink.AppendPlayerGroupMember(Source(10), 103, PlayerGroupMembership.Force(7, 2, 1));
+            sink.AppendPlayerGroupMember(Source(10), 101, PlayerGroupMembership.Party(1));
+            sink.AppendPlayerGroupMember(Source(10), 101, PlayerGroupMembership.Force(0, 1, 1));
+            sink.AppendPlayerGroupMember(Source(10), 103, PlayerGroupMembership.Force(0, 2, 1));
         }
 
         foreach (var (boss, npcCode, at, seconds) in ((int, int, long, int)[])[(300, FirstBoss, 0, 2), (301, SecondBoss, 10_000, 4)])

@@ -261,6 +261,68 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // DPS meter (build 124): under "Add boss sum row" the party rows, Party numbers, Group rows by party and Add party sum
+    // rows, all off at first, each saying on hover what it does; each needs the one before, faded and taking no click
+    // while that's off (its value kept). Clicks turn them on (kept).
+    [Fact]
+    public void The_Meter_Tab_Has_The_Party_Rows_Each_Needing_The_One_Before()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var rows = view.FindControl<Menu>("MeterPartyMenu")!.Items.Cast<MenuItem>().ToArray();
+                Assert.Equal(3, rows.Length);
+                Assert.All(rows, static row => Assert.True(row.IsEffectivelyVisible));
+                Assert.Equal([localization["Settings_MeterPartyNumbersTip"], localization["Settings_MeterGroupByPartyTip"], localization["Settings_PartySumRowsTip"]],
+                    rows.Select(static row => ToolTip.GetTip(row) as string));
+                Assert.Equal((false, false, false), (settings.MeterShowPartyNumbers, settings.MeterGroupByParty, settings.ShowPartySumRows));
+                Assert.Equal([true, false, false], rows.Select(static row => row.IsEnabled));
+                Assert.Equal([1d, 0.4, 0.4], rows.Select(static row => row.Opacity));
+
+                Click(rows[0]);
+                Assert.Equal([true, true, false], rows.Select(static row => row.IsEnabled));
+                Click(rows[1]);
+                Assert.Equal([true, true, true], rows.Select(static row => row.IsEnabled));
+                Assert.Equal([1d, 1d, 1d], rows.Select(static row => row.Opacity));
+                Click(rows[2]);
+                Assert.Equal((true, true, true), (settings.MeterShowPartyNumbers, settings.MeterGroupByParty, settings.ShowPartySumRows));
+                var saved = new SettingsService(settingsService.FilePath).Current;
+                Assert.Equal((true, true, true), (saved.MeterShowPartyNumbers, saved.MeterGroupByParty, saved.ShowPartySumRows));
+
+                Click(rows[0]);
+                Assert.Equal([true, false, false], rows.Select(static row => row.IsEnabled));
+                Assert.Equal((false, true, true), (settings.MeterShowPartyNumbers, settings.MeterGroupByParty, settings.ShowPartySumRows));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+
+        static void Click(MenuItem row)
+        {
+            row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     // DPS meter (build 119): "Deaths beside the name" right before "Add boss sum row", shown at first, says on hover what it
     // shows, and a click hides it (kept). The columns' submenu has a Deaths row right after Credited, hidden at first, with
     // its hover text; a click shows the column (kept).
@@ -322,8 +384,8 @@ public sealed class SettingsWindowTests
         });
     }
 
-    // DPS meter (build 120): the columns' submenu has a Time alive row right after Deaths, hidden at first, with its hover
-    // text, counted among the columns (n/16); a click shows the column (kept).
+    // DPS meter (build 120): the columns' submenu has a Time alive row right after Deaths, then DPS alive (build 130), both
+    // hidden at first, with their hover texts, counted among the columns (n/17); a click shows the column (kept).
     [Fact]
     public void The_Meter_Tab_Has_A_Time_Alive_Column_Right_After_Deaths()
     {
@@ -350,13 +412,20 @@ public sealed class SettingsWindowTests
                 Assert.Equal(localization["Settings_MainMetricVisibility_TimeAliveTip"], ToolTip.GetTip(timeAlive));
                 Assert.Equal([localization["Settings_MainMetricVisibility_TimeAlive"], localization["Settings_MainMetricVisibility_Hide"]], Header(timeAlive));
                 Assert.False(settings.ShowTimeAliveColumn);
-                Assert.EndsWith("/16", settings.MainMetricVisibilityDisplay);
+                Assert.EndsWith("/17", settings.MainMetricVisibilityDisplay);
+                var dpsAlive = columns[deaths + 2];
+                Assert.Equal(localization["Settings_MainMetricVisibility_DamagePerSecondAliveTip"], ToolTip.GetTip(dpsAlive));
+                Assert.Equal([localization["Settings_MainMetricVisibility_DamagePerSecondAlive"], localization["Settings_MainMetricVisibility_Hide"]], Header(dpsAlive));
+                Assert.False(settings.ShowDamagePerSecondAliveColumn);
 
                 timeAlive.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                dpsAlive.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(settings.ShowTimeAliveColumn);
+                Assert.True(settings.ShowTimeAliveColumn && settings.ShowDamagePerSecondAliveColumn);
                 Assert.True(new SettingsService(settingsService.FilePath).Current.ShowTimeAliveColumn);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.ShowDamagePerSecondAliveColumn);
                 Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(timeAlive)[1]);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(dpsAlive)[1]);
             }
             finally
             {
@@ -1028,6 +1097,7 @@ public sealed class SettingsWindowTests
                     ("VisualsPvpRecapMenu", SettingsFlyoutViewModel.PvpRecapKey),
                     ("VisualsPlayerListMenu", SettingsFlyoutViewModel.PlayerListKey),
                     ("VisualsTwinLibraryMenu", SettingsFlyoutViewModel.TwinLibraryKey),
+                    ("VisualsPlayerHistoryMenu", SettingsFlyoutViewModel.PlayerHistoryKey),
                     ("VisualsRotationExplorerMenu", SettingsFlyoutViewModel.RotationExplorerKey),
                     ("MeterClickableMenu", SettingsFlyoutViewModel.MeterKey),
                     ("GroupFrameMenu", SettingsFlyoutViewModel.GroupFrameKey),
@@ -1665,16 +1735,20 @@ public sealed class SettingsWindowTests
                 Assert.Equal(7, auras.Items.Count);
                 var deaths = view.FindControl<Menu>("MeterDeathsMenu")!;
                 Assert.Single(deaths.Items);
+                var party = view.FindControl<Menu>("MeterPartyMenu")!;
+                Assert.Equal(3, party.Items.Count);
 
                 languages.Items.Cast<MenuItem>().Single(static option => option.Tag is LanguageService.German).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Equal(LanguageService.German, language.CurrentLanguage);
-                // The group frame's "Buffs and debuffs" rows and the meter's "Deaths beside the name" are built anew in German,
-                // not added a second time.
+                // The group frame's "Buffs and debuffs" rows, the meter's "Deaths beside the name" and its party rows are built
+                // anew in German, not added a second time.
                 Assert.Equal(7, auras.Items.Count);
                 Assert.Equal(localization["Settings_GroupFrame_ItemBuffs"], Header(auras.Items[4])[0]);
                 Assert.Equal(localization["Settings_MeterDeaths"], Header(Assert.Single(deaths.Items))[0]);
+                Assert.Equal(3, party.Items.Count);
+                Assert.Equal(localization["Settings_MeterPartyNumbers"], Header(party.Items[0])[0]);
                 Assert.NotEqual(pull, Header(dummies.Items[0])[0]);
                 Assert.Equal(localization["Settings_DummyPull"], Header(dummies.Items[0])[0]);
                 Assert.NotEqual(none, minimizeAll.Text);

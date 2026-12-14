@@ -94,11 +94,37 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         private set => SetFrameProperty(ref field, value);
     }
 
+    public bool ShowDamagePerSecondAliveColumn
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    // While any row of the table has a party's number, kept while the table is empty (MainViewModel.ResolvePartyGroups):
+    // the box's room before every row's class icon, so the icons stay in line, and its room in the meter's width.
+    public bool ShowPartyNumbers
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                ApplyWidth();
+        }
+    }
+
     public bool ShowBossShareColumn
     {
         get;
         private set => SetFrameProperty(ref field, value);
     }
+
+    // The metric columns left to right (SettingsFlyoutViewModel.MeterColumnOrder): each cell and head of the meter's tables
+    // takes its column from it (MainWindow.ColumnOf).
+    public CombatantSortMetric[] Order
+    {
+        get;
+        set => SetFrameProperty(ref field, value);
+    } = Enum.GetValues<CombatantSortMetric>();
 
     public bool ShowTotalDamagePerSecond
     {
@@ -166,15 +192,15 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     private const double BaseOverlayWidth = 334;
 
     // The least room for the names in the main table's rows, whose class icon is the largest: their margins (5 a side),
-    // the icon (36) and the gap after it (4), and 40 for the name, a few letters that scroll (MarqueeTextPresenter).
-    // Past boss fights' rows sit 8 further in, but their icon is 20.
-    private const double LeastNameRoom = 5 + 36 + 4 + 40 + 5;
+    // the icon (36) and the gap after it (4), and 40 for the name, a few letters that scroll (MarqueeTextPresenter), with
+    // the party number's box (18) while it shows. Past boss fights' rows sit 8 further in, but their icon is 20.
+    private double LeastNameRoom => 5 + 36 + 4 + 40 + 5 + (ShowPartyNumbers ? 18 : 0);
 
     private double _columnsWidth = BaseOverlayWidth;
     private bool _bossShareColumnEnabled = true;
     private bool _hasBossFocus;
 
-    public void ApplyMetricDisplaySettings(bool showDamagePerSecondColumn, bool showDamageColumn, bool showHealingPerSecondColumn, bool showHealingColumn, bool showDamageTakenColumn, bool showUnhealedHealthColumn, bool showRecoveryTimeColumn, bool showAggroColumn, bool showStaggerColumn, bool showKillsColumn, bool showLastHitsColumn, bool showCreditedColumn, bool showDeathsColumn, bool showTimeAliveColumn, bool showBossShareColumn, bool showTotalDamagePerSecond, bool useCompactMainMetrics)
+    public void ApplyMetricDisplaySettings(bool showDamagePerSecondColumn, bool showDamageColumn, bool showHealingPerSecondColumn, bool showHealingColumn, bool showDamageTakenColumn, bool showUnhealedHealthColumn, bool showRecoveryTimeColumn, bool showAggroColumn, bool showStaggerColumn, bool showKillsColumn, bool showLastHitsColumn, bool showCreditedColumn, bool showDeathsColumn, bool showTimeAliveColumn, bool showDamagePerSecondAliveColumn, bool showBossShareColumn, bool showTotalDamagePerSecond, bool useCompactMainMetrics)
     {
         _bossShareColumnEnabled = showBossShareColumn;
         ShowBossShareColumn = showBossShareColumn && _hasBossFocus;
@@ -192,21 +218,23 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         ShowCreditedColumn = showCreditedColumn;
         ShowDeathsColumn = showDeathsColumn;
         ShowTimeAliveColumn = showTimeAliveColumn;
+        ShowDamagePerSecondAliveColumn = showDamagePerSecondAliveColumn;
         ShowTotalDamagePerSecond = showTotalDamagePerSecond;
         UseCompactMainMetrics = useCompactMainMetrics;
+        // Time alive with its share ("80 s (40%)") takes two columns' room.
         var visibleColumns = (showDamagePerSecondColumn ? 1 : 0) + (showDamageColumn ? 1 : 0) + (showHealingPerSecondColumn ? 1 : 0) +
                              (showHealingColumn ? 1 : 0) + (showDamageTakenColumn ? 1 : 0) + (showUnhealedHealthColumn ? 1 : 0) + (showRecoveryTimeColumn ? 1 : 0) +
                              (showAggroColumn ? 1 : 0) + (showStaggerColumn ? 1 : 0) + (showKillsColumn ? 1 : 0) + (showLastHitsColumn ? 1 : 0) + (showCreditedColumn ? 1 : 0) +
-                             (showDeathsColumn ? 1 : 0) + (showTimeAliveColumn ? 1 : 0);
+                             (showDeathsColumn ? 1 : 0) + (showTimeAliveColumn ? 2 : 0) + (showDamagePerSecondAliveColumn ? 1 : 0);
         // ponytail: a fixed allowance per column ("785k" vs "1,571,765"); measure the values if one ever gets clipped.
         _columnsWidth = BaseOverlayWidth + Math.Max(0, visibleColumns - 2) * (useCompactMainMetrics ? 40 : 56);
         ApplyWidth();
     }
 
-    // As set with the grip, never narrower than the least; otherwise as the columns make it, never narrower than the
-    // title line.
+    // As set with the grip, never narrower than the least; otherwise as the columns make it, the party number's box bringing
+    // its own room as every further column does, never narrower than the title line.
     private void ApplyWidth() =>
-        OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth) : Math.Max(_columnsWidth, TitleWidth);
+        OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth) : Math.Max(_columnsWidth + (ShowPartyNumbers ? 18 : 0), TitleWidth);
 
     // The boss column shows while a boss bar is up, unless it's turned off in the settings.
     public void SetBossShareColumnVisibility(bool hasBossFocus)

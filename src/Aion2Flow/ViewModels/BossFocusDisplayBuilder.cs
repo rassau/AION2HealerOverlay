@@ -121,6 +121,10 @@ internal static class BossFocusDisplayBuilder
         return -1;
     }
 
+    // A boss gets a bar once a player has hit it, not for hitting a player: a boss's helper copies fight too, game-data bosses
+    // with its name and max HP that are never hit (Atiel's in a Transcendence run, the user's recording of 13 Dec 2026: six
+    // copies, each with a bar of its own for 10 s after it hit someone). With a scope other than All the hits must be of the
+    // players the meter shows, the last one within 10 s of the boss's own last activity.
     private static bool TryResolveDisplayActivity(
         SceneBossFocusSnapshot snapshot,
         IReadOnlyList<BossDamageContribution> damageContributions,
@@ -129,12 +133,12 @@ internal static class BossFocusDisplayBuilder
         out long observedAtMilliseconds)
     {
         observedAtMilliseconds = snapshot.LastObservedAtMilliseconds;
-        if (statisticsScope == CombatantStatisticsScope.All)
-            return true;
-
         var start = FindContributionStart(damageContributions, snapshot.InstanceId);
         if (start < 0)
             return false;
+
+        if (statisticsScope == CombatantStatisticsScope.All)
+            return true;
 
         observedAtMilliseconds = 0;
         var hasDisplayActivity = false;

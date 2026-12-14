@@ -105,7 +105,32 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
         }
     }
 
-    public bool HasDeaths => Deaths > 0;
+    // No grave cross on a party's Sum row.
+    public bool HasDeaths => Deaths > 0 && !IsPartySum;
+
+    // The row's block of the meter's parties (PartyRows.GroupOf: 1-4 the force's parties by number, then your party and the
+    // rest of your force without one, players outside your group last); 0 while Settings → DPS meter → Party numbers is
+    // off. A party's Sum row has its own block.
+    public int PartyGroup
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueFramePropertyChanged(nameof(HasPartyNumber));
+        }
+    }
+
+    // The box before the class icon shows the block as its digit, a party's Sum row its party's too; a block without a
+    // number shows none.
+    public bool HasPartyNumber => PartyGroup is >= 1 and <= 4;
+
+    // Whether the missing HP of any of the row's ids counted (GroupPresence; everyone's in an entry saved before build 122),
+    // for its party's Sum row: one none of whose ids counted shows "–" there, which UHS 0 can't tell. Not shown.
+    public bool Counted { get; set; }
+
+    // A party's Sum row (PartyRows): ids block - 8, below every player's and the boss Sum row's 0.
+    public bool IsPartySum => Id < 0;
 
     // While this player is on more than one row (a history entry saved before build 121 has a row per id of one who came
     // back), this row's place among them by id, beside the name; 0 on one row (MainViewModel.NumberSamePlayerRows).
@@ -121,13 +146,53 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
 
     public bool IsRepeated => Repeat > 0;
 
-    // Whole seconds alive in what the row counts, as their details' Time alive (MainViewModel.TimeAliveOf); NaN ("–") without
-    // HP of theirs, without a time, or while it's worked out. A boss fight's Sum row has none.
+    // Whole seconds alive in what the row counts, as their details' Time alive (ShowAlive); NaN ("–") without HP of theirs,
+    // without a time, or while it's worked out. A boss fight's Sum row has none; a party's has its rows' added up, which only
+    // orders the parties (its cell stays empty).
     public double TimeAlive
     {
         get;
         set => SetFrameProperty(ref field, value);
     } = double.NaN;
+
+    // After the seconds, their share of what the row counts as the details write it, " (40%)" (the user's wish, 13 Dec 2026);
+    // none after "–".
+    public string? TimeAliveShare
+    {
+        get;
+        set => SetFrameProperty(ref field, value);
+    }
+
+    // The damage over the time alive instead of the row's whole time (the user's wish, 13 Dec 2026): the DPS column's for one
+    // who never died; NaN ("–") as Time alive, and for no time alive. A Sum row has its rows' added up, as the DPS column.
+    public double DamagePerSecondAlive
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueFramePropertyChanged(nameof(DamagePerSecondAliveSuffix));
+        }
+    } = double.NaN;
+
+    // "/s" as the DPS column has it, none after "–".
+    public string? DamagePerSecondAliveSuffix => double.IsNaN(DamagePerSecondAlive) ? null : "/s";
+
+    // Time alive, its share and the DPS alive from the row's dead milliseconds of its time (MainViewModel.DeadMillisecondsOf;
+    // null: not known), once Damage is set.
+    public void ShowAlive(long? deadMilliseconds, long totalMilliseconds)
+    {
+        if (deadMilliseconds is not { } dead || totalMilliseconds <= 0)
+        {
+            (TimeAlive, TimeAliveShare, DamagePerSecondAlive) = (double.NaN, null, double.NaN);
+            return;
+        }
+
+        var alive = totalMilliseconds - Math.Clamp(dead, 0, totalMilliseconds);
+        TimeAlive = CombatantDetailsFlyoutViewModel.AliveSeconds(dead, totalMilliseconds);
+        TimeAliveShare = string.Create(System.Globalization.CultureInfo.InvariantCulture, $" ({(double)alive / totalMilliseconds:0%})");
+        DamagePerSecondAlive = alive > 0 ? Damage * 1000 / alive : double.NaN;
+    }
 
     public ProgressSegment? BarSegment
     {

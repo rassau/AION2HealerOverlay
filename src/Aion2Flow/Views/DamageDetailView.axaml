@@ -209,26 +209,32 @@
 
                         <Border Classes="DetailMetricRowBand">
                             <Grid Classes="DetailMetricRow"
-                                  ColumnDefinitions="*,*,*,*">
+                                  ColumnDefinitions="*,*,*,*,*">
                                 <controls:MetricSplitTile Grid.Column="0"
                                                           Classes="DetailLineMetric"
                                                           Label="{markups:Translate Stat_Evade}"
                                                           PrimaryValue="{Binding DamageSection.Evades}"
                                                           SecondaryValue="{Binding DamageSection.EvadeRate}"
                                                           SecondaryFormatter="P1" />
-                                <controls:MetricSplitTile Grid.Column="1"
+                                <controls:MetricTile Grid.Column="1"
+                                                     Classes="DetailLineMetric"
+                                                     Label="{markups:Translate Stat_PerfectDodge}"
+                                                     Value="{Binding DamageSection.PerfectDodges}"
+                                                     ToolTip.Tip="{markups:Translate Stat_PerfectDodgeTip}" />
+                                <controls:MetricSplitTile Grid.Column="2"
                                                           Classes="DetailLineMetric"
                                                           Label="{markups:Translate Stat_Invincible}"
                                                           PrimaryValue="{Binding DamageSection.Invincible}"
                                                           SecondaryValue="{Binding DamageSection.InvincibleRate}"
-                                                          SecondaryFormatter="P1" />
-                                <controls:MetricSplitTile Grid.Column="2"
+                                                          SecondaryFormatter="P1"
+                                                          ToolTip.Tip="{markups:Translate Stat_InvincibleTip}" />
+                                <controls:MetricSplitTile Grid.Column="3"
                                                           Classes="DetailLineMetric"
                                                           Label="{markups:Translate Stat_Endurance}"
                                                           PrimaryValue="{Binding DamageSection.EnduranceCount}"
                                                           SecondaryValue="{Binding DamageSection.EnduranceRate}"
                                                           SecondaryFormatter="P1" />
-                                <controls:MetricSplitTile Grid.Column="3"
+                                <controls:MetricSplitTile Grid.Column="4"
                                                           Classes="DetailLineMetric"
                                                           Label="{markups:Translate Stat_Regeneration}"
                                                           PrimaryValue="{Binding DamageSection.RegenerationCount}"
@@ -302,11 +308,12 @@
                                         <ColumnDefinition Width="86" />
                                         <ColumnDefinition Width="86" />
                                         <ColumnDefinition Width="86" />
+                                        <ColumnDefinition Width="90" />
                                         <ColumnDefinition Width="86" />
                                         <ColumnDefinition Width="86" />
                                     </Grid.ColumnDefinitions>
                                     <controls:SegmentedTableSeparator Grid.Column="0"
-                                                                      Grid.ColumnSpan="26"
+                                                                      Grid.ColumnSpan="27"
                                                                       LineBrush="{StaticResource OverlayBrush.DetailHudLineSoft}"
                                                                       Classes="DetailTableHeaderSeparator" />
                                     <TextBlock Grid.Column="0"
@@ -384,8 +391,13 @@
                                                Text="{markups:Translate Stat_Evade}" />
                                     <TextBlock Grid.Column="24"
                                                Classes="DetailTableHeader"
-                                               Text="{markups:Translate Stat_Invincible}" />
+                                               Text="{markups:Translate Stat_PerfectDodge}"
+                                               ToolTip.Tip="{markups:Translate Stat_PerfectDodgeTip}" />
                                     <TextBlock Grid.Column="25"
+                                               Classes="DetailTableHeader"
+                                               Text="{markups:Translate Stat_Invincible}"
+                                               ToolTip.Tip="{markups:Translate Stat_InvincibleTip}" />
+                                    <TextBlock Grid.Column="26"
                                                Classes="DetailTableHeader"
                                                Text="{markups:Translate Column_Events}" />
                                 </Grid>
@@ -428,15 +440,16 @@
                                                     <ColumnDefinition Width="86" />
                                                     <ColumnDefinition Width="86" />
                                                     <ColumnDefinition Width="86" />
+                                                    <ColumnDefinition Width="90" />
                                                     <ColumnDefinition Width="86" />
                                                     <ColumnDefinition Width="86" />
                                                 </Grid.ColumnDefinitions>
                                                 <controls:FractionalProgressBar Grid.Column="0"
-                                                                                Grid.ColumnSpan="26"
+                                                                                Grid.ColumnSpan="27"
                                                                                 Classes="DetailDamageShareBackground"
                                                                                 Value="{Binding SharePercent}" />
                                                 <controls:SegmentedTableSeparator Grid.Column="0"
-                                                                                  Grid.ColumnSpan="26"
+                                                                                  Grid.ColumnSpan="27"
                                                                                   LineBrush="{StaticResource OverlayBrush.DetailSeparator}"
                                                                                   Classes="DetailTableRowSeparator" />
                                                 <controls:SkillDisplay Grid.Column="0"
@@ -622,7 +635,10 @@
                                                                        Value="{Binding EvadeRate}"
                                                                        Formatter="P1" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="24"
+                                            <controls:NumericBlock Grid.Column="24"
+                                                                   Classes="DetailRowValue"
+                                                                   Value="{Binding PerfectDodges}" />
+                                            <StackPanel Grid.Column="25"
                                                         Classes="DetailMetricPair"
                                                         Margin="0,2">
                                                 <controls:NumericBlock Classes="DetailMetricValue"
@@ -633,7 +649,7 @@
                                                                        Value="{Binding InvincibleRate}"
                                                                        Formatter="P1" />
                                             </StackPanel>
-                                            <controls:NumericBlock Grid.Column="25"
+                                            <controls:NumericBlock Grid.Column="26"
                                                                    Classes="DetailRowValue"
                                                                    Value="{Binding EventCount}" />
                                             </Grid>

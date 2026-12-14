@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.ViewModels;
@@ -40,10 +39,11 @@ public sealed class BossFightSumTests
     }
 
     // UHS, Taken and Rec. of the Sum row and the bottom bar are you and your party's whatever the Statistics scope (the
-    // user's wish, 10 Dec 2026): you (Abcd) and Efgh, of your party in force 7, each miss 400 of their 1,000 HP for a
-    // second after the boss's 400, 800 over the 800 they took; Ijkl, of the force's other party, and Mnop, of no group,
-    // take as much but count like anyone else, so the Sum's Taken isn't the column above added up. With Self the table
-    // lists only you (no Sum row shows: one row is its own sum), and the sums are still the party's.
+    // user's wish, 10 Dec 2026): you (Abcd) and Efgh, of party 1 of your force, each miss 400 of their 1,000 HP for a second
+    // after the boss's 400, 800 over the 800 they took; Ijkl, of the force's party 3, takes as much and has UHS in their own
+    // row (build 124), and Mnop, of no group, takes as much and counts like anyone else, but neither is in the sums, so the
+    // Sum's Taken isn't the column above added up. With Self the table lists only you (no Sum row shows: one row is its own
+    // sum), and the sums are still the party's.
     [Theory]
     [InlineData(CombatantStatisticsScope.Self, 1)]
     [InlineData(CombatantStatisticsScope.Party, 2)]
@@ -57,9 +57,11 @@ public sealed class BossFightSumTests
         fixture.AppendSceneIdentity(200, "Efgh");
         fixture.AppendSceneIdentity(300, "Ijkl");
         fixture.AppendSceneIdentity(400, "Mnop");
-        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
-        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
-        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(7, 3, 1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Party(1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(0, 1, 1));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(0, 1, 2));
+        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(0, 3, 1));
         int[] players = [100, 200, 300, 400];
         foreach (var id in players)
             Hp(id, 1_000, 1_000);
@@ -83,6 +85,8 @@ public sealed class BossFightSumTests
         Assert.Equal(rows, fight.Rows.Count);
         Assert.Equal((800d, 800d, 1d), (fight.Sum.UnhealedHealthSeconds, fight.Sum.DamageTaken, fight.Sum.RecoveryTime));
         Assert.Equal((800d, 1d), (fixture.ViewModel.TotalUnhealedHealthSeconds, fixture.ViewModel.TotalRecoveryTime));
+        if (scope is CombatantStatisticsScope.Force or CombatantStatisticsScope.All)
+            Assert.Equal(400, fight.Rows.Single(static row => row.Id == 300).UnhealedHealthSeconds);
 
         // A direct HP update with the max HP (0x008D), as the game sends for anyone in sight.
         void Hp(int id, long hp, long at) =>
@@ -91,9 +95,10 @@ public sealed class BossFightSumTests
 
     // The Sum row and the bottom bar add up whose missing HP counted (MainViewModel.InHealerGroup), not who is you or of your
     // party now: the same pull, and you log in again on 105 before your new id did anything, so the registry has your
-    // earlier id 100 as you no more, though it counted all through (GroupPresence). A history entry saved by 1.0.122 also
-    // counted Ijkl (300), of the force's other party, and here has UHS for Mnop (400) too, whom no one counted: both stay
-    // out and your earlier id in, live and in the entry, 800 over 800.
+    // earlier id 100 as you no more, though it counted all through (GroupPresence; its party row keeps it of your party).
+    // Ijkl (300), of the force's other party, counted too (build 124, as an entry saved by 1.0.122 did), and the entry here
+    // has UHS for Mnop (400) too, whom no one counted: both stay out and your earlier id in, live and in the entry, 800
+    // over 800.
     [Fact]
     public async Task The_Sum_And_The_Bottom_Bar_Add_Up_Whose_Missing_Hp_Counted()
     {
@@ -102,9 +107,11 @@ public sealed class BossFightSumTests
         older.AppendSceneIdentity(200, "Efgh");
         older.AppendSceneIdentity(300, "Ijkl");
         older.AppendSceneIdentity(400, "Mnop");
-        older.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
-        older.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
-        older.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(7, 2, 1));
+        older.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Party(1));
+        older.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(0, 1, 1));
+        older.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
+        older.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(0, 1, 2));
+        older.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(0, 2, 1));
         int[] players = [100, 200, 300, 400];
         foreach (var id in players)
             Hp(id, 1_000, 1_000);
@@ -128,12 +135,12 @@ public sealed class BossFightSumTests
 
         var entry = await MainViewModelCombatantFilterTests.Resaved(Assert.Single(older.ViewModel.EncounterHistory).Record, static saved =>
         {
-            saved["UhsCounted"]!["300"] = new JsonObject { ["AtStart"] = true, ["Toggles"] = new JsonArray() };
+            Assert.NotNull(saved["UhsCounted"]!["300"]);
             foreach (var snapshot in saved["BossFights"]!.AsArray().Select(static fight => fight!["Snapshot"]!).Prepend(saved["Snapshot"]!))
             {
                 foreach (var row in snapshot["Combatants"]!.AsArray())
                 {
-                    if (row!["Id"]!.GetValue<int>() is 300 or 400)
+                    if (row!["Id"]!.GetValue<int>() == 400)
                     {
                         row["Metrics"]!["UnhealedHealthSeconds"] = 400;
                         row["Metrics"]!["CountedDamageTakenAmount"] = 400;

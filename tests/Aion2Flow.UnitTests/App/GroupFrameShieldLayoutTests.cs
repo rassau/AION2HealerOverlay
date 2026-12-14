@@ -48,6 +48,21 @@ public sealed class GroupFrameShieldLayoutTests
         Assert.Equal("20.580 / 24.212 HP\nShield: 5.000 + 3.200 = 8.200", GroupFrameViewModel.HpToolTip(20_580, 24_212, [5_000, 3_200], "Shield: {0}", german));
     }
 
+    // The whole hover text of a member's bar (b126): the HP line, under it the note while that HP is from before this map, and
+    // their combat power and gear score in the system's number format; what isn't known is left out, nothing for nothing.
+    [Fact]
+    public void MemberToolTip_Joins_What_Is_Known()
+    {
+        var german = CultureInfo.GetCultureInfo("de-DE");
+        const string hp = "20.580 / 24.212 HP", note = "Zuletzt bekannt.", power = "Kampfkraft {0:N0} · Ausrüstungswert {1}";
+
+        Assert.Equal("20.580 / 24.212 HP\nZuletzt bekannt.\nKampfkraft 182.318 · Ausrüstungswert 3000", GroupFrameViewModel.MemberToolTip(hp, note, 182_318, 3_000, power, german));
+        Assert.Equal("20.580 / 24.212 HP\nKampfkraft 182.318 · Ausrüstungswert 3000", GroupFrameViewModel.MemberToolTip(hp, null, 182_318, 3_000, power, german));
+        Assert.Equal("20.580 / 24.212 HP", GroupFrameViewModel.MemberToolTip(hp, null, 0, 0, power, german));
+        Assert.Equal("Kampfkraft 182.318 · Ausrüstungswert 3000", GroupFrameViewModel.MemberToolTip(null, null, 182_318, 3_000, power, german));
+        Assert.Null(GroupFrameViewModel.MemberToolTip(null, null, 0, 0, power, german));
+    }
+
     [Fact]
     public void A_Shield_Turns_Violet_Where_No_Hp_Is_Under_It()
     {

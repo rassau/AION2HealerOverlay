@@ -32,20 +32,7 @@ internal sealed class ClickableFramesMenu
         }
     }
 
-    private static string NameOf(SettingsFlyoutViewModel vm, string frame) => vm.Localization[frame switch
-    {
-        SettingsFlyoutViewModel.MeterKey => "Settings_TabMeter",
-        SettingsFlyoutViewModel.GroupFrameKey => "Settings_GroupFrame",
-        SettingsFlyoutViewModel.FightGraphsKey => "Settings_FightGraphs",
-        SettingsFlyoutViewModel.SkillMonitorKey => "Settings_SkillMonitor",
-        SettingsFlyoutViewModel.HiddenCubesKey => "HiddenCubes_Title",
-        SettingsFlyoutViewModel.PetFarmingKey => "PetFarming_Title",
-        SettingsFlyoutViewModel.MapKey => "Map_Title",
-        SettingsFlyoutViewModel.PvpRecapKey => "PvpRecap_Title",
-        SettingsFlyoutViewModel.PlayerListKey => "PlayerList_Title",
-        SettingsFlyoutViewModel.MvpKey => "Mvp_Title",
-        SettingsFlyoutViewModel.TwinLibraryKey => "TwinLibrary_Title",
-        SettingsFlyoutViewModel.RotationExplorerKey => "RotationExplorer_Title",
-        _ => "Settings_ClickablePlayback",
-    }];
+    // A frame by the name the scenes give it (FrameLabelKey); the playback isn't one of those.
+    private static string NameOf(SettingsFlyoutViewModel vm, string frame) =>
+        vm.Localization[frame == SettingsFlyoutViewModel.PlaybackKey ? "Settings_ClickablePlayback" : SettingsFlyoutViewModel.FrameLabelKey(frame)];
 }

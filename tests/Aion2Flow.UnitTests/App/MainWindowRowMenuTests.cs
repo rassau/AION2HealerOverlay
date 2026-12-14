@@ -3,15 +3,92 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
 
 namespace Cloris.Aion2Flow.Tests.App;
 
-// A meter row's menu (MainWindow.OfferRowMenu), on a row laid out as the meter's template has it (the meter itself isn't
-// built in tests).
+// A meter row's menu (MainWindow.OfferRowMenu) and its column heads dragged (MeterGeometry.AttachColumnDrag), on a row and
+// heads laid out as the meter's templates have them (the meter itself isn't built in tests).
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MainWindowRowMenuTests
 {
+    // A column's head dragged sideways onto another's (build 131) moves its column there, onto the last head past the last
+    // and onto the first over the names; the head is back in place, not pressed, and nothing sorts. Dropped onto itself
+    // nothing moves; a press that moves less than 4 units is still the head's click.
+    [Fact]
+    public void A_Column_Head_Dragged_Onto_Another_Moves_Its_Column_And_A_Click_Still_Sorts()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var clicked = new List<CombatantSortMetric>();
+            var heads = new[] { CombatantSortMetric.DamagePerSecond, CombatantSortMetric.TotalDamage, CombatantSortMetric.HealingPerSecond }.Select((column, i) =>
+            {
+                var head = new Button { Classes = { "OverlayColumnHeader" }, CommandParameter = column, Content = new TextBlock { Text = column.ToString() }, Width = 60 };
+                Grid.SetColumn(head, i + 1);
+                head.Click += (_, _) => clicked.Add(column);
+                return head;
+            }).ToArray();
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), Width = 300, Height = 20 };
+            row.Children.AddRange(heads);
+            var window = new Window
+            {
+                Content = row,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = new PixelPoint(100, 100),
+            };
+            var moved = new List<(CombatantSortMetric, CombatantSortMetric)>();
+            MeterGeometry.AttachColumnDrag(window, (column, onto) => moved.Add((column, onto)));
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                Point At(Control control, double x) => control.TranslatePoint(new Point(x, 10), window)!.Value;
+                var (dps, damage, hps) = (heads[0], heads[1], heads[2]);
+
+                Drag(window, (Control)dps.Content!, At(dps, 30), At(damage, 30));
+                Drag(window, (Control)dps.Content!, At(dps, 30), At(row, 400));
+                Drag(window, (Control)damage.Content!, At(damage, 30), At(row, 10));
+                Drag(window, (Control)dps.Content!, At(dps, 30), At(dps, 40));
+
+                Assert.Equal([(CombatantSortMetric.DamagePerSecond, CombatantSortMetric.TotalDamage), (CombatantSortMetric.DamagePerSecond, CombatantSortMetric.HealingPerSecond),
+                    (CombatantSortMetric.TotalDamage, CombatantSortMetric.DamagePerSecond)], moved);
+                Assert.Empty(clicked);
+                Assert.All(heads, static head => Assert.True(head is { IsPressed: false, RenderTransform: null, ZIndex: 0 }));
+
+                Drag(window, (Control)hps.Content!, At(hps, 30), At(hps, 32));
+
+                Assert.Equal([CombatantSortMetric.HealingPerSecond], clicked);
+                Assert.Equal(3, moved.Count);
+                Assert.False(hps.IsPressed);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // A left press on target at start, a move to end and the release there (in the window's units), each to the control
+    // that has the pointer by then, as the mouse sends them.
+    private static void Drag(Window window, Control target, Point start, Point end)
+    {
+        var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
+        target.RaiseEvent(new PointerPressedEventArgs(target, pointer, window, start, 0,
+            new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+        var mover = (Interactive)(pointer.Captured ?? target);
+        mover.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, mover, pointer, window, end, 1,
+            new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other), KeyModifiers.None));
+        var releaser = (Interactive)(pointer.Captured ?? target);
+        releaser.RaiseEvent(new PointerReleasedEventArgs(releaser, pointer, window, end, 2,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+        Dispatcher.UIThread.RunJobs();
+    }
+
     // A right-click on a row (ContextRequested, raised by Avalonia on the right button's release where it was pressed, and up
     // to the row's card) offers one entry, Open details in own frame; picking it opens that row's frame and leaves the
     // meter's selection and its details as they were.
@@ -57,6 +134,51 @@ public sealed class MainWindowRowMenuTests
                 Assert.Equal(300, Assert.Single(fixture.ViewModel.DetailsPopOuts).CombatantId);
                 Assert.Null(fixture.ViewModel.SelectedCombatant);
                 Assert.Equal(0, fixture.ViewModel.CombatantDetails.SelectedCombatantId);
+            }
+            finally
+            {
+                menu?.Hide();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // A party's Sum row (build 124; its id block - 8) has no player: a right-click on it offers no menu and leaves the
+    // request to others.
+    [Fact]
+    public void Right_Click_On_A_Partys_Sum_Row_Offers_Nothing()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, frameBatch) = ViewTestServices.Get();
+            var sum = new CombatantRowViewModel(frameBatch, new CombatantColumnLayoutViewModel(frameBatch), -7, null, 1_000, 0, 30_000, 0, 0, 0) { PartyGroup = 1 };
+            var label = new TextBlock { Text = "Sum" };
+            var card = new Border { DataContext = sum, Child = label, Width = 200, Height = 22 };
+            MenuFlyout? menu = null;
+            var opened = new List<CombatantRowViewModel>();
+            card.ContextRequested += (sender, e) => menu = MainWindow.OfferRowMenu(sender, e, localization, opened.Add);
+            var window = new Window
+            {
+                Content = card,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = new PixelPoint(100, 100),
+            };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var request = new ContextRequestedEventArgs();
+                label.RaiseEvent(request);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(request.Handled);
+                Assert.Null(menu);
+                Assert.Empty(opened);
             }
             finally
             {

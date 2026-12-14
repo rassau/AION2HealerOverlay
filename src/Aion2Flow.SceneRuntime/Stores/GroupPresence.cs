@@ -5,9 +5,11 @@ namespace Cloris.Aion2Flow.SceneRuntime.Stores;
 
 // Whose missing HP counts, and when (UHS, and the damage taken the recovery time goes by): the user's wish, 9 Dec 2026, as
 // both tell how well the group's cleric heals, and a player on another map or out of the group is none of their business.
-// Yours throughout, and your party's members' (in a force your own party of it, not its other parties: the user's wish,
-// 10 Dec 2026) while they're members (the registry's relation, PartyMember), haven't left (its left mark, GroupLeaves)
-// and are on your map, in your copy of it (their heartbeats' place, StateCodes.MemberPlace, against yours, OwnPlace).
+// Yours throughout, and your party's and your force's members' (every party of a force, each in its own rows: the user's
+// wish of 10 Dec 2026 for UHS per party, build 124, as 1.0.122 counted them; 1.0.123 took only your own party of it; the
+// healer values add up only you and your party, MainViewModel.InHealerGroup) while they're members (the registry's
+// relation, PartyMember or ForceMember), haven't left (its left mark, GroupLeaves) and are on your map, in your copy of it
+// (their heartbeats' place, StateCodes.MemberPlace, against yours, OwnPlace).
 // Anyone else's never: in PvP areas the game sends everyone's max HP (0x008D stat 7; 907 players outside the group in
 // one Abyss recording), NPCs have theirs. One per map, beside the scene's registry, fed where
 // the journal is applied (DomainEventApplier) and read under the scene's lock; the UI gets only Counted's copies. The state
@@ -81,7 +83,7 @@ public sealed class GroupPresence(RuntimeMetadataRegistry players, SceneBoundary
         if (you > 0 && _yourIds.TryAdd(you, NameOf(you)))
             Revision++;
         _group.Clear();
-        players.CopyPartyMembers(_group);
+        players.CopyGroupMembers(_group);
         foreach (var id in _group)
             _ = MemberOf(id);
         foreach (var (id, member) in _members)
@@ -107,6 +109,12 @@ public sealed class GroupPresence(RuntimeMetadataRegistry players, SceneBoundary
         member.Away = IsAway(member.Place.Value);
         Flip(member, at);
     }
+
+    // Placed by their heartbeats on your map, in your copy of it or in your sight (not Away): the group frame keeps such a
+    // member however long the game sends no HP of theirs (b126). No one while the scene's map isn't known, nor one never
+    // placed or placed gone (map 0).
+    internal bool IsPlacedHere(int entityId) =>
+        boundary.CurrentMapId != 0 && _members.TryGetValue(entityId, out var member) && member.Place is not null && !member.Away;
 
     // Your place (StateCodes.OwnPlace; a dungeon reset gives a new copy inside one scene): everyone placed is judged anew, as
     // a member's beats are journaled only when theirs changes, and one from the new copy can come before yours (seen once:
@@ -175,7 +183,7 @@ public sealed class GroupPresence(RuntimeMetadataRegistry players, SceneBoundary
     }
 
     // What decides who counts when (the snapshots' cache, the boss fights' rebuilds, Counted): the flips, who the registry
-    // has as you and your party, which ids are one character's.
+    // has as you and your group, which ids are one character's.
     internal (long Presence, long Group, long SameCharacters) VersionWith(SameCharacterIds? sameCharacters) =>
         (Revision, players.GroupRevision, sameCharacters?.Version ?? 0);
 

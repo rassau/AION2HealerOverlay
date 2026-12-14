@@ -672,6 +672,46 @@ public sealed class BestRunTests
         }
     }
 
+    // The scene counts the force's other parties' missing HP again (in their own rows, build 124), but a kill's group values
+    // stay you and your party's (UhsRule 2), as a stored run's (FightGraphsViewModel.StoreRun): Ijkl, of the force's party 2,
+    // misses 3,000 of their 10,000 HP all through the pull and counts, yet the kept best's group UHS is the tank's alone,
+    // 1,000 missing from 1.5 s to 2.5 s of the pull from 1 s to 3 s.
+    [Fact]
+    public async Task A_Kill_Leaves_The_Forces_Other_Parties_Out_Of_The_Groups_Values()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var (scene, sink) = BossFight();
+            sink.AppendPlayerGroupMember(Source(10), 100, PlayerGroupMembership.Party(1));
+            sink.AppendNickname(Source(10), 102, "Ijkl", characterClass: CharacterClass.Gladiator, originServerId: Server);
+            sink.AppendPlayerGroupMember(Source(10), 102, PlayerGroupMembership.Force(0, 2, 1));
+            sink.AppendNpcHp(Source(500), 100, 10_000, 10_000);
+            sink.AppendNpcHp(Source(500), 102, 7_000, 10_000);
+            Damage(sink, 100, 300, 5_000_000, 1_000);
+            Damage(sink, 102, 300, 1_000, 1_200);
+            Damage(sink, 300, 100, 1_000, 1_500, skillCode: 1_802_520);
+            sink.AppendNpcHp(Source(1_500), 100, 9_000, 10_000);
+            Heal(sink, 101, 100, 1_000, 2_500);
+            sink.AppendNpcHp(Source(2_500), 100, 10_000, 10_000);
+            Damage(sink, 100, 300, 4_600_000, 3_000);
+            sink.AppendNpcHp(Source(3_100), 300, 0, 10_000_000);
+            var recorder = new BestRunRecorder(new BestRunStore(directory), scene, new GameResourceService(new LanguageService()));
+            var frame = scene.CreateFrame();
+            Assert.True(frame.UhsCounted.ContainsKey(102));
+            recorder.Observe(frame);
+            await recorder.Pending;
+
+            var best = recorder.Store.BestOf(Server, Name, Npc, BestRunKeys.GroupUnhealedHealth);
+            Assert.NotNull(best);
+            Assert.Equal([500d, 500], best.Curves[BestRunKeys.GroupUnhealedHealth]);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // A run kept before build 122 (UhsRule 0) counted everyone's missing HP in the group's UHS and recovery time
     // (strangers' in PvP areas, members' on other maps), one kept by 1.0.122 (UhsRule 1) the force's other parties': it's
     // never a best in those beside runs that count only yours and your party's, and a cleric's runs tables show none there

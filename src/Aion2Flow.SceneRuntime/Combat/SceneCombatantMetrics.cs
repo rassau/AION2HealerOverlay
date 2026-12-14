@@ -52,8 +52,9 @@ public readonly record struct SceneCombatantMetrics
     // saved before build 122 (SceneArchivePayload.SavedBeforeUhsRule).
     public long CountedDamageTakenAmount { get; init; }
 
-    // HP missing below max, summed over every second of the encounter in which it counted: yours, and your party's members'
-    // while on your map (GroupPresence; in a force only your own party of it from build 123); 0 for anyone else.
+    // HP missing below max, summed over every second of the encounter in which it counted: yours, and your party's and your
+    // force's members' while on your map (GroupPresence; build 123 counted only your own party of a force, build 124 every
+    // party again, as 1.0.122 did); 0 for anyone else.
     public long UnhealedHealthSeconds { get; init; }
 
     // Share of the casts enemies aimed at players that went to this one.

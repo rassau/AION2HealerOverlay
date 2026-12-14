@@ -3,6 +3,7 @@ using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
+using Cloris.Aion2Flow.Services;
 
 namespace Cloris.Aion2Flow.Tests.SceneRuntime;
 
@@ -174,17 +175,22 @@ public sealed class SceneIdentityTests
         Assert.False(registry.SidesSeen);
     }
 
+    // Party rows make a PartyMember, force rows a ForceMember, both a PartyMember (b123: party rows named every member of
+    // your party and no one else in 13 force scenes); your own rows make you none. Made-up names: Abcd is you, Efgh of your
+    // party in the force, Ijkl of its third party.
     [Fact]
     public void RuntimeMetadataRegistry_PlayerGroupMembership_ComputesLocalRelations()
     {
         var registry = new RuntimeMetadataRegistry();
-        registry.UpsertPcMetadata(100, "Self", isLocalPlayer: true);
-        registry.UpsertPcMetadata(200, "Same Party");
-        registry.UpsertPcMetadata(300, "Other Squad");
+        registry.UpsertPcMetadata(100, "Abcd", isLocalPlayer: true);
+        registry.UpsertPcMetadata(200, "Efgh");
+        registry.UpsertPcMetadata(300, "Ijkl");
 
-        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(7, 1, 1));
-        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Force(7, 1, 2));
-        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(7, 3, 1));
+        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Party(1));
+        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(0, 1, 1));
+        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Party(2));
+        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Force(0, 1, 2));
+        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(0, 3, 1));
 
         Assert.True(registry.TryGetPcMetadata(100, out var self));
         Assert.True(registry.TryGetPcMetadata(200, out var sameParty));
@@ -197,7 +203,7 @@ public sealed class SceneIdentityTests
         Assert.True(registry.TryGetPcMetadata(300, out otherSquad));
         Assert.Equal(PlayerGroupRelation.PartyMember, otherSquad.GroupRelation);
 
-        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(7, 3, 1));
+        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(0, 3, 1));
         Assert.True(registry.TryGetPcMetadata(300, out otherSquad));
         Assert.Equal(PlayerGroupRelation.PartyMember, otherSquad.GroupRelation);
     }
@@ -213,8 +219,8 @@ public sealed class SceneIdentityTests
         Assert.Equal([100], registry.PcEntityIds.ToArray());
         registry.UpsertPcMetadata(200, "Same Party");
         registry.UpsertPcMetadata(200, "Same Party", characterClass: CharacterClass.Cleric);
-        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(7, 1, 1));
-        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(7, 1, 2));
+        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(0, 1, 1));
+        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(0, 1, 2));
         registry.UpsertPcMetadata(400, "Other", isLocalPlayer: true);
         registry.UpsertNpcCode(500, 2_000_001);
 
@@ -264,9 +270,10 @@ public sealed class SceneIdentityTests
         registry.UpsertPcMetadata(300, "Other Squad");
 
         registry.UpsertPlayerGroupProfile(2001, "Self", PlayerGroupMembership.Party(5));
-        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(7, 2, 1));
-        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Force(7, 2, 2));
-        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(7, 3, 1));
+        registry.UpsertPlayerGroupMembership(100, PlayerGroupMembership.Force(0, 2, 1));
+        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Party(2));
+        registry.UpsertPlayerGroupMembership(200, PlayerGroupMembership.Force(0, 2, 2));
+        registry.UpsertPlayerGroupMembership(300, PlayerGroupMembership.Force(0, 3, 1));
         Assert.True(registry.TryGetPcMetadata(100, out var preLocalSelf));
         Assert.Equal(PlayerGroupRelation.PartyMember, preLocalSelf.GroupRelation);
 
@@ -449,29 +456,99 @@ public sealed class SceneIdentityTests
         Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7622));
     }
 
-    // A force roster row's group and sub-party stay over force status and a spawn's tie (group 0, build 113): one of your
-    // own sub-party stays of your party. Made-up names: Abcd is you.
+    // A force row's party number (b124, PcMetadata.Party) stays over force status and a tie (no number) and a party row,
+    // which make the relation as they did; another force row's number replaces it, without moving GroupRevision (numbers
+    // decide no one's UHS); named as another player, the id loses it with its group rows. Made-up names: Abcd is you.
     [Fact]
-    public void A_Force_Rows_Sub_Party_Stays_Over_Force_Status()
+    public void A_Force_Rows_Party_Number_Stays_Over_Force_Status_And_A_Tie()
     {
         var registry = new RuntimeMetadataRegistry();
         registry.UpsertPcMetadata(7631, "Abcd", isLocalPlayer: true);
         registry.UpsertPcMetadata(7632, "Efgh");
-        registry.UpsertPlayerGroupMembership(7631, PlayerGroupMembership.Force(7, 2, 1));
-        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(7, 2, 2));
-        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7632));
+        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(0, 2, 1));
+        Assert.Equal((PlayerGroupRelation.ForceMember, (byte)2), Player(registry, 7632));
 
         registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(0, 0, 0));
-        Assert.Equal(PlayerGroupRelation.PartyMember, RelationOf(registry, 7632));
+        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Party(3));
+        Assert.Equal((PlayerGroupRelation.PartyMember, (byte)2), Player(registry, 7632));
+
+        var (groupRevision, revision) = (registry.GroupRevision, registry.Revision);
+        registry.UpsertPlayerGroupMembership(7632, PlayerGroupMembership.Force(0, 3, 1));
+        Assert.Equal((PlayerGroupRelation.PartyMember, (byte)3), Player(registry, 7632));
+        Assert.Equal(groupRevision, registry.GroupRevision);
+        Assert.NotEqual(revision, registry.Revision);
+
+        registry.UpsertPcMetadata(7632, "Ijkl");
+        Assert.Equal((PlayerGroupRelation.Unknown, (byte)0), Player(registry, 7632));
+    }
+
+    // Numbers ride no profile (server and name; GroupLeaves carries them): a force profile with one, applied when the name
+    // comes, gives the id none; nor does the next map's registry carry any (CreateContinuity), not even yours; only a map
+    // that starts with no map scope and no combat yet keeps the registry whole, numbers too (SceneSinkFactory's
+    // StartMapContext).
+    [Fact]
+    public void No_Party_Number_Comes_From_A_Profile_Or_Crosses_To_The_Next_Map()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPlayerGroupProfile(1001, "Mnop", PlayerGroupMembership.Force(0, 4, 1));
+        registry.UpsertPcMetadata(7651, "Mnop", originServerId: 1001);
+        Assert.Equal((PlayerGroupRelation.ForceMember, (byte)0), Player(registry, 7651));
+
+        registry.UpsertPcMetadata(7650, "Abcd", isLocalPlayer: true, originServerId: 1001);
+        registry.UpsertPlayerGroupMembership(7650, PlayerGroupMembership.Force(0, 1, 1));
+        registry.UpsertPcMetadata(7652, "Efgh", originServerId: 1001);
+        registry.UpsertPlayerGroupMembership(7652, PlayerGroupMembership.Force(0, 2, 1));
+        Assert.Equal([(byte)1, (byte)2], ((int[])[7650, 7652]).Select(id => Player(registry, id).Item2));
+
+        var next = new RuntimeMetadataRegistry(registry.CreateContinuity());
+        next.UpsertPcMetadata(7752, "Efgh", originServerId: 1001);
+        Assert.Equal((PlayerGroupRelation.ForceMember, (byte)0), Player(next, 7752));
+        Assert.True(next.TryGetPcMetadata(7650, out var you) && you.IsLocalPlayer);
+        Assert.Equal(0, you.Party);
+    }
+
+    // Your id gets a party row and a force row with your number (GroupLeaves.OwnEntity, as your list gives it one too): once
+    // a row names you on another id (a re-log, a list row naming your character on the next map's id), the earlier one is
+    // of your party with your number, so it stays in the healer values (MainViewModel.InHealerGroup); with the force row
+    // alone it would be a ForceMember and drop out of them.
+    [Fact]
+    public void Your_Earlier_Id_Stays_Of_Your_Party_With_Your_Number()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(7661, "Abcd", isLocalPlayer: true, originServerId: 1001);
+        registry.UpsertPlayerGroupMembership(7661, PlayerGroupMembership.Party(0));
+        registry.UpsertPlayerGroupMembership(7661, PlayerGroupMembership.Force(0, 1, 0));
+        Assert.Equal((PlayerGroupRelation.Unknown, (byte)1), Player(registry, 7661));
+
+        registry.UpsertPcMetadata(7662, "Abcd", originServerId: 1001);
+        Assert.Equal(7662, registry.LocalPlayerEntityId);
+        Assert.Equal((PlayerGroupRelation.PartyMember, (byte)1), Player(registry, 7661));
+    }
+
+    // The meter's context merges an entry's player with the live registry's (SceneDisplayContext.MergePcMetadata): the
+    // entry's party number first, the registry's when the entry has none.
+    [Fact]
+    public void The_Display_Context_Takes_The_Entrys_Party_Number_Then_The_Registrys()
+    {
+        var builder = new SceneIdentityScopeBuilder();
+        builder.AddPcMetadata(new PcMetadata(7671, "Efgh", GroupRelation: PlayerGroupRelation.ForceMember, Party: 2));
+        builder.AddPcMetadata(new PcMetadata(7672, "Ijkl", GroupRelation: PlayerGroupRelation.ForceMember));
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(7671, "Efgh");
+        registry.UpsertPcMetadata(7672, "Ijkl");
+        registry.UpsertPlayerGroupMembership(7672, PlayerGroupMembership.Force(0, 3, 1));
+        using var resources = new GameResourceService(new LanguageService());
+        var context = new SceneDisplayContext(builder.ToScope(), registry, null, resources, "Unknown");
+
+        Assert.Equal([2, 3], ((int[])[7671, 7672]).Select(id => context.TryResolvePcMetadata(id, out var player) ? player.Party : -1));
     }
 
     // The map before's own id, carried to the next map without a claim, can be another player's there. With your own row of
     // your party (its membership, and your server and name carried as a member's), the 0x3336 naming you on a new id leaves
-    // it of your party, as your earlier id. Qrst, named on it, takes none of that over: no relation, none either when your
-    // group's relations are worked out anew (a force row of yours), and no server and name of theirs carried on as a
-    // member's. Efgh, a member a spawn names with another server (spawns and rows can differ there), keeps theirs.
-    // Your own row of a party, or of a force's sub-party (the earlier id then of your sub-party, through the force row).
-    // Made-up players of server 2304.
+    // it of your party, as your earlier id. Qrst, named on it, takes none of that over: no relation, none either after a
+    // force row of yours, and no server and name of theirs carried on as a member's. Efgh, a member a spawn names with
+    // another server (spawns and rows can differ there), keeps theirs. Your own rows: a party row and, in a force, a force
+    // row with your number (your list and GroupLeaves.OwnEntity give you both). Made-up players of server 2304.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -479,7 +556,9 @@ public sealed class SceneIdentityTests
     {
         var map = new RuntimeMetadataRegistry();
         map.UpsertPcMetadata(7641, "Abcd", isLocalPlayer: true, originServerId: 2304);
-        map.UpsertPlayerGroupMembership(7641, force ? PlayerGroupMembership.Force(5, 1, 0) : PlayerGroupMembership.Party(0));
+        map.UpsertPlayerGroupMembership(7641, PlayerGroupMembership.Party(0));
+        if (force)
+            map.UpsertPlayerGroupMembership(7641, PlayerGroupMembership.Force(0, 1, 0));
         var registry = new RuntimeMetadataRegistry(map.CreateContinuity());
         registry.UpsertPcMetadata(7642, "Abcd", isLocalPlayer: true, originServerId: 2304);
         registry.UpsertPcMetadata(7643, "Efgh", originServerId: 2304);
@@ -499,6 +578,10 @@ public sealed class SceneIdentityTests
 
     private static PlayerGroupRelation RelationOf(RuntimeMetadataRegistry registry, int entityId) =>
         registry.TryGetPcMetadata(entityId, out var metadata) ? metadata.GroupRelation : PlayerGroupRelation.Unknown;
+
+    // An id's relation and party number (PcMetadata.Party) as the registry has them.
+    private static (PlayerGroupRelation, byte) Player(RuntimeMetadataRegistry registry, int entityId) =>
+        registry.TryGetPcMetadata(entityId, out var metadata) ? (metadata.GroupRelation, metadata.Party) : default;
 
     // The names whose group membership the registry would carry to the next map.
     private static string[] Carried(RuntimeMetadataRegistry registry) =>

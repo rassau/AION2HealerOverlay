@@ -98,6 +98,8 @@ public sealed class SceneReadModelOwner(
 
     // For the group frame: how often they died in the current boss fight.
     internal int CountBossFightDeaths(int entityId) => _projection.Applier.BossFights.DeathsOf(entityId);
+    // For the group frame: whether their heartbeats place them on your map (GroupPresence.IsPlacedHere).
+    internal bool IsPlacedHere(int entityId) => _projection.Presence.IsPlacedHere(entityId);
     public SceneBoundaryStore Boundary => _projection.Boundary;
     public RuntimeMetadataRegistry MetadataRegistry => _projection.MetadataRegistry;
     public CombatStore Combat => _projection.Combat;

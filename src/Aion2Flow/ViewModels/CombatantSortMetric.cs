@@ -17,5 +17,6 @@ public enum CombatantSortMetric
     Credited,
     Deaths,
     TimeAlive,
+    DamagePerSecondAlive,
     BossShare
 }

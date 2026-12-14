@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
@@ -119,6 +120,37 @@ public sealed class SceneArchiveReadTests
         var imported = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(file.ToArray()), TestContext.Current.CancellationToken));
 
         Assert.Equal(16, SeenSkillLevels.Read(imported.ScenePayload.TimelineSegment, long.MaxValue, TestContext.Current.CancellationToken)[100][17_730_000]);
+    }
+
+    // A player's party number in your force (PcMetadata.Party, b124) goes into a history entry with the rest of their
+    // metadata and comes back; an entry saved before build 124 has none ("Party" left out, as the writer skips a 0) and
+    // reads 0. Made-up player and numbers.
+    [Fact]
+    public async Task A_Players_Party_Number_Comes_Back_From_The_File()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var scene = new SceneLiveReadModel();
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var source = new PacketObservationSource(1_794_600_000_000, 0, 0x0296, 0, 0, default);
+        sink.AppendNickname(in source, 100, "Ijkl", originServerId: 2304);
+        sink.AppendPlayerGroupMember(in source, 100, PlayerGroupMembership.Force(0, 2, 1));
+        var hit = new CombatWireObservation { SkillCode = 11_000_010, Damage = 100, HitCount = 1, AttemptCount = 1 };
+        sink.AppendCombatWireObservation(new PacketObservationSource(1_794_600_001_000, 0, 0, 0, 0, default), 100, 400, in hit);
+
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [new ArchivedEncounterRecord { ScenePayload = scene.CreateArchivePayload() }], token);
+        Assert.Equal((PlayerGroupRelation.ForceMember, (byte)2), await PlayerIn(file.ToArray()));
+
+        using var reader = new StreamReader(new GZipStream(new MemoryStream(file.ToArray()), CompressionMode.Decompress), Encoding.UTF8);
+        var json = await reader.ReadToEndAsync(token);
+        Assert.Contains(",\"Party\":2}", json, StringComparison.Ordinal);
+        Assert.Equal((PlayerGroupRelation.ForceMember, (byte)0), await PlayerIn(await Gzip(json.Replace(",\"Party\":2}", "}", StringComparison.Ordinal))));
+
+        async Task<(PlayerGroupRelation, byte)> PlayerIn(byte[] entries)
+        {
+            var payload = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(entries), token)).ScenePayload;
+            return payload.IdentityScope.TryGetPcMetadata(100, out var player) ? (player.GroupRelation, player.Party) : default;
+        }
     }
 
     // A value of every settable property (init ones included) of a struct and the structs in it, each one different.

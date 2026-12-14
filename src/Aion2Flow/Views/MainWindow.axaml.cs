@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
     private readonly PvpRecapWindowController _pvpRecapWindowController;
     private readonly PlayerListWindowController _playerListWindowController;
     private readonly MvpWindowController _mvpWindowController;
+    private readonly PlayerRecapWindowController _playerRecapWindowController;
     private readonly ProcessForegroundWatcher _foregroundWatcher;
     private readonly PlaybackWindowController _playbackWindowController = new();
     // Open details in own frame: the frames of a row's details.
@@ -76,6 +78,11 @@ public partial class MainWindow : Window
 
     public new MainViewModel DataContext { get => (MainViewModel)base.DataContext!; set => base.DataContext = value; }
 
+    // A metric column's place in the meter's tables (the names in column 0), as CombatantColumns.Order has it: the column
+    // the ConverterParameter names.
+    public static readonly IValueConverter ColumnOf =
+        new FuncValueConverter<CombatantSortMetric[], CombatantSortMetric, int>(static (order, column) => 1 + Array.IndexOf(order!, column));
+
     public MainWindow()
     {
         DataContext = Ioc.Default.GetRequiredService<MainViewModel>();
@@ -92,6 +99,7 @@ public partial class MainWindow : Window
         _pvpRecapWindowController = Ioc.Default.GetRequiredService<PvpRecapWindowController>();
         _playerListWindowController = Ioc.Default.GetRequiredService<PlayerListWindowController>();
         _mvpWindowController = Ioc.Default.GetRequiredService<MvpWindowController>();
+        _playerRecapWindowController = Ioc.Default.GetRequiredService<PlayerRecapWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
         _detailsPopOuts = new DetailsPopOutWindowController(DataContext, _uiScale);
         DataContext.InitializeAsync().ConfigureAwait(false);
@@ -104,6 +112,7 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.PropertyChanged += OnSettingsFlyoutPropertyChanged;
         DataContext.SettingsFlyout.TwinLibraryWanted += OnTwinLibraryWanted;
         DataContext.SettingsFlyout.RotationExplorerWanted += OnRotationExplorerWanted;
+        DataContext.SettingsFlyout.PlayerHistoryWanted += OnPlayerHistoryWanted;
         DataContext.SettingsFlyout.TutorialWanted += StartTutorial;
         _foregroundWatcher.ForegroundChanged += OnForegroundChanged;
         _meterPlacement = new FramePlacement(() => Corner(_shownPosition), corner =>
@@ -127,10 +136,12 @@ public partial class MainWindow : Window
                 MeasureColumns();
         };
         FrameChrome.AttachHand(this, HandButton, DataContext.SettingsFlyout, SettingsFlyoutViewModel.MeterKey);
+        MeterGeometry.AttachColumnDrag(this, DataContext.SettingsFlyout.MoveMeterColumn);
         RebuildEncounterHistoryMenuItems();
         _globalHotkeyService.Triggered += OnGlobalHotkeyTriggered;
         DigitalTwinLibraryWindow.OpenChanged += OnTwinLibraryOpenChanged;
         RotationExplorerWindow.OpenChanged += OnRotationExplorerOpenChanged;
+        PlayerHistoryWindow.OpenChanged += OnPlayerHistoryOpenChanged;
         Activated += OnFocusChanged;
         Deactivated += OnFocusChanged;
         PositionChanged += OnWindowPositionChanged;
@@ -186,6 +197,7 @@ public partial class MainWindow : Window
         _pvpRecapWindowController.ShowOrActivate(this);
         _playerListWindowController.ShowOrActivate(this);
         _mvpWindowController.ShowOrActivate(this);
+        _playerRecapWindowController.ShowOrActivate(this);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -343,6 +355,7 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.PropertyChanged -= OnSettingsFlyoutPropertyChanged;
         DataContext.SettingsFlyout.TwinLibraryWanted -= OnTwinLibraryWanted;
         DataContext.SettingsFlyout.RotationExplorerWanted -= OnRotationExplorerWanted;
+        DataContext.SettingsFlyout.PlayerHistoryWanted -= OnPlayerHistoryWanted;
         DataContext.SettingsFlyout.TutorialWanted -= StartTutorial;
         _foregroundWatcher.ForegroundChanged -= OnForegroundChanged;
         DataContext.SettingsFlyout.DetachFramePlacement(SettingsFlyoutViewModel.MeterKey, _meterPlacement);
@@ -372,6 +385,7 @@ public partial class MainWindow : Window
         _pvpRecapWindowController.Close();
         _playerListWindowController.Close();
         _mvpWindowController.Close();
+        _playerRecapWindowController.Close();
         _detailsPopOuts.CloseAll();
         base.OnClosing(e);
     }
@@ -380,6 +394,7 @@ public partial class MainWindow : Window
     {
         DigitalTwinLibraryWindow.OpenChanged -= OnTwinLibraryOpenChanged;
         RotationExplorerWindow.OpenChanged -= OnRotationExplorerOpenChanged;
+        PlayerHistoryWindow.OpenChanged -= OnPlayerHistoryOpenChanged;
         if (_frameClockAttached)
         {
             _frameClock.Frame -= OnAnimationFrame;
@@ -623,6 +638,8 @@ public partial class MainWindow : Window
             _uiScale.SetWindowBaseWidth(this, DataContext.CombatantColumns.OverlayWidth);
             ApplyGraphsScale();
         }
+        else if (e.PropertyName == nameof(CombatantColumnLayoutViewModel.Order))
+            MeterGeometry.ForgetHiddenWidths(MeterBody);
     }
 
     // The title line's buttons and margins and 40 for the map's name (the one place to drag and fold the meter): the meter
@@ -670,6 +687,28 @@ public partial class MainWindow : Window
     private void NavPlayerListClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerListEnabled ^= true;
 
     private void NavMvpClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MvpEnabled ^= true;
+
+    private void NavPlayerRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerRecapEnabled ^= true;
+
+    private void OnPlayerHistoryOpenChanged() => DataContext.IsPlayerHistoryOpen = PlayerHistoryWindow.IsOpen;
+
+    // The title bar's book: opens the player history, a second click closes it again (like the twin library's people).
+    private void PlayerHistoryClicked(object? sender, RoutedEventArgs e)
+    {
+        if (PlayerHistoryWindow.IsOpen)
+            PlayerHistoryWindow.CloseOpen();
+        else
+            PlayerHistoryWindow.Open(this);
+    }
+
+    // A scene that has the player history open or closed.
+    private void OnPlayerHistoryWanted(bool open)
+    {
+        if (open)
+            PlayerHistoryWindow.Open(this, activate: false);
+        else
+            PlayerHistoryWindow.CloseOpen();
+    }
 
     private void OnTwinLibraryOpenChanged() => DataContext.IsTwinLibraryOpen = DigitalTwinLibraryWindow.IsOpen;
 
@@ -1111,12 +1150,20 @@ public partial class MainWindow : Window
         return new PixelPoint(topLeft.X, topLeft.Y);
     }
 
-    // A row of the main table, or of a boss fight section (its detail then covers that fight).
+    // A row of the main table, or of a boss fight section (its detail then covers that fight); a party's Sum row opens none.
     private void CombatantRowTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is Control { DataContext: CombatantRowViewModel combatant })
+        if (sender is Control { DataContext: CombatantRowViewModel { IsPartySum: false } combatant })
             ShowCombatantDetails(combatant);
     }
+
+    // A party's Sum row selects nothing: AnimatedItemsViewItem selects what it holds on a left press (OnPointerPressed, a class
+    // handler Avalonia skips for a press already handled on its way up), so the row handles its own. The pulls take no
+    // selection.
+    private void CombatantRowPressed(object? sender, PointerPressedEventArgs e) => IgnoreSumRowPress(sender, e);
+
+    internal static void IgnoreSumRowPress(object? sender, PointerPressedEventArgs e) =>
+        e.Handled |= sender is Control { DataContext: CombatantRowViewModel { IsPartySum: true } };
 
     // A right-click on such a row: its menu (OfferRowMenu), for what the meter shows at the right-click (it can go live or on
     // to the next fight while the menu is open).
@@ -1129,11 +1176,11 @@ public partial class MainWindow : Window
         OfferRowMenu(sender, e, DataContext.Localization, _ => _detailsPopOuts.Open(target, this));
     }
 
-    // A row's menu at the pointer, one entry for now: Open details in own frame (the user's wish, 7 Dec 2026). The menu
-    // shown, for the tests.
+    // A row's menu at the pointer, one entry for now: Open details in own frame (the user's wish, 7 Dec 2026); none on a
+    // party's Sum row, which has no player. The menu shown, for the tests.
     internal static MenuFlyout? OfferRowMenu(object? sender, ContextRequestedEventArgs e, LocalizationService localization, Action<CombatantRowViewModel> openInFrame)
     {
-        if (sender is not Control { DataContext: CombatantRowViewModel row } anchor)
+        if (sender is not Control { DataContext: CombatantRowViewModel { IsPartySum: false } row } anchor)
             return null;
 
         e.Handled = true;

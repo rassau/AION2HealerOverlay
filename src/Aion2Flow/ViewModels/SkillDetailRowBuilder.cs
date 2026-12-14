@@ -50,6 +50,7 @@ internal static class SkillDetailRowBuilder
                 Attempts = attempts,
                 PeriodicHits = periodicHits,
                 Evades = evades,
+                PerfectDodges = skill.PerfectDodgeTimes,
                 Invincible = invincible,
                 Criticals = skill.CriticalTimes,
                 Back = skill.BackTimes,

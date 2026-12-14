@@ -260,8 +260,41 @@ public sealed class SettingsServiceTests
         }
     }
 
-    // The Time alive column (build 120) is hidden at first, also in a settings file from before it; shown, and the meter
-    // sorted by it (kept by its name), both stay through the other saves and the next start.
+    // The meter's parties (build 124): Party numbers, Group rows by party and Add party sum rows are off at first, also in a
+    // settings file from before them; turned on they stay through the other saves (each copies the settings first) and the
+    // next start, each by its own name.
+    [Fact]
+    public void The_Party_Settings_Are_Off_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var fresh = new SettingsService(path).Current;
+            Assert.Equal((false, false, false), (fresh.MeterShowPartyNumbers, fresh.MeterGroupByParty, fresh.ShowPartySumRows));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            var older = new SettingsService(path).Current;
+            Assert.Equal((false, false, false), (older.MeterShowPartyNumbers, older.MeterGroupByParty, older.ShowPartySumRows));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MeterShowPartyNumbers, s.MeterGroupByParty, s.ShowPartySumRows) = (true, true, true));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var loaded = new SettingsService(path).Current;
+            Assert.Equal((true, true, true), (loaded.MeterShowPartyNumbers, loaded.MeterGroupByParty, loaded.ShowPartySumRows));
+            var json = File.ReadAllText(path);
+            Assert.Contains("\"MeterShowPartyNumbers\": true", json);
+            Assert.Contains("\"MeterGroupByParty\": true", json);
+            Assert.Contains("\"ShowPartySumRows\": true", json);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The Time alive column (build 120) and DPS alive (build 130) are hidden at first, also in a settings file from before
+    // them; shown, and the meter sorted by one (kept by its name), they stay through the other saves and the next start.
     [Fact]
     public void The_Time_Alive_Column_Is_Hidden_At_First_And_Kept()
     {
@@ -270,16 +303,53 @@ public sealed class SettingsServiceTests
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn);
+            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn || new SettingsService(path).Current.ShowDamagePerSecondAliveColumn);
             File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
-            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn);
+            Assert.False(new SettingsService(path).Current.ShowTimeAliveColumn || new SettingsService(path).Current.ShowDamagePerSecondAliveColumn);
 
             var settings = new SettingsService(path);
-            settings.Update(static s => (s.ShowTimeAliveColumn, s.CombatantSortMetric) = (true, CombatantSortMetric.TimeAlive));
+            settings.Update(static s => (s.ShowTimeAliveColumn, s.ShowDamagePerSecondAliveColumn, s.CombatantSortMetric) = (true, true, CombatantSortMetric.DamagePerSecondAlive));
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
             var loaded = new SettingsService(path).Current;
-            Assert.Equal((true, CombatantSortMetric.TimeAlive), (loaded.ShowTimeAliveColumn, loaded.CombatantSortMetric));
-            Assert.Contains("\"CombatantSortMetric\": \"TimeAlive\"", File.ReadAllText(path));
+            Assert.Equal((true, true, CombatantSortMetric.DamagePerSecondAlive), (loaded.ShowTimeAliveColumn, loaded.ShowDamagePerSecondAliveColumn, loaded.CombatantSortMetric));
+            Assert.Contains("\"CombatantSortMetric\": \"DamagePerSecondAlive\"", File.ReadAllText(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The meter's column order (build 131): as the columns come at first, also in a settings file from before it. A column
+    // dropped onto another takes its place (after it dragged to the right, before it to the left), and the order stays by
+    // name through the other saves and the next start; saved names this version doesn't know are skipped, the columns the
+    // names miss go last.
+    [Fact]
+    public void The_Column_Order_Is_As_They_Come_At_First_And_Kept_By_Name()
+    {
+        var all = Enum.GetValues<CombatantSortMetric>();
+        Assert.Equal(all, SettingsFlyoutViewModel.ColumnOrder([]));
+        var moved = SettingsFlyoutViewModel.MovedColumn(all, CombatantSortMetric.DamagePerSecond, CombatantSortMetric.HealingPerSecond);
+        Assert.Equal([CombatantSortMetric.TotalDamage, CombatantSortMetric.HealingPerSecond, CombatantSortMetric.DamagePerSecond], moved[..3]);
+        Assert.Equal(all[3..], moved[3..]);
+        Assert.Equal(all, SettingsFlyoutViewModel.MovedColumn(moved, CombatantSortMetric.DamagePerSecond, CombatantSortMetric.TotalDamage));
+        Assert.Equal([CombatantSortMetric.Kills, CombatantSortMetric.DamagePerSecond, .. all.Where(static column => column is not (CombatantSortMetric.Kills or CombatantSortMetric.DamagePerSecond))],
+            SettingsFlyoutViewModel.ColumnOrder(["Kills", "Nonsense", "99", "Kills", "DamagePerSecond"]));
+
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.Empty(new SettingsService(path).Current.MeterColumnOrder);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Empty(new SettingsService(path).Current.MeterColumnOrder);
+
+            var settings = new SettingsService(path);
+            settings.Update(s => s.MeterColumnOrder = [.. moved.Select(static column => column.ToString())]);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal(moved, SettingsFlyoutViewModel.ColumnOrder(new SettingsService(path).Current.MeterColumnOrder));
+            Assert.Contains("\"HealingPerSecond\"", File.ReadAllText(path));
         }
         finally
         {
@@ -345,6 +415,35 @@ public sealed class SettingsServiceTests
             Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(120, 80), 1300, 700, 125, 60, true, 7), (kept.RotationExplorerPosition,
                 kept.RotationExplorerWidth, kept.RotationExplorerHeight, kept.RotationExplorerScalePercent, kept.RotationExplorerOpacityPercent,
                 kept.RotationExplorerClickableAdded, kept.MaxVisibleCombatantRows));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The player history's place and its one "clickable without focus" (on at first, like the twin library's), and the
+    // player recap's switch and place (build 128), go through the other saves and the next start.
+    [Fact]
+    public void Player_History_And_Recap_Settings_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var settings = new SettingsService(path);
+            Assert.Contains("PlayerHistory", settings.Current.ClickableWithoutFocus);
+            settings.Update(static s =>
+            {
+                (s.PlayerHistoryPosition, s.PlayerHistoryClickableAdded) = (new System.Drawing.Point(300, 40), true);
+                (s.PlayerRecapEnabled, s.PlayerRecapPosition) = (true, new System.Drawing.Point(20, 500));
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 7);
+
+            var kept = new SettingsService(path).Current;
+            Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(300, 40), true, true, (System.Drawing.Point?)new System.Drawing.Point(20, 500), 7),
+                (kept.PlayerHistoryPosition, kept.PlayerHistoryClickableAdded, kept.PlayerRecapEnabled, kept.PlayerRecapPosition, kept.MaxVisibleCombatantRows));
         }
         finally
         {

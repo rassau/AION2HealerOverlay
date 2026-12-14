@@ -1049,11 +1049,14 @@ public sealed class MainViewModelCombatantFilterTests
         return file.ToArray();
     }
 
-    // Time alive (build 120), in the main table's rows and the boss fight's: hidden at first and not worked out ("–"); shown,
-    // each player's seconds alive over what the row counts, as their details show it: Abcd (300) dead from 8 s to 10 s, so
-    // 2 s less of the table's time and 8 of the fight's 10 s; Efgh (301) alive throughout; Ijkl (302) with no HP "–". The
-    // column widens the meter like the others, its head sorts the meter and the fight by it, the most seconds alive first
-    // and "–" last, and the fight's Sum row has none. A history entry's rows read the entry's own journal.
+    // Time alive (build 120) and DPS alive (build 130), in the main table's rows and the boss fight's: hidden at first and not
+    // worked out ("–"). DPS alive shown alone has the dead stretches read too: each player's damage over their time alive,
+    // Abcd (300) dead from 8 s to 10 s, so the fight's 2,000 over 8 s alive (250/s) and the table's over 2 s less than its
+    // time; Efgh (301) alive throughout, as the DPS column (200/s); Ijkl (302) with no HP "–", without "/s"; the fight's Sum
+    // row adds them up. Time alive shown, each player's seconds alive over what the row counts, as their details show it,
+    // with its share after them: 8 of the fight's 10 s (80%). Time alive takes two columns' room, DPS alive one. The heads
+    // sort the meter and the fight, the most first and "–" last, and the fight's Sum row has no Time alive. A history
+    // entry's rows read the entry's own journal.
     [Fact]
     public void Time_Alive_Shows_In_Its_Column_And_Sorts_The_Meter()
     {
@@ -1078,17 +1081,38 @@ public sealed class MainViewModelCombatantFilterTests
             var fight = fixture.ViewModel.CurrentBossFight;
             var table = fixture.ViewModel.Combatants;
             Assert.True(fight.IsVisible);
-            Assert.False(columns.ShowTimeAliveColumn);
-            Assert.All(table, static row => Assert.True(double.IsNaN(row.TimeAlive)));
+            Assert.False(columns.ShowTimeAliveColumn || columns.ShowDamagePerSecondAliveColumn);
+            Assert.All(table, static row => Assert.True(double.IsNaN(row.TimeAlive) && double.IsNaN(row.DamagePerSecondAlive)));
+            CombatantRowViewModel FightRow(int id) => fight.Rows.TryGetValue(id, out var row) ? row : throw new InvalidOperationException($"no row {id}");
+
+            fixture.Settings.ShowDamagePerSecondAliveColumn = true;
+            Assert.True(columns.ShowDamagePerSecondAliveColumn);
+            Assert.Equal(374d, columns.OverlayWidth);
+            RunUntil(() => fight.Rows.TryGetValue(300, out var row) && !double.IsNaN(row.DamagePerSecondAlive));
+            var fightTime = fight.Duration.TotalMilliseconds;
+            Assert.Equal(2_000_000 / (fightTime - 2_000), FightRow(300).DamagePerSecondAlive, 6);
+            Assert.Equal(FightRow(301).DamagePerSecond, FightRow(301).DamagePerSecondAlive, 6);
+            Assert.Equal(("/s", "/s"), (FightRow(300).DamagePerSecondAliveSuffix, FightRow(301).DamagePerSecondAliveSuffix));
+            Assert.True(double.IsNaN(FightRow(302).DamagePerSecondAlive));
+            Assert.Null(FightRow(302).DamagePerSecondAliveSuffix);
+            Assert.Equal(FightRow(300).DamagePerSecondAlive + FightRow(301).DamagePerSecondAlive, fight.Sum.DamagePerSecondAlive, 6);
+            var scene = (long)fixture.ViewModel.EncounterDuration.TotalMilliseconds;
+            var abcd = table.Single(static row => row.Id == 300);
+            Assert.Equal(abcd.Damage * 1000 / (scene - 2_000), abcd.DamagePerSecondAlive, 6);
+
+            fixture.Settings.SortByCommand.Execute(CombatantSortMetric.DamagePerSecondAlive);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            Assert.Equal([300, 301, 302], table.Select(static row => row.Id));
+            Assert.Equal([300, 301, 302], fight.Rows.Select(static row => row.Id));
 
             fixture.Settings.ShowTimeAliveColumn = true;
             Assert.True(columns.ShowTimeAliveColumn);
-            Assert.Equal(374d, columns.OverlayWidth);
-            var scene = (long)fixture.ViewModel.EncounterDuration.TotalMilliseconds;
+            Assert.Equal(454d, columns.OverlayWidth);
             (double, double, double)[] expected = [(300, CombatantDetailsFlyoutViewModel.AliveSeconds(2_000, scene), 8), (301, CombatantDetailsFlyoutViewModel.AliveSeconds(0, scene), 10),
                 (302, double.NaN, double.NaN)];
             RunUntil(() => expected.SequenceEqual(table.OrderBy(static row => row.Id)
                 .Select(row => ((double)row.Id, row.TimeAlive, fight.Rows.TryGetValue(row.Id, out var fightRow) ? fightRow.TimeAlive : -1))));
+            Assert.Equal((" (80%)", " (100%)", (string?)null), (FightRow(300).TimeAliveShare, FightRow(301).TimeAliveShare, FightRow(302).TimeAliveShare));
             Assert.True(double.IsNaN(fight.Sum.TimeAlive));
 
             fixture.Settings.SortByCommand.Execute(CombatantSortMetric.TimeAlive);
@@ -2296,8 +2320,9 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.Settings.IncludeOverhealing = true;
         fixture.AppendSceneIdentity(100, "Self", isLocalPlayer: true);
         fixture.AppendSceneIdentity(200, "Mate");
-        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
-        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 2, 1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Party(1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(0, 1, 1));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(0, 2, 1));
         fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
         fixture.AppendSceneDamage(100, 900_002, 11000010, 1_000, 3_000, 1);
         fixture.AppendSceneDamage(200, 900_002, 11000010, 3_000, 3_100, 2);
@@ -2311,7 +2336,7 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.ViewModel.RefreshCombatStatsForTesting();
         Assert.Equal([100], wipe.Rows.Select(static row => row.Id));
 
-        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
         fixture.ViewModel.RefreshCombatStatsForTesting();
         Assert.Equal([200, 100], wipe.Rows.Select(static row => row.Id));
 
@@ -2350,8 +2375,10 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.Settings.CombatantStatisticsScope = CombatantStatisticsScope.Party;
         fixture.AppendSceneIdentity(100, "Self", isLocalPlayer: true);
         fixture.AppendSceneIdentity(200, "Mate");
-        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
-        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Party(1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(0, 1, 1));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(0, 1, 2));
         fixture.AppendSceneBossFocus(900_002, "Scene Boss", 50_000, 50_000, 2_500);
         fixture.AppendSceneDamage(100, 900_002, 11000010, 1_000, 3_000, 1);
         fixture.AppendSceneDamage(200, 900_002, 11000010, 3_000, 3_100, 2);
@@ -3418,9 +3445,11 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.AppendSceneIdentity(200, "Party");
         fixture.AppendSceneIdentity(300, "Force");
         fixture.AppendSceneIdentity(400, "Other");
-        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(7, 1, 1));
-        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(7, 1, 2));
-        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(7, 3, 1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Party(1));
+        fixture.AppendScenePlayerGroupMember(100, PlayerGroupMembership.Force(0, 1, 1));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
+        fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Force(0, 1, 2));
+        fixture.AppendScenePlayerGroupMember(300, PlayerGroupMembership.Force(0, 3, 1));
         fixture.AppendSceneDamage(100, 900_002, 11000010, 1_000, 3_000, 1);
         fixture.AppendSceneDamage(200, 900_002, 11000010, 800, 3_100, 2);
         fixture.AppendSceneDamage(300, 900_002, 11000010, 600, 3_200, 3);

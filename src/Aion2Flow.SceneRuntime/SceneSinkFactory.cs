@@ -53,6 +53,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     private Func<int, int>? _groupFramePlayerOf;
     private Func<int, bool>? _groupFrameIsHostile;
     private Func<int, bool>? _groupFrameIsBoss;
+    private Func<int, bool>? _groupFramePlacedHere;
     private readonly HashSet<int> _groupFrameBossTargets = [];
     private JournalCursor _groupFrameCursor;
     private JournalEntriesReader? _feedGroupFrame;
@@ -362,7 +363,8 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
 
             var registry = owner.MetadataRegistry;
             var localPlayerEntityId = registry.LocalPlayerEntityId;
-            _groupFrame.CopyMemberIdsTo(localPlayerEntityId, _groupFrameNowMilliseconds, _groupFrameMemberIds);
+            // The places are the map's (a map start swaps the owner), so the owner is read at each call.
+            _groupFrame.CopyMemberIdsTo(localPlayerEntityId, _groupFrameNowMilliseconds, _groupFrameMemberIds, _groupFramePlacedHere ??= entityId => _owner.IsPlacedHere(entityId));
             _groupFrame.CopyAurasTo(localPlayerEntityId, _groupFrameMemberIds, _groupFrameNowMilliseconds, _groupFramePlayerOf ??= entityId => PlayerOf(_owner, entityId),
                 _groupFrameIsHostile ??= playerId => _owner.MetadataRegistry.IsHostile(playerId), auras);
             if (shields is not null)

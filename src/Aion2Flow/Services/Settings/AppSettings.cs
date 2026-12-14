@@ -81,6 +81,14 @@ public sealed class AppSettings
     // The Time alive column (each player's seconds alive), off at first (the user's wish, 8 Dec 2026).
     public bool ShowTimeAliveColumn { get; set; }
 
+    // The DPS alive column (each player's damage over their seconds alive), off at first (the user's wish, 13 Dec 2026).
+    public bool ShowDamagePerSecondAliveColumn { get; set; }
+
+    // The meter's metric columns left to right as dragged by their heads (the user's wish, 13 Dec 2026), by name; empty: as
+    // they come (CombatantSortMetric). A name this version doesn't know is skipped, a column the list lacks goes last
+    // (SettingsFlyoutViewModel.ColumnOrder).
+    public List<string> MeterColumnOrder { get; set => field = value ?? []; } = [];
+
     public bool ShowBossShareColumn { get; set; } = true;
 
     public bool ShowTotalDamagePerSecond { get; set; } = true;
@@ -91,6 +99,14 @@ public sealed class AppSettings
 
     // A Sum row under each boss fight's players ("Add boss sum row"); off at first.
     public bool ShowBossSumRow { get; set; }
+
+    // In a force each player's party number before their class icon ("Party numbers"), the rows grouped by party ("Group rows
+    // by party") and a Sum row under each party ("Add party sum rows"): each needs the one before, all off at first (b124).
+    public bool MeterShowPartyNumbers { get; set; }
+
+    public bool MeterGroupByParty { get; set; }
+
+    public bool ShowPartySumRows { get; set; }
 
     // 0 = none; with one set, the boss section shows the DPS needed to kill the boss in time.
     public int BossTimeLimitMinutes { get; set => field = Math.Clamp(value, 0, 30); }
@@ -330,8 +346,8 @@ public sealed class AppSettings
 
     // The overlay's frames that take clicks while the game has focus (SettingsFlyoutViewModel.ClickableFrames); the others
     // let the mouse through until the overlay has focus. The twin library and the playback always took clicks, the meter
-    // did in its old interactive mode; the rotation explorer does from its start, like the twin library.
-    public List<string> ClickableWithoutFocus { get; set => field = value ?? []; } = ["TwinLibrary", "Playback", "Meter", "RotationExplorer"];
+    // did in its old interactive mode; the rotation explorer and the player history do from their start, like the twin library.
+    public List<string> ClickableWithoutFocus { get; set => field = value ?? []; } = ["TwinLibrary", "Playback", "Meter", "RotationExplorer", "PlayerHistory"];
 
     // The meter came into ClickableWithoutFocus on, in build 74: settings saved before don't have it there and get it once.
     public bool MeterClickableAdded { get; set; }
@@ -629,6 +645,16 @@ public sealed class AppSettings
     public int MvpOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
 
     public bool MvpPictures { get; set; } = true;
+
+    // The player history window's top left corner, and the player recap frame (build 128), off at first, with its own.
+    public Point? PlayerHistoryPosition { get; set; }
+
+    // The player history came into ClickableWithoutFocus on, like the twin library: settings saved before get it once.
+    public bool PlayerHistoryClickableAdded { get; set; }
+
+    public bool PlayerRecapEnabled { get; set; }
+
+    public Point? PlayerRecapPosition { get; set; }
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

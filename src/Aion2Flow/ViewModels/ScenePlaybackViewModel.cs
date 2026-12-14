@@ -1839,13 +1839,13 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         return marker.Id.Kind switch
         {
             ScenePlaybackEventFactKind.Metric when marker.Contribution is { } contribution => FormatSigned(contribution.Amount),
-            ScenePlaybackEventFactKind.Mechanic when marker.Mechanic is { } mechanic => CreateMechanicValueText(in mechanic),
+            ScenePlaybackEventFactKind.Mechanic when marker.Mechanic is { } mechanic => CreateMechanicValueText(in mechanic, marker.EventKey),
             ScenePlaybackEventFactKind.Resource when marker.Resource is { } resource => CreateResourceValueText(in resource),
             _ => CreateAmountText(marker.Marker)
         };
     }
 
-    private string CreateMechanicValueText(in CombatMechanicOccurrence mechanic)
+    private string CreateMechanicValueText(in CombatMechanicOccurrence mechanic, CombatEventKey eventKey)
     {
         var parts = new List<string>(4);
         if (mechanic.HitCount > 0 || mechanic.AttemptCount > 0)
@@ -1859,7 +1859,11 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         if (mechanic.EvadeCount > 0)
             parts.Add($"{Localization["Stat_Evade"]} {mechanic.EvadeCount:N0}");
         if (mechanic.InvincibleCount > 0)
-            parts.Add($"{Localization["Stat_Invincible"]} {mechanic.InvincibleCount:N0}");
+        {
+            // A hit a perfect dodge caught (PerfectDodge) is named so, as in the details, not Invincible.
+            var label = PerfectDodge.Is(in mechanic, eventKey) ? "Stat_PerfectDodge" : "Stat_Invincible";
+            parts.Add($"{Localization[label]} {mechanic.InvincibleCount:N0}");
+        }
         if (mechanic.MultiHitCount > 0)
             parts.Add($"{Localization["Stat_MultiHit"]} {mechanic.MultiHitCount:N0}");
         return string.Join(" | ", parts);

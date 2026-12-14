@@ -10,8 +10,9 @@ using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.Tests.SceneRuntime;
 
-// Whose missing HP counts (build 122, GroupPresence): yours, and your party's members' (in a force your own party of it,
-// build 123) while they're members and on your map, in your copy of it; anyone else's never. The damage taken the
+// Whose missing HP counts (build 122, GroupPresence): yours, and your party's and force's members' (every party of a force
+// again from build 124; build 123 counted only your own party of it) while they're members and on your map, in your copy
+// of it; anyone else's never. The damage taken the
 // recovery time goes by counts alike. Each player below misses 4,000 of their 10,000 HP and hits a mob at 1 s (a row
 // needs a doing); the window runs from the first hit to the last.
 public sealed class GroupPresenceTests
@@ -78,17 +79,20 @@ public sealed class GroupPresenceTests
         Assert.Equal(new UhsCount(false, [0]), frame.UhsCounted[Qrst]);
     }
 
-    // In a force only your own party of it counts (the user's wish, 10 Dec 2026): you're in sub-party 1 of force 7, and so is
-    // Efgh, who counts; Ijkl, of its sub-party 2, and Mnop, named only of your force (a status row: group 0), count like
-    // anyone else: no UHS, nothing of what they took, not among who counts. A party row naming Mnop at 5 s makes them count
-    // from then on: 4,000 HP missing for the 6 s to the last hit, and the 1,000 they took at 6 s.
+    // In a force every party counts in its own rows (the user's wish, 10 Dec 2026: UHS per party, build 124, as 1.0.122
+    // counted them; build 123 counted only your own party of it): you and Efgh are in party 1 of the force, Ijkl in its
+    // party 2, Mnop named only of your force (a status row: no number). Each counts from their row at 0.3 s alike, and a
+    // party row naming Mnop at 5 s changes nothing of it; the healer values still add up only you and your party
+    // (MainViewModel.InHealerGroup).
     [Fact]
-    public void In_A_Force_Only_Your_Own_Party_Of_It_Counts()
+    public void In_A_Force_Every_Party_Counts()
     {
         var (scene, sink, _) = CreateScene();
-        sink.AppendPlayerGroupMember(Source(200), Abcd, PlayerGroupMembership.Force(7, 1, 1));
-        sink.AppendPlayerGroupMember(Source(300), Efgh, PlayerGroupMembership.Force(7, 1, 2));
-        sink.AppendPlayerGroupMember(Source(300), Ijkl, PlayerGroupMembership.Force(7, 2, 1));
+        sink.AppendPlayerGroupMember(Source(200), Abcd, PlayerGroupMembership.Party(1));
+        sink.AppendPlayerGroupMember(Source(200), Abcd, PlayerGroupMembership.Force(0, 1, 1));
+        sink.AppendPlayerGroupMember(Source(300), Efgh, PlayerGroupMembership.Party(2));
+        sink.AppendPlayerGroupMember(Source(300), Efgh, PlayerGroupMembership.Force(0, 1, 2));
+        sink.AppendPlayerGroupMember(Source(300), Ijkl, PlayerGroupMembership.Force(0, 2, 1));
         sink.AppendPlayerGroupMember(Source(300), Mnop, PlayerGroupMembership.Force(0, 0, 0));
         int[] players = [Efgh, Ijkl, Mnop];
         foreach (var id in players)
@@ -100,17 +104,17 @@ public sealed class GroupPresenceTests
 
         var before = scene.CreateFrame();
         Assert.Equal([PlayerGroupRelation.PartyMember, PlayerGroupRelation.ForceMember, PlayerGroupRelation.ForceMember], players.Select(id => Player(before, id).Item2));
-        Assert.Equal([(4_000L, 1_000L, 1_000L), (0L, 1_000L, 0L), (0L, 1_000L, 0L)], players.Select(id => Counted(before.Snapshot, id)));
-        Assert.Equal([Abcd, Efgh], before.UhsCounted.Keys.Order());
+        Assert.Equal([(4_000L, 1_000L, 1_000L), (4_000L, 1_000L, 1_000L), (4_000L, 1_000L, 1_000L)], players.Select(id => Counted(before.Snapshot, id)));
+        Assert.Equal([Abcd, Efgh, Ijkl, Mnop], before.UhsCounted.Keys.Order());
 
         sink.AppendPlayerGroupMember(Source(5_000), Mnop, PlayerGroupMembership.Party(3));
         Hit(sink, Mob, Mnop, 1_000, 6);
         Hit(sink, Abcd, Mob, 500, 11);
 
         var frame = scene.CreateFrame();
-        Assert.Equal([(40_000L, 1_000L, 1_000L), (0L, 1_000L, 0L), (24_000L, 2_000L, 1_000L)], players.Select(id => Counted(frame.Snapshot, id)));
-        Assert.False(frame.UhsCounted.ContainsKey(Ijkl));
-        Assert.Equal(new UhsCount(false, [5_000]), frame.UhsCounted[Mnop]);
+        Assert.Equal([(40_000L, 1_000L, 1_000L), (40_000L, 1_000L, 1_000L), (40_000L, 2_000L, 2_000L)], players.Select(id => Counted(frame.Snapshot, id)));
+        Assert.Equal(new UhsCount(false, [300]), frame.UhsCounted[Ijkl]);
+        Assert.Equal(new UhsCount(false, [300]), frame.UhsCounted[Mnop]);
     }
 
     // On another map, or in another copy of yours out of your sight, a member doesn't count; back, they do again. The

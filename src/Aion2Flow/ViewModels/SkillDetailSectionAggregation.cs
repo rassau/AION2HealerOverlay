@@ -11,6 +11,7 @@ internal sealed class SkillDetailSectionAggregation
     public readonly Dictionary<CombatEventKey, DamageSampleStatistics> DamageSamples = [];
     public readonly Dictionary<CombatEventKey, double> Stagger = [];
     private readonly HashSet<CombatDetailOccurrenceKey> _occurrences = [];
+    private readonly HashSet<(int Target, int Marker)> _perfectDodges = [];
 
     public bool HasSubsetFilter;
     public long FirstObserved;
@@ -23,10 +24,14 @@ internal sealed class SkillDetailSectionAggregation
         DamageSamples.Clear();
         Stagger.Clear();
         _occurrences.Clear();
+        _perfectDodges.Clear();
         HasSubsetFilter = hasSubsetFilter;
         FirstObserved = long.MaxValue;
         LastObserved = long.MinValue;
     }
+
+    // True for a perfect dodge's first record in the section (PerfectDodge).
+    public bool IsNewPerfectDodge(int targetId, int marker) => PerfectDodge.IsNew(_perfectDodges, targetId, marker);
 
     // The fact's fields it needs, not the 576-byte fact by value.
     public void CountOccurrence(CombatEventKey eventKey, int sourceId, int targetId, long observedAtMilliseconds, long sourceObservationOrdinal, long revision)

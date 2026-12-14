@@ -6,6 +6,7 @@ using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.Tests.Support;
 
@@ -14,16 +15,20 @@ using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 namespace Cloris.Aion2Flow.Tests.Capture;
 
 // Who left your party or force, for the map's blue ring (GroupLeaves), from made-up group frames through the frame parser:
-// characters with their server on top (Ijkl of server 2001, whose list row says 1001; Abcd is you), two parties and a force
-// (none shaped like a character), and entities no other test uses. The map reads it as GroupLeaves.Mark sets it. Since
+// characters with their server on top (Ijkl of server 2001, whose list row says 1001; Abcd is you), three parties and a
+// force (none shaped like a character), and entities no other test uses. The map reads it as GroupLeaves.Mark sets it. Since
 // build 113 it also tells the scene, through the journal: who is a member at their spawn or heartbeat, and who left; since
-// build 122 where they are (their heartbeats' map and copy, in sight or not), as the 0x3336 tells where you are.
+// build 122 where they are (their heartbeats' map and copy, in sight or not), as the 0x3336 tells where you are; since
+// build 124 each one's party number in your force with their ties, yours with your 0x3336; since build 125 a joiner's by
+// their party's id (0x0A96), and a new one at once for one tied here whom the row names; since build 126 the members the
+// rows before a teleport name, at its arrival, a status row's tie with the member's name, and what the rows, status rows
+// and heartbeats say of each member for the group frame (MemberOf).
 [Collection(CaptureStoresCollection.Name)]
 public sealed class GroupLeavesTests
 {
     private const long Abcd = 0x03E9_0000_0000_1001, Efgh = 0x03E9_0000_0000_1002, Ijkl = 0x07D1_0000_0000_1003, Mnop = 0x03E9_0000_0000_1004,
         Qrst = 0x03E9_0000_0000_1005;
-    private const long P1 = 0x47FE_0000_0000_0001, P2 = 0x47FE_0000_0000_0002, F = 0x2420_0000_0000_0003;
+    private const long P1 = 0x47FE_0000_0000_0001, P2 = 0x47FE_0000_0000_0002, F = 0x2420_0000_0000_0003, P3 = 0x47FE_0000_0000_0004;
     private const long At = 1_796_000_000_000;
     private static readonly byte[] Uuid = Encoding.ASCII.GetBytes("01234567-89ab-cdef-0123-456789abcdef");
 
@@ -355,9 +360,9 @@ public sealed class GroupLeavesTests
 
     // Each leave is journaled (StateCodes.PlayerGroupLeft), with the leaver's entity on this map and the name their spawn
     // gave, once: a force member's 0x2296; a list ending in 3 without a member from another server who never spawned (their
-    // row is read since build 113, their status row ties their entity, the name comes from what the row gave the scene),
-    // before that list's own rows. The scene keeps them as members of this map (the meter), but carries their server and
-    // name to no later one.
+    // row is read since build 113, their status row ties their entity), with the name their row gave (b126), before that
+    // list's own rows. The scene keeps them as members of this map (the meter), but carries their server and name to no
+    // later one.
     [Fact]
     public void Each_Leave_Is_Journaled_With_The_Leavers_Entity_And_Name()
     {
@@ -384,7 +389,7 @@ public sealed class GroupLeavesTests
             Parse(parser, List(P1, 3, [you, mnop]));
             var states = States(scene);
             var status = states.FindIndex(static state => state is { Opcode: 0x1B92, Code: StateCodes.PlayerGroupMembership });
-            Assert.Equal(new State(0x0092, StateCodes.PlayerGroupLeft, 7522, PlayerGroupKind.None, 0, ""), states[status + 1]);
+            Assert.Equal(new State(0x0092, StateCodes.PlayerGroupLeft, 7522, PlayerGroupKind.None, 0, "Ijkl"), states[status + 1]);
             Assert.Contains(states[(status + 2)..], static state => state is { Opcode: 0x0092, Code: StateCodes.PlayerGroupMembership });
             Assert.DoesNotContain(Carried(scene), static key => key.Nickname == "Ijkl");
             Assert.Equal([PlayerGroupRelation.PartyMember], Relations(scene, 7522));
@@ -809,6 +814,595 @@ public sealed class GroupLeavesTests
         }
     }
 
+    // A force's party numbers (b124) come with its roster and go to each tie on the next map: Ijkl, of its party #2, gets a
+    // force row with theirs at their spawn; Efgh, of your party (#1, as you), a party row and a force row with theirs; you
+    // (entity 42) a party row and a force row with yours at your 0x3336. The scene's registry keeps each number apart from
+    // the relation. The rows came 2 s before the next map's announcement: of the map before, not that map's (b126).
+    [Fact]
+    public void Party_Numbers_Come_With_Each_Tie_On_The_Next_Map()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, List(P1, 5, [(0, Abcd, "Abcd"), (7601, Efgh, "Efgh")]), -2);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 7601, Efgh, "Efgh")]), (P2, 2, [(3, 7602, Ijkl, "Ijkl")])), -2);
+            NextMap(parser, 1_011);
+            Parse(parser, Spawn(7612, "Ijkl", Ijkl));
+            Parse(parser, Spawn(7611, "Efgh", Efgh));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 2, 0))], Memberships(scene, 7612));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Party(0)), (0x4536, PlayerGroupMembership.Force(0, 1, 0))], Memberships(scene, 7611));
+            Assert.Equal([(0x3336, PlayerGroupMembership.Party(0)), (0x3336, PlayerGroupMembership.Force(0, 1, 0))], Memberships(scene, 42));
+            Assert.Equal([(byte)2, (byte)1, (byte)1], Numbers(scene, 7612, 7611, 42));
+            Assert.Equal([PlayerGroupRelation.ForceMember, PlayerGroupRelation.PartyMember], Relations(scene, 7612, 7611));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A number ends with its player's leave (0x2296: their next spawn is one who left, no member, no number; named a member
+    // again by a status row, still none), with the force (0x2E96: no tie brings one, your 0x3336 neither) and, yours, when
+    // you leave your party (0x1F93), until a block names them again (a new force's roster). The rows and the leave came 2 s
+    // before the next map's announcement: of the map before, not that map's (b126); the leave of Ijkl, whom no spawn met,
+    // names them by the roster row's name (b126).
+    [Fact]
+    public void A_Number_Ends_With_A_Leave_The_Forces_End_And_Yours_With_Your_Party()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, List(P1, 5, [(0, Abcd, "Abcd"), (7621, Efgh, "Efgh")]), -2);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 7621, Efgh, "Efgh")]), (P2, 2, [(3, 7622, Ijkl, "Ijkl"), (3, 7623, Mnop, "Mnop")])), -2);
+            Parse(parser, BuildFrame(0x22, 0x96, LeaveBody(Ijkl, P2, 3)), -2);
+            NextMap(parser, 1_011);
+            Parse(parser, Spawn(7632, "Ijkl", Ijkl));
+            Assert.Equal(
+                [new State(0x2296, StateCodes.PlayerGroupLeft, 0, PlayerGroupKind.None, 0, "Ijkl"), new State(0x4536, StateCodes.PlayerGroupLeft, 7632, PlayerGroupKind.None, 0, "Ijkl")],
+                Lefts(scene));
+            Assert.Empty(Memberships(scene, 7632));
+            // Named of your force again by their status row, they're a member at their next spawn, without a number.
+            Assert.True(Parse(parser, Status(0x2b, 0x96, 7632)));
+            NextMap(parser, 1_010);
+            Parse(parser, Spawn(7642, "Ijkl", Ijkl));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 0, 0))], Memberships(scene, 7642));
+
+            Parse(parser, BuildFrame(0x2e, 0x96, EndBody(F, 8)));
+            NextMap(parser, 1_011);
+            Parse(parser, Spawn(7631, "Efgh", Efgh));
+            Parse(parser, Spawn(7633, "Mnop", Mnop));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Party(0))], Memberships(scene, 7631));
+            Assert.Empty(Memberships(scene, 7633));
+            Assert.Empty(Memberships(scene, 42));
+
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 7631, Efgh, "Efgh")])));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Parse(parser, BuildFrame(0x1f, 0x93, EndBody(P1, 3)));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Assert.Equal([(0x3336, PlayerGroupMembership.Party(0)), (0x3336, PlayerGroupMembership.Force(0, 1, 0))], Memberships(scene, 42));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A member moved to another party of the force (0x1D96: the new party's block and their row) has its number from then:
+    // their next tie journals it. On the map of the move the scene takes it from their rows, the roster's (#2), then the
+    // move's (#3). The rows came 2 s before the next map's announcement: of the map before, not that map's (b126).
+    [Fact]
+    public void A_Moved_Members_Next_Tie_Journals_Their_New_Number()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")]), (P2, 2, [(3, 7642, Mnop, "Mnop")])), -2);
+            Assert.Equal([(byte)2], Numbers(scene, 7642));
+            Parse(parser, BuildFrame(0x1d, 0x96, PacketPlayerGroupParserTests.PartyBlock(P3, 3, [(3, 7642, Mnop, "Mnop")])), -2);
+            Assert.Equal([(byte)3], Numbers(scene, 7642));
+
+            NextMap(parser, 1_011);
+            Parse(parser, Spawn(7652, "Mnop", Mnop));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 3, 0))], Memberships(scene, 7652));
+            Assert.Equal([(byte)3], Numbers(scene, 7652));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A replay's probe pass (GroupLeaves.Probing) keeps no number (Mnop, of your force by their heartbeat, gets none at their
+    // spawn after it) and journals none for you; the scene's pass journals yours.
+    [Fact]
+    public void A_Replays_Probe_Pass_Keeps_No_Number()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Position(0x2c, 0x96, Mnop));
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")])));
+            GroupLeaves.Probing = true;
+            try
+            {
+                Parse(parser, Roster((P2, 2, [(3, 0, Mnop, "Mnop")])));
+                Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            }
+            finally
+            {
+                GroupLeaves.Probing = false;
+            }
+
+            Assert.Empty(Memberships(scene, 42));
+            Parse(parser, Spawn(7662, "Mnop", Mnop));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 0, 0))], Memberships(scene, 7662));
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Assert.Equal([(0x3336, PlayerGroupMembership.Party(0)), (0x3336, PlayerGroupMembership.Force(0, 1, 0))], Memberships(scene, 42));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A force's entry: its roster names everyone's next-map entity before that map begins, so Ijkl's status row (0x2B96)
+    // can tie them there before their spawn, which then journals nothing: the status row brings their number (one force row
+    // with it, before the row's own), once; their spawn and their next status row none (1 of 36 member entries, rec#27).
+    // Here the roster came 2 s before the announcement, too early for the arrival to tie them (b126), so the status row
+    // does, and names them by the roster row (b126), before the row's own membership.
+    [Fact]
+    public void A_Status_Row_Tying_A_Member_Before_Their_Spawn_Brings_Their_Number()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")]), (P2, 2, [(3, 7672, Ijkl, "Ijkl")])), -2);
+            NextMap(parser, 1_011);
+            Assert.True(Parse(parser, Status(0x2b, 0x96, 7672)));
+            Parse(parser, Spawn(7672, "Ijkl", Ijkl));
+            Assert.True(Parse(parser, Status(0x2b, 0x96, 7672)));
+
+            Assert.Equal(
+                [(0x0296, PlayerGroupMembership.Force(0, 2, 1)), (0x2B96, PlayerGroupMembership.Force(0, 2, 0)), (0x2B96, PlayerGroupMembership.Force(0, 0, 0))],
+                Memberships(scene, 7672));
+            Assert.Equal([(byte)2], Numbers(scene, 7672));
+            var states = States(scene);
+            var named = states.FindIndex(static state => state is { Opcode: 0x2B96, Code: StateCodes.PlayerIdentity, Entity: 7672 });
+            Assert.Equal("Ijkl", states[named].Text);
+            Assert.Equal(new State(0x2B96, StateCodes.PlayerGroupMembership, 7672, PlayerGroupKind.Force, 0, ""), states[named + 1]);
+            Assert.Single(states, static state => state is { Opcode: 0x2B96, Code: StateCodes.PlayerIdentity });
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // Mnop, #1 of the roster but not on your map then (entity 0), is tied here by their spawn as one of your force (a force
+    // row with their number), then named by a 0x1C92, new to your party: the heartbeat's claim journals a party row and a
+    // force row with their number, as a spawn of your party's member does.
+    [Fact]
+    public void A_Heartbeats_Claim_Journals_The_Members_Number()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 0, Mnop, "Mnop")])));
+            Parse(parser, Spawn(7682, "Mnop", Mnop));
+            Parse(parser, Position(0x1c, 0x92, Mnop));
+
+            Assert.Equal(
+                [(0x4536, PlayerGroupMembership.Force(0, 1, 0)), (0x1C92, PlayerGroupMembership.Party(0)), (0x1C92, PlayerGroupMembership.Force(0, 1, 0))],
+                Memberships(scene, 7682));
+            Assert.Equal([PlayerGroupRelation.PartyMember], Relations(scene, 7682));
+            Assert.Equal([(byte)1], Numbers(scene, 7682));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // After the force formed (its roster: your party P1 #1, the other P2 #2), a refill or a member moved comes as a 0x0A96
+    // naming only their party's id (b125: until then they got no number, 11 Dec 2026): Ijkl, into P2 off your map, gets #2
+    // at their spawn, as a roster row would give it. A party id no block named (P3: Mnop) gives none, nor does P2's after
+    // the force's end (0x2E96: Qrst).
+    [Fact]
+    public void A_Join_Takes_The_Number_A_Block_Gave_Its_Party()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")]), (P2, 2, [(3, 0, Efgh, "Efgh")])));
+            Parse(parser, Roster(Ijkl, P2));
+            Parse(parser, Roster(Mnop, P3));
+            Parse(parser, Spawn(7702, "Ijkl", Ijkl));
+            Parse(parser, Spawn(7703, "Mnop", Mnop));
+            Parse(parser, BuildFrame(0x2e, 0x96, EndBody(F, 8)));
+            Parse(parser, Roster(Qrst, P2));
+            Parse(parser, Spawn(7704, "Qrst", Qrst));
+
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 2, 0))], Memberships(scene, 7702));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 0, 0))], Memberships(scene, 7703));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 0, 0))], Memberships(scene, 7704));
+            Assert.Equal([(byte)2, (byte)0, (byte)0], Numbers(scene, 7702, 7703, 7704));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A refill into your party: their join (0x0D92) and its 0x0A96 naming your party's id give them your #1 (b125: until then
+    // they had none and sat apart from your numbered party in the meter, 11 Dec 2026); the status row that ties their entity
+    // here brings it, as a force row before the row's own.
+    [Fact]
+    public void A_Refill_Into_Your_Party_Gets_Your_Number_At_The_Status_Row_That_Ties_Them()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")]), (P2, 2, [(3, 0, Efgh, "Efgh")])));
+            Parse(parser, Concat(Join(7712, Qrst, "Qrst"), Roster(Qrst, P1)));
+            Assert.True(Parse(parser, Status(0x1b, 0x92, 7712)));
+
+            Assert.Equal(
+                [(0x0D92, PlayerGroupMembership.Party(1)), (0x1B92, PlayerGroupMembership.Force(0, 1, 0)), (0x1B92, PlayerGroupMembership.Party(0))],
+                Memberships(scene, 7712));
+            Assert.Equal([PlayerGroupRelation.PartyMember], Relations(scene, 7712));
+            Assert.Equal([(byte)1], Numbers(scene, 7712));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A new number for a member tied here goes to the scene at once, as a force row with what brought it (b125), when the
+    // row names an entity of theirs (on your map): Ijkl, of your P1 #1 and tied by their spawn, leaves the force (0x2296)
+    // and comes back into P2 (a 0x0A96 naming its id and their entity): #2 for their entity here at the 0x0A96 (11 Dec 2026:
+    // such a mover kept their old party's number in the meter). A roster re-sent with the same numbers journals nothing more
+    // (its row for them, slot 2, is the scene's own reader's); one moving them back to #1 does. A 0x0A96 naming no entity
+    // (off your map, as the user's mover was) leaves the entity they left here its #1, their fights here having been in it;
+    // their spawn back brings #2.
+    [Fact]
+    public void A_New_Number_For_A_Member_Tied_Here_Is_Journaled_At_Once()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 0, Ijkl, "Ijkl")]), (P2, 2, [(3, 0, Efgh, "Efgh")])));
+            Parse(parser, Spawn(7722, "Ijkl", Ijkl));
+            Parse(parser, BuildFrame(0x22, 0x96, LeaveBody(Ijkl, P1, 3)));
+            Parse(parser, Roster(Ijkl, P2, 7722));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 1, 0)), (0x0A96, PlayerGroupMembership.Force(0, 2, 0))], Memberships(scene, 7722));
+            Assert.Equal([(byte)2], Numbers(scene, 7722));
+
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd")]), (P2, 2, [(3, 0, Efgh, "Efgh"), (3, 7722, Ijkl, "Ijkl")])));
+            Parse(parser, Roster((P1, 1, [(3, 0, Abcd, "Abcd"), (3, 7722, Ijkl, "Ijkl")]), (P2, 2, [(3, 0, Efgh, "Efgh")])));
+            Assert.Equal(
+                [
+                    (0x4536, PlayerGroupMembership.Force(0, 1, 0)), (0x0A96, PlayerGroupMembership.Force(0, 2, 0)), (0x0296, PlayerGroupMembership.Force(0, 2, 2)),
+                    (0x0296, PlayerGroupMembership.Force(0, 1, 0)), (0x0296, PlayerGroupMembership.Force(0, 1, 2))
+                ],
+                Memberships(scene, 7722));
+            Assert.Equal([(byte)1], Numbers(scene, 7722));
+
+            Parse(parser, BuildFrame(0x22, 0x96, LeaveBody(Ijkl, P1, 3)));
+            Parse(parser, Roster(Ijkl, P2));
+            Assert.Equal(5, Memberships(scene, 7722).Count);
+            Parse(parser, Spawn(7723, "Ijkl", Ijkl));
+            Assert.Equal([(0x4536, PlayerGroupMembership.Force(0, 2, 0))], Memberships(scene, 7723));
+            Assert.Equal([(byte)1, (byte)2], Numbers(scene, 7722, 7723));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // The rows the game sends before a teleport name each member's entity on the map it sends you to (b126: 45 of 45 from a
+    // second before the announcement on, 0 of 54 older), so its arrival ties each member there, your party's with the row's
+    // slot, named by what the rows said (the user, 11 Dec 2026: "?" or no row until each came into sight). On 1_010 (its
+    // announcement began the scene's map), you known: at -1.5 s a 0x2292 for Mnop, at -0.15 s the list (reason 5) naming
+    // you, Efgh on the next map and Mnop off it, at +0.2 s a 0x2292 for Ijkl with their class (29) and HP; the announcement
+    // of 1_011 at 0, its arrival at +3.5 s (the new map's start). Under the arrival: Efgh's and Ijkl's memberships and
+    // names, nothing for Mnop (their row with an entity came too early) or you; the new map's registry has them as members
+    // by name, and the group frame their HP as the row gave it (MemberOf).
+    [Fact]
+    public void The_Rows_Before_A_Teleport_Tie_And_Name_The_Members_At_The_Arrival()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), -10));
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Join(7803, Mnop, "Mnop", opcode0: 0x22), -1.5);
+            Parse(parser, List(P1, 5, [(7800, Abcd, "Abcd"), (7801, Efgh, "Efgh"), (0, Mnop, "Mnop")]), -0.15);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_011), 0));
+            Parse(parser, Join(7802, Ijkl, "Ijkl", opcode0: 0x22, classCode: 29, hp: 9_000, maxHp: 10_000), 0.2);
+            scene.Owner.Refresh();
+            var before = scene.MetadataRegistry;
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 3.5));
+
+            Assert.Equal(
+                [
+                    (7801, StateCodes.PlayerGroupMembership, PlayerGroupMembership.Party(2), "", null, null),
+                    (7801, StateCodes.PlayerIdentity, default, "Efgh", null, 1001),
+                    (7802, StateCodes.PlayerGroupMembership, PlayerGroupMembership.Party(1), "", null, null),
+                    (7802, StateCodes.PlayerIdentity, default, "Ijkl", CharacterClass.Cleric, 2001)
+                ],
+                Entered(scene));
+            Assert.Equal([PlayerGroupRelation.PartyMember, PlayerGroupRelation.PartyMember], Relations(scene, 7801, 7802));
+            Assert.NotSame(before, scene.MetadataRegistry);
+            Assert.Equal(["Efgh", "Ijkl"], Named(scene, 7801, 7802));
+            Assert.Equal((9_000L, 10_000L, 0, 0), GroupLeaves.MemberOf(7802));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // An arrival keeping the scene's map (a respawn, a teleport, a boss room: the same scene) replays no rows: the scene took
+    // them as they came. They go with it, so a new map announced within the second after them replays none either.
+    [Fact]
+    public void Rows_Before_An_Arrival_Keeping_The_Map_Are_Not_Replayed()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            NextMap(parser, 1_010);
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, List(P1, 5, [(7810, Abcd, "Abcd"), (7811, Efgh, "Efgh")]));
+            Parse(parser, Join(7812, Ijkl, "Ijkl", opcode0: 0x22));
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), 0.3));
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 0.5));
+            Assert.Empty(Entered(scene));
+
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_011), 0.8));
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 4));
+            Assert.Empty(Entered(scene));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // The first map change after the overlay starts begins its scope at the announcement, as no scope was known yet or one
+    // was taken for a hit first (then a new scene begins there): rows from a second before it on still name the members at
+    // its arrival, in the scene the arrival ends in; Ijkl's row came after the announcement, so the scene's own reader took
+    // it there too (the same again).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_First_Map_After_A_Start_Gets_Its_Rows_At_The_Arrival(bool hitFirst)
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            if (hitFirst)
+                SceneSinkFactory.CreateForLive(scene)().AppendCombatWireObservation(new PacketObservationSource(At - 5_000, 0, 0x0438, 0, 0, default), 9_001, 9_002,
+                    new CombatWireObservation { SkillCode = 11_000_010, Damage = 1_000, HitCount = 1, AttemptCount = 1 });
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, List(P1, 5, [(0, Abcd, "Abcd"), (7821, Efgh, "Efgh")]), -0.15);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), 0));
+            Parse(parser, Join(7822, Ijkl, "Ijkl", opcode0: 0x22), 0.2);
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 3.5));
+
+            Assert.Equal([(7821, PlayerGroupMembership.Party(2)), (7822, PlayerGroupMembership.Party(1))],
+                Entered(scene).Where(static entry => entry.Code == StateCodes.PlayerGroupMembership).Select(static entry => (entry.Entity, entry.Membership)));
+            Assert.Equal([PlayerGroupRelation.PartyMember, PlayerGroupRelation.PartyMember], Relations(scene, 7821, 7822));
+            Assert.Equal(["Efgh", "Ijkl"], Named(scene, 7821, 7822));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A replay's probe pass (GroupLeaves.Probing) keeps no rows and no announcement: the arrival after it replays nothing.
+    // The same rows parsed by the scene's pass are replayed at the next new map's arrival.
+    [Fact]
+    public void A_Replays_Probe_Pass_Keeps_No_Rows_For_The_Arrival()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), -10));
+            GroupLeaves.SetOwnCharacter(Abcd);
+            var list = List(P1, 5, [(0, Abcd, "Abcd"), (7831, Efgh, "Efgh")]);
+            GroupLeaves.Probing = true;
+            try
+            {
+                Parse(parser, list, -0.15);
+                Assert.True(Parse(parser, MapArrivalTests.Announcement(1_011), 0));
+            }
+            finally
+            {
+                GroupLeaves.Probing = false;
+            }
+
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 3.5));
+            Assert.Empty(Entered(scene));
+
+            Parse(parser, list, 9.85);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), 10));
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 13.5));
+            Assert.Equal([(7831, PlayerGroupMembership.Party(2))],
+                Entered(scene).Where(static entry => entry.Code == StateCodes.PlayerGroupMembership).Select(static entry => (entry.Entity, entry.Membership)));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A status row tying a member here before their spawn names them by what an earlier group row said of them (b126): Qrst,
+    // a Chanter (33) by a 0x2292 of the map before (too early to be replayed at the arrival), before the row's own
+    // membership; until build 126 "?" in the group frame and digits in the meter until their spawn. Once: their next status
+    // row names no one. Each status row's HP is the group frame's last known HP of them (MemberOf).
+    [Fact]
+    public void A_Status_Row_Tie_Names_The_Member_And_Keeps_Their_Hp()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_010), -20));
+            GroupLeaves.SetOwnCharacter(Abcd);
+            Parse(parser, Join(7891, Qrst, "Qrst", opcode0: 0x22, classCode: 33), -5);
+            Assert.True(Parse(parser, MapArrivalTests.Announcement(1_011), 0));
+            Assert.True(Parse(parser, MapArrivalTests.Arrival(), 1));
+            Assert.True(Parse(parser, Status(0x1b, 0x92, 7891, 50, 100), 2));
+            Assert.Equal((50L, 100L, 0, 0), GroupLeaves.MemberOf(7891));
+            Assert.True(Parse(parser, Status(0x1b, 0x92, 7891, 60, 100), 3));
+
+            Assert.Empty(Entered(scene));
+            Assert.Equal(
+                [(StateCodes.PlayerIdentity, "Qrst", CharacterClass.Chanter, default), (StateCodes.PlayerGroupMembership, "", null, PlayerGroupMembership.Party(0))],
+                Journaled(scene).Where(static entry => entry is { Opcode: 0x1B92, State.EntityId: 7891, State.StateCode: StateCodes.PlayerIdentity or StateCodes.PlayerGroupMembership })
+                    .Select(static entry => (entry.State.StateCode, entry.State.Text ?? "", entry.State.CharacterClass, entry.State.GroupMembership)));
+            Assert.Equal((60L, 100L, 0, 0), GroupLeaves.MemberOf(7891));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A member's combat power and gear score come with each of their heartbeats as the game ends them (b126), wherever they
+    // are, so the group frame has them the moment it has the member: Efgh's 0x1C92 (with its extra byte) before any tie here,
+    // then their spawn; a 0x2C96 (without it) with new ones replaces them; a beat of 36 bytes changes nothing. An entity
+    // tied to no one has none.
+    [Fact]
+    public void A_Members_Power_And_Gear_Come_With_Every_Heartbeat()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188, gear: 3_000, power: 182_318));
+            Parse(parser, Spawn(7895, "Efgh", Efgh));
+            Assert.Equal((0L, 0L, 182_318, 3_000), GroupLeaves.MemberOf(7895));
+
+            Parse(parser, Position(0x2c, 0x96, Efgh, 1_110, 4_188, gear: 3_010, power: 190_000));
+            Assert.Equal((0L, 0L, 190_000, 3_010), GroupLeaves.MemberOf(7895));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+            Assert.Equal((0L, 0L, 190_000, 3_010), GroupLeaves.MemberOf(7895));
+            Assert.Equal((0L, 0L, 0, 0), GroupLeaves.MemberOf(7896));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A player invited while in sight (b126; never recorded: the one time, their heartbeat came before the rows): their spawn
+    // came while they were in no group of yours (waiting for a heartbeat), the join naming their entity made them a member
+    // but tied no one here, and their first heartbeat claims that spawn as one new to the group's would, so their place
+    // counts (the group frame keeps them, UHS counts them). A member on another map claims nothing, also one whose spawn
+    // this map saw before they joined (Qrst: they left it since, and the game may have given that id on).
+    [Fact]
+    public void A_Player_Invited_While_In_Sight_Is_Tied_By_Their_Heartbeat()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Assert.True(Parse(parser, OwnCharacterNumberTests.Frame(Abcd)));
+            Parse(parser, Spawn(7897, "Mnop", Mnop));
+            Parse(parser, Spawn(7898, "Qrst", Qrst));
+            Parse(parser, Join(7897, Mnop, "Mnop"));
+            Parse(parser, Join(0, Qrst, "Qrst"));
+            Parse(parser, Position(0x1c, 0x92, Mnop, 1_110, 4_188));
+            Parse(parser, Position(0x1c, 0x92, Qrst, 1_010, 77));
+
+            Assert.Equal([(0x0D92, PlayerGroupMembership.Party(1)), (0x1C92, PlayerGroupMembership.Party(0))], Memberships(scene, 7897));
+            Assert.Equal([new Place(0x3336, StateCodes.OwnPlace, 42, 1_110, 4_188, false), new Place(0x1C92, StateCodes.MemberPlace, 7897, 1_110, 4_188, true)], Places(scene));
+            Assert.DoesNotContain(States(scene), static state => state is { Opcode: 0x1C92, Code: StateCodes.PlayerGroupMembership, Entity: not 7897 });
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    // A player of no group of yours spawning on an entity a member was tied to here (the game gave it on: the member left
+    // your copy, a channel switch) leaves that entity gone (map 0), as a tie moving off it does: Efgh's next beat places it
+    // no more, or Qrst in your sight would be placed as Efgh (UHS, the group frame's keep, b126).
+    [Fact]
+    public void A_Strangers_Spawn_On_A_Members_Entity_Leaves_It_Gone()
+    {
+        Reset();
+        try
+        {
+            var scene = Scene();
+            using var parser = Parser(scene);
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+            Parse(parser, Spawn(7701, "Efgh", Efgh));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188));
+            Parse(parser, Spawn(7701, "Qrst", Qrst));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_190));
+
+            Assert.Equal([new Place(0x1C92, StateCodes.MemberPlace, 7701, 1_110, 4_188, true), new Place(0x4536, StateCodes.MemberPlace, 7701, 0, 0, false)], Places(scene));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
     // The 0x0092s and 0x3336s parsed here feed PetProgress too, the spawns who is in sight (PlayerPositions).
     private static void Reset()
     {
@@ -866,11 +1460,43 @@ public sealed class GroupLeavesTests
 
     private static List<State> Lefts(SceneLiveReadModel scene) => [.. States(scene).Where(static state => state.Code == StateCodes.PlayerGroupLeft)];
 
+    // What the scene was told under an arrival (0x2336, b126: the rows before its teleport), in order: memberships and
+    // identities, with their class and server.
+    private static List<(int Entity, int Code, PlayerGroupMembership Membership, string Text, CharacterClass? Class, int? Server)> Entered(SceneLiveReadModel scene) =>
+        [.. Journaled(scene).Where(static entry => entry is { Opcode: 0x2336, State.StateCode: StateCodes.PlayerGroupMembership or StateCodes.PlayerIdentity })
+            .Select(static entry => (entry.State.EntityId, entry.State.StateCode, entry.State.GroupMembership, entry.State.Text ?? "", entry.State.CharacterClass, entry.State.OriginServerId))];
+
+    // The names the scene's registry has for these entities now ("" for none).
+    private static string[] Named(SceneLiveReadModel scene, params int[] entities)
+    {
+        scene.Owner.Refresh();
+        return [.. entities.Select(entity => scene.MetadataRegistry.TryGetPcMetadata(entity, out var player) ? player.Nickname ?? "" : "")];
+    }
+
+    // The memberships journaled for an entity so far, in order, each with the raw opcode it came in.
+    private static List<(int Opcode, PlayerGroupMembership Membership)> Memberships(SceneLiveReadModel scene, int entity) =>
+        [.. Journaled(scene).Where(entry => entry.State.StateCode == StateCodes.PlayerGroupMembership && entry.State.EntityId == entity)
+            .Select(static entry => ((int)entry.Opcode, entry.State.GroupMembership))];
+
     // The scene's group relation of these entities, as its registry has them now.
     private static PlayerGroupRelation[] Relations(SceneLiveReadModel scene, params int[] entities)
     {
         scene.Owner.Refresh();
         return [.. entities.Select(entity => scene.MetadataRegistry.TryGetPcMetadata(entity, out var player) ? player.GroupRelation : PlayerGroupRelation.Unknown)];
+    }
+
+    // The scene's party number of these entities (PcMetadata.Party), as its registry has them now.
+    private static byte[] Numbers(SceneLiveReadModel scene, params int[] entities)
+    {
+        scene.Owner.Refresh();
+        return [.. entities.Select(entity => scene.MetadataRegistry.TryGetPcMetadata(entity, out var player) ? player.Party : (byte)0)];
+    }
+
+    // A map change: MapArrivalTests' announcement of the map, then the arrival (a new map wipes the ties).
+    private static void NextMap(PacketFrameParser parser, uint map)
+    {
+        Assert.True(Parse(parser, MapArrivalTests.Announcement(map)));
+        Assert.True(Parse(parser, MapArrivalTests.Arrival()));
     }
 
     // The servers and names the scene would carry to the next map as your group's.
@@ -882,6 +1508,10 @@ public sealed class GroupLeavesTests
 
     private static bool Parse(PacketFrameParser parser, byte[] packet) =>
         parser.ParsePacketEntry(packet, new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(At, 0), 1);
+
+    // At a time atSeconds from At (the scene clamps earlier stamps to its start; GroupLeaves sees the raw time).
+    private static bool Parse(PacketFrameParser parser, byte[] packet, double atSeconds) =>
+        parser.ParsePacketEntry(packet, new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(At + (long)(atSeconds * 1_000), 0), 1);
 
     // The map's flags for these players in sight, as GroupLeaves.Mark sets them.
     private static bool[] LeftGroup(params int[] entities)
@@ -909,16 +1539,23 @@ public sealed class GroupLeavesTests
         return BuildFrame(0x00, 0x92, [.. body]);
     }
 
-    // 0x0D92, a join: [03][slot][i32 entity][u16 server][u16 server][36][uuid][u64 character][name].
-    private static byte[] Join(int entity, long character, string name)
+    // 0x0D92, a join (0x2292, a member's details, with opcode0 0x22): [03][slot][i32 entity][u16 server][u16 server][36][uuid]
+    // [u64 character][name], with a class code: [i32 class][varint HP][varint max HP] after it (b126).
+    internal static byte[] Join(int entity, long character, string name, byte opcode0 = 0x0d, int classCode = 0, int hp = 0, int maxHp = 0)
     {
         var server = BitConverter.GetBytes((ushort)(character >> 48));
-        return BuildFrame(0x0d, 0x92, [0x03, 1, .. BitConverter.GetBytes(entity), .. server, .. server, 36, .. Uuid, .. BitConverter.GetBytes(character),
-            (byte)name.Length, .. Encoding.ASCII.GetBytes(name)]);
+        return BuildFrame(opcode0, 0x92, [0x03, 1, .. BitConverter.GetBytes(entity), .. server, .. server, 36, .. Uuid, .. BitConverter.GetBytes(character),
+            (byte)name.Length, .. Encoding.ASCII.GetBytes(name), .. classCode != 0 ? PacketPlayerGroupParserTests.RowTail(classCode, hp, maxHp) : []]);
     }
 
-    // 0x0A96, a force roster row: its entity (0) at 10, [36][uuid][u64 character] at 18.
-    private static byte[] Roster(long character) => BuildFrame(0x0a, 0x96, [.. new byte[18], 36, .. Uuid, .. BitConverter.GetBytes(character)]);
+    // 0x0A96, a member joining a party of your force: [u64 party id] (0: none a block numbered), their row's entity at 10 (0:
+    // off your map), [36][uuid][u64 character] at 18.
+    private static byte[] Roster(long character, long party = 0, int entity = 0) =>
+        BuildFrame(0x0a, 0x96, [.. BitConverter.GetBytes(party), 0, 0, .. BitConverter.GetBytes(entity), .. new byte[4], 36, .. Uuid, .. BitConverter.GetBytes(character)]);
+
+    // 0x0296, the force's roster: each party's block with its number and its rows (PacketPlayerGroupParserTests').
+    private static byte[] Roster(params (long Party, byte Number, (byte State, int Entity, long Character, string Name)[] Rows)[] blocks) =>
+        BuildFrame(0x02, 0x96, PacketPlayerGroupParserTests.ForceRosterBody(blocks));
 
     // 0x2296's body: [u64 character][u64 party][u8 why].
     private static byte[] LeaveBody(long character, long party, byte last) => [.. BitConverter.GetBytes(character), .. BitConverter.GetBytes(party), last];
@@ -927,9 +1564,12 @@ public sealed class GroupLeavesTests
     private static byte[] EndBody(long group, byte last) => [.. BitConverter.GetBytes(group), last];
 
     // 0x1C92 or 0x2C96, a member's heartbeat: [u64 character][u32][u32 map][u32 instance], then 16 bytes (x, y, z at 24:
-    // here 0, 0, 0).
-    private static byte[] Position(byte opcode0, byte opcode1, long character, uint map = 0, uint instance = 0) =>
-        BuildFrame(opcode0, opcode1, [.. BitConverter.GetBytes(character), 0, 0, 0, 0, .. BitConverter.GetBytes(map), .. BitConverter.GetBytes(instance), .. new byte[16]]);
+    // here 0, 0, 0); with a gear score or combat power as the game ends it (b126): [level 0][0][gear][legion: n 0][faction
+    // 0][0x1C92 only: 1][power][0][1].
+    internal static byte[] Position(byte opcode0, byte opcode1, long character, uint map = 0, uint instance = 0, int gear = 0, int power = 0) =>
+        BuildFrame(opcode0, opcode1, [.. BitConverter.GetBytes(character), 0, 0, 0, 0, .. BitConverter.GetBytes(map), .. BitConverter.GetBytes(instance), .. new byte[16],
+            .. gear == 0 && power == 0 ? [] : (byte[])[.. new byte[8], .. BitConverter.GetBytes(gear), 0, 0, 0, 0, 0, .. opcode1 == 0x92 ? [1] : (byte[])[],
+                .. BitConverter.GetBytes(power), 0, 0, 0, 0, 1]]);
 
     // 0x4736, a player left our sight: [varint entity][why: 1, too far][a byte].
     private static byte[] LeftSight(int entity)
@@ -940,11 +1580,11 @@ public sealed class GroupLeavesTests
     }
 
     // 0x1B92 or 0x2B96, a member's status: [varint entity][varint HP][varint max HP][25 bytes].
-    private static byte[] Status(byte opcode0, byte opcode1, int entity)
+    internal static byte[] Status(byte opcode0, byte opcode1, int entity, int hp = 100, int maxHp = 100)
     {
         var varint = new byte[5];
         Assert.True(PacketTransportCodec.TryWriteVarInt(entity, varint, out var length));
-        return BuildFrame(opcode0, opcode1, [.. varint[..length], 100, 100, .. new byte[25]]);
+        return BuildFrame(opcode0, opcode1, [.. varint[..length], .. PacketPlayerGroupParserTests.VarInts(hp, maxHp), .. new byte[25]]);
     }
 
     // A spawn's bytes holding a character's id, as a player's 0x4536 holds theirs.

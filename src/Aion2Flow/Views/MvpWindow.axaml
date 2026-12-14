@@ -134,7 +134,7 @@
                 </Button>
             </Grid>
             <!-- The last boss fight of yours that ended (see MvpViewModel): its title, then a card each for the least damage
-                 taken, the most damage dealt, the most dodges and the farthest way, first place large with their picture,
+                 taken, the most damage dealt, the most perfect dodges and the farthest way, first place large with their picture,
                  second and third below; before any fight, a line saying so. Folds with the frame. -->
             <Panel Classes="FrameBody" Width="440" HorizontalAlignment="Left">
                 <TextBlock x:Name="EmptyText"

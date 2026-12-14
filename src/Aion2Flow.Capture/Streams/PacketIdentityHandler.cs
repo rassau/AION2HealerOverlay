@@ -20,8 +20,9 @@ internal static class PacketIdentityHandler
         context.SetLocalPlayer(parsed.PlayerId);
         // The character's number: whose loot is the player's (PetProgress) and who the player is among a group's rows
         // (GroupLeaves); 0 until the next map change when not found. Its record says where the player is, for whose
-        // missing HP counts (StateCodes.OwnPlace): only from a frame as the stream brings it, as a slice the parser tries
-        // out would judge the group anew by whatever it holds.
+        // missing HP counts (StateCodes.OwnPlace), and in a force the player's party number goes to this id (b124): only
+        // from a frame as the stream brings it, as a slice the parser tries out would judge the group anew by whatever it
+        // holds.
         var character = Packet3336NicknameParser.ReadCharacterNumber(packet, parsed.TailOffset, out var map, out var instance);
         PetProgress.SetOwnCharacter(character);
         GroupLeaves.SetOwnCharacter(character);
@@ -29,6 +30,7 @@ internal static class PacketIdentityHandler
         {
             context.Sink.AppendOwnPlace(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, map, instance);
             GroupLeaves.SetOwnPlace(map, instance);
+            GroupLeaves.OwnEntity(parsed.PlayerId, context.Sink, context.CreateObservationSource(0x3336, packet.Length));
         }
 
         // Where the map change put you: the spot its announcement (0x2136) gave, which this packet repeats at no fixed
@@ -186,11 +188,17 @@ internal static class PacketIdentityHandler
     {
         var members = new PacketPlayerGroupMember[32];
         var profiles = new PacketPlayerGroupProfile[32];
-        var result = PacketPlayerGroupParser.ParseForceRosterSnapshot(packet, members, profiles);
+        return AppendRoster(0x0296, packet, PacketPlayerGroupParser.ParseForceRosterSnapshot(packet, members, profiles), members, profiles, ref context);
+    }
+
+    // A force roster's rows (0x0296) or its member list's (0x1E96): every row's profile, then the members on your map.
+    private static bool AppendRoster(ushort opcode, ReadOnlySpan<byte> packet, PacketPlayerGroupRosterParseResult result, PacketPlayerGroupMember[] members,
+        PacketPlayerGroupProfile[] profiles, ref PacketParseContext context)
+    {
         if (!result.IsValid)
             return false;
 
-        var source = context.CreateObservationSource(0x0296, packet.Length);
+        var source = context.CreateObservationSource(opcode, packet.Length);
         for (var i = 0; i < result.ProfileCount; i++)
             AppendPlayerGroupProfile(context, in source, in profiles[i]);
 
@@ -350,19 +358,8 @@ internal static class PacketIdentityHandler
     public static bool ParseForceMemberListPacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
         var members = new PacketPlayerGroupMember[32];
-        var count = PacketPlayerGroupParser.ParseMemberList(packet, members);
-        if (count == 0)
-        {
-            return false;
-        }
-
-        var source = context.CreateObservationSource(0x1E96, packet.Length);
-        for (var i = 0; i < count; i++)
-        {
-            AppendPlayerGroupMember(context, in source, in members[i]);
-        }
-
-        return context.MarkParsed();
+        var profiles = new PacketPlayerGroupProfile[32];
+        return AppendRoster(0x1E96, packet, PacketPlayerGroupParser.ParseMemberList(packet, members, profiles), members, profiles, ref context);
     }
 
     public static bool ParseNicknamePacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)

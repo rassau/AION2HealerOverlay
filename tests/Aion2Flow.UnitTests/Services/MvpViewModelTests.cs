@@ -66,11 +66,11 @@ public sealed class MvpViewModelTests
     {
         MvpPlayer[] players =
         [
-            new(Qrst, CharacterClass.Cleric, Damage: 0, Taken: 0, Evades: 0, Meters: null, Died: true),
-            new(Abcd, CharacterClass.Ranger, Damage: 9_000, Taken: 300, Evades: 4, Meters: 0.5),
-            new(Efgh, CharacterClass.Gladiator, Damage: 9_000, Taken: 300, Evades: 4, Meters: 120),
-            new(Ijkl, CharacterClass.Ranger, Damage: 7_000, Taken: 100, Evades: 0, Meters: 120),
-            new(Mnop, CharacterClass.Ranger, Damage: 8_000, Taken: 900, Evades: 2, Meters: 1),
+            new(Qrst, CharacterClass.Cleric, Damage: 0, Taken: 0, PerfectDodges: 0, Meters: null, Died: true),
+            new(Abcd, CharacterClass.Ranger, Damage: 9_000, Taken: 300, PerfectDodges: 4, Meters: 0.5),
+            new(Efgh, CharacterClass.Gladiator, Damage: 9_000, Taken: 300, PerfectDodges: 4, Meters: 120),
+            new(Ijkl, CharacterClass.Ranger, Damage: 7_000, Taken: 100, PerfectDodges: 0, Meters: 120),
+            new(Mnop, CharacterClass.Ranger, Damage: 8_000, Taken: 900, PerfectDodges: 2, Meters: 1),
         ];
 
         int[] Ranked(MvpCategoryKind kind) => [.. MvpViewModel.Rank(kind, players).Select(static row => row.Player.Id)];
@@ -83,7 +83,7 @@ public sealed class MvpViewModelTests
         Assert.Empty(MvpViewModel.Rank(MvpCategoryKind.MostDamage, [players[0]]));
     }
 
-    // Damage as the meter's columns show it (3 significant digits), dodges and metres whole; the same in German.
+    // Damage as the meter's columns show it (3 significant digits), perfect dodges and metres whole; the same in German.
     [Fact]
     public void Numbers_Read_As_The_Meters()
     {
@@ -154,7 +154,7 @@ public sealed class MvpViewModelTests
         await mvp.ViewModel.Pending;
 
         Assert.Equal("Boss #1 failed attempt 1", mvp.ViewModel.Subtitle);
-        Assert.Equal(["Took the least damage", "Dealt the most damage", "Dodged the most attacks", "Traveled the farthest"],
+        Assert.Equal(["Took the least damage", "Dealt the most damage", "Most perfect dodges", "Traveled the farthest"],
             mvp.ViewModel.Categories.Select(static category => category.Title));
         Assert.Equal([true, true, false, false], mvp.ViewModel.Categories.Select(static category => category.First is not null));
     }
@@ -182,22 +182,22 @@ public sealed class MvpViewModelTests
         }
     }
 
-    // One character on two ids in the fight (build 121: their row is the later one): their dodges and metres added, died as
-    // they did on the first; one without moves keeps theirs as they were.
+    // One character on two ids in the fight (build 121: their row is the later one): their perfect dodges and metres added,
+    // died as they did on the first; one without moves keeps theirs as they were.
     [Fact]
     public void A_Players_Moves_Over_All_Their_Ids()
     {
         var moves = new Dictionary<int, Cloris.Aion2Flow.SceneRuntime.Stores.FightMoves.Moves>
         {
-            [Abcd] = new(Evades: 3, Meters: 40.5, Died: true),
-            [Efgh] = new(Evades: 2, Meters: null, Died: false),
+            [Abcd] = new(PerfectDodges: 3, Meters: 40.5, Died: true),
+            [Efgh] = new(PerfectDodges: 2, Meters: null, Died: false),
         };
 
         var player = new MvpPlayer(Efgh, CharacterClass.Ranger, 5_000, 300);
         Assert.Equal((5, 40.5, true), Moved(MvpViewModel.WithMoves(player, [Efgh, Abcd], moves)));
         Assert.Equal((0, (double?)null, false), Moved(MvpViewModel.WithMoves(player, [Ijkl], moves)));
 
-        static (int, double?, bool) Moved(MvpPlayer moved) => (moved.Evades, moved.Meters, moved.Died);
+        static (int, double?, bool) Moved(MvpPlayer moved) => (moved.PerfectDodges, moved.Meters, moved.Died);
     }
 
     // A pull from 10 s to 40 s of the scene with these players (entity, damage on the boss, damage taken) as the meter's boss
@@ -242,10 +242,13 @@ public sealed class MvpViewModelTests
             _registry.UpsertPcMetadata(Qrst, "Qrst", characterClass: CharacterClass.Cleric, isLocalPlayer: true);
             foreach (var (id, name) in (ReadOnlySpan<(int, string)>)[(Abcd, "Abcd"), (Efgh, "Efgh"), (Ijkl, "Ijkl"), (Mnop, "Mnop")])
                 _registry.UpsertPcMetadata(id, name, characterClass: id == Efgh ? CharacterClass.Gladiator : CharacterClass.Ranger);
-            _registry.UpsertPlayerGroupMembership(Qrst, PlayerGroupMembership.Force(7, 1, 1));
-            _registry.UpsertPlayerGroupMembership(Abcd, PlayerGroupMembership.Force(7, 1, 2));
-            _registry.UpsertPlayerGroupMembership(Mnop, PlayerGroupMembership.Force(7, 1, 3));
-            _registry.UpsertPlayerGroupMembership(Efgh, PlayerGroupMembership.Force(7, 3, 1));
+            foreach (var (id, slot) in (ReadOnlySpan<(int, byte)>)[(Qrst, 1), (Abcd, 2), (Mnop, 3)])
+            {
+                _registry.UpsertPlayerGroupMembership(id, PlayerGroupMembership.Party(slot));
+                _registry.UpsertPlayerGroupMembership(id, PlayerGroupMembership.Force(0, 1, slot));
+            }
+
+            _registry.UpsertPlayerGroupMembership(Efgh, PlayerGroupMembership.Force(0, 3, 1));
             _registry.MarkPlayerGroupLeft(Mnop, "Mnop");
         }
 

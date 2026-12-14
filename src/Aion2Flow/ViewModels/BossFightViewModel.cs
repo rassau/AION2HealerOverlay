@@ -132,6 +132,21 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
         set => SetFrameProperty(ref field, value);
     }
 
+    // The meter's parties in this fight (Settings → DPS meter: Party numbers, Group rows by party, Add party sum rows): the
+    // rows' blocks, each block's Sum row and the list shown while those are on.
+    internal PartyRows Party { get; } = new(frameBatchService, columns);
+
+    // What the fight's list shows: its players, with each party's Sum row after its last player while Add party sum rows is
+    // on (PartyRows.Show).
+    public KeyedObservableCollection<int, CombatantRowViewModel> ShownRows => Party.SumsShown ? Party.List : Rows;
+
+    // After the rows' order (MainViewModel.FillBossFight): the parties' Sum rows among them, or the rows alone.
+    internal void ShowPartyRows(bool sums)
+    {
+        if (Party.Show(Rows, sums))
+            QueueFramePropertyChanged(nameof(ShownRows));
+    }
+
     // The rows added up, once they're filled (MainViewModel.FillBossFight); the shares become the group's. UHS, the damage
     // taken and the recovery time are you and your party's whatever the Statistics scope (the user's wish, 10 Dec 2026), as
     // the bottom bar has them (MainViewModel.PartyHealerTotals): their UHS, the damage they took while it counted (Taken*,
@@ -139,9 +154,28 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
     internal void RefreshSum((double Unhealed, double Taken) party)
     {
         HasSum = Rows.Count >= 2;
+        AddUp(Sum, Rows);
+        Sum.DamageTaken = party.Taken;
+        Sum.UnhealedHealthSeconds = party.Unhealed;
+        Sum.RecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(party.Unhealed, party.Taken));
+    }
+
+    // The rows of a block added up into sum (block 0: every row, the boss Sum row): every column but Taken, UHS, Rec. and Time
+    // alive, which the caller sets (RefreshSum: you and your party's, the user's wish of 10 Dec 2026; PartyRows.Rank: the
+    // block's own). Returns what they need: the Taken column added up, the UHS, the damage taken while it counted of the rows
+    // with UHS (as PartyHealerTotals), the seconds alive (NaN: none known) and whether any row's missing HP counted.
+    internal static (double Taken, double Uhs, double CountedTaken, double Alive, bool Counted) AddUp(CombatantRowViewModel sum,
+        IReadOnlyList<CombatantRowViewModel> rows, int block = 0)
+    {
         double dps = 0, damage = 0, hps = 0, healing = 0, aggro = 0, stagger = 0, kills = 0, lastHits = 0, credited = 0, deaths = 0, boss = 0;
-        foreach (var row in Rows)
+        double taken = 0, uhs = 0, countedTaken = 0, alive = double.NaN, dpsAlive = double.NaN;
+        var counted = false;
+        for (var i = 0; i < rows.Count; i++)
         {
+            var row = rows[i];
+            if (block != 0 && row.PartyGroup != block)
+                continue;
+
             dps += row.DamagePerSecond;
             damage += row.Damage;
             hps += row.HealingPerSecond;
@@ -153,22 +187,30 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
             credited += row.Credited;
             deaths += row.Deaths;
             boss += row.BossShareRatio;
+            taken += row.DamageTaken;
+            uhs += row.UnhealedHealthSeconds;
+            if (row.UnhealedHealthSeconds > 0)
+                countedTaken += row.CountedDamageTaken;
+            if (!double.IsNaN(row.TimeAlive))
+                alive = double.IsNaN(alive) ? row.TimeAlive : alive + row.TimeAlive;
+            if (!double.IsNaN(row.DamagePerSecondAlive))
+                dpsAlive = double.IsNaN(dpsAlive) ? row.DamagePerSecondAlive : dpsAlive + row.DamagePerSecondAlive;
+            counted |= row.Counted;
         }
 
-        Sum.DamagePerSecond = dps;
-        Sum.Damage = damage;
-        Sum.HealingPerSecond = hps;
-        Sum.Healing = healing;
-        Sum.DamageTaken = party.Taken;
-        Sum.UnhealedHealthSeconds = party.Unhealed;
-        Sum.RecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(party.Unhealed, party.Taken));
-        Sum.AggroShare = aggro;
-        Sum.StaggerShare = stagger;
-        Sum.Kills = kills;
-        Sum.LastHits = lastHits;
-        Sum.Credited = credited;
-        Sum.Deaths = deaths;
-        Sum.UpdateBossShare(boss);
+        sum.DamagePerSecond = dps;
+        sum.Damage = damage;
+        sum.HealingPerSecond = hps;
+        sum.Healing = healing;
+        sum.AggroShare = aggro;
+        sum.StaggerShare = stagger;
+        sum.Kills = kills;
+        sum.LastHits = lastHits;
+        sum.Credited = credited;
+        sum.Deaths = deaths;
+        sum.DamagePerSecondAlive = dpsAlive;
+        sum.UpdateBossShare(boss);
+        return (taken, uhs, countedTaken, alive, counted);
     }
 
     [RelayCommand]

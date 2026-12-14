@@ -1,4 +1,6 @@
+using System.Globalization;
 using Cloris.Aion2Flow.Capture;
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
@@ -6,6 +8,7 @@ using Cloris.Aion2Flow.SceneRuntime.Twins;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.Tests.Capture;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Tests.App;
@@ -97,6 +100,64 @@ public sealed class GroupFrameAuraTipTests
         });
     }
 
+    // A member the game sent no HP of on this map yet (b126): their bar shows the HP a group row gave (9,000 of 10,000) in the
+    // frame's grey, saying so on hover, with the combat power and gear score their heartbeat sent; their first status row here
+    // gives the bar its colour, the power stays. A member nothing is known of shows "–" and no hover text, and your own row
+    // never shows a power (here an id of yours tied to a character with one).
+    [Fact]
+    public void A_Members_Bar_Shows_Their_Last_Hp_In_Grey_And_Their_Power()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            const long tank = 0x0515_0000_0000_1003, mine = 0x0515_0000_0000_1001;
+            var language = new LanguageService();
+            language.SetLanguage(LanguageService.English);
+            using var localization = new LocalizationService(language);
+            using var party = Party.Create(language, theirBuff: false);
+            using var parser = new PacketFrameParser(party.Sink, null, null, new PacketPlayerGroupState());
+            GroupLeaves.Clear();
+            try
+            {
+                Parse(parser, GroupLeavesTests.Join(Tank, tank, "Tank", classCode: 9, hp: 9_000, maxHp: 10_000));
+                Parse(parser, GroupLeavesTests.Position(0x1c, 0x92, tank, gear: 3_000, power: 182_318));
+                Parse(parser, GroupLeavesTests.Position(0x1c, 0x92, mine, gear: 2_900, power: 150_000));
+                GroupLeaves.Spawned(Me, [.. new byte[40], .. BitConverter.GetBytes(mine), .. new byte[8]]);
+                Assert.Equal(150_000, GroupLeaves.MemberOf(Me).Power);
+
+                party.ViewModel.UpdateMembers();
+
+                var tankRow = party.Row(Tank);
+                Assert.Equal(0.9, tankRow.HpBar!.Value.Ratio);
+                Assert.Same(GroupFrameViewModel.LastKnownHpBrush, tankRow.HpBar.Value.Brush);
+                Assert.Equal("90%", tankRow.HpText);
+                Assert.Equal(TankTip(localization["GroupFrame_HpFromBeforeTip"]), tankRow.HpToolTip);
+                Assert.Equal(("–", null), (party.Row(OtherHealer).HpText, party.Row(OtherHealer).HpToolTip));
+                Assert.Null(party.Row(Me).HpToolTip);
+
+                Parse(parser, GroupLeavesTests.Status(0x1b, 0x92, Tank, 9_000, 10_000));
+                party.ViewModel.UpdateMembers();
+
+                tankRow = party.Row(Tank);
+                Assert.Same(GroupFrameViewModel.DistanceGreenBrush, tankRow.HpBar!.Value.Brush);
+                Assert.Equal(TankTip(null), tankRow.HpToolTip);
+            }
+            finally
+            {
+                GroupLeaves.Clear();
+                PetProgress.Clear();
+                PlayerPositions.Clear();
+            }
+
+            // As the frame writes it, in the culture and the texts of now.
+            string? TankTip(string? note) =>
+                GroupFrameViewModel.MemberToolTip(GroupFrameViewModel.HpToolTip(9_000, 10_000, [], localization["GroupFrame_ShieldTip"], CultureInfo.CurrentCulture), note, 182_318, 3_000,
+                    localization["GroupFrame_PowerTip"], CultureInfo.CurrentCulture);
+
+            static void Parse(PacketFrameParser parser, byte[] frame) =>
+                parser.ParsePacketEntry(frame, new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0), 1);
+        });
+    }
+
     // A note for the level (one the game sent in a fight) stands in for the website's where the numbers are at that level;
     // a skill without numbers per level keeps its range.
     [Fact]
@@ -118,10 +179,12 @@ public sealed class GroupFrameAuraTipTests
         private readonly UiScaleService _uiScale;
         private readonly DigitalTwinService _twins;
 
-        private Party(GroupFrameViewModel viewModel, SettingsFlyoutViewModel settings, LocalizationService localization, GameResourceService resources, UiScaleService uiScale, DigitalTwinService twins)
+        private Party(GroupFrameViewModel viewModel, SettingsFlyoutViewModel settings, IRuntimeObservationSink sink, LocalizationService localization, GameResourceService resources,
+            UiScaleService uiScale, DigitalTwinService twins)
         {
             ViewModel = viewModel;
             Settings = settings;
+            Sink = sink;
             _localization = localization;
             _resources = resources;
             _uiScale = uiScale;
@@ -131,6 +194,9 @@ public sealed class GroupFrameAuraTipTests
         public GroupFrameViewModel ViewModel { get; }
 
         public SettingsFlyoutViewModel Settings { get; }
+
+        // The capture's scene, as the frames parsed into it reach it.
+        public IRuntimeObservationSink Sink { get; }
 
         public static Party Create(LanguageService language, bool theirBuff = true, bool scroll = false)
         {
@@ -163,7 +229,7 @@ public sealed class GroupFrameAuraTipTests
                 OpenBuff(sink, at, target: Me, caster: Me, sequence: 4, effect: TheostoneProc);
             }
 
-            return new Party(new GroupFrameViewModel(capture, resources, localization, settings, twins), settings, localization, resources, uiScale, twins);
+            return new Party(new GroupFrameViewModel(capture, resources, localization, settings, twins), settings, sink, localization, resources, uiScale, twins);
         }
 
         public GroupFrameMemberRow Row(int entityId) => ViewModel.Members.Single(row => row.EntityId == entityId);

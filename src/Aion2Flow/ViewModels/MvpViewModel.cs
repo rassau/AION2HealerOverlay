@@ -20,9 +20,10 @@ namespace Cloris.Aion2Flow.ViewModels;
 
 // The MVP frame (the user's wish, 7 Dec 2026): the last boss fight that ended (killed, a wipe or left; never a training
 // dummy) with you or your party or force in it, and the best of you in four cards: who took the least damage (who died in
-// it after everyone who didn't), dealt the most to the boss, dodged the most attacks and traveled the farthest; first place
-// large, second and third below, each with their picture from the official website (their class icon without one). The
-// numbers are the meter's boss fight's, the dodges and the distance the journal's (FightMoves). Live frames only: the
+// it after everyone who didn't), dealt the most to the boss, made the most perfect dodges (the user's wish, 11 Dec 2026:
+// each dodge that caught an attack once, evades left out) and traveled the farthest; first place large, second and third
+// below, each with their picture from the official website (their class icon without one). The numbers are the meter's
+// boss fight's, the perfect dodges the mechanic events' and the distance the journal's (FightMoves). Live frames only: the
 // meter's history never changes it; a fight of strangers alone, a reset, a map change or a restart keep what it shows until
 // the next fight of yours ends. It works only while in use: the frame on, or a scene that shows it (a workflow may open it
 // at a fight's end only); otherwise it reads nothing and asks for no picture. A singleton, so a frame closed and opened
@@ -178,12 +179,13 @@ public sealed partial class MvpViewModel : ObservableObject
         : [.. players.Select(player => new MvpRow(player, kind switch
             {
                 MvpCategoryKind.MostDamage => player.Damage,
-                MvpCategoryKind.MostDodged => player.Evades,
+                MvpCategoryKind.MostDodged => player.PerfectDodges,
                 _ => player.Meters ?? 0,
             }))
             .Where(static row => row.Value >= 1).OrderByDescending(static row => row.Value).ThenBy(static row => row.Player.Id).Take(3)];
 
-    // As the meter shows damage ("76.3k"), dodges and metres whole ("412 m"); the same in every language, as Players in sight.
+    // As the meter shows damage ("76.3k"), perfect dodges and metres whole ("412 m"); the same in every language, as Players
+    // in sight.
     internal static string Format(MvpCategoryKind kind, double value)
     {
         if (kind is MvpCategoryKind.MostDodged or MvpCategoryKind.Farthest)
@@ -195,21 +197,21 @@ public sealed partial class MvpViewModel : ObservableObject
             : value.ToString("N0", CultureInfo.InvariantCulture);
     }
 
-    // A player's moves over all their ids: the dodges and metres added, died if they died on any.
+    // A player's moves over all their ids: the perfect dodges and metres added, died if they died on any.
     internal static MvpPlayer WithMoves(MvpPlayer player, IReadOnlyList<int> ids, IReadOnlyDictionary<int, FightMoves.Moves> moves)
     {
-        var (seen, evades, meters, died) = (false, 0, (double?)null, false);
+        var (seen, dodges, meters, died) = (false, 0, (double?)null, false);
         foreach (var id in ids)
         {
             if (!moves.TryGetValue(id, out var moved))
                 continue;
 
-            (seen, evades, died) = (true, evades + moved.Evades, died || moved.Died);
+            (seen, dodges, died) = (true, dodges + moved.PerfectDodges, died || moved.Died);
             if (moved.Meters is { } walked)
                 meters = (meters ?? 0) + walked;
         }
 
-        return seen ? player with { Evades = evades, Meters = meters, Died = died } : player;
+        return seen ? player with { PerfectDodges = dodges, Meters = meters, Died = died } : player;
     }
 
     private async Task ShowAsync(MvpPick pick, SceneJournalSegment journal, EventSegment<CombatMechanicEventRecord> mechanics, Guid encounter, CancellationToken token)
@@ -308,7 +310,7 @@ internal enum MvpCategoryKind
 
 // A player of the fight: the meter's damage on the boss and damage taken, their character number (0: not known) and their
 // moves (FightMoves).
-internal readonly record struct MvpPlayer(int Id, CharacterClass? Class, long Damage, long Taken, long Number = 0, int Evades = 0, double? Meters = null, bool Died = false);
+internal readonly record struct MvpPlayer(int Id, CharacterClass? Class, long Damage, long Taken, long Number = 0, int PerfectDodges = 0, double? Meters = null, bool Died = false);
 
 internal readonly record struct MvpRow(MvpPlayer Player, double Value);
 

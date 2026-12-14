@@ -46,12 +46,12 @@ public sealed class MeterGeometryTests
     public void A_Width_Set_With_The_Grip_Stays_Within_The_Title_Line_And_The_Columns()
     {
         var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 464 };
-        // The first count of the fourteen columns, compact; the boss column, which shows only while a boss bar is up and
+        // The first count of the fifteen columns, compact; the boss column, which shows only while a boss bar is up and
         // isn't counted, on.
         void Show(int count)
         {
             bool On(int column) => column < count;
-            columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11), On(12), On(13),
+            columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11), On(12), On(13), On(14),
                 showBossShareColumn: true, showTotalDamagePerSecond: true, useCompactMainMetrics: true);
         }
 
@@ -82,6 +82,28 @@ public sealed class MeterGeometryTests
         Assert.Equal(734d, columns.OverlayWidth);
     }
 
+    // The party number's box before the class icons (build 124) brings its own room, as every further column does: the
+    // automatic width 18 more (734 → 752 with the twelve columns above), and a width set with the grip never narrower than
+    // the columns beside the names' least room with the box's (650 → 668). Gone with the box.
+    [Fact]
+    public void The_Party_Number_Box_Brings_Its_Own_Room()
+    {
+        var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 464 };
+        bool On(int column) => column < 12;
+        columns.ApplyMetricDisplaySettings(On(0), On(1), On(2), On(3), On(4), On(5), On(6), On(7), On(8), On(9), On(10), On(11), On(12), On(13), On(14),
+            showBossShareColumn: true, showTotalDamagePerSecond: true, useCompactMainMetrics: true);
+        columns.MetricColumnsWidth = 560;
+        Assert.Equal(734d, columns.OverlayWidth);
+
+        columns.ShowPartyNumbers = true;
+        Assert.Equal(752d, columns.OverlayWidth);
+        columns.GripWidth = 300;
+        Assert.Equal((668d, 668d), (columns.OverlayWidth, columns.LeastWidth));
+
+        columns.ShowPartyNumbers = false;
+        Assert.Equal((650d, 650d), (columns.OverlayWidth, columns.LeastWidth));
+    }
+
     // While a width is set the meter measures its columns on the first table that shows: only a Grid with the class
     // MeterTable, so no other Grid is asked for its columns. Asked, a Grid without any (a boss name's marquee) threw at its
     // next arrange at another width (Avalonia#13509, the crash of 10 Dec 2026); this one, walked over first, still
@@ -102,6 +124,30 @@ public sealed class MeterGeometryTests
         Assert.Same(table, MeterGeometry.FirstTable(body));
         plain.Arrange(new Rect(0, 0, 50, 10));
         Assert.Equal(new Rect(0, 0, 50, 10), plain.Bounds);
+    }
+
+    // Once the columns move, a table that doesn't show gets its columns anew (as wide and in the same shared size groups,
+    // none of the widths it had where it last showed); one that shows keeps its own and measures anew. Plain layout, no
+    // window.
+    [Fact]
+    public void A_Hidden_Table_Gets_Its_Columns_Anew_Once_They_Move()
+    {
+        static Grid Table() => new()
+        {
+            Classes = { "MeterTable" },
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "MeterColumn1" }]
+        };
+        var (shown, hidden) = (Table(), Table());
+        hidden.IsVisible = false;
+        var body = new StackPanel { Children = { shown, hidden } };
+        var (kept, old) = (shown.ColumnDefinitions[1], hidden.ColumnDefinitions[1]);
+
+        MeterGeometry.ForgetHiddenWidths(body);
+
+        Assert.Same(kept, shown.ColumnDefinitions[1]);
+        Assert.NotSame(old, hidden.ColumnDefinitions[1]);
+        Assert.Equal([GridLength.Star, GridLength.Auto], hidden.ColumnDefinitions.Select(static column => column.Width));
+        Assert.Equal("MeterColumn1", hidden.ColumnDefinitions[1].SharedSizeGroup);
     }
 
     // The table's rows (36 high, 3 apart) and a pull's (22 high, 2 apart), as the meter has them.
