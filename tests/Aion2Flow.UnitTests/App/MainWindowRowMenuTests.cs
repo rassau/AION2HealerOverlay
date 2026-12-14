@@ -59,6 +59,9 @@ public sealed class MainWindowRowMenuTests
                 Assert.Empty(clicked);
                 Assert.All(heads, static head => Assert.True(head is { IsPressed: false, RenderTransform: null, ZIndex: 0 }));
 
+                // A Button clicks on its release only where hit testing finds it, and that looks at the last frame drawn: CI's
+                // software rendering hadn't drawn the window yet.
+                MapWindowTests.Rendered(window);
                 Drag(window, (Control)hps.Content!, At(hps, 30), At(hps, 32));
 
                 Assert.Equal([CombatantSortMetric.HealingPerSecond], clicked);

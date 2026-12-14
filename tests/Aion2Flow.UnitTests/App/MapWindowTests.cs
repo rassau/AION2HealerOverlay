@@ -631,7 +631,7 @@ public sealed class MapWindowTests
     }
 
     // The window drawn as it is now and handed to Windows to show (the compositor's next batch rendered).
-    private static void Rendered(Window window)
+    internal static void Rendered(Window window)
     {
         var rendered = ElementComposition.GetElementVisual(window)!.Compositor.RequestCompositionBatchCommitAsync().Rendered;
         var until = Stopwatch.StartNew();
