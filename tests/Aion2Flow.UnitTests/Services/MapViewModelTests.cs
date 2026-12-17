@@ -488,6 +488,170 @@ public sealed class MapViewModelTests
         Assert.Equal(5, new SettingsService(frame.SettingsService.FilePath).Current.MapMaxPlayers);
     }
 
+    // Lowest HP on top (the user's wish, 16 Dec 2026): with it on, your party is drawn by their HP share as the group frame
+    // has it (PartyHp), the lowest over the others: Efgh (20 %) over Ijkl (60 %) over Abcd and Mnop (full; Abcd's HP hasn't
+    // come, which counts as full), those two by rank as before, and all of them over Qrst of your force (not in the group
+    // frame's party), who by rank alone would be over them all; the enemy aiming at you over everyone. Auto (at first) is on
+    // while your character is a Cleric and off for a Templar or before the class is known (the order by rank as before); On
+    // and Off whatever the class, each kept.
+    [Fact]
+    public void With_Lowest_HP_On_Top_Your_Party_Is_Drawn_By_Their_HP()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        var settings = frame.Settings;
+        const int self = 7_001;
+        PlayerPositions.Seen[] seen =
+        [
+            new(11, Me + new Vector3(1_000, 0, 0), self),
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(22, Me + new Vector3(-2_000, 0, 0), 0),
+            new(23, Me + new Vector3(-3_000, 0, 0), 0),
+            new(24, Me + new Vector3(-4_000, 0, 0), 0),
+            new(25, Me + new Vector3(-5_000, 0, 0), 0),
+        ];
+        SightPlayer[] players =
+        [
+            new(11, Known: true, Class: CharacterClass.Ranger, IsEnemy: true),
+            new(21, Known: true, "Abcd", CharacterClass.Templar, InYourGroup: true, Rank: 9),
+            new(22, Known: true, "Efgh", CharacterClass.Sorcerer, InYourGroup: true, Rank: 15),
+            new(23, Known: true, "Ijkl", CharacterClass.Chanter, InYourGroup: true),
+            new(24, Known: true, "Mnop", CharacterClass.Gladiator, InYourGroup: true, Rank: 12),
+            new(25, Known: true, "Qrst", CharacterClass.Assassin, InYourGroup: true, Rank: 2),
+        ];
+        var partyHp = new Dictionary<int, double> { [21] = 1, [22] = 0.2, [23] = 0.6, [24] = 1 };
+        // The marks from the bottom up: the last is drawn over the others.
+        int[] byRank = [23, 22, 24, 21, 25, 11], byHp = [25, 24, 21, 23, 22, 11];
+
+        Assert.Equal((AggroColumnMode.Auto, (CharacterClass?)null, false), (settings.MapPartyByHp, settings.LocalPlayerClass, settings.MapOrdersPartyByHp));
+        Assert.Equal(byRank, Drawn());
+        settings.LocalPlayerClass = CharacterClass.Cleric;
+        Assert.Equal(byHp, Drawn());
+        settings.LocalPlayerClass = CharacterClass.Templar;
+        Assert.Equal(byRank, Drawn());
+
+        settings.MapPartyByHp = AggroColumnMode.Show;
+        Assert.Equal(byHp, Drawn());
+        Assert.Equal(AggroColumnMode.Show, new SettingsService(frame.SettingsService.FilePath).Current.MapPartyByHp);
+        (settings.MapPartyByHp, settings.LocalPlayerClass) = (AggroColumnMode.Hide, CharacterClass.Cleric);
+        Assert.Equal(byRank, Drawn());
+        Assert.Equal(AggroColumnMode.Hide, new SettingsService(frame.SettingsService.FilePath).Current.MapPartyByHp);
+
+        int[] Drawn()
+        {
+            map.UpdateMarks(Me, false, 2_000, seen, players, self, partyHp: partyHp);
+            return [.. map.Marks.Select(static mark => mark.EntityId)];
+        }
+    }
+
+    // The Low HP ring (the user's wish, 16 Dec 2026; 50 % at first): a party member below that share of their HP has a red
+    // ring instead of the blue one, Abcd at 49 % and Ijkl dead (0 %); Efgh at exactly 50 % keeps the blue one, as do Mnop,
+    // whose HP hasn't come on this map (full), Qrst of your force (not in the group frame's party) and everyone while no HP
+    // was read; one who left your group (26, at 10 % in the group frame still) shows as anyone else, without a ring. At 95 %
+    // Efgh's turns red too; at 0 none is red. Saved once let go, and read with Lowest HP on top at the next start.
+    [Fact]
+    public void A_Party_Member_Below_The_Low_HP_Share_Has_A_Red_Ring()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        frame.Settings.MapShowAllies = true;
+        PlayerPositions.Seen[] seen =
+        [
+            new(21, Me + new Vector3(-1_000, 0, 0), 0),
+            new(22, Me + new Vector3(-2_000, 0, 0), 0),
+            new(23, Me + new Vector3(-3_000, 0, 0), 0),
+            new(24, Me + new Vector3(-4_000, 0, 0), 0),
+            new(25, Me + new Vector3(-5_000, 0, 0), 0),
+            new(26, Me + new Vector3(-6_000, 0, 0), 0, LeftGroup: true),
+        ];
+        SightPlayer[] players =
+        [
+            new(21, Known: true, "Abcd", CharacterClass.Templar, InYourGroup: true),
+            new(22, Known: true, "Efgh", CharacterClass.Sorcerer, InYourGroup: true),
+            new(23, Known: true, "Ijkl", CharacterClass.Chanter, InYourGroup: true),
+            new(24, Known: true, "Mnop", CharacterClass.Gladiator, InYourGroup: true),
+            new(25, Known: true, "Qrst", CharacterClass.Assassin, InYourGroup: true),
+            new(26, Known: true, Class: CharacterClass.Cleric, InYourGroup: true),
+        ];
+        var partyHp = new Dictionary<int, double> { [21] = 0.49, [22] = 0.5, [23] = 0, [24] = 1, [26] = 0.1 };
+        var (low, blue, none) = (MapRing.LowHp, MapRing.Group, MapRing.None);
+
+        Assert.Equal(50, frame.Settings.MapLowHpPercent);
+        Assert.Equal([low, blue, low, blue, blue, none], Rings(partyHp));
+        Assert.Equal([blue, blue, blue, blue, blue, none], Rings(null));
+        frame.Settings.MapLowHpPercent = 95;
+        Assert.Equal([low, low, low, blue, blue, none], Rings(partyHp));
+        frame.Settings.MapLowHpPercent = 0;
+        Assert.Equal([blue, blue, blue, blue, blue, none], Rings(partyHp));
+
+        frame.Settings.SaveOverlayOpacity();
+        Assert.Equal(0, new SettingsService(frame.SettingsService.FilePath).Current.MapLowHpPercent);
+        using var next = new MapFrame(static saved => (saved.MapPartyByHp, saved.MapLowHpPercent) = (AggroColumnMode.Show, 35));
+        Assert.Equal((AggroColumnMode.Show, true, 35), (next.Settings.MapPartyByHp, next.Settings.MapOrdersPartyByHp, next.Settings.MapLowHpPercent));
+
+        // Each player's ring, by their id (21-26).
+        MapRing[] Rings(Dictionary<int, double>? hp)
+        {
+            map.UpdateMarks(Me, false, 2_000, seen, players, partyHp: hp);
+            return [.. map.Marks.OrderBy(static mark => mark.EntityId).Select(static mark => mark.Ring)];
+        }
+    }
+
+    // The red rings breathe (the user's wish, 16 Dec 2026): their opacity (Pulse, which MapView draws them with) is 1 at each
+    // whole second of the capture clock, 0.65 a quarter on and 0.3 half a second on, taken at the start of the map's frame
+    // (Map frame rate, 10 a second at first), so two reads in one frame agree and the map is drawn anew no more often than
+    // that; at 60 a second the frames are 16 ms long. Without a red ring (no one low, the ring off, no position) it is 1, so
+    // nothing is drawn anew for it.
+    [Fact]
+    public void The_Red_Rings_Breathe_Once_A_Second_In_The_Maps_Frames()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen = [new(21, Me + new Vector3(-1_000, 0, 0), 0)];
+        SightPlayer[] players = [new(21, Known: true, "Abcd", CharacterClass.Templar, InYourGroup: true)];
+        var (low, fine) = (new Dictionary<int, double> { [21] = 0.3 }, new Dictionary<int, double> { [21] = 0.8 });
+
+        Assert.Equal<double>([1, 0.65, 0.3, 0.65, 1], new long[] { 2_000, 2_250, 2_500, 2_750, 3_000 }.Select(static t => Math.Round(MapViewModel.PulseAt(t), 9)));
+        Assert.Equal(1, Pulse(2_099, low), 9);
+        Assert.Equal(0.3, Pulse(2_500, low), 9);
+        Assert.Equal(0.3, Pulse(2_599, low), 9);
+        Assert.Equal(MapViewModel.PulseAt(2_200), Pulse(2_250, low));
+        Assert.Equal(1, Pulse(2_550, fine));
+        map.UpdateMarks(null, false, 2_550, seen, players, partyHp: low);
+        Assert.Equal(1, map.Pulse);
+
+        frame.Settings.MapFramesPerSecond = 60;
+        Assert.Equal(Pulse(2_496, low), Pulse(2_511, low));
+        Assert.NotEqual(Pulse(2_511, low), Pulse(2_512, low));
+        frame.Settings.MapLowHpPercent = 0;
+        Assert.Equal(1, Pulse(2_500, low));
+
+        double Pulse(long now, Dictionary<int, double> partyHp)
+        {
+            map.UpdateMarks(Me, false, now, seen, players, partyHp: partyHp);
+            return map.Pulse;
+        }
+    }
+
+    // The party's HP shares as the group frame shows them (PartyHp): you left out (you have no mark); 300 of 1,000 HP 0.3;
+    // HP over the max HP (a heal before the max came) and HP without a max HP as full; HP that hasn't come on this map as
+    // full too; a dead member 0. What was there before goes.
+    [Fact]
+    public void Your_Partys_HP_Shares_Are_Read_As_The_Group_Frame_Shows_Them()
+    {
+        var shares = new Dictionary<int, double> { [99] = 0.5 };
+        MapViewModel.PartyHp(
+        [
+            new(7_001, "Abcd", IsLocalPlayer: true, CurrentHp: 100, MaxHp: 1_000),
+            new(21, "Efgh", IsLocalPlayer: false, CurrentHp: 300, MaxHp: 1_000),
+            new(22, "Ijkl", IsLocalPlayer: false, CurrentHp: 1_200, MaxHp: 1_000),
+            new(23, "Mnop", IsLocalPlayer: false, CurrentHp: 500, MaxHp: null),
+            new(24, "Qrst", IsLocalPlayer: false, CurrentHp: null, MaxHp: 1_000),
+            new(25, "", IsLocalPlayer: false, CurrentHp: 0, MaxHp: 1_000),
+        ], shares);
+        Assert.Equal<(int, double)>([(21, 0.3), (22, 1), (23, 1), (24, 1), (25, 0)], shares.OrderBy(static share => share.Key).Select(static share => (share.Key, share.Value)));
+    }
+
     // The name shown while the cursor is on a player's icon (the user's wish, 7 Dec 2026), as Players in sight names them: by
     // name with names shown; else by class and a number the map gives as each is first named, kept as they come and go, new
     // on another map (your entity changed). None for a player not in the last read (gone from sight, in stealth).

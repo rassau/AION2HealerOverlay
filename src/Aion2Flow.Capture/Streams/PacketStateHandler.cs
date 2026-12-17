@@ -282,15 +282,16 @@ internal sealed class PacketStateHandler
     }
 
     // The arrival after a game update renamed it once more (0x2336 until 11 Nov 2026, 0x5196 until 18 Nov, 0xf84e
-    // until 25 Nov, 0x9ed7 until 2 Dec, 0xc836 until 10 Dec, 0x6fbf since): a frame no case of PacketOpcodeDispatcher
-    // reads that holds the x, y, z the 0x2136 just announced, byte for byte. Replaying 24 recordings with the arrival
-    // cases of 19 Nov (0x2336, 0x5196, 0xf84e) taken out, this found all 47 of their arrivals on the very frame the cases
-    // read, under all three names, and nothing else; of the 58 arrivals since 25 Nov, before 0x9ed7 had its case, it
-    // found 56 on the 0x9ed7 itself and 2 on a force member's position (0x2c96), 50 and 400 ms early, which the
-    // dispatcher keeps away from it since; of the 2 since 2 Dec, before 0xc836 had its case, both on the 0xc836; of the 2
-    // recorded on 10 Dec, before 0x6fbf had its case, both on the 0x6fbf, 3.7 and 4.7 s after the announcement. Frames
-    // read here hold the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up to
-    // 3.1 s before, 0x3336 right after), so they don't count.
+    // until 25 Nov, 0x9ed7 until 2 Dec, 0xc836 until 10 Dec, 0x6fbf until Season 2, 0x1678 since, first seen 16 Dec): a
+    // frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136 just announced, byte for byte.
+    // Replaying 24 recordings with the arrival cases of 19 Nov (0x2336, 0x5196, 0xf84e) taken out, this found all 47 of
+    // their arrivals on the very frame the cases read, under all three names, and nothing else; of the 58 arrivals since
+    // 25 Nov, before 0x9ed7 had its case, it found 56 on the 0x9ed7 itself and 2 on a force member's position (0x2c96), 50
+    // and 400 ms early, which the dispatcher keeps away from it since; of the 2 since 2 Dec, before 0xc836 had its case,
+    // both on the 0xc836; of the 2 recorded on 10 Dec, before 0x6fbf had its case, both on the 0x6fbf, 3.7 and 4.7 s after
+    // the announcement; of the 27 recorded on 16 Dec, before 0x1678 had its case, all on the 0x1678, 0.54-5.45 s after it.
+    // Frames read here hold the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up
+    // to 3.1 s before, 0x3336 right after), so they don't count.
     // ponytail: an unread packet repeating the spot before the arrival would switch early, by up to the time between
     // announcement and arrival (0.55-5.5 s, once 33 s), and old-map hits still coming in that gap would count for the new
     // map. Not covered: an arrival more than 60 s late, a renamed arrival without the coordinates, a renamed 0x2136.
@@ -303,7 +304,7 @@ internal sealed class PacketStateHandler
 
         CaptureLog.Write(
             CaptureLogLevel.Warning,
-            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf).");
+            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf, 1678).");
         ConfirmMapArrival(packet.Length, ref context);
         return context.MarkParsed();
     }
@@ -414,7 +415,8 @@ internal sealed class PacketStateHandler
                 context.JournalPosition(0x4536, packet.Length, pcMetadata.EntityId, standing);
             var source = context.CreateObservationSource(0x4536, packet.Length);
             GroupLeaves.Journal(context.Sink, in source, pcMetadata.EntityId, tie, pcMetadata.Nickname, gone, party);
-            // The rank at the spawn's end: `packet` ends where the 0x4536 does (the embedded scanner's payloads don't).
+            // The rank at the spawn's end: `packet` ends where the 0x4536 does (the embedded scanner's payloads don't). And the
+            // gear score from within it (b133).
             var (rank, combatPower) = Packet4536PcMetadataParser.ReadRank(packet);
             context.Sink.AppendNickname(
                 in source,
@@ -426,7 +428,8 @@ internal sealed class PacketStateHandler
                 legionName: pcMetadata.LegionName,
                 side: pcMetadata.Side,
                 rank: rank,
-                combatPower: combatPower);
+                combatPower: combatPower,
+                gearScore: Packet4536PcMetadataParser.ReadGearScore(packet));
             // Their passives' levels, for the twin's skills (SeenSkillLevels).
             Span<(uint Effect, int Level)> passives = stackalloc (uint, int)[16];
             var passiveCount = Packet4536PcMetadataParser.ReadPassiveLevels(packet, pcMetadata.EntityId, passives);

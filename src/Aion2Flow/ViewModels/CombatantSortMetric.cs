@@ -18,5 +18,8 @@ public enum CombatantSortMetric
     Deaths,
     TimeAlive,
     DamagePerSecondAlive,
+    // The player's combat power and gear score (the user's wish, 16 Dec 2026).
+    CombatPower,
+    GearScore,
     BossShare
 }

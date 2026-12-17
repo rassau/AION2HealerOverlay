@@ -260,6 +260,59 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The meter's Dungeon overview (build 135) is shown at first, also in a settings file from before it; hidden, it stays
+    // hidden through the other saves (each copies the settings first) and the next start, by its own name.
+    [Fact]
+    public void The_Dungeon_Overview_Is_Shown_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.True(new SettingsService(path).Current.MeterShowsDungeonOverview);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.True(new SettingsService(path).Current.MeterShowsDungeonOverview);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.MeterShowsDungeonOverview = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Contains("\"MeterShowsDungeonOverview\": false", File.ReadAllText(path));
+            Assert.False(new SettingsService(path).Current.MeterShowsDungeonOverview);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The meter's Boss fight list (build 136) likewise, also in a settings file of build 135 with its Dungeon overview hidden
+    // (which then hid the list too): the list shows there until it's hidden itself.
+    [Fact]
+    public void The_Boss_Fight_List_Is_Shown_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.True(new SettingsService(path).Current.MeterShowsBossFightList);
+            File.WriteAllText(path, """{"MeterShowsDungeonOverview":false}""");
+            Assert.True(new SettingsService(path).Current.MeterShowsBossFightList);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.MeterShowsBossFightList = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Contains("\"MeterShowsBossFightList\": false", File.ReadAllText(path));
+            var loaded = new SettingsService(path).Current;
+            Assert.Equal((false, false), (loaded.MeterShowsBossFightList, loaded.MeterShowsDungeonOverview));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // The meter's parties (build 124): Party numbers, Group rows by party and Add party sum rows are off at first, also in a
     // settings file from before them; turned on they stay through the other saves (each copies the settings first) and the
     // next start, each by its own name.
@@ -313,6 +366,34 @@ public sealed class SettingsServiceTests
             var loaded = new SettingsService(path).Current;
             Assert.Equal((true, true, CombatantSortMetric.DamagePerSecondAlive), (loaded.ShowTimeAliveColumn, loaded.ShowDamagePerSecondAliveColumn, loaded.CombatantSortMetric));
             Assert.Contains("\"CombatantSortMetric\": \"DamagePerSecondAlive\"", File.ReadAllText(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The combat power and gear score columns (the user's wish, 16 Dec 2026) are hidden at first, also in a settings file
+    // from before them; shown, and the meter sorted by one (kept by its name), they stay through the other saves and the
+    // next start.
+    [Fact]
+    public void The_Combat_Power_And_Gear_Score_Columns_Are_Hidden_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.False(new SettingsService(path).Current is { ShowCombatPowerColumn: true } or { ShowGearScoreColumn: true });
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.False(new SettingsService(path).Current is { ShowCombatPowerColumn: true } or { ShowGearScoreColumn: true });
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.ShowCombatPowerColumn, s.ShowGearScoreColumn, s.CombatantSortMetric) = (true, true, CombatantSortMetric.GearScore));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var loaded = new SettingsService(path).Current;
+            Assert.Equal((true, true, CombatantSortMetric.GearScore), (loaded.ShowCombatPowerColumn, loaded.ShowGearScoreColumn, loaded.CombatantSortMetric));
+            Assert.Contains("\"CombatantSortMetric\": \"GearScore\"", File.ReadAllText(path));
         }
         finally
         {
@@ -444,6 +525,76 @@ public sealed class SettingsServiceTests
             var kept = new SettingsService(path).Current;
             Assert.Equal(((System.Drawing.Point?)new System.Drawing.Point(300, 40), true, true, (System.Drawing.Point?)new System.Drawing.Point(20, 500), 7),
                 (kept.PlayerHistoryPosition, kept.PlayerHistoryClickableAdded, kept.PlayerRecapEnabled, kept.PlayerRecapPosition, kept.MaxVisibleCombatantRows));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The player history's order (last played, the newest first) and the history's and the recap frame's size and opacity
+    // (100 %) at first, also in a settings file from before them (the user's wishes, 16 Dec 2026); as set, through the other
+    // saves (each copies the settings first) and the next start, the order kept by its column's name; size and opacity
+    // within their bounds.
+    [Fact]
+    public void Player_History_Order_And_Both_Windows_Size_And_Opacity_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (PlayerHistorySort, bool, int, int, int, int) Look(AppSettings s) => (s.PlayerHistorySort, s.PlayerHistorySortReversed,
+                s.PlayerHistoryScalePercent, s.PlayerHistoryOpacityPercent, s.PlayerRecapScalePercent, s.PlayerRecapOpacityPercent);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((PlayerHistorySort.LastPlayed, false, 100, 100, 100, 100), Look(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.PlayerHistorySort, s.PlayerHistorySortReversed, s.PlayerHistoryScalePercent, s.PlayerHistoryOpacityPercent,
+                s.PlayerRecapScalePercent, s.PlayerRecapOpacityPercent) = (PlayerHistorySort.Server, true, 125, 60, 150, 40));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((PlayerHistorySort.Server, true, 125, 60, 150, 40), Look(new SettingsService(path).Current));
+            Assert.Contains("\"PlayerHistorySort\": \"Server\"", File.ReadAllText(path));
+
+            settings.Update(static s => (s.PlayerHistoryScalePercent, s.PlayerHistoryOpacityPercent, s.PlayerRecapScalePercent, s.PlayerRecapOpacityPercent) =
+                (49, 19, 49, 19));
+            Assert.Equal((PlayerHistorySort.Server, true, 50, 20, 50, 20), Look(settings.Current));
+            settings.Update(static s => (s.PlayerHistoryScalePercent, s.PlayerHistoryOpacityPercent, s.PlayerRecapScalePercent, s.PlayerRecapOpacityPercent) =
+                (201, 101, 201, 101));
+            Assert.Equal((PlayerHistorySort.Server, true, 200, 100, 200, 100), Look(settings.Current));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Whom the player recap lists besides your party (build 136): your force's players and the join requests, both shown at
+    // first, also in a settings file from before them; hidden, each stays hidden through the other saves (each copies the
+    // settings first) and the next start, by its own name.
+    [Fact]
+    public void The_Recaps_Force_And_Join_Requests_Are_Shown_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, bool) Shows(AppSettings s) => (s.PlayerRecapShowsForceMembers, s.PlayerRecapShowsJoinRequests);
+            Assert.Equal((true, true), Shows(new SettingsService(path).Current));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((true, true), Shows(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.PlayerRecapShowsForceMembers = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Contains("\"PlayerRecapShowsForceMembers\": false", File.ReadAllText(path));
+            Assert.Equal((false, true), Shows(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.PlayerRecapShowsForceMembers, s.PlayerRecapShowsJoinRequests) = (true, false));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 9);
+            Assert.Contains("\"PlayerRecapShowsJoinRequests\": false", File.ReadAllText(path));
+            Assert.Equal((true, false), Shows(new SettingsService(path).Current));
         }
         finally
         {
@@ -601,6 +752,42 @@ public sealed class SettingsServiceTests
                 File.WriteAllText(path, $$"""{"MapRankPlacement":{{stored}}}""");
                 Assert.Equal(read, new SettingsService(path).Current.MapRankPlacement);
             }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Lowest HP on top and the Low HP ring (build 133, the user's wishes of 16 Dec 2026): Auto (on while your character is a
+    // Cleric) and 50 % at first, also in a settings file from before them; set to Off and 35 % they stay through the other
+    // saves (each copies the settings first) and the next start, the mode kept by its name; the share within 0-95 % (0: no
+    // red rings), also as a settings file holds it.
+    [Fact]
+    public void Lowest_HP_On_Top_And_The_Low_HP_Ring_Have_Their_Defaults_Survive_Other_Saves_And_Clamp()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (AggroColumnMode, int) Party(AppSettings s) => (s.MapPartyByHp, s.MapLowHpPercent);
+            Assert.Equal((AggroColumnMode.Auto, 50), Party(new SettingsService(path).Current));
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal((AggroColumnMode.Auto, 50), Party(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => (s.MapPartyByHp, s.MapLowHpPercent) = (AggroColumnMode.Hide, 35));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal((AggroColumnMode.Hide, 35), Party(new SettingsService(path).Current));
+            Assert.Contains("\"MapPartyByHp\": \"Hide\"", File.ReadAllText(path));
+
+            settings.Update(static s => s.MapLowHpPercent = -5);
+            Assert.Equal(0, settings.Current.MapLowHpPercent);
+            settings.Update(static s => s.MapLowHpPercent = 96);
+            Assert.Equal(95, settings.Current.MapLowHpPercent);
+            File.WriteAllText(path, """{"MapLowHpPercent":200}""");
+            Assert.Equal(95, new SettingsService(path).Current.MapLowHpPercent);
         }
         finally
         {

@@ -101,6 +101,47 @@ internal static class Packet4536PcMetadataParser
 
     private static ReadOnlySpan<byte> RankMarker => [0xf4, 0xcb, 0x1f];
 
+    // The player's gear score, for the meter's GS column (the user's wish, 16 Dec 2026), `packet` the whole frame: the one
+    // block [u64 character number][u8 n, 1-8][n x (u16 stat id, ascending, i32 value)][u32 level][u32 0][u32 gear score]
+    // somewhere in it. In all 73 recordings up to 16 Dec 2026 each group member's spawn had exactly one, at their character
+    // number with their heartbeats' gear score (766 of 766); 14,639 of 14,670 strangers' spawns had one, the other 31 a
+    // second, false one (an odd stat id, a level out of range, gear score 0). Bounds: the number of a character's shape (as
+    // PetProgress.IsCharacter, its low 32 bits not 0), stat ids 1-999, level 1-60, gear score 1-3,999 (the recordings had
+    // 1,000-3,999 at level 45, less at lower levels). 0 unless exactly one block passes.
+    // ponytail: found by its shape, not walked to through the spawn's fields; check it again after game updates (as with
+    // ReadRank's marker).
+    public static int ReadGearScore(ReadOnlySpan<byte> packet)
+    {
+        var found = 0;
+        for (var at = 0; at + 9 <= packet.Length; at++)
+        {
+            var number = BinaryPrimitives.ReadUInt64LittleEndian(packet[at..]);
+            var count = packet[at + 8];
+            var end = at + 9 + 6 * count;
+            if (count is < 1 or > 8 || number >> 48 is < 1000 or > 2999 || (number >> 32 & 0xFFFF) != 0 || (uint)number == 0 || end + 12 > packet.Length)
+                continue;
+
+            var ascending = true;
+            for (int k = 0, last = 0; k < count && ascending; k++)
+            {
+                var id = BinaryPrimitives.ReadUInt16LittleEndian(packet[(at + 9 + 6 * k)..]);
+                ascending = id is >= 1 and <= 999 && id > last;
+                last = id;
+            }
+
+            var gearScore = BinaryPrimitives.ReadInt32LittleEndian(packet[(end + 8)..]);
+            if (!ascending || BinaryPrimitives.ReadInt32LittleEndian(packet[end..]) is < 1 or > 60 ||
+                BinaryPrimitives.ReadInt32LittleEndian(packet[(end + 4)..]) != 0 || gearScore is < 1 or > 3_999)
+                continue;
+
+            if (found != 0)
+                return 0;
+            found = gearScore;
+        }
+
+        return found;
+    }
+
     // The levels of a player's passives (all ten), as their spawn lists their lasting auras: [u32 effect id][ff x8]
     // [80 75 d5 2a bb 03 00 00][caster varint][level varint], the caster and level where an aura open (0x2A38) has them.
     // Only the player's own ones at level 2 or more (1: the effect's numbers don't go by level), as many as fit `into`.

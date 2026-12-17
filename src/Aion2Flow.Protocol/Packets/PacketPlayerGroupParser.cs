@@ -36,7 +36,6 @@ internal static class PacketPlayerGroupParser
     internal const int MaxForceMemberRows = 32;
     private const int MaxPartyMemberRows = 6;
     private const int ProfileListOffset = 25;
-    private const int ProfileListExtendedOffset = 34;
     private const int ProfileListMinimumRowStride = 112;
     private const int ProfileListNameLengthOffset = 56;
     private const int CompactProfileNameLengthOffset = 55;
@@ -227,14 +226,14 @@ internal static class PacketPlayerGroupParser
             : last.Left > 0 ? (last.Number, last.Left - 1, last.Id) : default;
     }
 
+    // 0x0092's rows, found by their shape from its count on (CountOffset, the header's rule; until b135 from 34 with flags 1,
+    // else from 25).
     public static int ParsePartyMemberList(ReadOnlySpan<byte> packet, Span<PacketPlayerGroupMember> destination)
     {
-        if (destination.Length == 0 || !TryReadPayload(packet, 0x00, 0x92, out var body))
+        if (destination.Length == 0 || !TryReadPayload(packet, 0x00, 0x92, out var body) || body.Length <= ProfileListOffset)
             return 0;
 
-        var offset = body.Length > ProfileListExtendedOffset && body[0] == 0x01
-            ? ProfileListExtendedOffset
-            : ProfileListOffset;
+        var offset = CountOffset(body);
         var count = 0;
         while (count < destination.Length &&
                count < MaxPartyMemberRows &&
@@ -335,21 +334,28 @@ internal static class PacketPlayerGroupParser
         return reader.TryReadVarInt(out var hp) && reader.TryReadVarInt(out var maxHp) && hp >= 0 && maxHp >= hp ? (name, classCode, hp, maxHp) : (name, classCode, 0, 0);
     }
 
-    // 0x0092: [u8 flags][u64 party][u64 leader][8 bytes], 9 more with flags bit 0 and 121 more with bit 3, then the count of
-    // rows; the last byte says why it came (3: someone left, the rows are those who stay). 42 of 42 lists, 6-29 Nov 2026.
+    // 0x0092: [u8 flags][u64 party][u64 leader][8 bytes], then the count of rows (CountOffset); the last byte says why it
+    // came (3: someone left, the rows are those who stay). 42 of 42 lists, 6-29 Nov 2026.
     public static bool TryReadPartyListHeader(ReadOnlySpan<byte> packet, out long party, out int count, out byte reason)
     {
         (party, count, reason) = (0, 0, 0);
         if (!TryReadPayload(packet, 0x00, 0x92, out var body) || body.Length <= ProfileListOffset)
             return false;
 
-        var at = ProfileListOffset + ((body[0] & 1) != 0 ? 9 : 0) + ((body[0] & 8) != 0 ? 121 : 0);
+        var at = CountOffset(body);
         if (at >= body.Length)
             return false;
 
         (party, count, reason) = (BinaryPrimitives.ReadInt64LittleEndian(body[1..]), body[at], body[^1]);
         return true;
     }
+
+    // Where 0x0092's count of rows is, its rows after it: 25, 9 more with flags bit 0, 14 more with bit 1 and 121 more with
+    // bit 3. Bit 1 since 16 Dec 2026 (Season 2: 15 of 15 lists that evening matched their rows with it, flags 0x0a, 0x03 and
+    // 0x0b at the 4 leaves, which were missed until b135; the block holds no character id, 3 of 4 all zeros); no list
+    // recorded before had it.
+    private static int CountOffset(ReadOnlySpan<byte> body) =>
+        ProfileListOffset + ((body[0] & 1) != 0 ? 9 : 0) + ((body[0] & 2) != 0 ? 14 : 0) + ((body[0] & 8) != 0 ? 121 : 0);
 
     private static bool TryReadPayload(ReadOnlySpan<byte> packet, byte opcode0, byte opcode1, out ReadOnlySpan<byte> body)
     {

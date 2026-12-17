@@ -115,22 +115,58 @@ public sealed class SceneIdentityTests
         Assert.Equal("Aether", metadata.LegionName);
     }
 
-    // A spawn's side, rank and combat power (the PlayerIdentity state's Value0, Value1 and DetailRaw; made-up values) stay
-    // through the identity packets that send none, until another spawn brings its own.
+    // A spawn's side, rank, combat power and gear score (the PlayerIdentity state's Value0, Value1 and DetailRaw, the gear
+    // score in its high 32 bits since build 133; made-up values) stay through the identity packets that send none, until
+    // another spawn brings its own. A journal from before build 133 holds the combat power alone: no gear score.
     [Fact]
-    public void A_Spawns_Side_Rank_And_Combat_Power_Stay_Until_A_Spawn_Brings_New_Ones()
+    public void A_Spawns_Side_Rank_Combat_Power_And_Gear_Score_Stay_Until_A_Spawn_Brings_New_Ones()
     {
         var registry = new RuntimeMetadataRegistry();
         var applier = new DomainEventApplier(new EntityStore(), new SceneBoundaryStore(), registry, new CombatStore());
 
-        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 1, 5, 192_378, "Efgh"));
-        Assert.Equal((1, 5, 192_378), Spawned());
+        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 1, 5, 192_378 | 2_860L << 32, "Efgh"));
+        Assert.Equal((1, 5, 192_378, 2_860), Spawned(100));
         ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 0, 0, 0, "Efgh"));
-        Assert.Equal((1, 5, 192_378), Spawned());
-        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 2, 4, 200_000, "Efgh"));
-        Assert.Equal((2, 4, 200_000), Spawned());
+        Assert.Equal((1, 5, 192_378, 2_860), Spawned(100));
+        ApplyState(applier, 100, new StateObservation(100, StateCodes.PlayerIdentity, 2, 4, 200_000 | 2_901L << 32, "Efgh"));
+        Assert.Equal((2, 4, 200_000, 2_901), Spawned(100));
+        ApplyState(applier, 200, new StateObservation(200, StateCodes.PlayerIdentity, 1, 5, 192_378, "Ijkl"));
+        Assert.Equal((1, 5, 192_378, 0), Spawned(200));
 
-        (int, int, int) Spawned() => registry.TryGetPcMetadata(100, out var player) ? (player.Side, player.Rank, player.CombatPower) : default;
+        (int, int, int, int) Spawned(int id) => registry.TryGetPcMetadata(id, out var player) ? (player.Side, player.Rank, player.CombatPower, player.GearScore) : default;
+    }
+
+    // Your combat power by your id alone (0x5636; the user's wish, 16 Dec 2026), through the applier, is a number for the
+    // player the scene has and nothing else: for another id (a late one on the map before's connection) no player, no
+    // metadata and not the next map's own id. Nor does it claim the map before's id carried over, which a stranger's name
+    // still takes from you (PlayerKnownByIdTests).
+    [Fact]
+    public void Your_Combat_Power_By_Id_Alone_Goes_Only_To_The_Player_The_Scene_Has()
+    {
+        var entities = new EntityStore();
+        var registry = new RuntimeMetadataRegistry();
+        var applier = new DomainEventApplier(entities, new SceneBoundaryStore(), registry, new CombatStore());
+        ApplyState(applier, 4507, new StateObservation(4507, StateCodes.PlayerIdentity, 0, 0, 0, "Abcd", IsLocalPlayer: true, OriginServerId: 1001));
+
+        ApplyState(applier, 5012, Power(5012, 250_000));
+        Assert.False(registry.TryGetPcMetadata(5012, out _));
+        Assert.False(entities.TryGet(5012, out var other) && other.IsPlayer);
+        Assert.Equal(4507, new RuntimeMetadataRegistry(registry.CreateContinuity()).LocalPlayerEntityId);
+
+        ApplyState(applier, 4507, Power(4507, 192_378 | 2_860L << 32));
+        Assert.True(registry.TryGetPcMetadata(4507, out var you));
+        Assert.Equal(("Abcd", 192_378, 2_860), (you.Nickname, you.CombatPower, you.GearScore));
+
+        var previousMap = new RuntimeMetadataRegistry();
+        previousMap.UpsertPcMetadata(4507, string.Empty, isLocalPlayer: true);
+        var next = new RuntimeMetadataRegistry(previousMap.CreateContinuity());
+        ApplyState(new DomainEventApplier(new EntityStore(), new SceneBoundaryStore(), next, new CombatStore()), 4507, Power(4507, 192_378));
+        Assert.True(next.TryGetPcMetadata(4507, out var carried));
+        Assert.Equal(192_378, carried.CombatPower);
+        next.UpsertPcMetadata(4507, "Efgh", originServerId: 1002);
+        Assert.Equal(0, next.LocalPlayerEntityId);
+
+        static StateObservation Power(int entityId, long detailRaw) => new(entityId, StateCodes.PlayerIdentity, 0, 0, detailRaw, string.Empty, IsLocalPlayer: true);
     }
 
     // Your side in a PvP area (made-up players, Abcd you on server 2304): nothing from a player of another server, nor

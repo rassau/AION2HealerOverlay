@@ -28,11 +28,16 @@
             <Setter Property="Width" Value="NaN" />
         </Style>
 
-        <!-- The hand (FrameChrome.AttachHand) only while the overlay has focus (FocusClickThrough), like the twin library's; it
-             keeps its room meanwhile. The eye and the cross always show. -->
-        <Style Selector="Window:not(.interactive) Button.PlayerHistoryHand">
+        <!-- The gear and the hand (FrameChrome.AttachHand) only while the overlay has focus (FocusClickThrough), like the twin
+             library's; they keep their room meanwhile. The eye and the cross always show. -->
+        <Style Selector="Window:not(.interactive) Button.PlayerHistoryGear, Window:not(.interactive) Button.PlayerHistoryHand">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The list's headings start where their column's lines do. -->
+        <Style Selector="Button.OverlayColumnHeader">
+            <Setter Property="Margin" Value="0" />
         </Style>
 
         <!-- A player's line in the list: a click opens them. -->
@@ -73,44 +78,90 @@
             BorderThickness="1"
             PointerPressed="DragWindow">
         <StackPanel Spacing="8">
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Background="Transparent">
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Background="Transparent">
                 <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate PlayerHistory_Title}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Classes="DetailDirectionTabs FrameBody" Orientation="Horizontal" Spacing="2">
                     <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsListTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_ListTab}" />
                     <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerTab, Mode=TwoWay}" Content="{Binding OpenedName}" MaxWidth="160"
                                   IsEnabled="{Binding Opened, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
-                <Button x:Name="HandButton" Grid.Column="2" Classes="FlyoutInlineButton PlayerHistoryHand" VerticalAlignment="Center" />
-                <Button Grid.Column="3" Classes="FlyoutInlineButton" Click="EyeClicked" VerticalAlignment="Center"
+                <!-- The gear: Settings → Player history, the recap frame's tab too (see Open), as the other frames' gears open
+                     their tabs; gone while the history is minimized. -->
+                <Button x:Name="GearButton" Grid.Column="2" Classes="FlyoutInlineButton PlayerHistoryGear FrameBody" VerticalAlignment="Center"
+                        ToolTip.Tip="{markups:Translate PlayerHistory_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="3" Classes="FlyoutInlineButton PlayerHistoryHand" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Classes="FlyoutInlineButton" Click="EyeClicked" VerticalAlignment="Center"
                         ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
                     <Panel>
                         <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
                         <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
                     </Panel>
                 </Button>
-                <Button Grid.Column="4" Classes="FlyoutInlineButton" Click="CloseClicked" VerticalAlignment="Center"
+                <Button Grid.Column="5" Classes="FlyoutInlineButton" Click="CloseClicked" VerticalAlignment="Center"
                         ToolTip.Tip="{markups:Translate PlayerHistory_CloseTip}">
                     <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
                 </Button>
             </Grid>
 
             <StackPanel Classes="FrameBody" Spacing="8">
-                <!-- The list: found by name or server, sorted as picked; character and server, when you last played together, the
-                     runs together and cleared, the note's first line (all of it on hover). -->
+                <!-- The list: found by name or server; character, server, when you last played together, the runs together and
+                     cleared, the note's first line (all of it on hover). A click on a heading sorts by its column, another
+                     turns the order round; the one the list goes by has the arrow, as the meter's (the user's wish, 16 Dec
+                     2026). -->
                 <StackPanel Spacing="8" IsVisible="{Binding IsListTab}">
                     <TextBlock Classes="OverlayCaptionText" Text="{markups:Translate PlayerHistory_Note}" TextWrapping="Wrap" />
-                    <Grid ColumnDefinitions="*,Auto,180" ColumnSpacing="8">
-                        <TextBox Text="{Binding SearchText}" PlaceholderText="{markups:Translate PlayerHistory_Search}" MaxLength="40" />
-                        <TextBlock Grid.Column="1" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_SortBy}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="2" ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}" HorizontalAlignment="Stretch" />
-                    </Grid>
-                    <Grid ColumnDefinitions="22,*,110,70,70,200" ColumnSpacing="10">
-                        <TextBlock Grid.Column="1" Classes="OverlayMutedText" Text="{markups:Translate TwinLibrary_Character}" />
-                        <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_LastPlayed}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="3" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_RunsColumn}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="4" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_Cleared}" HorizontalAlignment="Right"
-                                   ToolTip.Tip="{markups:Translate PlayerHistory_ClearedTip}" />
-                        <TextBlock Grid.Column="5" Classes="OverlayMutedText" Text="{markups:Translate TwinLibrary_NoteColumn}" Margin="12,0,0,0" />
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="{markups:Translate PlayerHistory_Search}" MaxLength="40" />
+                    <Grid ColumnDefinitions="22,*,120,110,70,70,200" ColumnSpacing="10">
+                        <Button Grid.Column="1" Classes="OverlayColumnHeader" HorizontalContentAlignment="Left" Command="{Binding SortByCommand}"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.Name}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate TwinLibrary_Character}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.Name}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Classes="OverlayColumnHeader" HorizontalContentAlignment="Left" Command="{Binding SortByCommand}"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.Server}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate TwinLibrary_Server}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.Server}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="3" Classes="OverlayColumnHeader" HorizontalContentAlignment="Right" Command="{Binding SortByCommand}"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.LastPlayed}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate PlayerHistory_LastPlayed}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.LastPlayed}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="4" Classes="OverlayColumnHeader" HorizontalContentAlignment="Right" Command="{Binding SortByCommand}"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.Runs}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate PlayerHistory_RunsColumn}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.Runs}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="5" Classes="OverlayColumnHeader" HorizontalContentAlignment="Right" Command="{Binding SortByCommand}"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.Cleared}" ToolTip.Tip="{markups:Translate PlayerHistory_ClearedTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate PlayerHistory_Cleared}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.Cleared}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="6" Classes="OverlayColumnHeader" HorizontalContentAlignment="Left" Command="{Binding SortByCommand}" Margin="12,0,0,0"
+                                CommandParameter="{x:Static vm:PlayerHistorySort.Note}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markups:Translate TwinLibrary_NoteColumn}" />
+                                <TextBlock Text="{Binding SortArrow}"
+                                           IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerHistorySort.Note}}" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
                     <TextBlock Classes="OverlayMutedText" Text="{Binding EmptyText}" TextWrapping="Wrap"
                                IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -119,19 +170,18 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PlayerHistoryRow">
                                     <Button Classes="HistoryRow" Command="{Binding OpenCommand}">
-                                        <Grid ColumnDefinitions="22,*,110,70,70,200" ColumnSpacing="10">
+                                        <Grid ColumnDefinitions="22,*,120,110,70,70,200" ColumnSpacing="10">
                                             <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
                                             <Border Width="22" Height="22" ClipToBounds="True">
                                                 <Image Width="22" Height="44" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                                             </Border>
-                                            <DockPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
-                                                <TextBlock Classes="OverlayMutedText" Text="{Binding Server}" TextTrimming="CharacterEllipsis" />
-                                            </DockPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding LastPlayed}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Player.Runs}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Text="{Binding Player.Cleared}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="5" Text="{Binding NoteLine}" ToolTip.Tip="{Binding Note}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{Binding Server}" ToolTip.Tip="{Binding Server}" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding LastPlayed}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding Player.Runs}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Text="{Binding Player.Cleared}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="6" Text="{Binding NoteLine}" ToolTip.Tip="{Binding Note}" Margin="12,0,0,0" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" />
                                         </Grid>
                                     </Button>

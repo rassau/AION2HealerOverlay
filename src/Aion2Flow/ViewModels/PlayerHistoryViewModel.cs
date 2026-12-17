@@ -5,15 +5,16 @@ using Avalonia.Threading;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
 // The player history window (build 128): everyone you've been in a dungeon run with (PlayerHistoryStore), found by name or
-// server and sorted by when you last played together (at first), by the runs together or by name. A click opens a player
-// on a tab of their own, as the twin library opens a snapshot: their server and class, when first and last met, the runs
-// together (cleared, as a party or force member), your note (kept once its box loses focus) and each run, the newest
+// server and sorted by a click on a column's heading, when you last played together at first (build 133). A click opens a
+// player on a tab of their own, as the twin library opens a snapshot: their server and class, when first and last met, the
+// runs together (cleared, as a party or force member), your note (kept once its box loses focus) and each run, the newest
 // first. Forget takes them out of the history, asked once. A run that ends while the window is open shows up at once.
 public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposable
 {
@@ -23,34 +24,39 @@ public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposab
     private readonly LocalizationService _localization;
     private readonly Func<uint, string> _mapName;
     private readonly Func<int, string> _serverName;
+    private readonly SettingsService _settings;
     private List<PlayerHistoryRow> _rows = [];
     // 1 while a reload is posted and not begun (see OnStoreChanged).
     private int _reloadPosted;
     // While the opened player is shown anew: their note isn't a change of the user's.
     private bool _showing;
 
-    // mapName, serverName: the game data's names (GameResourceService), the id where it has none.
-    public PlayerHistoryViewModel(PlayerHistoryStore store, LocalizationService localization, Func<uint, string> mapName, Func<int, string> serverName)
+    // mapName, serverName: the game data's names (GameResourceService), the id where it has none; settings: where the
+    // list's order is kept.
+    public PlayerHistoryViewModel(PlayerHistoryStore store, LocalizationService localization, Func<uint, string> mapName, Func<int, string> serverName,
+        SettingsService settings)
     {
         _store = store;
         _localization = localization;
         _mapName = mapName;
         _serverName = serverName;
-        Sorts =
-        [
-            new(PlayerHistorySort.LastPlayed, localization["PlayerHistory_LastPlayed"]),
-            new(PlayerHistorySort.Runs, localization["PlayerHistory_SortRuns"]),
-            new(PlayerHistorySort.Name, localization["PlayerHistory_SortName"]),
-        ];
-        SelectedSort = Sorts[0];
+        _settings = settings;
+        (SortColumn, SortReversed) = (settings.Current.PlayerHistorySort, settings.Current.PlayerHistorySortReversed);
         _store.Changed += OnStoreChanged;
         Reload();
     }
 
-    public IReadOnlyList<PlayerHistorySortOption> Sorts { get; }
+    // The column the list goes by and whether that's turned round, kept for the next start (the user's wish, 16 Dec 2026);
+    // the arrow beside its heading: ▾ while the newest or the most come first, ▴ while A does.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortArrow))]
+    public partial PlayerHistorySort SortColumn { get; private set; }
 
     [ObservableProperty]
-    public partial PlayerHistorySortOption? SelectedSort { get; set; }
+    [NotifyPropertyChangedFor(nameof(SortArrow))]
+    public partial bool SortReversed { get; private set; }
+
+    public string SortArrow => (SortColumn is PlayerHistorySort.LastPlayed or PlayerHistorySort.Runs or PlayerHistorySort.Cleared) != SortReversed ? " ▾" : " ▴";
 
     [ObservableProperty]
     public partial string? SearchText { get; set; }
@@ -97,9 +103,18 @@ public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     public partial bool IsForgetArmed { get; set; }
 
-    partial void OnSelectedSortChanged(PlayerHistorySortOption? value) => RefreshShown();
-
     partial void OnSearchTextChanged(string? value) => RefreshShown();
+
+    // A click on a column's heading: the list goes by it in its own order (the newest or the most first for Last played,
+    // Runs and Cleared, A first for the others); a click on the heading it goes by turns it round. Kept with the settings.
+    [RelayCommand]
+    private void SortBy(PlayerHistorySort column)
+    {
+        var reversed = column == SortColumn && !SortReversed;
+        (SortColumn, SortReversed) = (column, reversed);
+        _settings.Update(s => (s.PlayerHistorySort, s.PlayerHistorySortReversed) = (column, reversed));
+        RefreshShown();
+    }
 
     // The box lost focus (or the window closes): the opened player's note is kept.
     partial void OnOpenedNoteChanged(string? value)
@@ -193,18 +208,28 @@ public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposab
         _store.Forget(row.Player.ServerId, row.Player.Name);
     }
 
+    // Found by name or server, then in the order picked: a character by name, then server; a server by its name, then the
+    // characters' names; runs and cleared the most first, ties the last played with first; notes first, A to Z (the rest
+    // the last played with first); at first the last played with first. Turned round: the whole list the other way.
     private void RefreshShown()
     {
         var search = SearchText?.Trim() ?? "";
         IEnumerable<PlayerHistoryRow> shown = search.Length == 0
             ? _rows
             : _rows.Where(row => row.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) || row.Server.Contains(search, StringComparison.CurrentCultureIgnoreCase));
-        shown = SelectedSort?.Sort switch
+        var text = StringComparer.CurrentCultureIgnoreCase;
+        shown = SortColumn switch
         {
+            PlayerHistorySort.Name => shown.OrderBy(static row => row.Name, text).ThenBy(static row => row.Server, text),
+            PlayerHistorySort.Server => shown.OrderBy(static row => row.Server, text).ThenBy(static row => row.Name, text),
             PlayerHistorySort.Runs => shown.OrderByDescending(static row => row.Player.Runs).ThenByDescending(static row => row.Player.LastMet),
-            PlayerHistorySort.Name => shown.OrderBy(static row => row.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(static row => row.Server, StringComparer.CurrentCultureIgnoreCase),
+            PlayerHistorySort.Cleared => shown.OrderByDescending(static row => row.Player.Cleared).ThenByDescending(static row => row.Player.LastMet),
+            PlayerHistorySort.Note => shown.OrderBy(static row => string.IsNullOrEmpty(row.Note)).ThenBy(static row => row.Note, text)
+                .ThenByDescending(static row => row.Player.LastMet),
             _ => shown.OrderByDescending(static row => row.Player.LastMet),
         };
+        if (SortReversed)
+            shown = shown.Reverse();
         ShownPlayers = [.. shown];
         EmptyText = ShownPlayers.Count > 0 ? null : _localization[_rows.Count == 0 ? "PlayerHistory_Empty" : "PlayerHistory_NoMatch"];
     }
@@ -230,16 +255,16 @@ public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposab
     }
 }
 
+// What the history's list goes by: a column each (a click on its heading picks it, another turns the order round); kept by
+// name in the settings.
 public enum PlayerHistorySort
 {
     LastPlayed,
-    Runs,
     Name,
-}
-
-public sealed record PlayerHistorySortOption(PlayerHistorySort Sort, string Name)
-{
-    public override string ToString() => Name;
+    Server,
+    Runs,
+    Cleared,
+    Note,
 }
 
 // A player's line in the history's list and in the recap frame: name and server, class with its icon, the runs together and

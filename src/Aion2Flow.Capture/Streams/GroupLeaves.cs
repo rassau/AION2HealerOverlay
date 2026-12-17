@@ -39,7 +39,8 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // once for one tied here whose number a row naming an entity of theirs changed. Since build 126 it keeps what the group
 // packets say of each member (Details) and the rows sent before a teleport (Entering): at the arrival of the map they name
 // it journals each member's tie, membership and name there (Enter), at a status row's tie the name too, and the group
-// frame reads each member's last HP, combat power and gear score (MemberOf).
+// frame reads each member's last HP, combat power and gear score (MemberOf); since build 133 the meter their combat power
+// and gear score while they're members (MemberPowerOf).
 // ponytail: kicks, disbanding, logouts and leaving a force others stay in were never recorded: without one of the four, no
 // mark and the ring stays, as do the numbers, which then go on to former members' ties on later maps.
 // ponytail: a party or force that ends without one of the four signals (never recorded) keeps its ids: their spawns are
@@ -358,7 +359,8 @@ internal static class GroupLeaves
         }
     }
 
-    // Your place, as the 0x3336 that journaled it (StateCodes.OwnPlace) gave it: for the instance warning (Positioned).
+    // Your place, as the 0x3336 that journaled it (StateCodes.OwnPlace) gave it: for the instance warning (Positioned) and
+    // the player history (OwnPlace).
     internal static void SetOwnPlace(uint map, uint instance)
     {
         if (Probing)
@@ -366,6 +368,17 @@ internal static class GroupLeaves
 
         lock (Gate)
             (s_ownMap, s_ownInstance) = (map, instance);
+    }
+
+    // Your map and copy as your last 0x3336 from the stream gave them, (0, 0) before one: a new copy of the same dungeon is
+    // a new run (PlayerHistoryRecorder, the UI thread; b135).
+    internal static (uint Map, uint Instance) OwnPlace
+    {
+        get
+        {
+            lock (Gate)
+                return (s_ownMap, s_ownInstance);
+        }
     }
 
     // Your entity on this map as the 0x3336 that names it gives it, in a force with your party's number (b124): a party row
@@ -432,6 +445,20 @@ internal static class GroupLeaves
         lock (Gate)
             return CharacterOf.TryGetValue(entityId, out var character) && Details.TryGetValue(character, out var known)
                 ? (known.Hp, known.MaxHp, known.Power, known.Gear)
+                : default;
+    }
+
+    // The meter's combat power and gear score from the heartbeats (the UI thread, as MemberOf): only while the character this
+    // entity is tied to is of your party or force; default for anyone else, one who left too, whose spawn's then apply
+    // (MainViewModel.PowerOf), as Details keeps a leaver's last values for the session.
+    // ponytail: one who joins again shows the values of their last heartbeat before they left until their next one comes
+    // (about 2 s); clear Power and Gear at the join if that ever shows.
+    internal static (int Power, int Gear) MemberPowerOf(int entityId)
+    {
+        lock (Gate)
+            return CharacterOf.TryGetValue(entityId, out var character) && (Party.Contains(character) || Force.Contains(character)) &&
+                Details.TryGetValue(character, out var known)
+                ? (known.Power, known.Gear)
                 : default;
     }
 

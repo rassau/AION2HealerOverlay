@@ -100,6 +100,18 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         private set => SetFrameProperty(ref field, value);
     }
 
+    public bool ShowCombatPowerColumn
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    public bool ShowGearScoreColumn
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
     // While any row of the table has a party's number, kept while the table is empty (MainViewModel.ResolvePartyGroups):
     // the box's room before every row's class icon, so the icons stay in line, and its room in the meter's width.
     public bool ShowPartyNumbers
@@ -200,7 +212,7 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     private bool _bossShareColumnEnabled = true;
     private bool _hasBossFocus;
 
-    public void ApplyMetricDisplaySettings(bool showDamagePerSecondColumn, bool showDamageColumn, bool showHealingPerSecondColumn, bool showHealingColumn, bool showDamageTakenColumn, bool showUnhealedHealthColumn, bool showRecoveryTimeColumn, bool showAggroColumn, bool showStaggerColumn, bool showKillsColumn, bool showLastHitsColumn, bool showCreditedColumn, bool showDeathsColumn, bool showTimeAliveColumn, bool showDamagePerSecondAliveColumn, bool showBossShareColumn, bool showTotalDamagePerSecond, bool useCompactMainMetrics)
+    public void ApplyMetricDisplaySettings(bool showDamagePerSecondColumn, bool showDamageColumn, bool showHealingPerSecondColumn, bool showHealingColumn, bool showDamageTakenColumn, bool showUnhealedHealthColumn, bool showRecoveryTimeColumn, bool showAggroColumn, bool showStaggerColumn, bool showKillsColumn, bool showLastHitsColumn, bool showCreditedColumn, bool showDeathsColumn, bool showTimeAliveColumn, bool showDamagePerSecondAliveColumn, bool showCombatPowerColumn, bool showGearScoreColumn, bool showBossShareColumn, bool showTotalDamagePerSecond, bool useCompactMainMetrics)
     {
         _bossShareColumnEnabled = showBossShareColumn;
         ShowBossShareColumn = showBossShareColumn && _hasBossFocus;
@@ -219,13 +231,16 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         ShowDeathsColumn = showDeathsColumn;
         ShowTimeAliveColumn = showTimeAliveColumn;
         ShowDamagePerSecondAliveColumn = showDamagePerSecondAliveColumn;
+        ShowCombatPowerColumn = showCombatPowerColumn;
+        ShowGearScoreColumn = showGearScoreColumn;
         ShowTotalDamagePerSecond = showTotalDamagePerSecond;
         UseCompactMainMetrics = useCompactMainMetrics;
         // Time alive with its share ("80 s (40%)") takes two columns' room.
         var visibleColumns = (showDamagePerSecondColumn ? 1 : 0) + (showDamageColumn ? 1 : 0) + (showHealingPerSecondColumn ? 1 : 0) +
                              (showHealingColumn ? 1 : 0) + (showDamageTakenColumn ? 1 : 0) + (showUnhealedHealthColumn ? 1 : 0) + (showRecoveryTimeColumn ? 1 : 0) +
                              (showAggroColumn ? 1 : 0) + (showStaggerColumn ? 1 : 0) + (showKillsColumn ? 1 : 0) + (showLastHitsColumn ? 1 : 0) + (showCreditedColumn ? 1 : 0) +
-                             (showDeathsColumn ? 1 : 0) + (showTimeAliveColumn ? 2 : 0) + (showDamagePerSecondAliveColumn ? 1 : 0);
+                             (showDeathsColumn ? 1 : 0) + (showTimeAliveColumn ? 2 : 0) + (showDamagePerSecondAliveColumn ? 1 : 0) + (showCombatPowerColumn ? 1 : 0) +
+                             (showGearScoreColumn ? 1 : 0);
         // ponytail: a fixed allowance per column ("785k" vs "1,571,765"); measure the values if one ever gets clipped.
         _columnsWidth = BaseOverlayWidth + Math.Max(0, visibleColumns - 2) * (useCompactMainMetrics ? 40 : 56);
         ApplyWidth();

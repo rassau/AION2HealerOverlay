@@ -350,12 +350,15 @@ public sealed class PacketPlayerGroupParserTests
         Assert.Equal((4, 2, true), (result.ProfileCount, result.MemberCount, result.IsValid));
     }
 
-    // The party list's head (TryReadPartyListHeader): the party at 1, the count of rows after 25 bytes, 9 more with flags bit 0
-    // and 121 more with bit 3, and why it came in the last byte; nothing from a body of 25 bytes.
+    // The party list's head (TryReadPartyListHeader): the party at 1, the count of rows after 25 bytes, 9 more with flags bit 0,
+    // 14 more with bit 1 (since 16 Dec 2026, Season 2) and 121 more with bit 3, and why it came in the last byte; nothing from
+    // a body of 25 bytes.
     [Theory]
     [InlineData(0x00, 25)]
     [InlineData(0x01, 34)]
     [InlineData(0x09, 155)]
+    [InlineData(0x02, 39)]
+    [InlineData(0x0b, 169)]
     public void PartyListHeader_Reads_The_Party_The_Count_And_Why(int flags, int countAt)
     {
         var body = new byte[countAt + 10];

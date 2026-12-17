@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -41,6 +42,8 @@ public partial class SettingsFlyoutView : UserControl
     private MenuItem? _showDeathsColumnMenuItem;
     private MenuItem? _showTimeAliveColumnMenuItem;
     private MenuItem? _showDamagePerSecondAliveColumnMenuItem;
+    private MenuItem? _showCombatPowerColumnMenuItem;
+    private MenuItem? _showGearScoreColumnMenuItem;
     private MenuItem? _showBossShareColumnMenuItem;
     private MenuItem? _bossTimeLimitMenuItem;
     private MenuItem? _showTotalDamagePerSecondMenuItem;
@@ -76,6 +79,10 @@ public partial class SettingsFlyoutView : UserControl
     // The clock a scene's question is timed by (a test sets its own).
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
+    // A tab's button, in either column (the tour rings it): each button's Tag is its tab.
+    internal ToggleButton? TabButton(SettingsTab tab) =>
+        SettingsTabsPanel.Children.Concat(FrameTabsPanel.Children).OfType<ToggleButton>().FirstOrDefault(button => Equals(button.Tag, tab));
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -106,18 +113,20 @@ public partial class SettingsFlyoutView : UserControl
         SkillMonitorSettingsHost.Content = new SkillMonitorSettingsView { DataContext = _skillMonitorSettingsViewModel, Width = double.NaN, Height = double.NaN };
     }
 
-    // The rows built in code, by tab and section; built anew with the language.
+    // The rows built in code, by tab and section; built anew with the language. Every menu filled here is emptied first, or a
+    // language change adds its rows a second time (the Visuals tab's recap and history rows did until build 133).
     private void BuildSections()
     {
         Menu[] menus =
         [
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
-            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
+            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterOverviewMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
+            VisualsPlayerRecapMenu, VisualsPlayerHistoryMenu, PlayerHistoryMenu, PlayerRecapEnableMenu, PlayerRecapMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -227,6 +236,24 @@ public partial class SettingsFlyoutView : UserControl
         void MvpVisuals(Menu menu) => Rows(menu).Visuals(() => vm.MvpScalePercent, percent => vm.MvpScalePercent = percent,
             () => vm.MvpOpacityPercent, percent => vm.MvpOpacityPercent = percent);
 
+        // The player history's and the player recap's size and opacity (the user's wish, 16 Dec 2026), each followed by where
+        // it takes clicks, as in the Visuals tab.
+        void PlayerHistoryVisuals(Menu menu)
+        {
+            var rows = Rows(menu);
+            rows.Visuals(() => vm.PlayerHistoryScalePercent, percent => vm.PlayerHistoryScalePercent = percent,
+                () => vm.PlayerHistoryOpacityPercent, percent => vm.PlayerHistoryOpacityPercent = percent);
+            rows.Clickable(SettingsFlyoutViewModel.PlayerHistoryKey);
+        }
+
+        void PlayerRecapVisuals(Menu menu)
+        {
+            var rows = Rows(menu);
+            rows.Visuals(() => vm.PlayerRecapScalePercent, percent => vm.PlayerRecapScalePercent = percent,
+                () => vm.PlayerRecapOpacityPercent, percent => vm.PlayerRecapOpacityPercent = percent);
+            rows.Clickable(SettingsFlyoutViewModel.PlayerRecapKey);
+        }
+
         // Players in sight's sounds (also in the Audio tab): the high-rank alert on or off, from which rank (the choices in a
         // submenu, as Damage counted's), which sound, how loud and a try; then the stealth note's alike.
         void PlayerListSounds(SettingsRows rows)
@@ -311,8 +338,8 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsPlayerListMenu).Clickable(SettingsFlyoutViewModel.PlayerListKey);
         MvpVisuals(VisualsMvpMenu);
         Rows(VisualsMvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
-        Rows(VisualsPlayerRecapMenu).Clickable(SettingsFlyoutViewModel.PlayerRecapKey);
-        Rows(VisualsPlayerHistoryMenu).Clickable(SettingsFlyoutViewModel.PlayerHistoryKey);
+        PlayerRecapVisuals(VisualsPlayerRecapMenu);
+        PlayerHistoryVisuals(VisualsPlayerHistoryMenu);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
         Rows(VisualsRotationExplorerMenu).Clickable(SettingsFlyoutViewModel.RotationExplorerKey);
         HiddenCubesSound(AudioHiddenCubesMenu);
@@ -329,6 +356,11 @@ public partial class SettingsFlyoutView : UserControl
         // The meter's order: the highest first or the lowest (a click on the sorted column's head turns it round too).
         Rows(MeterSortMenu).Toggle("Settings_CombatantSortOrder", () => vm.CombatantSortAscending = !vm.CombatantSortAscending,
             () => vm.CombatantSortOrderDisplay, static () => false);
+        // Right below Meter records, the dungeon overview (the table) and the list of boss fights under it, each shown at first
+        // and hidden on its own; both hidden, the live meter shows only its boss fight (the user's wish, 17 Dec 2026).
+        var overview = Rows(MeterOverviewMenu);
+        overview.ShowHide("Settings_MeterOverview", () => vm.MeterShowsDungeonOverview, on => vm.MeterShowsDungeonOverview = on);
+        overview.ShowHide("Settings_MeterBossFightList", () => vm.MeterShowsBossFightList, on => vm.MeterShowsBossFightList = on);
         // Each player's deaths beside their name, as the group frame has them, shown at first (the user's wish, 7 Dec 2026);
         // then the Sum row under each boss fight's players, off at first.
         Rows(MeterDeathsMenu).ShowHide("Settings_MeterDeaths", () => vm.MeterShowDeaths, on => vm.MeterShowDeaths = on);
@@ -427,6 +459,20 @@ public partial class SettingsFlyoutView : UserControl
         map.ShowHide("Settings_Map_ShowEnemies", () => vm.MapShowEnemies, on => vm.MapShowEnemies = on);
         map.ShowHide("Settings_Map_ShowAllies", () => vm.MapShowAllies, on => vm.MapShowAllies = on);
         map.ShowHide("Settings_Map_ShowGroup", () => vm.MapShowGroup, on => vm.MapShowGroup = on);
+        // Then your party by HP, the lowest on top: a click goes through Auto (while your character is a Cleric), On and Off
+        // as the recovery time column's, ticked as it applies now; and the Low HP ring's share, Off at 0 (the user's wishes,
+        // 16 Dec 2026).
+        map.Toggle("Settings_Map_PartyByHp", () => vm.MapPartyByHp = vm.MapPartyByHp switch
+            {
+                AggroColumnMode.Auto => AggroColumnMode.Show,
+                AggroColumnMode.Show => AggroColumnMode.Hide,
+                _ => AggroColumnMode.Auto,
+            },
+            () => vm.Localization[vm.MapPartyByHp == AggroColumnMode.Auto ? "Settings_MainMetricVisibility_Auto"
+                : vm.MapOrdersPartyByHp ? "Settings_SkillMonitor_On" : "Settings_SkillMonitor_Off"],
+            () => vm.MapOrdersPartyByHp);
+        map.Slider("Settings_Map_LowHp", () => vm.MapLowHpPercent, percent => vm.MapLowHpPercent = percent, min: 0, max: 95, step: 5,
+            text: percent => percent == 0 ? vm.Localization["Settings_SkillMonitor_Off"] : $"{percent}%");
         map.ShowHide("Settings_Map_ShowLegion", () => vm.MapShowLegion, on => vm.MapShowLegion = on);
         map.Slider("Settings_Map_RingWidth", () => vm.MapRingWidth, width => vm.MapRingWidth = width, min: 1, max: 8, step: 1, unit: " px");
         map.Slider("Settings_Map_MaxPlayers", () => vm.MapMaxPlayers, count => vm.MapMaxPlayers = count, min: 5, max: 300, step: 5, unit: "");
@@ -499,6 +545,16 @@ public partial class SettingsFlyoutView : UserControl
             min: 5, max: 100, step: 1, text: static tenths => (tenths / 10d).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) + " s");
         Rows(TwinLibraryMenu).Clickable(SettingsFlyoutViewModel.TwinLibraryKey);
         TwinLibraryVisuals(TwinLibraryVisualsMenu);
+
+        // The tab of the player history and the player recap frame (both gears open it): the history's rows; then the recap
+        // on or off, whether it lists your force's players and the join requests (the user's wish, 17 Dec 2026; right below
+        // it, faded with the frame's other rows while it's off), and its rows as in the Visuals tab.
+        PlayerHistoryVisuals(PlayerHistoryMenu);
+        Rows(PlayerRecapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PlayerRecapEnabled, on => vm.PlayerRecapEnabled = on);
+        var playerRecap = Rows(PlayerRecapMenu);
+        playerRecap.ShowHide("Settings_PlayerRecapForce", () => vm.PlayerRecapShowsForceMembers, on => vm.PlayerRecapShowsForceMembers = on);
+        playerRecap.ShowHide("Settings_PlayerRecapJoinRequests", () => vm.PlayerRecapShowsJoinRequests, on => vm.PlayerRecapShowsJoinRequests = on);
+        PlayerRecapVisuals(PlayerRecapMenu);
 
         // The explorer's tab: what its plane shows (the skip badges' form, the buff and debuff marks), where it takes clicks,
         // then its Visuals (its target and loop length are in its window).
@@ -680,6 +736,10 @@ public partial class SettingsFlyoutView : UserControl
             case nameof(SettingsFlyoutViewModel.ShowTimeAliveColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowDamagePerSecondAliveColumn):
             case nameof(SettingsFlyoutViewModel.ShowDamagePerSecondAliveColumnDisplay):
+            case nameof(SettingsFlyoutViewModel.ShowCombatPowerColumn):
+            case nameof(SettingsFlyoutViewModel.ShowCombatPowerColumnDisplay):
+            case nameof(SettingsFlyoutViewModel.ShowGearScoreColumn):
+            case nameof(SettingsFlyoutViewModel.ShowGearScoreColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowBossShareColumn):
             case nameof(SettingsFlyoutViewModel.ShowBossShareColumnDisplay):
             case nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond):
@@ -1049,6 +1109,10 @@ public partial class SettingsFlyoutView : UserControl
         ToolTip.SetTip(_showTimeAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_TimeAliveTip"]);
         _showDamagePerSecondAliveColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_DamagePerSecondAlive"], vm.ShowDamagePerSecondAliveColumnDisplay, vm.ShowDamagePerSecondAliveColumn, ShowDamagePerSecondAliveColumnMenuItemClicked);
         ToolTip.SetTip(_showDamagePerSecondAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_DamagePerSecondAliveTip"]);
+        _showCombatPowerColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_CombatPower"], vm.ShowCombatPowerColumnDisplay, vm.ShowCombatPowerColumn, ShowCombatPowerColumnMenuItemClicked);
+        ToolTip.SetTip(_showCombatPowerColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_CombatPowerTip"]);
+        _showGearScoreColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_GearScore"], vm.ShowGearScoreColumnDisplay, vm.ShowGearScoreColumn, ShowGearScoreColumnMenuItemClicked);
+        ToolTip.SetTip(_showGearScoreColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_GearScoreTip"]);
         _showBossShareColumnMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_BossShare"], vm.ShowBossShareColumnDisplay, vm.ShowBossShareColumn, ShowBossShareColumnMenuItemClicked);
         ToolTip.SetTip(_showBossShareColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_BossShareTip"]);
         _showTotalDamagePerSecondMenuItem = CreateToggleMenuItem(vm.Localization["Settings_MainMetricVisibility_TotalDamagePerSecond"], vm.ShowTotalDamagePerSecondDisplay, vm.ShowTotalDamagePerSecond, ShowTotalDamagePerSecondMenuItemClicked);
@@ -1068,6 +1132,8 @@ public partial class SettingsFlyoutView : UserControl
         _mainMetricVisibilityMenuItem.Items.Add(_showDeathsColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showTimeAliveColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showDamagePerSecondAliveColumnMenuItem);
+        _mainMetricVisibilityMenuItem.Items.Add(_showCombatPowerColumnMenuItem);
+        _mainMetricVisibilityMenuItem.Items.Add(_showGearScoreColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showBossShareColumnMenuItem);
         _mainMetricVisibilityMenuItem.Items.Add(_showTotalDamagePerSecondMenuItem);
     }
@@ -1096,6 +1162,8 @@ public partial class SettingsFlyoutView : UserControl
         RefreshToggleMenuItem(_showDeathsColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_Deaths"], vm.ShowDeathsColumnDisplay, vm.ShowDeathsColumn);
         RefreshToggleMenuItem(_showTimeAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_TimeAlive"], vm.ShowTimeAliveColumnDisplay, vm.ShowTimeAliveColumn);
         RefreshToggleMenuItem(_showDamagePerSecondAliveColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_DamagePerSecondAlive"], vm.ShowDamagePerSecondAliveColumnDisplay, vm.ShowDamagePerSecondAliveColumn);
+        RefreshToggleMenuItem(_showCombatPowerColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_CombatPower"], vm.ShowCombatPowerColumnDisplay, vm.ShowCombatPowerColumn);
+        RefreshToggleMenuItem(_showGearScoreColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_GearScore"], vm.ShowGearScoreColumnDisplay, vm.ShowGearScoreColumn);
         RefreshToggleMenuItem(_showBossShareColumnMenuItem, vm.Localization["Settings_MainMetricVisibility_BossShare"], vm.ShowBossShareColumnDisplay, vm.ShowBossShareColumn);
         RefreshToggleMenuItem(_showTotalDamagePerSecondMenuItem, vm.Localization["Settings_MainMetricVisibility_TotalDamagePerSecond"], vm.ShowTotalDamagePerSecondDisplay, vm.ShowTotalDamagePerSecond);
     }
@@ -1611,6 +1679,26 @@ public partial class SettingsFlyoutView : UserControl
         if (ViewModel is { } vm)
         {
             vm.ShowDamagePerSecondAliveColumn = !vm.ShowDamagePerSecondAliveColumn;
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowCombatPowerColumnMenuItemClicked(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.ShowCombatPowerColumn = !vm.ShowCombatPowerColumn;
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowGearScoreColumnMenuItemClicked(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.ShowGearScoreColumn = !vm.ShowGearScoreColumn;
         }
 
         e.Handled = true;

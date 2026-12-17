@@ -153,6 +153,36 @@ public sealed class SceneArchiveReadTests
         }
     }
 
+    // A player's combat power and gear score (PcMetadata; the gear score since build 133, the user's wish, 16 Dec 2026) go
+    // into a history entry with the rest of their metadata and come back; an entry saved before build 133 has no gear score
+    // ("GearScore" left out, as the writer skips a 0) and reads 0. Made-up player and numbers.
+    [Fact]
+    public async Task A_Players_Gear_Score_Comes_Back_From_The_File()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var scene = new SceneLiveReadModel();
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var spawn = new PacketObservationSource(1_794_600_000_000, 0, 0x4536, 0, 0, default);
+        sink.AppendNickname(in spawn, 100, "Ijkl", originServerId: 2304, combatPower: 192_378, gearScore: 2_860);
+        var hit = new CombatWireObservation { SkillCode = 11_000_010, Damage = 100, HitCount = 1, AttemptCount = 1 };
+        sink.AppendCombatWireObservation(new PacketObservationSource(1_794_600_001_000, 0, 0, 0, 0, default), 100, 400, in hit);
+
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [new ArchivedEncounterRecord { ScenePayload = scene.CreateArchivePayload() }], token);
+        Assert.Equal((192_378, 2_860), await PlayerIn(file.ToArray()));
+
+        using var reader = new StreamReader(new GZipStream(new MemoryStream(file.ToArray()), CompressionMode.Decompress), Encoding.UTF8);
+        var json = await reader.ReadToEndAsync(token);
+        Assert.Contains(",\"GearScore\":2860}", json, StringComparison.Ordinal);
+        Assert.Equal((192_378, 0), await PlayerIn(await Gzip(json.Replace(",\"GearScore\":2860}", "}", StringComparison.Ordinal))));
+
+        async Task<(int, int)> PlayerIn(byte[] entries)
+        {
+            var payload = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(entries), token)).ScenePayload;
+            return payload.IdentityScope.TryGetPcMetadata(100, out var player) ? (player.CombatPower, player.GearScore) : default;
+        }
+    }
+
     // A value of every settable property (init ones included) of a struct and the structs in it, each one different.
     private static object Fill(Type type, ref int seed)
     {

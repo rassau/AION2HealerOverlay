@@ -120,6 +120,49 @@ public sealed class Packet4536PcMetadataParserTests
     public void The_Spawns_End_Holds_The_Abyss_Rank_And_Combat_Power(string tail, int after, int rank, int combatPower) =>
         Assert.Equal((rank, combatPower), Packet4536PcMetadataParser.ReadRank([.. new byte[40], .. Convert.FromHexString(tail), .. new byte[after]]));
 
+    // A player's gear score (the user's wish, 16 Dec 2026) from the one block [character number][n][n x (stat id, value)]
+    // [level][0][gear score] in their spawn (made-up bytes amid filler): with 4 stats or 5, at a lower level too. A second
+    // block that fails a check (as the 31 strangers' false ones: odd stat ids, gear score 0) leaves the real one; two that
+    // pass, none, or the one off in a check (another server on top, bits 32-47 set, ids out of order, level 61, gear score
+    // 4,000) give nothing.
+    [Theory]
+    [InlineData("four", 2_860)]
+    [InlineData("five", 2_860)]
+    [InlineData("low", 850)]
+    [InlineData("false second", 2_860)]
+    [InlineData("two", 0)]
+    [InlineData("none", 0)]
+    [InlineData("server", 0)]
+    [InlineData("middle", 0)]
+    [InlineData("order", 0)]
+    [InlineData("level", 0)]
+    [InlineData("gear", 0)]
+    public void A_Spawn_Gives_The_Players_Gear_Score_From_Its_One_Block(string shape, int gearScore)
+    {
+        const long number = 0x0900_0000_0003_1234;
+        ushort[] four = [7, 21, 33, 150], five = [7, 21, 33, 150, 402];
+        var block = shape switch
+        {
+            "five" => GearBlock(number, five, 45, 2_860),
+            "low" => GearBlock(number, four, 30, 850),
+            "none" => [],
+            "server" => GearBlock(999L << 48 | 0x3_1234, four, 45, 2_860),
+            "middle" => GearBlock(number | 1L << 32, four, 45, 2_860),
+            "order" => GearBlock(number, [7, 33, 21, 150], 45, 2_860),
+            "level" => GearBlock(number, four, 61, 2_860),
+            "gear" => GearBlock(number, four, 45, 4_000),
+            _ => GearBlock(number, four, 45, 2_860),
+        };
+        var second = shape switch
+        {
+            "false second" => GearBlock(number, [600, 633], 45, 0),
+            "two" => GearBlock(number, five, 45, 2_860),
+            _ => [],
+        };
+
+        Assert.Equal(gearScore, Packet4536PcMetadataParser.ReadGearScore(BuildFrame(0x45, 0x36, [.. new byte[30], .. block, .. new byte[20], .. second, .. new byte[40]])));
+    }
+
     // A spawn cut in its header, also right after the PvP byte: no position, and nothing thrown on the capture thread.
     [Theory]
     [InlineData("02")]
@@ -137,6 +180,16 @@ public sealed class Packet4536PcMetadataParserTests
     private static byte[] Spawn(string header, float x, float y, float z, float heading, byte prefix = 0x07) =>
         [0x01, prefix, 0x04, .. "Abcd"u8, 0x05, 0x00, 0x00, 0x00, 0x02, .. Convert.FromHexString(header),
             .. BitConverter.GetBytes(x), .. BitConverter.GetBytes(y), .. BitConverter.GetBytes(z), .. BitConverter.GetBytes(heading)];
+
+    // [u64 character number][n][n x (u16 stat id, i32 value)][u32 level][u32 0][u32 gear score].
+    private static byte[] GearBlock(long number, ushort[] ids, int level, int gearScore)
+    {
+        List<byte> block = [.. BitConverter.GetBytes(number), (byte)ids.Length];
+        foreach (var id in ids)
+            block.AddRange([.. BitConverter.GetBytes(id), .. BitConverter.GetBytes(1_000 + id)]);
+        block.AddRange([.. BitConverter.GetBytes(level), 0, 0, 0, 0, .. BitConverter.GetBytes(gearScore)]);
+        return [.. block];
+    }
 
     private static byte[] Aura(uint effect, byte caster, byte level) =>
         [.. BitConverter.GetBytes(effect), 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x80, 0x75, 0xd5, 0x2a, 0xbb, 0x03, 0x00, 0x00, caster, level, 0x00];

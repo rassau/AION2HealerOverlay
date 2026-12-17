@@ -5,6 +5,114 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 17 Dec 2026 · build 136
+
+### In short
+
+- The list of the map's boss fights under the meter's table has its own setting, **Boss fight list**, right below **Dungeon overview**: hide the table, the list or both.
+- The player recap can leave out your force's other parties and the join requests: turn off **Force members** or **Join requests** under **Settings → Player history**.
+
+### In detail
+
+**DPS meter**
+- New setting **Boss fight list**, right below **Dungeon overview** and shown at first: the folded list of boss fights under the table, the map's pulls besides the one shown above it. Hidden, the live meter leaves it out, with **All fights** and **Boss battles only** alike; with **Boss battles only** it holds the pull's other boss fights, and with the **Target status bar** off the pull itself. The boss fights are still kept: a history entry still shows the list, and the fight graphs still offer every pull. [136]
+- Each hides on its own: with the table hidden, the boss fight section shows with the list of the map's other pulls under it; with the list hidden, the table and the boss fight section show as usual, without the list; with both hidden, the boss fight section shows alone. [136]
+- The hover texts of both settings in all four languages say what each hides. [136]
+
+**Player recap**
+- Two new settings under **Settings → Player history**, in the recap's section right below **Enable**, both shown at first: **Force members**, the players of your force's other parties, and **Join requests**, the players asking to join your group finder listing. Like the recap's other settings they're faded while the recap is off. [136]
+- Hidden, **Force members** leaves the force's players and their line out, so the recap lists only your own party, which keeps it short in a big force; hidden, **Join requests** leaves that part out. Your party is always listed. The recap follows a switch at once, and the player history keeps everyone as before. [136]
+- The hover texts of both settings in all four languages say what each shows and that the player history stays as it is. [136]
+
+## 17 Dec 2026 · build 135
+
+### In short
+
+- The meter can show the boss fight in place of its table of the whole map: turn off **Dungeon overview** under **Settings → DPS meter**, and the boss fight going on shows instead, or the last one until the next pull.
+- With it off, before the map's first boss pull a short line says there's no boss fight yet.
+- The meter's history entries, its bottom bar and the fight graphs stay as they were.
+- The player history counts a dungeon as cleared when its last boss falls, also when the game skips its "dungeon cleared" message, as it did twice after the Season 2 update.
+- Running the same dungeon again right away, in a new copy of it, adds a new run to the player history; until now those runs were missing.
+- The overlay reads the messages the game's Season 2 update renamed or changed: players who leave your party lose their blue ring on the map again, and map changes no longer write a warning to the log.
+
+### In detail
+
+**DPS meter**
+- New setting **Dungeon overview** under **Settings → DPS meter**, right below **Meter records**, shown at first: the table of everything since you came onto the map or the last reset. [135]
+- Hidden, the live meter with **All fights** shows the boss fight section in the table's place: the boss fight going on, or the map's last pull until the next one, however it ended and with or without the **Target status bar**; a boss in the target status bar still brings up its own newest fight. Before the map's first pull, a line says **No boss fight yet since the map change or reset** where the table was. [135]
+- Only the live meter changes: a history entry shows the table as ever, and with **Boss battles only** the table is the boss fight anyway. The bottom bar and the history still count the whole map, the fight graphs still offer every pull of the map, and a fight's rows, sorting and columns work as before. [135]
+- The setting's hover text in all four languages says what it hides and what still counts the whole map. [135]
+
+**Player history**
+- A dungeon run (on the maps 600000–699999) is cleared when the game says so, and the game says so twice: at the moment the last boss dies, and again a few seconds later. Until now the overlay knew only the later message, which the game sometimes skips since the Season 2 update (twice on 16 Dec 2026), and such a run stayed **Not cleared**. It now takes either; the first came at every clear in all the recordings. A cleared run's time now stops at the last boss's kill. Runs already in the history stay as they are. [135]
+- Going into a new copy of the same dungeon, as a group does when it runs it again right away, starts a new run, and a run still open in the old copy is kept as you leave it. Until now the overlay went by the map alone and kept no run for the later copies (three on 16 Dec 2026). Respawns and teleports inside the same copy don't end a run, as before. [135]
+
+**Season 2**
+- The game's Season 2 update (before 16 Dec 2026) renamed the message that you've arrived on a map. The overlay found each arrival anyway, by the position the game announced for it, and wrote a warning to app.log each time; it reads the message by its new name again. [135]
+- The party list the game sends when someone leaves your party has a new part since Season 2, which the overlay misread, so players who left your party weren't noticed: they kept their blue ring on the map. Leaves are noticed again. [135]
+- The message the game sends as a skill's cast ends has one more byte since Season 2, so the overlay couldn't read it. It's read again, as the overlay goes by it to match a small share of heals and hits to their cast. [135]
+- The message naming your own skills was renamed by Season 2. It's read again: it finds you for the meter when the overlay starts after you logged in, at a training dummy, before the game has named you. [135]
+
+## 16 Dec 2026 · build 134
+
+### In short
+
+- The settings window has a column of its own for the frames and windows, headed **Frames**, beside the other tabs.
+- Every tab still shows at once without scrolling. The settings window is wider by that column but shorter than before, and frames added in later versions no longer make it taller.
+- A frame's gear still opens its tab.
+
+### In detail
+
+**Settings**
+- The tabs of the frames and windows have a column of their own, headed **Frames**, beside the other tabs: **DPS meter**, **Group frame**, **Skill monitor**, **Fight graphs**, **Hidden Cubes**, **Pet farming**, **Map**, **PvP death recap**, **Players in sight**, **MVP**, **Digital twin library**, **Player history** and **Rotation explorer**, in that order. **General**, **Hotkeys**, **Scenes**, **Workflows**, **Visuals**, **Audio** and **System** stay down the left; a thin line parts the two columns. [134]
+- Both columns always show, so every tab is still one click away without scrolling. The frame column, the taller one, is shorter than the page beside it, so the window is as tall as the page again: about 80 pixels shorter than before, when the tabs down the left made it taller, and a new frame's tab no longer adds to its height. It's wider by that column, about 150 pixels. [134]
+- A frame's gear opens its tab as before. [134]
+
+## 16 Dec 2026 · build 133
+
+### In short
+
+- The map can draw your party by HP, the one with the lowest HP on top: **Lowest HP on top** under **Settings → Map**, on at first while you play a Cleric.
+- A party member low on HP gets a pulsing red ring on the map instead of the blue one: **Low HP ring**, below 50 % of their HP at first.
+- Two new meter columns, **CP** (combat power) and **GS** (gear score), off at first: turn them on under **Settings → DPS meter → Main window metrics**, and click a heading to sort the meter by it.
+- Point at a player's name in the meter to see their combat power and gear score.
+- The player history shows the server in a column of its own, and a click on any heading sorts the list by it, a second click the other way round; the order is kept for the next start.
+- The player history and the player recap frame each have a gear now. Both open the new settings tab **Player history**, where each has its own scale and opacity.
+
+### In detail
+
+**Map**
+- New setting **Lowest HP on top** under **Settings → Map**, right after **Party and force**: your party's members are drawn over each other by their share of their HP, the lowest on top, the next lowest under them and so on (equal shares by rank and distance, as before), all of them over your force's other members, who keep their order by rank and distance. An enemy whose last aimed skill went at you still comes over everyone. A click goes through **Auto**, **On** and **Off**; **Auto** (at first) is on while your character is a Cleric, as the recovery time column's **Auto** goes by your class. The row reads **Auto**, **On** or **Off**, and its tick shows whether the order applies now. **Off** draws your party and force as before. [133]
+- New slider **Low HP ring**, right after it: a member of your party whose HP is below that share of their max HP, or who is dead, has a red ring round their icon instead of the blue one, in the group frame's low-HP red, as wide as **Ring width** sets and with the same dark edge. From 0 to 95 % in steps of 5, 50 % at first; at 0 it reads **Off** and no ring turns red. Your force's other members and anyone who left your group never get one. The map follows the slider as you move it, and it's kept once let go. [133]
+- The red line pulses once a second, fading to about a third and back, while its dark edge stays. It steps with the map's frames: while a red ring shows, the map is drawn anew at each of them (**Map frame rate**, 10 a second at first); without one, no more often than before. [133]
+- Both go by your party's HP as the group frame has it, read only while the map shows your party and force and one of the two is on. A member whose HP hasn't come on this map yet counts as full and is never red, as the group frame's grey HP from before this map isn't used. With **Boss battles only**, HP is recorded only during a boss fight, a pause included until its boss is dead or back at full HP: before the map's first fight and between fights no ring is red and your party is drawn in its usual order, and as the next fight starts, a member's HP from the end of the last one counts until their HP comes again. Both change only how the map draws the players it already draws, so no one new shows, and never anyone in stealth. [133]
+
+**DPS meter**
+- Two new columns, hidden at first: **CP**, each player's combat power as **Players in sight** writes it (such as 192k or 1.2M, rounded down), and **GS**, their gear score as a whole number; "–" while not known. Turn them on under **Settings → DPS meter → Main window metrics**, where **CP (combat power)** and **GS (gear score)** follow **DPS alive (damage per second alive)**. The columns come right after **DPS alive**, before **Boss**, in the table and every boss fight; with a column order you dragged before, they come last, to be dragged where you like. Each one shown widens the meter, as the other columns do. [133]
+- A click on their heading (or **Combat power** and **Gear score** under **Sort By**) sorts the meter and every boss fight by it, the highest first and "–" last. A party's **Sum** row and a boss fight's leave both empty, so with **Group rows by party** the parties then follow each other by their damage. The sort is kept by name, and an older version of the overlay doesn't know these two: with the meter sorted by one of them, it would start with every setting at its default and save over yours. [133]
+- A member of your party or force shows what their group data sent last (about every 2 seconds, the values the group frame shows), anyone else, one who left your group too, what they had when they last came into sight (in battlefields the game seems to even out the combat power, as many players there share one), and you what the game sends about you: your combat power at log-in and whenever it changes, so an overlay started in the middle of a session shows "–" until then, and your gear score at log-in and with each map change. [133]
+- Hovering a player's name and class, in the table and in a boss fight's rows, shows their combat power in full and their gear score, as hovering a member's HP bar in the group frame does; "–" stands for a part not known, and with neither known there's no hover text. Hovering needs the overlay's focus or the meter's hand, as on every frame. [133]
+- History entries keep the values known when they were saved: yours, and everyone else's from when they came into sight, your group's too (their group data isn't kept). Entries saved before this version have no gear score ("–"). [133]
+- A player's gear score comes in the message with which the game shows them to you, beside their stats, where the overlay finds it by its shape: each of the 766 such messages of a group member, in 20 of the 73 recordings, held exactly the gear score of their group data. Yours comes with your character at log-in and at each map change (in all 150 of these in the recordings), your combat power in a message of its own that the game sends at log-in and with each change (229 in 35 recordings). These places may need a check after a game update. [133]
+
+**Player history**
+- The server has a column of its own now, right of **Character** (it stood after the name); hovering a server shows its whole name, as hovering a name does. [133]
+- Every heading sorts the list with a click, as in the meter and **Players in sight**: **Character** from A (then by server), **Server** by the server's name from A (then by character), **Last played** the newest first (as at first), **Runs** and **Cleared** the most first (ties the last played with first), **Note** the players with a note first, by their note from A, then the rest the last played with first. A second click on the same heading turns the whole list round; an arrow beside the heading the list goes by shows which way. The order is kept for the next start. [133]
+- The **Sort by** box above the list is gone, so the search box takes the whole width. The headings' hover text says what a click does; **Cleared** keeps its own. [133]
+- A gear in the title line, left of the hand and like it shown only while the overlay has focus (and gone while the window is folded), opens **Settings → Player history**, where the window now has its own **Scale** and **Opacity**, 100 % at first. [133]
+
+**Player recap**
+- A gear in the title line, first of its buttons and like them shown only while the overlay has focus, opens **Settings → Player history**, whose second section is the recap's; it's gone while the frame is folded, as on the other frames. [133]
+- The frame now has its own **Scale** (50 to 200 %) and **Opacity** (20 to 100 %), 100 % at first, as the other frames have. [133]
+
+**Settings**
+- New tab **Player history**, between **Digital twin library** and **Rotation explorer**, which both gears open: the player history's **Scale**, **Opacity**, **Clickable without focus** and **Title line always clickable**, then the player recap's **Enable** and the same four rows of its own, faded while the recap is off. [133]
+- **Settings → Visuals** has **Scale** and **Opacity** for the player recap and the player history too, above their **Clickable without focus**. [133]
+- Fixed: switching the language with the settings window open listed the player recap's and the player history's rows in **Settings → Visuals** twice, since build 128. [133]
+
+**Texts**
+- **Lowest HP on top** and **Low HP ring** with their hover texts; the hover texts of **Party and force**, **Legion rings**, **Ring width** and **Players shown** now name the red ring and the order by HP. The **CP** and **GS** columns' headings, settings rows, sort entries and hover texts, and one hover text for the history's headings in place of the texts of the **Sort by** box. All in four languages. [133]
+
 ## 14 Dec 2026 · build 132
 
 ### In short

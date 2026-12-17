@@ -30,6 +30,11 @@
   <data name="Settings_SceneKindTip" xml:space="preserve"><value>All fights (at first): the meter counts everything from the last reset or map change on, trash included. Boss battles only: it counts only while a boss is fought and keeps that fight shown until the next boss; each goes into the history on its own. Switching puts the current fight into the history.</value></data>
   <data name="Settings_SceneKind_Standard" xml:space="preserve"><value>All fights</value></data>
   <data name="Settings_SceneKind_Boss" xml:space="preserve"><value>Boss battles only</value></data>
+  <data name="Settings_MeterOverview" xml:space="preserve"><value>Dungeon overview</value></data>
+  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>With "All fights", the meter's table of everything since you came onto the map or the last reset. Hidden, the live meter shows the boss fight going on instead, or the last one until the next pull, and none before the map's first pull. The list of the map's boss fights under the table has a setting of its own, Boss fight list. The bottom bar and the history still count the whole map, and the fight graphs still offer each of its pulls; a history entry shows the table as ever. With "Boss battles only" the table is the boss fight anyway. Shown at first.</value></data>
+  <data name="Settings_MeterBossFightList" xml:space="preserve"><value>Boss fight list</value></data>
+  <data name="Settings_MeterBossFightListTip" xml:space="preserve"><value>The folded list "Boss fights" under the table: the map's pulls besides the one shown above it, or with "Boss battles only" the pull's other boss fights. Hidden, the live meter leaves it out; a history entry still shows it, and the fight graphs still offer every pull. With the Dungeon overview hidden as well, the live meter shows only the boss fight. Shown at first.</value></data>
+  <data name="Meter_NoBossFightYet" xml:space="preserve"><value>No boss fight yet since the map change or reset</value></data>
   <data name="Settings_MainMetricVisibility" xml:space="preserve"><value>Main window metrics</value></data>
   <data name="Settings_MainMetricVisibilityTip" xml:space="preserve"><value>Which columns the meter's table and its boss fights show, and the total DPS in the bottom bar. The numbers say how many of them are shown.</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecond" xml:space="preserve"><value>DPS column</value></data>
@@ -67,7 +72,7 @@
   <data name="Settings_MainMetricsCompact_On" xml:space="preserve"><value>On</value></data>
   <data name="Settings_MainMetricsCompact_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_FocusStatusBar" xml:space="preserve"><value>Target status bar</value></data>
-  <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>On (at first): at the top of the meter a bar for each boss in the fight, with its name, HP and stagger gauge, and under it the section of the boss fight going on. Off: neither; the fight waits in the list of boss fights below the table.</value></data>
+  <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>On (at first): at the top of the meter a bar for each boss in the fight, with its name, HP and stagger gauge, and under it the section of the boss fight going on. Off: neither; the fight waits in the list of boss fights below the table. With the Dungeon overview hidden, the section shows the fight going on, or the latest pull, even with the bar off.</value></data>
   <data name="Settings_FocusStatusBar_On" xml:space="preserve"><value>On</value></data>
   <data name="Settings_FocusStatusBar_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_ShowPlayerNames" xml:space="preserve"><value>Name visibility</value></data>
@@ -191,13 +196,17 @@
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>Allied players</value></data>
   <data name="Settings_Map_ShowAlliesTip" xml:space="preserve"><value>Each other player of your side in sight as their class's icon in green, with the same arrows; your party and force only with Party and force shown. With Legion rings shown, a player of your legion (and server) has a green ring round the icon, once the game has named your legion and theirs. In battlefields, where the game sends no side and teams can mix factions, an enemy of your faction shows here until they fight you or your group. Those of your legion always show and are drawn over everyone but your party and force and enemies aiming at you; the others count towards Players shown. Players in stealth never show. Hidden at first.</value></data>
   <data name="Settings_Map_ShowGroup" xml:space="preserve"><value>Party and force</value></data>
-  <data name="Settings_Map_ShowGroupTip" xml:space="preserve"><value>Your party and force members in sight as their class's icon in green with a blue ring round it, with the same arrows, also while Allied players are hidden. One who leaves your party or force loses the blue ring at once and from then on shows like any other player (only with Allied players shown), also on later maps, until they join your group again. Not yet checked for a kick or a disbanded party. They always show, drawn over everyone but enemies aiming at you, and don't count towards Players shown. Players in stealth never show. Shown at first.</value></data>
+  <data name="Settings_Map_ShowGroupTip" xml:space="preserve"><value>Your party and force members in sight as their class's icon in green with a blue ring round it (a red one for a party member low on HP: Low HP ring), with the same arrows, also while Allied players are hidden. One who leaves your party or force loses the blue ring at once and from then on shows like any other player (only with Allied players shown), also on later maps, until they join your group again. Not yet checked for a kick or a disbanded party. They always show, drawn over everyone but enemies aiming at you (your party by their HP with Lowest HP on top), and don't count towards Players shown. Players in stealth never show. Shown at first.</value></data>
+  <data name="Settings_Map_PartyByHp" xml:space="preserve"><value>Lowest HP on top</value></data>
+  <data name="Settings_Map_PartyByHpTip" xml:space="preserve"><value>Draws your party members over each other by their HP: the one with the lowest HP on top, the next lowest under them, and so on, all of them over your force's other members, who keep their order by rank and distance; enemies aiming at you stay over everyone. Their HP as the group frame has it; a member whose HP hasn't come on this map yet counts as full. Off: your party and force by rank and distance, as before. Auto (at first): on while your character is a Cleric. A click goes through Auto, On and Off.</value></data>
+  <data name="Settings_Map_LowHp" xml:space="preserve"><value>Low HP ring</value></data>
+  <data name="Settings_Map_LowHpTip" xml:space="preserve"><value>A party member whose HP is below this share has a red ring round their icon instead of the blue one, pulsing once a second; a dead one too. Not your force's other members, nor a member whose HP hasn't come on this map yet. Their HP as the group frame has it. While a red ring shows, the map is drawn anew at every map frame (Map frame rate). From 5 to 95 %, Off at 0. 50 % at first.</value></data>
   <data name="Settings_Map_ShowLegion" xml:space="preserve"><value>Legion rings</value></data>
-  <data name="Settings_Map_ShowLegionTip" xml:space="preserve"><value>A green ring round the icon of each player of your legion (and server) the map shows, allies and enemies alike, once the game has named your legion and theirs; a member of your party or force has the blue ring instead. Hidden: no green rings; who shows still goes by Enemy players, Allied players, Party and force and Players shown, who's drawn over whom stays the same, and your party's and force's blue rings stay. Shown at first.</value></data>
+  <data name="Settings_Map_ShowLegionTip" xml:space="preserve"><value>A green ring round the icon of each player of your legion (and server) the map shows, allies and enemies alike, once the game has named your legion and theirs; a member of your party or force has the blue ring instead (or the red one: Low HP ring). Hidden: no green rings; who shows still goes by Enemy players, Allied players, Party and force and Players shown, who's drawn over whom stays the same, and your party's and force's blue and red rings stay. Shown at first.</value></data>
   <data name="Settings_Map_RingWidth" xml:space="preserve"><value>Ring width</value></data>
-  <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>How wide the green and blue rings round the players' icons are, from 1 to 8 px, each with a thin dark edge either side; ranks and arrows keep 2 px off the ring. The pets' gold rings have their own slider, Pet ring width. 2 at first.</value></data>
+  <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>How wide the green, blue and red rings round the players' icons are, from 1 to 8 px, each with a thin dark edge either side; ranks and arrows keep 2 px off the ring. The pets' gold rings have their own slider, Pet ring width. 2 at first.</value></data>
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>Players shown</value></data>
-  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>At most this many players on the map, from 5 to 300: with more around, those of the highest Abyss rank (a rank not known last), at equal rank the nearer. Never left out for it and not counted: enemies whose last aimed skill went at you, your party and force, and your legion's allies. Who is drawn over whom, from the top: enemies aiming at you, your party and force, your legion's allies, everyone else; within each a higher rank over a lower one and, at equal rank, the nearer over the farther. 50 at first.</value></data>
+  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>At most this many players on the map, from 5 to 300: with more around, those of the highest Abyss rank (a rank not known last), at equal rank the nearer. Never left out for it and not counted: enemies whose last aimed skill went at you, your party and force, and your legion's allies. Who is drawn over whom, from the top: enemies aiming at you, your party and force, your legion's allies, everyone else; within each a higher rank over a lower one and, at equal rank, the nearer over the farther; with Lowest HP on top your party comes first, by their HP. 50 at first.</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>Player icon size</value></data>
   <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>How large the players' class icons are on the map, from 12 to 40 px. 22 at first. Point at an icon to see the player's name.</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>Cube icon size</value></data>
@@ -638,6 +647,7 @@
   <data name="Settings_TabAudio" xml:space="preserve"><value>Audio</value></data>
   <data name="Settings_TabMeter" xml:space="preserve"><value>DPS meter</value></data>
   <data name="Settings_TabSystem" xml:space="preserve"><value>System</value></data>
+  <data name="Settings_TabFrames" xml:space="preserve"><value>Frames</value></data>
   <data name="Settings_Hotkeys" xml:space="preserve"><value>Hotkeys</value></data>
   <data name="Settings_Updates" xml:space="preserve"><value>Updates</value></data>
   <data name="Settings_Visuals_Scale" xml:space="preserve"><value>Scale</value></data>
@@ -780,6 +790,8 @@
   <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>Deaths</value></data>
   <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>Time alive</value></data>
   <data name="Settings_CombatantSortMetric_DamagePerSecondAlive" xml:space="preserve"><value>DPS alive</value></data>
+  <data name="Settings_CombatantSortMetric_CombatPower" xml:space="preserve"><value>Combat power</value></data>
+  <data name="Settings_CombatantSortMetric_GearScore" xml:space="preserve"><value>Gear score</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>Boss Share</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>Sort Order</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>Highest first (at first) or lowest first; a click on the sorted column's heading turns it round too.</value></data>
@@ -833,6 +845,10 @@
   <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>How long each player was alive, in seconds and with its share of the time after them (80 s (40%) in a 200 s fight), as their details' Time alive shows it: in the table for what it counts, in a boss fight's rows for that fight. HP at 0 counts as dead until it's above 0 again; party and force status still showing the HP from before (within 2 s of a direct update) is passed over. The game sends the HP of you and anyone in sight with every change, and of your party and force about once a second wherever they are; someone outside your group revived out of your sight counts as dead until their HP changes again. –: no HP of theirs came, or the row covers no time. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecondAlive" xml:space="preserve"><value>DPS alive (damage per second alive)</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecondAliveTip" xml:space="preserve"><value>Each player's damage divided by their Time alive instead of the whole time: what they dealt per second while alive, so a death doesn't pull it down. The same as the DPS column for anyone who never died. In the table for what it counts, in a boss fight's rows for that fight; Sum rows add it up. –: no HP of theirs came, or they were never alive in it. Hidden at first.</value></data>
+  <data name="Settings_MainMetricVisibility_CombatPower" xml:space="preserve"><value>CP (combat power)</value></data>
+  <data name="Settings_MainMetricVisibility_CombatPowerTip" xml:space="preserve"><value>Each player's combat power, written as in the Players in sight list (192k, 1.2M): a member of your party or force as their group data last sent it, anyone else as they last came into sight (in battlefields the game seems to send one value for many), yours once the game sent it (at log-in and when it changes). The name's hover text gives it in full, with the gear score. A history entry keeps yours and everyone's from when they came into sight, but not what a member's group data sent. –: not known. Hidden at first.</value></data>
+  <data name="Settings_MainMetricVisibility_GearScore" xml:space="preserve"><value>GS (gear score)</value></data>
+  <data name="Settings_MainMetricVisibility_GearScoreTip" xml:space="preserve"><value>Each player's gear score: a member of your party or force as their group data last sent it, anyone else as they last came into sight, yours with each map change. A history entry keeps yours and everyone's from when they came into sight (entries saved before this version have none), but not what a member's group data sent. –: not known. Hidden at first.</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>Boss (share of the boss's HP the player took off)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>Each player's share of the boss's HP they took off; shown while a boss is up, and after a kill until the next boss. Shown at first.</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>staggered {0}×</value></data>
@@ -870,6 +886,10 @@
   <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>Time alive: how long this player was alive, in seconds, and its share of the time the row covers; –: no HP of theirs came, or the row covers no time</value></data>
   <data name="ColumnHeader_DpsAlive" xml:space="preserve"><value>DPS alive</value></data>
   <data name="ColumnHeader_DpsAliveTip" xml:space="preserve"><value>DPS alive: this player's damage ÷ their time alive, their damage per second while alive; –: no HP of theirs came, or no time alive</value></data>
+  <data name="ColumnHeader_CombatPower" xml:space="preserve"><value>CP</value></data>
+  <data name="ColumnHeader_CombatPowerTip" xml:space="preserve"><value>Combat power: a group member's as their group data last sent it, anyone else's as they came into sight, yours once the game sent it; –: not known</value></data>
+  <data name="ColumnHeader_GearScore" xml:space="preserve"><value>GS</value></data>
+  <data name="ColumnHeader_GearScoreTip" xml:space="preserve"><value>Gear score: a group member's as their group data last sent it, anyone else's as they came into sight, yours with each map change; –: not known</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Share of the boss's HP this player took off</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>Show or hide the players' stats in this fight</value></data>
@@ -1310,10 +1330,8 @@
   <data name="PlayerHistory_ListTab" xml:space="preserve"><value>Players</value></data>
   <data name="PlayerHistory_Note" xml:space="preserve"><value>Everyone you've been in a dungeon run with, in your party or your force, kept as the dungeon is cleared or as you leave it. Click a player for your runs together and your note.</value></data>
   <data name="PlayerHistory_Search" xml:space="preserve"><value>Search by name or server</value></data>
-  <data name="PlayerHistory_SortBy" xml:space="preserve"><value>Sort by</value></data>
+  <data name="PlayerHistory_SortTip" xml:space="preserve"><value>Sort by this column; a second click sorts the other way round. The order picked is kept for the next start.</value></data>
   <data name="PlayerHistory_LastPlayed" xml:space="preserve"><value>Last played</value></data>
-  <data name="PlayerHistory_SortRuns" xml:space="preserve"><value>Runs together</value></data>
-  <data name="PlayerHistory_SortName" xml:space="preserve"><value>Name</value></data>
   <data name="PlayerHistory_RunsColumn" xml:space="preserve"><value>Runs</value></data>
   <data name="PlayerHistory_Cleared" xml:space="preserve"><value>Cleared</value></data>
   <data name="PlayerHistory_NotCleared" xml:space="preserve"><value>Not cleared</value></data>
@@ -1340,4 +1358,8 @@
   <data name="PlayerRecap_NavTip" xml:space="preserve"><value>Player recap: players you've been in a dungeon with before, in your party and force or asking to join your group listing; click one for your runs together</value></data>
   <data name="PlayerRecap_CloseTip" xml:space="preserve"><value>Close: turns the frame off (on again from the meter's title bar)</value></data>
   <data name="PlayerRecap_JoinRequests" xml:space="preserve"><value>Join requests</value></data>
+  <data name="Settings_PlayerRecapForce" xml:space="preserve"><value>Force members</value></data>
+  <data name="Settings_PlayerRecapForceTip" xml:space="preserve"><value>Players of your force's other parties whom you've been in a dungeon with before, listed under "Force" below your party. Hidden, the recap lists only your own party, which keeps it short in a big force; the player history stays as it is. Shown at first.</value></data>
+  <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>Join requests</value></data>
+  <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>Players asking to join your group finder listing whom you've been in a dungeon with before, listed under "Join requests" while their request is open. Hidden, the recap leaves them out; the player history stays as it is. Shown at first.</value></data>
 </root>

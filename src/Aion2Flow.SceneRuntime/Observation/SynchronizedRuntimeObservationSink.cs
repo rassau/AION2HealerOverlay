@@ -171,9 +171,9 @@ public sealed class SynchronizedRuntimeObservationSink(IRuntimeObservationSink i
     }
 
     public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
-        int side = 0, int rank = 0, int combatPower = 0)
+        int side = 0, int rank = 0, int combatPower = 0, int gearScore = 0)
     {
-        lock (gate) inner.AppendNickname(in packet, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower);
+        lock (gate) inner.AppendNickname(in packet, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower, gearScore);
     }
 
     public void AppendPlayerGroupMember(in PacketObservationSource packet, int uid, in PlayerGroupMembership membership)

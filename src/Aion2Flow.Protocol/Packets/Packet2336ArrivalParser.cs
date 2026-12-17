@@ -8,7 +8,10 @@ namespace Cloris.Aion2Flow.Protocol.Packets;
 // count where 0x2336 had them), and the one of 25 Nov 2026 0x9ed7 (x, y, z, 2 bytes, 6 zero bytes, a count, 3 zero
 // bytes, as in all 58 of the recordings since), and the one of 2 Dec 2026 0xc836 (2 zero bytes, x, y, z, 2 bytes, a 5,
 // 7 zero bytes, at both arrivals recorded since), and the one first seen on 10 Dec 2026 0x6fbf (0x9ed7's layout again,
-// at both arrivals recorded since). Mostly 24 bytes after the opcode, 23 when 0xf84e's varint is a single byte.
+// at both arrivals recorded since), and the Season 2 update (before 16 Dec 2026) 0x1678 (x, y, z, 6 zero bytes, a count
+// 1-5, 3 zero bytes, 2 bytes: 0x6fbf's 2 bytes moved to the end; 27 of 27 arrivals recorded on 16 Dec 2026, each after its
+// 0x2136 with its x, y, z, which the backup found until then). Mostly 24 bytes after the opcode, 23 when 0xf84e's varint
+// is a single byte.
 internal static class Packet2336ArrivalParser
 {
     public static bool TryParse(ReadOnlySpan<byte> packet)
@@ -16,7 +19,7 @@ internal static class Packet2336ArrivalParser
         var reader = new PacketSpanReader(packet);
         if (!reader.TryReadVarInt(out _)) return false;
         if (reader.Remaining < 2) return false;
-        if ((packet[reader.Offset], packet[reader.Offset + 1]) is not ((0x23, 0x36) or (0x51, 0x96) or (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf))) return false;
+        if ((packet[reader.Offset], packet[reader.Offset + 1]) is not ((0x23, 0x36) or (0x51, 0x96) or (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) or (0x16, 0x78))) return false;
         reader.TryAdvance(2);
 
         return reader.Remaining >= 20;

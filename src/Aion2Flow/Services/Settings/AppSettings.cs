@@ -84,6 +84,11 @@ public sealed class AppSettings
     // The DPS alive column (each player's damage over their seconds alive), off at first (the user's wish, 13 Dec 2026).
     public bool ShowDamagePerSecondAliveColumn { get; set; }
 
+    // The combat power and gear score columns (CP, GS), off at first (the user's wish, 16 Dec 2026).
+    public bool ShowCombatPowerColumn { get; set; }
+
+    public bool ShowGearScoreColumn { get; set; }
+
     // The meter's metric columns left to right as dragged by their heads (the user's wish, 13 Dec 2026), by name; empty: as
     // they come (CombatantSortMetric). A name this version doesn't know is skipped, a column the list lacks goes last
     // (SettingsFlyoutViewModel.ColumnOrder).
@@ -99,6 +104,14 @@ public sealed class AppSettings
 
     // A Sum row under each boss fight's players ("Add boss sum row"); off at first.
     public bool ShowBossSumRow { get; set; }
+
+    // The meter's "Dungeon overview": its table of the whole map, shown at first; hidden, the live meter of an All fights
+    // scene leaves it out, its boss fight section showing the fight going on or the latest pull (the user's wish, 17 Dec 2026).
+    public bool MeterShowsDungeonOverview { get; set; } = true;
+
+    // The meter's "Boss fight list": the folded list of the map's other boss fights under the table, shown at first; hidden,
+    // the live meter leaves it out, in either scene kind (the user's wish, 17 Dec 2026: each of the two on its own, b136).
+    public bool MeterShowsBossFightList { get; set; } = true;
 
     // In a force each player's party number before their class icon ("Party numbers"), the rows grouped by party ("Group rows
     // by party") and a Sum row under each party ("Add party sum rows"): each needs the one before, all off at first (b124).
@@ -532,6 +545,13 @@ public sealed class AppSettings
 
     public bool MapShowGroup { get; set; } = true;
 
+    // Your party drawn by HP on the map, the lowest on top (the user's wish, 16 Dec 2026): Auto at first, on while your
+    // character is a Cleric (SettingsFlyoutViewModel.MapOrdersPartyByHp); and below which share of their HP a party member's
+    // ring is red, 0-95 %, 50 at first, 0 none.
+    public AggroColumnMode MapPartyByHp { get; set; }
+
+    public int MapLowHpPercent { get; set => field = Math.Clamp(value, 0, 95); } = 50;
+
     public bool MapShowLegion { get; set; } = true;
 
     public int MapRingWidth { get; set => field = Math.Clamp(value, 1, 8); } = 2;
@@ -652,9 +672,30 @@ public sealed class AppSettings
     // The player history came into ClickableWithoutFocus on, like the twin library: settings saved before get it once.
     public bool PlayerHistoryClickableAdded { get; set; }
 
+    // The history's list: the column it goes by (a click on its heading) and whether that's turned round, last played the
+    // newest first at first; and both windows' size and opacity, 100 % at first (the user's wishes, 16 Dec 2026).
+    public PlayerHistorySort PlayerHistorySort { get; set; } = PlayerHistorySort.LastPlayed;
+
+    public bool PlayerHistorySortReversed { get; set; }
+
+    public int PlayerHistoryScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int PlayerHistoryOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
     public bool PlayerRecapEnabled { get; set; }
 
     public Point? PlayerRecapPosition { get; set; }
+
+    public int PlayerRecapScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int PlayerRecapOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // Whom the player recap lists besides your party: your force's other players, and those asking to join your group finder
+    // listing; each shown at first, also in a settings file from before them. Hidden, the recap leaves them out; the history
+    // keeps everyone as before (the user's wish, 17 Dec 2026).
+    public bool PlayerRecapShowsForceMembers { get; set; } = true;
+
+    public bool PlayerRecapShowsJoinRequests { get; set; } = true;
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

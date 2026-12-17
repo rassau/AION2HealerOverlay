@@ -696,6 +696,41 @@ public sealed class BossSceneCollectionTests
         Assert.Equal((500L, pausedAt), (archived.Snapshot.Combatants[100].DamageAmount, archived.TimelineSegment.EndObservationOrdinalExclusive));
     }
 
+    // Whether HP is journaled now (RecordsHp; the map's party HP goes by it, build 133): always with All fights; with Boss
+    // battles only not while the scene waits for its first pull, while a pull records and through its pause while its boss
+    // is alive below full HP, no more once the pause is over (the boss back at full HP), nor once a pull froze at its boss's
+    // death.
+    [Fact]
+    public void HpIsRecordedOnlyWhileAPullRecordsOrItsPauseCanBeTakenUpAgain()
+    {
+        Assert.True(new SceneLiveReadModel(Started).RecordsHp);
+        var scene = CreateBossScene(out var timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        sink.AppendNpcHp(Source(30), 300, 99_500, 100_000);
+        Assert.Equal((BossSceneState.Waiting, false), (scene.BossState, scene.RecordsHp));
+
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        sink.CompleteFlush(1);
+        _ = scene.CreateFrame();
+        Assert.Equal((BossSceneState.Recording, true), (scene.BossState, scene.RecordsHp));
+        timeProvider.SetUtcNow(Started.AddMilliseconds(12_001));
+        _ = scene.CreateFrame();
+        Assert.Equal((BossSceneState.Frozen, true), (scene.BossState, scene.RecordsHp));
+        sink.AppendNpcHp(Source(13_000), 300, 100_000, 100_000);
+        Assert.Equal((BossSceneState.Frozen, false), (scene.BossState, scene.RecordsHp));
+
+        AppendNpc(sink, 301, 2_100_003, NpcKind.Boss, 14_000);
+        AppendDamage(sink, 100, 301, 700, 14_500, 2);
+        sink.CompleteFlush(2);
+        _ = scene.CreateFrame();
+        Assert.Equal((BossSceneState.Recording, true), (scene.BossState, scene.RecordsHp));
+        sink.AppendNpcHp(Source(15_000), 301, 0, 100_000);
+        _ = scene.CreateFrame();
+        Assert.Equal((BossSceneState.Frozen, false), (scene.BossState, scene.RecordsHp));
+    }
+
     [Fact]
     public void FrozenBossSceneArchivesSameBossWhenItReturnsAtFullHealth()
     {

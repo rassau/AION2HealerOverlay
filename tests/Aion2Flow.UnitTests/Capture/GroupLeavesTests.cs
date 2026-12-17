@@ -115,6 +115,33 @@ public sealed class GroupLeavesTests
         }
     }
 
+    // Since 16 Dec 2026 (Season 2) a list can have 14 more bytes before its count, with flags bit 1 (0x0a, 0x03 and 0x0b at
+    // the 4 leaves recorded that evening): its count is read after them, so whoever is missing left (until b135 it was read
+    // 14 bytes early, and no one was marked).
+    [Theory]
+    [InlineData(0x0a)]
+    [InlineData(0x03)]
+    [InlineData(0x0b)]
+    public void A_List_With_Flags_Bit_1_Names_Who_Left_Too(int flags)
+    {
+        Reset();
+        try
+        {
+            using var parser = Parser();
+            GroupLeaves.SetOwnCharacter(Abcd);
+            (int, long, string) you = (7315, Abcd, "Abcd"), efgh = (7316, Efgh, "Efgh"), ijkl = (7317, Ijkl, "Ijkl");
+            Parse(parser, List(P1, 5, [you, efgh, ijkl], flags: (byte)flags));
+            Assert.Equal([false, false], LeftGroup(7316, 7317));
+
+            Parse(parser, List(P1, 3, [you, ijkl], flags: (byte)flags));
+            Assert.Equal([true, false], LeftGroup(7316, 7317));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
     // 0x1F93 [party][why]: you left your party (3) or were moved to another (0x0a). Its members left, but for one still in
     // your force (Mnop), whose force's own messages tell. Not for another reason, another party than your list's or another
     // length. The new party's list and its join row, in one packet, bring back whoever is in it; the old party's 0x1F93
@@ -1347,6 +1374,34 @@ public sealed class GroupLeavesTests
         }
     }
 
+    // The meter takes a member's heartbeat combat power and gear score only while they're of your party or force (b133,
+    // MemberPowerOf): Efgh's after their spawn, none once they left (0x2296; their spawn's apply then), though the group
+    // frame's last known stay (MemberOf), and their next heartbeat's once a join names them a member again.
+    [Fact]
+    public void The_Meter_Takes_Heartbeat_Power_Only_While_They_Are_A_Member()
+    {
+        Reset();
+        try
+        {
+            using var parser = Parser();
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188, gear: 3_000, power: 182_318));
+            Parse(parser, Spawn(7894, "Efgh", Efgh));
+            Assert.Equal((182_318, 3_000), GroupLeaves.MemberPowerOf(7894));
+
+            Parse(parser, BuildFrame(0x22, 0x96, LeaveBody(Efgh, P1, 3)));
+            Assert.Equal((0, 0), GroupLeaves.MemberPowerOf(7894));
+            Assert.Equal((0L, 0L, 182_318, 3_000), GroupLeaves.MemberOf(7894));
+
+            Parse(parser, Join(7894, Efgh, "Efgh"));
+            Parse(parser, Position(0x1c, 0x92, Efgh, 1_110, 4_188, gear: 3_010, power: 190_000));
+            Assert.Equal((190_000, 3_010), GroupLeaves.MemberPowerOf(7894));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
     // A player invited while in sight (b126; never recorded: the one time, their heartbeat came before the rows): their spawn
     // came while they were in no group of yours (waiting for a heartbeat), the join naming their entity made them a member
     // but tied no one here, and their first heartbeat claims that spawn as one new to the group's would, so their place
@@ -1521,11 +1576,13 @@ public sealed class GroupLeavesTests
         return [.. seen.Select(static player => player.LeftGroup)];
     }
 
-    // 0x0092: [flags 0][u64 party][u64 leader][8 bytes][count][rows][why], each row as the game lays it out (the row's server
-    // 1001, the character id after the uuid, some 90 bytes after the name); extraCount: a count that says more.
-    private static byte[] List(long party, byte reason, (int Entity, long Character, string Name)[] rows, int extraCount = 0)
+    // 0x0092: [flags][u64 party][u64 leader][8 bytes][the flags' blocks: 9, 14 and 121 zero bytes for bits 0, 1 and 3][count]
+    // [rows][why], each row as the game lays it out (the row's server 1001, the character id after the uuid, some 90 bytes
+    // after the name); extraCount: a count that says more.
+    private static byte[] List(long party, byte reason, (int Entity, long Character, string Name)[] rows, int extraCount = 0, byte flags = 0)
     {
-        List<byte> body = [0, .. BitConverter.GetBytes(party), .. new byte[16], (byte)(rows.Length + extraCount)];
+        var blocks = ((flags & 1) != 0 ? 9 : 0) + ((flags & 2) != 0 ? 14 : 0) + ((flags & 8) != 0 ? 121 : 0);
+        List<byte> body = [flags, .. BitConverter.GetBytes(party), .. new byte[16 + blocks], (byte)(rows.Length + extraCount)];
         byte slot = 0;
         foreach (var (entity, character, name) in rows)
         {

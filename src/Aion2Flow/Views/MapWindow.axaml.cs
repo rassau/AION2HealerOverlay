@@ -160,14 +160,14 @@ public partial class MapWindow : Window
     }
 
     // The view model's marks to the view, at the zoom and stretch as the sliders have them, so they move as those do (the
-    // marks' look likewise: Settings → Map's sliders and where the ranks go).
+    // marks' look likewise: Settings → Map's sliders and where the ranks go), and the red rings' pulse.
     internal void Draw()
     {
         var map = DataContext;
         var settings = map.Settings;
         View.Show(map.Marks, _scale, map.IsFaded, map.IsCalibrating,
             new MapLook(settings.MapPlayerIconSize, settings.MapCubeIconSize, settings.MapArrowSize, settings.MapRankPlacement, settings.MapPetRingWidth,
-                settings.MapRingWidth));
+                settings.MapRingWidth), map.Pulse);
         NoPositionHint.IsVisible = !map.HasPosition && (map.IsCalibrating || FrameRoot.Classes.Contains("interactive"));
     }
 

@@ -10,16 +10,17 @@ public enum Faction : byte
     Dark = 2
 }
 
-// Side, Rank and CombatPower as the player's latest spawn (0x4536) with them sent them (see StateCodes.PlayerIdentity), 0
-// until one did. Party: the party (1-4) of your force, from the latest force row naming this id with one (b124); 0 unknown;
-// apart from GroupRelation: a row without one keeps it.
+// Side, Rank, CombatPower and GearScore as the player's latest spawn (0x4536) with them sent them (see
+// StateCodes.PlayerIdentity), 0 until one did; yours from your own packets (0x5636, 0x3336; b133). Party: the party (1-4)
+// of your force, from the latest force row naming this id with one (b124); 0 unknown; apart from GroupRelation: a row
+// without one keeps it.
 // ponytail: a number stays on the map it ended on (a leave, the force's end), as the leaver's membership does; a force
 // formed anew on that map leaves the old one's leavers their old number there, and a member who was away at its roster
 // and comes back with the same entity too (their spawn journals nothing then). A map that starts with no map scope and
 // no combat yet keeps the whole registry (SceneSinkFactory's StartMapContext), the old ids' relations and numbers with
 // it, as relations always did.
 public readonly record struct PcMetadata(int EntityId, string Nickname, Faction Faction = Faction.Unknown, CharacterClass? CharacterClass = null, bool IsLocalPlayer = false, int? OriginServerId = null, string LegionName = "", PlayerGroupRelation GroupRelation = PlayerGroupRelation.Unknown,
-    int Side = 0, int Rank = 0, int CombatPower = 0, byte Party = 0)
+    int Side = 0, int Rank = 0, int CombatPower = 0, byte Party = 0, int GearScore = 0)
 {
     public bool HasNickname => !string.IsNullOrWhiteSpace(Nickname);
     public bool HasFaction => Faction != Faction.Unknown;
@@ -167,7 +168,7 @@ public sealed class RuntimeMetadataRegistry
     public bool SidesSeen { get; private set; }
 
     public bool UpsertPcMetadata(int entityId, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
-        int side = 0, int rank = 0, int combatPower = 0)
+        int side = 0, int rank = 0, int combatPower = 0, int gearScore = 0)
     {
         if (entityId <= 0)
             return false;
@@ -307,10 +308,11 @@ public sealed class RuntimeMetadataRegistry
             : exists
                 ? existing.GroupRelation
                 : PlayerGroupRelation.Unknown;
-        // Only a spawn sends them; the other identity packets (0 for each) leave the spawn's. The party number goes with the
-        // group rows of an id named as another player.
+        // Only a spawn sends them (combat power and gear score your own packets too); the other identity packets (0 for each)
+        // leave the spawn's. The party number goes with the group rows of an id named as another player.
         var next = new PcMetadata(entityId, resolvedNickname, resolvedFaction, resolvedClass, resolvedIsLocalPlayer, resolvedOriginServerId, resolvedLegionName, resolvedGroupRelation,
-            side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower, namedAsAnother ? (byte)0 : existing.Party);
+            side > 0 ? side : existing.Side, rank > 0 ? rank : existing.Rank, combatPower > 0 ? combatPower : existing.CombatPower, namedAsAnother ? (byte)0 : existing.Party,
+            gearScore > 0 ? gearScore : existing.GearScore);
         if (!exists || !current.Equals(next))
         {
             if (exists ? current.IsLocalPlayer != next.IsLocalPlayer || current.GroupRelation != next.GroupRelation : next.IsLocalPlayer || next.HasGroupRelation)
@@ -344,6 +346,23 @@ public sealed class RuntimeMetadataRegistry
         if (changed)
             _revision++;
         return changed;
+    }
+
+    // Your combat power (a gear score too, should one come) by your id alone (0x5636, b133; StateCodes.IsOwnPowerOnly): for
+    // the player this scene has, nothing else and no claim. A late one on the map before's connection, for its old id, is
+    // dropped: the next 0x3336 brings the value along.
+    internal bool SetLocalPlayerPower(int entityId, int combatPower, int gearScore)
+    {
+        if (entityId != _localPlayerEntityId || !_pcMetadataByEntityId.TryGetValue(entityId, out var player))
+            return false;
+
+        var next = player with { CombatPower = combatPower > 0 ? combatPower : player.CombatPower, GearScore = gearScore > 0 ? gearScore : player.GearScore };
+        if (next == player)
+            return false;
+
+        _pcMetadataByEntityId[entityId] = next;
+        _revision++;
+        return true;
     }
 
     public bool UpsertPlayerGroupMembership(int entityId, PlayerGroupMembership membership)

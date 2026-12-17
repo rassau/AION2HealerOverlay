@@ -38,10 +38,10 @@ internal static class SyntheticObservationExtensions
     }
 
     public static void AppendNickname(this IRuntimeObservationSink sink, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
-        int side = 0, int rank = 0, int combatPower = 0)
+        int side = 0, int rank = 0, int combatPower = 0, int gearScore = 0)
     {
         var source = Source();
-        sink.AppendNickname(in source, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower);
+        sink.AppendNickname(in source, uid, nickname, faction, characterClass, isLocalPlayer, originServerId, legionName, side, rank, combatPower, gearScore);
     }
 
     public static void AppendNpcCode(this IRuntimeObservationSink sink, int instanceId, int npcCode)

@@ -17,6 +17,17 @@ internal static class OwnStats
     private static StatTable? s_arrival;
     private static int s_ownId;
     private static long s_gameMaxHp = -1;
+    private static int s_combatPower;
+
+    // The character's own combat power as the last 0x5636 gave it (TryReadCombatPower), 0 until one came: the game sends it
+    // at log-in, before the own-character packet (0x3336), and on each change (229 frames of 35 recordings, 194 of them a
+    // change, 16 Dec 2026). PacketIdentityHandler sets it and gives it to you (the user's wish, 16 Dec 2026: the meter's CP
+    // column).
+    public static int CombatPower
+    {
+        get => Volatile.Read(ref s_combatPower);
+        internal set => Volatile.Write(ref s_combatPower, value);
+    }
 
     // Null until the first table: an overlay started mid-session waits for the next map change or teleport.
     public static StatTable? Current => Volatile.Read(ref s_table);
@@ -66,6 +77,17 @@ internal static class OwnStats
         Volatile.Write(ref s_arrival, null);
         Volatile.Write(ref s_ownId, 0);
         Interlocked.Exchange(ref s_gameMaxHp, -1);
+        CombatPower = 0;
+    }
+
+    // [length][opcode][i32 combat power][u32 0][i32 a second combat power][u32 0], exactly, the first not 0: so in all 229
+    // own 0x5636 of the recordings (16 Dec 2026); the first is the one your group rows carry.
+    internal static bool TryReadCombatPower(ReadOnlySpan<byte> packet, out int combatPower)
+    {
+        var reader = new PacketSpanReader(packet);
+        combatPower = 0;
+        return reader.TryReadVarInt(out _) && reader.TryAdvance(2) && reader.Remaining == 16 && reader.TryReadUInt32Le(out combatPower) && combatPower > 0
+               && reader.TryReadUInt32Le(out var zero) && zero == 0 && reader.TryAdvance(4) && reader.TryReadUInt32Le(out var last) && last == 0;
     }
 
     // [length][opcode][00 00][varint n][n x (u16 id, i32 value)][8 bytes], exactly.

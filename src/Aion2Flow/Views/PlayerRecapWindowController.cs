@@ -52,7 +52,8 @@ internal sealed class PlayerRecapWindowController
         var window = new PlayerRecapWindow
         {
             DataContext = new PlayerRecapViewModel(_store, _settings.Localization, _resources.ResolveServerName,
-                () => _captureService.IsDriverActive ? _captureService.Scene.Owner.MetadataRegistry : null)
+                () => _captureService.IsDriverActive ? _captureService.Scene.Owner.MetadataRegistry : null,
+                shows: () => (_settings.PlayerRecapShowsForceMembers, _settings.PlayerRecapShowsJoinRequests))
         };
         _window = window;
         window.Closed += WindowClosed;

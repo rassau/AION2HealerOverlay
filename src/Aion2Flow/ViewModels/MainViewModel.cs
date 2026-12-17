@@ -71,8 +71,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private readonly List<SceneBossFocusSnapshot> _archivedBossFocusSnapshots = [];
     private readonly List<BossDamageContribution> _archivedBossDamageContributions = [];
     // The main table's parties (Settings → DPS meter: Party numbers, Group rows by party, Add party sum rows), a count that
-    // moves whenever a row's block or Counted does (the earlier pulls fill again with it), and each row's facts while
-    // they're worked out (ResolvePartyGroups).
+    // moves whenever a row's block or Counted does, or its combat power or gear score (the earlier pulls fill again with
+    // it), and each row's facts while they're worked out (ResolvePartyGroups).
     private readonly PartyRows _meterParty;
     private int _partyVersion;
     private readonly List<(byte Number, bool IsYou, PlayerGroupRelation Relation, bool Counted)> _partyFacts = [];
@@ -140,7 +140,34 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     public BossFightViewModel CurrentBossFight { get; }
     public KeyedObservableCollection<int, BossFightViewModel> BossFights { get; } = new(x => x.Key);
 
+    // The list of the map's other boss fights under the table shows: it has one, and it isn't hidden (HidesBossFightList).
     public bool HasBossFights
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    // Settings → DPS meter → Dungeon overview hidden (the user's wish, 17 Dec 2026): the live meter of an All fights scene
+    // leaves out the table, its boss fight section showing the fight going on or the latest pull (RefreshBossFights); the list
+    // below has a setting of its own since build 136 (HidesBossFightList). A history entry shows the table as ever, and with
+    // Boss battles only the table is the boss fight. Set with each snapshot shown.
+    public bool HidesDungeonOverview
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    // Settings → DPS meter → Boss fight list hidden (the user's wish, 17 Dec 2026): the live meter leaves out the list, in
+    // either scene kind (with Boss battles only it holds the pull's other boss fights, with the Target status bar off the pull
+    // too); BossFights is filled as ever. A history entry shows it. Set with each snapshot shown.
+    public bool HidesBossFightList
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    // With it hidden, no pull since the map change or the last reset: a line says so where the table was.
+    public bool HasNoBossFightYet
     {
         get;
         private set => SetFrameProperty(ref field, value);
@@ -560,7 +587,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     {
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.CombatantSortMetric) or nameof(SettingsFlyoutViewModel.CombatantSortAscending)
             or nameof(SettingsFlyoutViewModel.BarColorsByClass) or nameof(SettingsFlyoutViewModel.MeterShowPartyNumbers)
-            or nameof(SettingsFlyoutViewModel.MeterGroupByParty) or nameof(SettingsFlyoutViewModel.ShowPartySumRows))
+            or nameof(SettingsFlyoutViewModel.MeterGroupByParty) or nameof(SettingsFlyoutViewModel.ShowPartySumRows)
+            or nameof(SettingsFlyoutViewModel.MeterShowsDungeonOverview) or nameof(SettingsFlyoutViewModel.MeterShowsBossFightList))
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.LookUpDigitalTwins) && _digitalTwins is not null)
         {
@@ -607,6 +635,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowCreditedColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowDeathsColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.MeterShowDeaths) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.ShowCombatPowerColumn) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.ShowGearScoreColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowBossShareColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.MeterColumnOrder))
@@ -921,7 +951,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         using var deferral = Combatants.SuspendNotifications();
         SyncCombatantRows(Combatants, snapshot, onlyTableRows: false);
-        // Before the pulls copy the blocks and their fills go by _partyVersion.
+        // Before the pulls copy the blocks (and the combat power and gear score) and their fills go by _partyVersion.
         ResolvePartyGroups();
 
         // A player whose row went over to another of their ids (they came back: SameCharacterIds) stays selected there, on
@@ -946,7 +976,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 SelectedCombatant = null;
         }
 
-        // The boss shares first, as the rows can go by them.
+        // The boss shares first, as the rows can go by them; the boss fights by whether the overview and the list show.
+        HidesDungeonOverview = !IsViewingArchivedEncounter && snapshot.Kind != SceneKind.Boss && !SettingsFlyout.MeterShowsDungeonOverview;
+        HidesBossFightList = !IsViewingArchivedEncounter && !SettingsFlyout.MeterShowsBossFightList;
         var liveFrame = IsViewingArchivedEncounter ? (SceneReadModelFrame?)null : _latestLiveFrame;
         RefreshBossFocus(liveFrame, snapshot);
 
@@ -1203,11 +1235,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // A history entry saved before build 122 kept no counted damage taken: its recovery times go by all of it, as then.
     private bool ShowsEntrySavedBeforeUhsRule => IsViewingArchivedEncounter && SelectedEncounterHistory?.Record.ScenePayload.SavedBeforeUhsRule == true;
 
-    // Fight sections list the players the table lists (onlyTableRows), with the fight's numbers.
+    // Fight sections list the players the table lists (onlyTableRows), with the fight's numbers; the table's rows also get
+    // their combat power and gear score, which the fight sections copy (CopySamePlayerNumbers).
     private void SyncCombatantRows(KeyedObservableCollection<int, CombatantRowViewModel> rows, SceneCombatSnapshot snapshot, bool onlyTableRows)
     {
         var includeOverhealing = SettingsFlyout.IncludeOverhealing;
         var savedBeforeUhsRule = ShowsEntrySavedBeforeUhsRule;
+        var (context, samePlayers, live, powerFormat) = (DisplayContext, DisplayedSamePlayers, !IsViewingArchivedEncounter, Localization["GroupFrame_PowerTip"]);
         using var deferral = rows.SuspendNotifications();
         foreach (var row in deferral.Snapshot)
         {
@@ -1253,7 +1287,39 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             row.Credited = data.Credited;
             row.Deaths = data.Deaths;
             row.ShowAlive(DeadMillisecondsOf(row.Id, snapshot), snapshot.EncounterTime);
+            // A change fills the pulls again (_partyVersion), as they can go by them.
+            if (!onlyTableRows)
+            {
+                var (power, gear) = PowerOf(context, live, SamePlayerIdsOf(samePlayers, row.Id), row.Id);
+                if (row.ShowPower(power, gear, powerFormat))
+                    _partyVersion++;
+            }
         }
+    }
+
+    // A row's combat power and gear score (the user's wish, 16 Dec 2026), 0 for a part not known, by all its ids
+    // (SameCharacterIds, ids null for one), its own first: live, a member of your party or force from their heartbeats
+    // (GroupLeaves.MemberPowerOf; you have none, and one who left goes back to their spawn's), else from their latest spawn,
+    // yours from your own packets (PcMetadata). A history entry keeps what its PcMetadata had: the spawns' and yours (none
+    // before build 133's gear score, nor before 1.0.110's combat power).
+    // ponytail: heartbeat values aren't journaled, so a history entry shows a member's spawn values instead (a battlefield's
+    // look normalised); journal them as PcMetadata if that ever matters. Per row and refresh a SamePlayerIdsOf walk and a
+    // GroupLeaves lock, as ResolvePartyGroups' note says.
+    private static (int Power, int Gear) PowerOf(SceneDisplayContext? context, bool live, List<int>? ids, int id)
+    {
+        var (power, gear, spawnPower, spawnGear) = (0, 0, 0, 0);
+        for (var j = 0; j < (ids?.Count ?? 1) && context is not null; j++)
+        {
+            var each = ids?[j] ?? id;
+            if (!context.TryResolvePcMetadata(each, out var pc))
+                continue;
+
+            var known = live && !pc.IsLocalPlayer ? GroupLeaves.MemberPowerOf(each) : default;
+            (power, gear) = (power > 0 ? power : known.Power, gear > 0 ? gear : known.Gear);
+            (spawnPower, spawnGear) = (spawnPower > 0 ? spawnPower : pc.CombatPower, spawnGear > 0 ? spawnGear : pc.GearScore);
+        }
+
+        return (power > 0 ? power : spawnPower, gear > 0 ? gear : spawnGear);
     }
 
     // The game gives a player who comes back (from another map or a log-out, say) a new id. The scene counts all of one
@@ -1291,16 +1357,17 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // A boss fight's rows are the table's players: each shows its table row's number, so an id has one number everywhere, and
-    // its block and whether it counted (ResolvePartyGroups), so it's in the same party everywhere. Run on every refresh, also
-    // for a finished fight that isn't filled again, as a name or server can come later (a block's change fills it again).
+    // its block and whether it counted (ResolvePartyGroups), so it's in the same party everywhere; and its combat power,
+    // gear score and their hover text. Run on every refresh, also for a finished fight that isn't filled again, as a name or
+    // server can come later (a block's change fills it again, as does a change of the combat power or gear score).
     private void CopySamePlayerNumbers(KeyedObservableCollection<int, CombatantRowViewModel> rows)
     {
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
-            (row.Repeat, row.PartyGroup, row.Counted) = Combatants.TryGetValue(row.Id, out var tableRow)
-                ? (tableRow.Repeat, tableRow.PartyGroup, tableRow.Counted)
-                : (0, 0, false);
+            (row.Repeat, row.PartyGroup, row.Counted, row.CombatPower, row.GearScore, row.PowerTip) = Combatants.TryGetValue(row.Id, out var tableRow)
+                ? (tableRow.Repeat, tableRow.PartyGroup, tableRow.Counted, tableRow.CombatPower, tableRow.GearScore, tableRow.PowerTip)
+                : (0, 0, false, double.NaN, double.NaN, null);
         }
     }
 
@@ -1414,11 +1481,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // The section under the bar shows the newest fight of a boss in the bar. A wipe, or a training dummy pull (no bar),
-    // stays there, bar or not, until the next pull; every other fight sits folded in the list below the table.
+    // stays there, bar or not, until the next pull; every other fight sits folded in the list below the table. With the
+    // dungeon overview hidden, a boss the bar would show brings up its newest fight, bar or not (a boss-kind add killed
+    // mid-fight doesn't hide the fight going on), else the map's latest pull stays, whatever its end, until the next one.
     private void RefreshBossFights(IReadOnlyList<SceneBossFight> fights, Guid encounterId, bool archived)
     {
         var current = -1;
-        for (var i = fights.Count - 1; i >= 0 && current < 0 && SettingsFlyout.ShowFocusStatusBar; i--)
+        for (var i = fights.Count - 1; i >= 0 && current < 0 && (SettingsFlyout.ShowFocusStatusBar || HidesDungeonOverview); i--)
         {
             foreach (var group in _bossFocusDisplayGroups)
             {
@@ -1430,7 +1499,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             }
         }
 
-        if (current < 0 && !archived && SettingsFlyout.ShowFocusStatusBar && fights.Count > 0 && fights[^1] is { Outcome: BossFightOutcome.Reset } or { IsTrainingDummy: true })
+        if (current < 0 && !archived && fights.Count > 0 &&
+            (HidesDungeonOverview || SettingsFlyout.ShowFocusStatusBar && fights[^1] is { Outcome: BossFightOutcome.Reset } or { IsTrainingDummy: true }))
             current = fights.Count - 1;
 
         _currentBossFightIndex = current;
@@ -1492,14 +1562,15 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             BossFights.Sort(static (left, right) => left.Key.CompareTo(right.Key));
         }
 
-        HasBossFights = BossFights.Count > 0;
+        HasBossFights = BossFights.Count > 0 && !HidesBossFightList;
+        HasNoBossFightYet = HidesDungeonOverview && fights.Count == 0;
         BossFightListTitle = string.Format(Localization["BossFight_List"], BossFights.Count);
     }
 
     // Everything FillBossFight reads for a fight of the list: the fight, the table's players (Version), the boss's name
     // (its NPC code; game data and language go with _displayContextVersion, and at once with the culture), the settings,
     // the Time alive column's read, and the parties: grouped or not, their Sum rows shown or not, and the rows' blocks and
-    // Counted (PartyVersion).
+    // Counted, combat power and gear score (PartyVersion).
     internal readonly record struct BossFightFill(SceneBossFight Fight, Guid EncounterId, bool Archived, int TableVersion, int NpcCode, int DisplayVersion,
         System.Globalization.CultureInfo Culture, bool IncludeOverhealing, CombatantSortMetric SortMetric, bool SortAscending, int TimeLimitMinutes,
         bool BarColorsByClass, int TimeAliveVersion, bool GroupsByParty, bool PartySums, int PartyVersion);
@@ -1894,6 +1965,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             SettingsFlyout.ShowDeathsColumn,
             SettingsFlyout.ShowTimeAliveColumn,
             SettingsFlyout.ShowDamagePerSecondAliveColumn,
+            SettingsFlyout.ShowCombatPowerColumn,
+            SettingsFlyout.ShowGearScoreColumn,
             SettingsFlyout.ShowBossShareColumn,
             SettingsFlyout.ShowTotalDamagePerSecond,
             SettingsFlyout.UseCompactMainMetrics);
@@ -2035,6 +2108,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             CombatantSortMetric.Deaths => row.Deaths,
             CombatantSortMetric.TimeAlive => row.TimeAlive,
             CombatantSortMetric.DamagePerSecondAlive => row.DamagePerSecondAlive,
+            CombatantSortMetric.CombatPower => row.CombatPower,
+            CombatantSortMetric.GearScore => row.GearScore,
             CombatantSortMetric.BossShare => row.BossShareRatio,
             _ => row.DamagePerSecond
         };

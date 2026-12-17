@@ -15,7 +15,7 @@ internal readonly record struct MapScale(int MetersAcross, int StretchXPercent, 
 
 // How the marks look, as Settings → Map sets them: the players' icons, the Hidden Cubes' diamonds (corner to corner) and
 // the arrows up and down, each so many px wide, where a player's rank goes, and how wide the line of a pet's creature's
-// gold ring is and that of a ring round a player's disc (your legion's green, your party's and force's blue).
+// gold ring is and that of a ring round a player's disc (your legion's green, your party's and force's blue, the red).
 internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, int ArrowSize, MapRankPlacement RankPlacement, int PetRingWidth, int RingWidth);
 
 // The map frame's marks (MapViewModel) top-down over the game's minimap: you in the middle, as many metres across its
@@ -23,10 +23,10 @@ internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, in
 // round the minimap's own dot, a Hidden Cube a gold diamond, a Large Hidden Cube's 1.4 times as large (an arrow beside it
 // when it lies above or below you, both faded while the cube is out of your range), a player their class's icon in red (an
 // enemy) or green on a dark disc (with the same arrow, their rank in short if set, and a green ring round the disc for
-// your legion, a blue one for your party and force); while calibrating a white ring round each monster with a minimap
-// dot, a cross where you stand and the map's edge. While the cursor is on a player's icon (MapWindow looks where it is,
-// PlayerAt), their name over it, over every mark (Hover). All of it faded while your position is a guess. Drawn anew only
-// when something changed (Show, Hover).
+// your legion, a blue one for your party and force, a red one breathing for a party member low on HP); while calibrating
+// a white ring round each monster with a minimap dot, a cross where you stand and the map's edge. While the cursor is on a
+// player's icon (MapWindow looks where it is, PlayerAt), their name over it, over every mark (Hover). All of it faded while
+// your position is a guess. Drawn anew only when something changed (Show, Hover).
 public sealed class MapView : Control
 {
     private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
@@ -38,8 +38,9 @@ public sealed class MapView : Control
     private static readonly IImmutableBrush EnemyRed = new ImmutableSolidColorBrush(Color.Parse("#F07C82")), AllyGreen = new ImmutableSolidColorBrush(Color.Parse("#6FD38A"));
     private static readonly IImmutableBrush White = new ImmutableSolidColorBrush(Colors.White);
     // Each line with a dark edge either side, so it reads on light and dark ground alike: the pets' creatures' gold rings
-    // (PetRingPens), the calibration's white, and the players' rings (RingPens), your legion's in the allies' green and
-    // your party's and force's in a clear blue (the overlay had no group colour; the group frame's aura blue is paler).
+    // (PetRingPens), the calibration's white, and the players' rings (RingPens), your legion's in the allies' green,
+    // your party's and force's in a clear blue (the overlay had no group colour; the group frame's aura blue is paler) and a
+    // party member's low on HP in the enemies' red, the group frame's low-HP red too.
     private static readonly IImmutableBrush GroupBlue = new ImmutableSolidColorBrush(Color.Parse("#4DA3FF"));
     private static readonly IPen WhiteLine = new ImmutablePen(White, 1.5), WhiteEdge = new ImmutablePen(Dark, 3.5);
     private static readonly IPen CubeRim = new ImmutablePen(Dark, 1.5);
@@ -58,31 +59,35 @@ public sealed class MapView : Control
     private static readonly Dictionary<CharacterClass, IImmutableBrush> ClassMasks = [];
     private static readonly Dictionary<int, (Geometry Up, Geometry Down)> Arrows = [];
     private static readonly Dictionary<int, (IPen Edge, IPen Line)> PetRingPens = [];
-    private static readonly Dictionary<int, (IPen Edge, IPen Legion, IPen Group)> RingPens = [];
+    private static readonly Dictionary<int, (IPen Edge, IPen Legion, IPen Group, IPen Low)> RingPens = [];
     private static readonly Dictionary<(string Text, double Size), (Geometry Shape, Rect Ink)?> Ranks = [];
     private readonly List<MapMark> _marks = [];
     private MapScale _scale;
     private bool _faded, _calibrating;
     private MapLook _look;
+    private double _pulse = 1;
     private (int EntityId, string Name)? _hover;
 
-    // For the tests: the marks drawn, and how; the name shown.
+    // For the tests: the marks drawn, and how; the red rings' opacity; the name shown.
     internal IReadOnlyList<MapMark> Marks => _marks;
 
     internal (MapScale Scale, bool Faded, bool Calibrating, MapLook Look) Drawn => (_scale, _faded, _calibrating, _look);
 
+    internal double Pulse => _pulse;
+
     internal (int EntityId, string Name)? Hovered => _hover;
 
     // What to draw, each frame: drawn anew only when it changed (the players are read, and your position runs on, in the
-    // map's frames, 10-60 a second, MapViewModel; the creatures move about once a second).
-    internal void Show(List<MapMark> marks, MapScale scale, bool faded, bool calibrating, MapLook look)
+    // map's frames, 10-60 a second, MapViewModel; the creatures move about once a second). pulse: the red rings' opacity
+    // (MapViewModel.Pulse), which changes at each map frame only while one shows.
+    internal void Show(List<MapMark> marks, MapScale scale, bool faded, bool calibrating, MapLook look, double pulse = 1)
     {
-        if ((scale, faded, calibrating, look) == (_scale, _faded, _calibrating, _look) && marks.SequenceEqual(_marks))
+        if ((scale, faded, calibrating, look, pulse) == (_scale, _faded, _calibrating, _look, _pulse) && marks.SequenceEqual(_marks))
             return;
 
         _marks.Clear();
         _marks.AddRange(marks);
-        (_scale, _faded, _calibrating, _look) = (scale, faded, calibrating, look);
+        (_scale, _faded, _calibrating, _look, _pulse) = (scale, faded, calibrating, look, pulse);
         InvalidateVisual();
     }
 
@@ -212,11 +217,11 @@ public sealed class MapView : Control
 
     // A player: their class's icon filled red or green through the icon as a mask (a dot while the class isn't known) on a
     // disc of the map's dark, with a ring round the disc as wide as set (Ring width, 2 px at first) for one of your legion
-    // (green) or your party or force (blue), its dark edge 1 px either side at every width, as the pets' gold rings have;
-    // their rank in short where set, 2 px off the disc or its ring (beside it on the other side where the map's edge would
-    // cut it off), its text half the icon's size and at least 9 px; and while they stand above or below you a cube's green
-    // or red arrow, 2 px off the disc or its ring on its right, outside the rank when that's on the right too or wider than
-    // the disc (both on the left at the map's right edge).
+    // (green) or your party or force (blue; red for a party member low on HP), its dark edge 1 px either side at every
+    // width, as the pets' gold rings have; their rank in short where set, 2 px off the disc or its ring (beside it on the
+    // other side where the map's edge would cut it off), its text half the icon's size and at least 9 px; and while they
+    // stand above or below you a cube's green or red arrow, 2 px off the disc or its ring on its right, outside the rank
+    // when that's on the right too or wider than the disc (both on the left at the map's right edge).
     // ponytail: an opacity mask per icon; with the players read ten times a second that's light even for a zerg's 400.
     // Tinted bitmaps made once per class and side are the upgrade if a big fight ever shows it.
     private void Player(DrawingContext context, MapMark mark, Point at, Size size)
@@ -230,8 +235,17 @@ public sealed class MapView : Control
         {
             var wide = _look.RingWidth;
             if (!RingPens.TryGetValue(wide, out var pens))
-                RingPens[wide] = pens = (new ImmutablePen(Dark, wide + 2), new ImmutablePen(AllyGreen, wide), new ImmutablePen(GroupBlue, wide));
-            Ring(context, at, disc + wide / 2d, pens.Edge, mark.Ring == MapRing.Group ? pens.Group : pens.Legion);
+                RingPens[wide] = pens = (new ImmutablePen(Dark, wide + 2), new ImmutablePen(AllyGreen, wide), new ImmutablePen(GroupBlue, wide), new ImmutablePen(EnemyRed, wide));
+            var radius = disc + wide / 2d;
+            if (mark.Ring == MapRing.LowHp)
+            {
+                // A party member low on HP (the user's wish, 16 Dec 2026): the red line breathes (Pulse), its dark edge stays.
+                context.DrawEllipse(null, pens.Edge, at, radius, radius);
+                using (context.PushOpacity(_pulse))
+                    context.DrawEllipse(null, pens.Low, at, radius, radius);
+            }
+            else
+                Ring(context, at, radius, pens.Edge, mark.Ring == MapRing.Group ? pens.Group : pens.Legion);
         }
 
         if (Mask(mark.Class) is { } mask)

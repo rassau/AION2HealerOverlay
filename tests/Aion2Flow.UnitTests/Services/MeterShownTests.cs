@@ -27,6 +27,52 @@ public sealed class MeterShownTests
         Assert.Equal((true, 7), (next.MeterShown, next.MaxVisibleCombatantRows));
     }
 
+    // The meter's Dungeon overview (build 135), unlike the meter itself, stays hidden: saved as it's switched, read at the
+    // next start.
+    [Fact]
+    public void The_Dungeon_Overview_Stays_Hidden_At_The_Next_Start()
+    {
+        using var overlay = new Overlay();
+        Assert.True(overlay.Start().MeterShowsDungeonOverview);
+        overlay.Start().MeterShowsDungeonOverview = false;
+
+        Assert.False(new SettingsService(overlay.SettingsPath).Current.MeterShowsDungeonOverview);
+        Assert.False(overlay.Start().MeterShowsDungeonOverview);
+    }
+
+    // The meter's Boss fight list (build 136) likewise, the Dungeon overview left shown.
+    [Fact]
+    public void The_Boss_Fight_List_Stays_Hidden_At_The_Next_Start()
+    {
+        using var overlay = new Overlay();
+        Assert.True(overlay.Start().MeterShowsBossFightList);
+        overlay.Start().MeterShowsBossFightList = false;
+
+        Assert.False(new SettingsService(overlay.SettingsPath).Current.MeterShowsBossFightList);
+        var next = overlay.Start();
+        Assert.Equal((false, true), (next.MeterShowsBossFightList, next.MeterShowsDungeonOverview));
+    }
+
+    // The player recap's Force members and Join requests (build 136, Settings → Player history) likewise: shown at first,
+    // each saved as it's switched, read at the next start.
+    [Fact]
+    public void The_Recaps_Force_And_Join_Requests_Stay_Hidden_At_The_Next_Start()
+    {
+        using var overlay = new Overlay();
+        var settings = overlay.Start();
+        Assert.Equal((true, true), (settings.PlayerRecapShowsForceMembers, settings.PlayerRecapShowsJoinRequests));
+        settings.PlayerRecapShowsForceMembers = false;
+        Assert.False(new SettingsService(overlay.SettingsPath).Current.PlayerRecapShowsForceMembers);
+        settings.PlayerRecapShowsJoinRequests = false;
+        Assert.False(new SettingsService(overlay.SettingsPath).Current.PlayerRecapShowsJoinRequests);
+
+        var next = overlay.Start();
+        Assert.Equal((false, false), (next.PlayerRecapShowsForceMembers, next.PlayerRecapShowsJoinRequests));
+        next.PlayerRecapShowsForceMembers = true;
+        var last = overlay.Start();
+        Assert.Equal((true, false), (last.PlayerRecapShowsForceMembers, last.PlayerRecapShowsJoinRequests));
+    }
+
     // "All minimized": a scene saved with the meter hidden keeps it closed like every frame, and applied (also by its
     // shortcut) it hides them all; a scene with the meter open or folded shows it again, folded as it was saved, and so does
     // a workflow applying one.

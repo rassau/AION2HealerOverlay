@@ -1,11 +1,17 @@
 namespace Cloris.Aion2Flow.Capture.Streams;
 
-// The game's "dungeon cleared": 0x0244 with a body of exactly 00 00. In the recordings it came in 10 of 10 final-boss kills
-// on dungeon maps (600013 twice, 600033, 600073 twice, Abyssal Forge: Ludra 600081 twice, 610052 twice, 620011), 3-12 s
-// after the final boss's kill, never after an earlier boss and never on any other map; nightmare and tiered instances
-// (200003, 9100xx) send none (13 Dec 2026). Only counted, for the player history (PlayerHistoryRecorder: a run is cleared
-// when the count went up during it), and only as the stream brings it (PacketOpcodeDispatcher), as a slice the parser tries
-// out could look like it. The frame goes on to the rest of the parser as before.
+// The game's "dungeon cleared": 0x0044 with any body, or 0x0244 with a body of exactly 00 00. In all 74 recordings (to
+// 16 Dec 2026) 0x0044 came at 16 of 16 final-boss clears on dungeon maps, 0.0-0.2 s after the final boss's HP 0, and never
+// anywhere else: not at an earlier boss, not on another map. 0x0244 came at 14 of the 16, 3-12 s after the kill: the game
+// skipped it twice on 16 Dec 2026 (Season 2), which left a cleared run not cleared (b135). The body of 0x0044 isn't
+// checked: its first bytes, 04 00 in all 16, may be the group's member count, which a smaller group could send otherwise.
+// Nightmare and tiered instances (200003, 9100xx) send neither. Only counted, for the player history
+// (PlayerHistoryRecorder: a run is cleared when the count went up during it), and only as the stream brings it
+// (PacketOpcodeDispatcher), as a slice the parser tries out could look like it. The frame goes on to the rest of the
+// parser as before.
+// ponytail: a clear that brings both frames counts twice. Harmless: the recorder ends a run at the first rise and opens a
+// new one only at a map change or a new copy of the map (36 s or more after a kill in the recordings), so the second rise
+// finds no run. Count a clear once (no rise within 15 s of the last) if a run ever opens between the two.
 internal static class DungeonCleared
 {
     private static long s_count;
@@ -15,7 +21,7 @@ internal static class DungeonCleared
     // body: what follows the opcode.
     public static void Observe(byte opcode0, byte opcode1, ReadOnlySpan<byte> body)
     {
-        if (opcode0 == 0x02 && opcode1 == 0x44 && body is [0, 0])
+        if (opcode1 == 0x44 && (opcode0 == 0x00 || (opcode0 == 0x02 && body is [0, 0])))
             Interlocked.Increment(ref s_count);
     }
 }

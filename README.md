@@ -86,6 +86,9 @@ Turned on under Settings → **Group frame**:
   optional DPS check against a time limit and an optional **Sum** row that adds up its players, with the UHS, damage
   taken and recovery time of you and your party (Settings → **DPS meter**). Like the table, it lists no more rows
   than **Visible rows** and scrolls the rest.
+- Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the live meter shows the boss fight
+  going on, or the last one until the next pull, instead of the table of the whole map. The list of the map's boss
+  fights under it has its own setting right below, **Boss fight list**; turn off both and only the boss fight shows.
 - In a force, which party each player is in: a small box with its number (1 to 4) before their class icon
   (**Party numbers**), each party's players together, the parties in the order of their sum of the sorted column
   (**Group rows by party**), and a **Sum** row under each party (**Add party sum rows**), in the table and every boss
@@ -99,6 +102,10 @@ Turned on under Settings → **Group frame**:
   each player's seconds alive and their share of the time, as their details do (80 s (40%) in a 200 s fight), and a
   **DPS alive** column (off at first) their damage per second over that time alive, so a death doesn't pull it down
   (Settings → **DPS meter**).
+- Each player's combat power and gear score: hover their name and class, or show the **CP** and **GS** columns (off at
+  first), which sort the meter with a click like the others. A member of your party or force shows what their group
+  data sent last, anyone else what they had when they last came into sight, and you what the game sends about you
+  (your combat power at log-in and when it changes, your gear score with each map change).
 - A right-click on a player's row opens their details in a frame of their own (**Open details in own frame**): it stays
   on that entry and player while the meter shows another, a live one keeps updating, and several can be open at once.
 - A grip in the meter's bottom right corner (shown while the overlay has focus and the meter isn't folded) sets how
@@ -177,11 +184,14 @@ The **player history** opens with the book button in the meter's title bar, righ
 
 - Everyone you've been in a dungeon run with, in your party or your force. A run is one visit to a dungeon's map (the
   maps 600000–699999, the tiered instances, the Abyss Corridor and Nightmare), from your arrival until you arrive on
-  another map, teleports and wipes inside included, or until the game says the dungeon is cleared: then it ends there
-  and is kept right away. Otherwise it's kept as you leave, with everyone who was in your party at any time of it, or
-  else in your force; a run with no one else isn't kept. The history starts empty and records while the overlay runs.
-- Each player with their server and class, the runs together, how many were cleared, when you last played together and
-  the first line of your note; search by name or server, and sort by last played, runs together or name.
+  another map or in a new copy of the same dungeon, teleports and wipes inside included, or until the game says the
+  dungeon is cleared: then it ends there and is kept right away. Otherwise it's kept as you leave, with everyone who was
+  in your party at any time of it, or else in your force; a run with no one else isn't kept. The history starts empty
+  and records while the overlay runs.
+- Each player with their class, name and server, when you last played together, the runs together, how many were
+  cleared and the first line of your note; search by name or server. A click on a column's heading sorts the list by
+  it (last played the newest first, as at first, runs and cleared the most first, the others from A), a second click
+  the other way round; the order is kept for the next start.
 - A click opens a player's page: when you first and last met, the runs together (cleared, in your party or only in your
   force), your note (kept when you click elsewhere) and every run with its dungeon, start, time (until it was cleared, in
   Nightmare and tiered dungeons until its last boss fell, or else until you left), result, the bosses killed of its
@@ -192,7 +202,9 @@ The **player history** opens with the book button in the meter's title bar, righ
   right now whom you've been in a dungeon with before, your party first: server, class, runs together and cleared, the
   day you last played together and the first line of your note (all of it on hover). A click opens them in the player
   history; players you meet for the first time aren't listed. Below them, under **Join requests**, the same for players
-  you've played with who ask to join your group finder listing, while the request is open.
+  you've played with who ask to join your group finder listing, while the request is open. Turn off **Force members**
+  or **Join requests** (Settings → **Player history**, both shown at first) and the recap leaves out your force's other
+  parties or the join requests; your party is always listed.
 
 ### Rotation explorer
 
@@ -222,10 +234,10 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   on or off, and opens the digital twin library, the player history and the rotation explorer.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off, left of the eye a hand that
   switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
-  that opens its tab of the settings (the player recap and the player history have none: they have no settings of their
-  own); the meter has its gear and hand there too. With **Title line always clickable** (on for the meter at first) a
-  frame's title line takes clicks then anyway, to give the overlay focus. A click on the title line minimizes the frame
-  while the overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it brings
+  that opens its tab of the settings (the player recap's and the player history's open the one tab they share); the
+  meter has its gear and hand there too. With **Title line always clickable** (on for the meter at first) a frame's
+  title line takes clicks then anyway, to give the overlay focus. A click on the title line minimizes the frame while
+  the overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it brings
   them all back (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
@@ -259,9 +271,13 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   as G, 3★ or 6 (below it, above, beside or on it, as you set; in gold for an enemy of a rank Players in sight alerts
   you of); a player of your legion gets a green ring round the icon (unless you turn those off; your party and force
   keep the blue one); never anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the
-  arrows, and how wide the pets' gold rings and the blue and green rings are). With more players around than
-  **Players shown** (50 at first, 5 to 300), only the highest-ranked show; enemies whose last aimed skill went at you,
-  your party and force and your legion's allies are never left out, drawn over the others, the first named on top.
+  arrows, and how wide the pets' gold rings and the players' green, blue and red rings are). With more players around
+  than **Players shown** (50 at first, 5 to 300), only the highest-ranked show; enemies whose last aimed skill went at
+  you, your party and force and your legion's allies are never left out, drawn over the others, the first named on
+  top. With **Lowest HP on top** (on at first while you play a Cleric) your party is drawn by HP instead, the lowest on
+  top, over the rest of your force; a party member below the **Low HP ring** share of their HP (50 % at first) has a
+  red ring that pulses instead of the blue one. With **Boss battles only** both go by HP during boss fights only, as
+  HP is recorded only then.
   Point at a player's icon to see their name, as Players in sight names them.
   **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as the
   Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
@@ -367,12 +383,13 @@ from 1.0.75 on with a short version first.
   meter away to its title and bottom bar.
 - Use the reset button or your configured global shortcut to end the current encounter and start a fresh one.
 - Select a combatant to open detailed outgoing/incoming statistics and skill breakdowns.
-- Open **Settings** (the gear in the meter's title bar) for a window with a tab each for general settings, the hotkeys,
-  scenes, workflows, every frame's scale and opacity (the map frame has no scale, the player recap and the player history
-  neither) and where it takes clicks while the game has focus, sounds, the meter, the group frame, the skill monitor, the
-  fight graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP
-  frame, the digital twin library, the rotation explorer and the system (packet recording, updates, patch notes). A
-  frame's own gear opens its tab, and every setting explains itself on hover.
+- Open **Settings** (the gear in the meter's title bar) for a window with tabs down the left for general settings, the
+  hotkeys, scenes, workflows, every frame's scale and opacity (the map frame has no scale) and where it takes clicks
+  while the game has focus, sounds and the system (packet recording, updates, patch notes), and beside them the
+  **Frames** column with a tab for each frame and window: the meter, the group frame, the skill monitor, the fight
+  graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame,
+  the digital twin library, the player history (with the player recap) and the rotation explorer. A frame's own gear
+  opens its tab, and every setting explains itself on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;

@@ -670,6 +670,13 @@ public class SceneTimelineContractTests
         sink.AppendNpcCode(42, 2000002);
         Assert.True(sink.IsKnownEntity(42));
         Assert.False(sink.IsKnownEntity(99));
+
+        // Your combat power by your id alone (0x5636) makes no entity known: a late one names the map before's id
+        // (StateCodes.IsOwnPowerOnly). A claim by the id does.
+        sink.AppendNickname(5012, string.Empty, isLocalPlayer: true, combatPower: 250_000);
+        Assert.False(sink.IsKnownEntity(5012));
+        sink.AppendNickname(5012, string.Empty, isLocalPlayer: true);
+        Assert.True(sink.IsKnownEntity(5012));
     }
 
     [Fact]

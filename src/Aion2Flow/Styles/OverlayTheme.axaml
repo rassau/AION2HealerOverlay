@@ -914,6 +914,16 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
+    <!-- The combat power in the meter's rows (b133), a text as the Players in sight list writes it ("192k"): as the numbers. -->
+    <Style Selector="TextBlock.OverlayRowMetric">
+        <Setter Property="Foreground" Value="{StaticResource OverlayBrush.RowMetricText}" />
+        <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="controls|NumericBlock.OverlayRowMetricStrong">
         <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Primary}" />

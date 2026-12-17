@@ -9,6 +9,9 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 // The own stat table (0x4936), its changes (0x4a36) and the stats tab built from it. The tables are the character's of
 // 30 Nov 2026: histories/Full_Login_and_teleport with all gear on, and histories/striping_gear after taking all of it off
 // (its 0x4936 plus every own 0x4a36 to the end). The expected numbers are the game's stats tab in screenshots of both.
+// OwnStats is the process's, which replays clear as they start, and an own-character packet sets PetProgress' and
+// GroupLeaves' own character: the class runs apart from the others that parse frames (CaptureStoresCollection).
+[Collection(CaptureStoresCollection.Name)]
 public sealed class OwnStatsTests
 {
     [Fact]
@@ -123,6 +126,55 @@ public sealed class OwnStatsTests
         // A battlefield's template has 62-64 ids.
         Assert.True(Table(WithGear[..124]).IsTemplate);
     }
+
+    // Your combat power (0x5636; the user's wish, 16 Dec 2026): [combat power][0][another number][0], 16 bytes in all 229
+    // frames of 35 recordings. A frame one byte short or long, a 0 that isn't, or no power is something else.
+    [Fact]
+    public void Only_A_Power_Frame_Of_16_Bytes_Gives_Your_Combat_Power()
+    {
+        Assert.True(OwnStats.TryReadCombatPower(PowerFrame(192_378), out var power));
+        Assert.Equal(192_378, power);
+        Assert.False(OwnStats.TryReadCombatPower(PowerFrame(192_378)[..^1], out _));
+        Assert.False(OwnStats.TryReadCombatPower([.. PowerFrame(192_378), 0], out _));
+        Assert.False(OwnStats.TryReadCombatPower(PowerFrame(192_378, second: 1), out _));
+        Assert.False(OwnStats.TryReadCombatPower(PowerFrame(192_378, last: 1), out _));
+        Assert.False(OwnStats.TryReadCombatPower(PowerFrame(0), out _));
+    }
+
+    // As the capture runs it, at log-in: your combat power comes before any id of yours (0x5636), is kept, and goes to you
+    // with the own-character packet (0x3336, player 42 of OwnCharacterNumberTests' header, level 45 and gear score 2,860
+    // right after it). One inside another frame's body is no frame of the stream: nothing. One as the stream brings it,
+    // your id known, goes to you. Clear forgets the one kept. Checked in the scene, where the values are shown.
+    [Fact]
+    public void The_Frame_Parser_Gives_Your_Combat_Power_To_You()
+    {
+        const long at = 1_796_036_000_000;
+        var scene = new SceneLiveReadModel();
+        using var processor = new PacketStreamProcessor(SceneSinkFactory.CreateForLive(scene)(), null);
+        var connection = new TcpConnection(1, 2, 3, 4);
+        // An HP update first, as the stream is only picked up at an opcode it knows.
+        Assert.True(processor.AppendAndProcess(BuildLengthPrefixedEnvelope(Convert.FromHexString("14008D93A101020100" + "76EEA20000000000")), in connection, at));
+
+        processor.AppendAndProcess(BuildLengthPrefixedEnvelope(PowerFrame(192_378)), in connection, at + 100);
+        processor.AppendAndProcess(BuildLengthPrefixedEnvelope(BuildFrame(0x33, 0x36, [.. OwnCharacterNumberTests.Header, .. BitConverter.GetBytes(45), .. BitConverter.GetBytes(2_860), .. new byte[100]])), in connection, at + 200);
+        Assert.Equal((true, 192_378, 2_860), You());
+
+        processor.AppendAndProcess(BuildLengthPrefixedEnvelope(BuildFrame(0x2a, 0x38, PowerFrame(250_000))), in connection, at + 300);
+        Assert.Equal((true, 192_378, 2_860), You());
+        processor.AppendAndProcess(BuildLengthPrefixedEnvelope(PowerFrame(193_004)), in connection, at + 400);
+        Assert.Equal((true, 193_004, 2_860), You());
+        OwnStats.Clear();
+        Assert.Equal(0, OwnStats.CombatPower);
+
+        (bool, int, int) You()
+        {
+            scene.CreateFrame();
+            return scene.Owner.MetadataRegistry.TryGetPcMetadata(42, out var you) ? (you.IsLocalPlayer, you.CombatPower, you.GearScore) : default;
+        }
+    }
+
+    private static byte[] PowerFrame(int combatPower, int second = 0, int last = 0) =>
+        BuildFrame(0x56, 0x36, [.. BitConverter.GetBytes(combatPower), .. BitConverter.GetBytes(second), .. BitConverter.GetBytes(201_544), .. BitConverter.GetBytes(last)]);
 
     private static readonly byte[] RingOff = ChangeFrame(6246, (28, 1321), (199, 3062), (218, 9703), (255, 551), (307, 10127), (317, 1609));
 

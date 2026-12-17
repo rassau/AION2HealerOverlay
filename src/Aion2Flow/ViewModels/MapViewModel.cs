@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
+using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -24,12 +25,14 @@ internal enum MapMarkKind
 }
 
 // The ring round a player's icon (the user's wish, 3 Dec 2026): green for one of your legion (with Legion rings shown), blue
-// for your party or force (blue wins; not for one who left them: GroupLeaves), none for the others.
+// for your party or force (blue wins; not for one who left them: GroupLeaves), none for the others; red instead of blue
+// for a member of your party below the Low HP ring's share of their HP (the user's wish, 16 Dec 2026; MapView pulses it).
 internal enum MapRing
 {
     None,
     Legion,
     Group,
+    LowHp,
 }
 
 // Where a player's rank goes on the map (Settings → Map → Rank placement): under the icon (at first), over it, left or
@@ -56,13 +59,14 @@ internal readonly record struct MapMark(MapMarkKind Kind, float East, float Sout
 // 2 s old, run on while you move with Use momentum on, a guess up to 10 s, then none), the living creatures in sight whose
 // loot feeds a pet the pet farming frame lists (not at max), the Hidden Cubes, the players in sight as Players in sight
 // has them (enemies, allies and your party and force each if set, with their ranks if set, your legion's in a green ring
-// if set and your party's and force's in a blue one, not one who left them, who shows as anyone else (GroupLeaves); never
-// anyone in stealth: PlayerPositions.CopyInSight never has them; as many as Players shown, the more important drawn over
-// the others: Order) and, while calibrating, every living monster in sight that the minimap shows a dot for (not level
-// 1), to line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight,
-// HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open; the players' speeds only while this or Players in
-// sight is (PlayerPositions.ShowsSight) and Smooth player movement is on. A drawn player's name, for the cursor on their
-// icon, as Players in sight names them (NameOf; names and resources, none in tests that need no names).
+// if set and your party's and force's in a blue one, not one who left them, who shows as anyone else (GroupLeaves); a party
+// member low on HP in a red one, by the group frame's HP; never anyone in stealth: PlayerPositions.CopyInSight never has
+// them; as many as Players shown, the more important drawn over the others: Order) and, while calibrating, every living
+// monster in sight that the minimap shows a dot for (not level 1), to line the frame up with the minimap's own dots. The
+// capture keeps all of them (PetProgress, NpcSight, HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open;
+// the players' speeds only while this or Players in sight is (PlayerPositions.ShowsSight) and Smooth player movement is
+// on. A drawn player's name, for the cursor on their icon, as Players in sight names them (NameOf; names and resources,
+// none in tests that need no names).
 public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings, PlayerNameDisplayService? names = null,
     GameResourceService? resources = null) : ObservableObject
 {
@@ -75,6 +79,12 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     private readonly List<PlayerPositions.Seen> _seen = [];
     private readonly List<int> _ids = [];
     private readonly List<SightPlayer> _players = [];
+    // Your party as the group frame has it, read with the players while the map shows your party, Lowest HP on top or the
+    // Low HP ring is on and one of your group is among them, and their HP shares by entity (PartyHp) of that while HP is
+    // recorded; none otherwise.
+    private readonly List<GroupFrameMember> _partyMembers = [];
+    private readonly List<GroupFrameAura> _partyAuras = [];
+    private readonly Dictionary<int, double> _partyHp = [];
     // The players drawn, the most important first (Order), and whether that's of the players read last.
     private readonly List<Drawn> _drawn = [];
     private bool _ordered;
@@ -95,6 +105,11 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
     // None at all: no marks (with the overlay's focus or while calibrating a line says why).
     internal bool HasPosition { get; private set; }
+
+    // The red rings' opacity as of the last frame (MapView; the user's wish, 16 Dec 2026): while one shows it breathes
+    // between 0.3 and 1 once a second, stepped at the map's frames (PulseAt), so the map is drawn anew at each of them then
+    // and no more often (Map frame rate); 1 without one, so nothing is drawn anew for it.
+    internal double Pulse { get; private set; } = 1;
 
     // Calibrate (the crosshair in the title line): every monster with a minimap dot as well, where you stand and the map's
     // edge, and the zoom and the stretch; not kept.
@@ -126,7 +141,7 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     // frame of the screen.
     internal void ProcessUiFrame(long now, int self)
     {
-        var frame = now - now % (1_000 / settings.MapFramesPerSecond);
+        var frame = Frame(now);
         var (me, guessed) = _heading.Locate(self, frame, settings.SmoothPositionUpdates);
         var readAnew = true;
         if (!ReadsPlayers)
@@ -144,22 +159,41 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             foreach (var seen in _seen)
                 _ids.Add(seen.EntityId);
             captureService.Scene.CopySightPlayersTo(_ids, 0, _players, out _);
+            // Your party's HP as the group frame has it (its HP rules, its 2 s hold on status HP), only while it's needed: with
+            // a member of your party or force among the players just read (none solo). The group frame is read then even while
+            // no HP is recorded, so it keeps up with map starts; its HP shares are taken only while HP is recorded (RecordsHp:
+            // with Boss battles only not between pulls, where the group frame keeps the last pull's, so no ring is red and the
+            // order is as without HP). Looked up only for players already drawn, so it adds no one (none in stealth).
+            // ponytail: the group frame's read copies their auras too, for nothing here; an HP-only read in SceneSinkFactory
+            // if the map at 60 a second ever shows it.
+            _partyHp.Clear();
+            if (settings.MapShowGroup && (settings.MapOrdersPartyByHp || settings.MapLowHpPercent > 0) &&
+                _players.Exists(static player => player.Known && player.InYourGroup))
+            {
+                captureService.Scene.CopyGroupFrameTo(_partyMembers, _partyAuras);
+                if (captureService.Scene.RecordsHp)
+                    PartyHp(_partyMembers, _partyHp);
+            }
         }
         else
         {
             readAnew = false;
         }
 
-        UpdateMarks(me, guessed, now, _seen, _players, self, readAnew);
+        UpdateMarks(me, guessed, now, _seen, _players, self, readAnew, _partyHp);
     }
+
+    // The start of the map frame `now` is in, on the capture clock: whole multiples of 1000 / Map frame rate ms.
+    private long Frame(long now) => now - now % (1_000 / settings.MapFramesPerSecond);
 
     // seen and players: the same players in the same order (CopyInSight's, and the scene's for their ids), or none; self:
     // your entity (0: not known); readAnew: whether they're new since the last call (who's drawn, and in which order, is
-    // worked out only then: Order).
+    // worked out only then: Order); partyHp: your party's HP shares by entity as read with them (PartyHp; none: not read).
     internal void UpdateMarks(Vector3? me, bool guessed, long now, IReadOnlyList<PlayerPositions.Seen>? seen = null, IReadOnlyList<SightPlayer>? players = null,
-        int self = 0, bool readAnew = true)
+        int self = 0, bool readAnew = true, IReadOnlyDictionary<int, double>? partyHp = null)
     {
         Marks.Clear();
+        Pulse = 1;
         if (readAnew)
             _ordered = false;
         _read = players;
@@ -210,22 +244,27 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         {
             if (!_ordered)
             {
-                Order(mine, seen, players, self);
+                Order(mine, seen, players, self, partyHp);
                 _ordered = true;
             }
 
             // The least important first, so the more important are drawn over them.
+            var low = false;
             for (var at = _drawn.Count - 1; at >= 0; at--)
             {
                 var i = _drawn[at].Index;
                 var player = players[i];
                 var (_, _, rise) = PlayerPositions.Between(mine, seen[i].Position);
                 var rank = settings.MapShowRanks ? RankLabel(player.Rank, settings.Localization) : null;
+                var ring = player.InYourGroup && !seen[i].LeftGroup ? GroupRing(player.EntityId) : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None;
+                low |= ring == MapRing.LowHp;
                 Add(player.IsEnemy ? MapMarkKind.EnemyPlayer : MapMarkKind.AllyPlayer, seen[i].Position, Level(rise), characterClass: player.Class, rank: rank,
-                    highRank: rank is not null && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank),
-                    ring: player.InYourGroup && !seen[i].LeftGroup ? MapRing.Group : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None,
+                    highRank: rank is not null && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank), ring: ring,
                     entityId: player.EntityId);
             }
+
+            if (low)
+                Pulse = PulseAt(Frame(now));
         }
 
         // From cm: x points east, y south (PlayerPositions).
@@ -234,17 +273,42 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             Marks.Add(new MapMark(kind, (at.X - mine.X) / 100, (at.Y - mine.Y) / 100, level, faded, characterClass, rank, highRank, ring, entityId));
 
         static int Level(double rise) => rise > OwnHeading.SameLevelMeters ? 1 : rise < -OwnHeading.SameLevelMeters ? -1 : 0;
+
+        // Your party's and force's blue ring, red for a party member below the Low HP ring's share of their HP (0: none);
+        // never for your force's other members (not in the group frame's party) nor one whose HP isn't known (full).
+        MapRing GroupRing(int entityId) =>
+            partyHp is not null && partyHp.TryGetValue(entityId, out var share) && share < settings.MapLowHpPercent / 100d ? MapRing.LowHp : MapRing.Group;
+    }
+
+    // The red rings' opacity at a map frame's start (Pulse): 1 at each whole second of the capture clock, 0.3 half a second
+    // on, a cosine between.
+    internal static double PulseAt(long frame) => 0.65 + 0.35 * Math.Cos(2 * Math.PI * (frame % 1_000) / 1_000);
+
+    // Your party's HP shares as the group frame shows them (the HP over the larger of it and the max HP), by entity, you left
+    // out (you have no mark); a member whose HP hasn't come on this map yet counts as full (the group frame's grey HP from
+    // another map isn't used), a dead one as 0.
+    internal static void PartyHp(List<GroupFrameMember> members, Dictionary<int, double> into)
+    {
+        into.Clear();
+        foreach (var member in members)
+        {
+            if (!member.IsLocalPlayer)
+                into[member.EntityId] = member.CurrentHp is long hp ? hp / (double)Math.Max(1, Math.Max(hp, member.MaxHp ?? hp)) : 1;
+        }
     }
 
     // Who of the players read the map draws, the most important first (the user's wishes, 3 Dec 2026): (1) enemies whose
     // last aimed skill went at you (Players in sight's red frame), (2) your party and force, (3) your legion's allies, (4)
     // everyone else, enemies and allies alike (your legion's enemies too); within each the higher rank (RankOrder), then the
-    // nearer (whole metres), then the lower id, so it holds from read to read. Of (4) only as many as Players shown stay;
-    // (1)-(3) always do and don't count. Each kind as set (your party and force are never enemies: IsOnYourSide); never one
-    // the scene doesn't know (you among them).
-    private void Order(Vector3 mine, IReadOnlyList<PlayerPositions.Seen> seen, IReadOnlyList<SightPlayer> players, int self)
+    // nearer (whole metres), then the lower id, so it holds from read to read. With Lowest HP on top (the user's wish, 16 Dec
+    // 2026) (2) starts with your party by their HP share (partyHp), the lowest first, a member whose HP isn't known as full,
+    // ties as above, then your force's other members as before. Of (4) only as many as Players shown stay; (1)-(3) always do
+    // and don't count. Each kind as set (your party and force are never enemies: IsOnYourSide); never one the scene doesn't
+    // know (you among them).
+    private void Order(Vector3 mine, IReadOnlyList<PlayerPositions.Seen> seen, IReadOnlyList<SightPlayer> players, int self, IReadOnlyDictionary<int, double>? partyHp)
     {
         _drawn.Clear();
+        var byHp = settings.MapOrdersPartyByHp;
         var always = 0;
         for (var i = 0; i < players.Count; i++)
         {
@@ -262,7 +326,9 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
                 : player.InYourLegion ? 3
                 : 4;
             always += level < 4 ? 1 : 0;
-            _drawn.Add(new Drawn(i, level, PlayerListViewModel.RankOrder(player.Rank), (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters),
+            // A party member's HP share, 2 for your force's other members (below the party); 0 for all without Lowest HP on top.
+            var hp = inGroup && byHp ? partyHp?.GetValueOrDefault(player.EntityId, 2) ?? 2 : 0;
+            _drawn.Add(new Drawn(i, level, hp, PlayerListViewModel.RankOrder(player.Rank), (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters),
                 player.EntityId));
         }
 
@@ -306,8 +372,8 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         CombatResourceRegistry.TryResolveNpcCatalogEntry(code, out var entry) && CombatResourceRegistry.ResolveNpcKind(entry.Kind) is NpcKind.Monster or NpcKind.Boss;
 
     // A player the map draws (Order): where in the lists read, and what orders them.
-    private readonly record struct Drawn(int Index, int Level, int Rank, int Meters, int EntityId) : IComparable<Drawn>
+    private readonly record struct Drawn(int Index, int Level, double Hp, int Rank, int Meters, int EntityId) : IComparable<Drawn>
     {
-        public int CompareTo(Drawn other) => (Level, Rank, Meters, EntityId).CompareTo((other.Level, other.Rank, other.Meters, other.EntityId));
+        public int CompareTo(Drawn other) => (Level, Hp, Rank, Meters, EntityId).CompareTo((other.Level, other.Hp, other.Rank, other.Meters, other.EntityId));
     }
 }

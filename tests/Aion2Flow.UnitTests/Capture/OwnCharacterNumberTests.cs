@@ -74,6 +74,25 @@ public sealed class OwnCharacterNumberTests
         Assert.Equal((map, instance), (readMap, readInstance));
     }
 
+    // Your gear score (the user's wish, 16 Dec 2026): [level][gear score] right where the header ends, as in 150 of 150
+    // own-character packets; none with the level outside 1-60 or the gear score outside 1-3,999, nor from a packet that
+    // ends before it.
+    [Theory]
+    [InlineData(45, 2_860, true, 2_860)]
+    [InlineData(30, 850, true, 850)]
+    [InlineData(0, 2_860, true, 0)]
+    [InlineData(61, 2_860, true, 0)]
+    [InlineData(45, 4_000, true, 0)]
+    [InlineData(45, 0, true, 0)]
+    [InlineData(45, 2_860, false, 0)]
+    public void Your_Gear_Score_Comes_Right_After_The_Header(int level, int gearScore, bool whole, int read)
+    {
+        byte[] body = [.. Header, .. BitConverter.GetBytes(level), .. BitConverter.GetBytes(gearScore)];
+        var frame = BuildFrame(0x33, 0x36, whole ? [.. body, .. new byte[100]] : body[..^1]);
+        Assert.True(Packet3336NicknameParser.TryParse(frame, out var parsed));
+        Assert.Equal(read, Packet3336NicknameParser.ReadGearScore(frame, parsed.TailOffset));
+    }
+
     private static long Read(byte[] frame) => Read(frame, out _, out _);
 
     private static long Read(byte[] frame, out uint map, out uint instance)

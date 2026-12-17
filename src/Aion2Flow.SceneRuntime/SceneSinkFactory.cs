@@ -121,6 +121,19 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
                 return _bossState;
         }
     }
+    // Whether HP is journaled now, as ShouldAppendEntityVitalObservation goes: always with All fights; with Boss battles only
+    // while a pull records or its pause can still be taken up again, not while the scene waits for a pull nor once it froze.
+    // The map reads your party's HP only then (MapViewModel): the group frame keeps the last pull's until the next one.
+    // ponytail: a pause counts until the capture finds it over at its next observation (Pausing, not called here as it ends
+    // the pause for good), so this can say yes a moment too long.
+    public bool RecordsHp
+    {
+        get
+        {
+            lock (_gate)
+                return _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || _paused && !_pauseEnded;
+        }
+    }
     public CombatantStatisticsScope CombatantStatisticsScope
     {
         get

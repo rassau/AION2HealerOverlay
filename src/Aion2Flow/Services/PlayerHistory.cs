@@ -315,19 +315,29 @@ public sealed class PlayerHistoryStore
     }
 }
 
-// Watches the live frames (UI thread) for runs: a visit to an instance map (IsRunMap), from arriving on it from another map,
-// through teleports and wipes on it, until arriving on another map or the overlay's end (End); inside until then, or until
-// its map's last frame when that came over a minute before (the game closed inside: the scene keeps its map, and the next
-// frame is the next login's arrival). Its players are everyone of your party or force on that map at any time of it (the
-// scene's registry, by their relation), never you: a party member at any time is one of your party in it, the others of
-// your force. It's cleared when the game's "dungeon cleared" came meanwhile (DungeonCleared), and then it ends there (build
-// 129): its time stops, it's kept at once, and the rest of the visit isn't a run (nor are players joining then of it). On
-// the maps that never send it (all but 600000-699999: the tiered instances, the Abyss Corridor, the nightmare dungeon),
-// it's cleared when its last boss pull was a kill, its time then to that kill. A run without anyone else isn't kept.
-// ponytail: an overlay started inside an instance counts the run from then (the workflows' dungeon trigger fires then too).
+// Watches the live frames (UI thread) for runs: a visit to an instance map (IsRunMap), from arriving on it from another map
+// or in another copy of it, through teleports and wipes on it, until arriving on another map or in another copy of it, or
+// the overlay's end (End); inside until then, or until its map's last frame when that came over a minute before (the game
+// closed inside: the scene keeps its map, and the next frame is the next login's arrival). The copy is yours as your last
+// 0x3336 gave it (GroupLeaves.OwnPlace), unknown (0) while that's of another map, so it changes nothing then (b135: on
+// 16 Dec 2026 a group went into a new copy of the same dungeon three times, each right after a clear, and the map id alone
+// left those runs out; in the recordings respawns and teleports kept your copy, 70 of 74 same-map arrivals on run maps,
+// and a new one came only after a 0x2F92, 4 of 74). Its players are everyone of your party or force on that map at any
+// time of it (the scene's registry, by their relation), never you: a party member at any time is one of your party in it,
+// the others of your force. It's cleared when the game's "dungeon cleared" came meanwhile (DungeonCleared), and then it
+// ends there (build 129): its time stops, it's kept at once, and the rest of the visit to that copy isn't a run (nor are
+// players joining then of it). On the maps that never send it (all but 600000-699999: the tiered instances, the Abyss
+// Corridor, the nightmare dungeon), it's cleared when its last boss pull was a kill, its time then to that kill. A run
+// without anyone else isn't kept.
+// ponytail: an overlay started inside an instance counts the run from then (the workflows' dungeon trigger fires then too),
+// and knows its copy only from the 0x3336 of your next arrival in it: a new copy entered before that is no new run (as
+// before b135), and after a clear that copy's run is lost. Go by the 0x2F92 before each new copy if that shows.
 // ponytail: a minute without a frame on the map counts as the game closed; in a group the party's positions come every
 // 2 s (0x1C92), so only a minute's silence while still playing cuts the time inside short. Make Quiet longer if that shows.
-public sealed class PlayerHistoryRecorder(PlayerHistoryStore store, Func<long>? clears = null)
+// ponytail: a new copy entered within ~12 s of a kill could be ended at once, as cleared, by that clear's late 0x0244
+// (DungeonCleared counts both of its frames); never seen: new copies came 36 s or more after the kill. Count a clear once
+// there if that shows.
+public sealed class PlayerHistoryRecorder(PlayerHistoryStore store, Func<long>? clears = null, Func<(uint Map, uint Instance)>? place = null)
 {
     private static readonly TimeSpan Quiet = TimeSpan.FromMinutes(1);
     // Of the game data's maps 200001-200006, five are named as dreams and only 200003 a nightmare (the Korean names alike):
@@ -337,7 +347,10 @@ public sealed class PlayerHistoryRecorder(PlayerHistoryStore store, Func<long>? 
     // many, story or solo instances); add them here if a visit shows they are.
     internal const uint NightmareMapId = 200_003;
     private readonly Func<long> _clears = clears ?? (static () => DungeonCleared.Count);
+    private readonly Func<(uint Map, uint Instance)> _place = place ?? (static () => GroupLeaves.OwnPlace);
     private uint _mapId;
+    // Your copy of that map as last known; 0 while not known.
+    private uint _copy;
     private OpenRun? _run;
 
     // The maps a run is on: the dungeons (WorkflowTriggerTracker.IsDungeon) and the nightmare dungeon.
@@ -348,17 +361,22 @@ public sealed class PlayerHistoryRecorder(PlayerHistoryStore store, Func<long>? 
 
     public void Observe(in SceneReadModelFrame frame) => Observe(frame, DateTimeOffset.Now);
 
-    // now: the local time of the frame. A map not known yet (0) changes nothing.
+    // now: the local time of the frame. A map not known yet (0) changes nothing, nor does a copy not known yet.
     internal void Observe(in SceneReadModelFrame frame, DateTimeOffset now)
     {
         var mapId = frame.Snapshot.MapId;
-        if (mapId != 0 && mapId != _mapId)
+        var (placeMap, instance) = _place();
+        var copy = mapId != 0 && placeMap == mapId ? instance : 0;
+        if (mapId != 0 && (mapId != _mapId || (copy != 0 && _copy != 0 && copy != _copy)))
         {
             End(now);
-            _mapId = mapId;
+            (_mapId, _copy) = (mapId, 0);
             if (IsRunMap(mapId))
                 _run = new OpenRun(mapId, now, _clears());
         }
+
+        if (copy != 0)
+            _copy = copy;
 
         if (_run is not { } run || mapId != run.MapId)
             return;

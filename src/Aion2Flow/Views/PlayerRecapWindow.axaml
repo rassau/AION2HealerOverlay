@@ -46,7 +46,8 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
 
-        <!-- The hand, the eye and the cross only while the overlay has focus, as the frame lets clicks through otherwise. -->
+        <!-- The gear, the hand, the eye and the cross only while the overlay has focus, as the frame lets clicks through
+             otherwise. -->
         <Style Selector="Border.RecapRoot:not(.interactive) Button.RecapChrome">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
@@ -116,11 +117,18 @@
             Classes="RecapRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- At least the body's width, so folded the frame keeps its width. -->
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto" MinWidth="280" Margin="0,0,0,3" Background="Transparent">
+            <!-- At least the body's width, so folded the frame keeps its width (and the eye its place, the gear gone). The gear
+                 opens the settings at the tab the recap shares with the player history (the user's wish, 16 Dec 2026). -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="280" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock Classes="RecapTitle" Text="{markups:Translate PlayerRecap_Title}" />
-                <Button x:Name="HandButton" Grid.Column="1" Classes="WindowBtn RecapChrome" />
-                <Button Grid.Column="2"
+                <Button Grid.Column="1"
+                        Classes="WindowBtn RecapChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate PlayerRecap_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button x:Name="HandButton" Grid.Column="2" Classes="WindowBtn RecapChrome" />
+                <Button Grid.Column="3"
                         Classes="WindowBtn RecapChrome"
                         Click="EyeClicked"
                         ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
@@ -129,7 +137,7 @@
                         <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
                     </Panel>
                 </Button>
-                <Button Grid.Column="3"
+                <Button Grid.Column="4"
                         Classes="WindowBtn CloseBtn RecapChrome"
                         Click="CloseClicked"
                         ToolTip.Tip="{markups:Translate PlayerRecap_CloseTip}">

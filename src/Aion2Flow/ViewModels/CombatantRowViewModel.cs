@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Media;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
@@ -192,6 +193,52 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
         TimeAlive = CombatantDetailsFlyoutViewModel.AliveSeconds(dead, totalMilliseconds);
         TimeAliveShare = string.Create(System.Globalization.CultureInfo.InvariantCulture, $" ({(double)alive / totalMilliseconds:0%})");
         DamagePerSecondAlive = alive > 0 ? Damage * 1000 / alive : double.NaN;
+    }
+
+    // Their combat power and gear score (the user's wish, 16 Dec 2026; ShowPower, MainViewModel.PowerOf); NaN ("–") while
+    // not known. Sum rows have none (their cells stay empty). A boss fight's rows show their table row's.
+    public double CombatPower
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueFramePropertyChanged(nameof(CombatPowerText));
+        }
+    } = double.NaN;
+
+    // "192k", "1.2M" as the Players in sight list writes it; "–" while not known.
+    public string CombatPowerText => double.IsNaN(CombatPower) ? "–" : PlayerListViewModel.Power((int)CombatPower);
+
+    public double GearScore
+    {
+        get;
+        set => SetFrameProperty(ref field, value);
+    } = double.NaN;
+
+    // The hover text on the name and class: GroupFrame_PowerTip, "–" for a part not known; none while neither is.
+    public string? PowerTip
+    {
+        get;
+        set => SetFrameProperty(ref field, value);
+    }
+
+    private string? _powerFormat;
+
+    // Shows a combat power and gear score (0: not known), the hover text in `format` (GroupFrame_PowerTip), written anew only
+    // when they or the format change; whether either value changed.
+    public bool ShowPower(int combatPower, int gearScore, string format)
+    {
+        var (power, gear) = (combatPower > 0 ? combatPower : double.NaN, gearScore > 0 ? gearScore : double.NaN);
+        var changed = !power.Equals(CombatPower) || !gear.Equals(GearScore);
+        if (!changed && format == _powerFormat)
+            return false;
+
+        (CombatPower, GearScore, _powerFormat) = (power, gear, format);
+        PowerTip = combatPower <= 0 && gearScore <= 0
+            ? null
+            : string.Format(CultureInfo.CurrentCulture, format, combatPower > 0 ? combatPower : (object)"–", gearScore > 0 ? gearScore : (object)"–");
+        return changed;
     }
 
     public ProgressSegment? BarSegment

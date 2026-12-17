@@ -58,7 +58,7 @@ public partial class PlayerHistoryWindow : Window
         var settingsService = Ioc.Default.GetRequiredService<SettingsService>();
         var uiScale = Ioc.Default.GetRequiredService<UiScaleService>();
         var viewModel = new PlayerHistoryViewModel(Ioc.Default.GetRequiredService<PlayerHistoryStore>(), settings.Localization, resources.ResolveMapName,
-            resources.ResolveServerName);
+            resources.ResolveServerName, settingsService);
         if (select is { } chosen)
             viewModel.Select(chosen.ServerId, chosen.Name);
         var window = _open = new PlayerHistoryWindow { DataContext = viewModel, Settings = settings, _settingsService = settingsService };
@@ -85,12 +85,13 @@ public partial class PlayerHistoryWindow : Window
             window.Show();
         else
             window.Show(owner);
-        // As the twin library: FrameLook wraps the content first, FocusClickThrough reuses the chrome's FrameClickThrough.
-        // ponytail: no size or opacity sliders of its own (100 % of the UI scale; Settings → Visuals has only where it takes
-        // clicks); add them there if asked.
-        FrameLook.Attach(window, settings, static _ => 100, static _ => 100, uiScale);
+        // As the twin library: FrameLook wraps the content first (its own size and opacity, the user's wish, 16 Dec 2026),
+        // FocusClickThrough reuses the chrome's FrameClickThrough.
+        FrameLook.Attach(window, settings, static s => s.PlayerHistoryOpacityPercent, static s => s.PlayerHistoryScalePercent, uiScale);
         FrameChrome.Attach(window, window.HistoryRoot, window.TitleLine, settings, SettingsFlyoutViewModel.PlayerHistoryKey);
         FrameChrome.AttachHand(window, window.HandButton, settings, SettingsFlyoutViewModel.PlayerHistoryKey);
+        // The gear: the settings at the tab the history shares with the recap frame.
+        window.GearButton.Click += (_, _) => SettingsWindow.Open(settings, SettingsTab.PlayerHistory, uiScale);
         FocusClickThrough.Attach(window, SettingsFlyoutViewModel.PlayerHistoryKey);
         TopmostFollower.Attach(window, settings);
         // After Show: the place it opened at isn't a move.

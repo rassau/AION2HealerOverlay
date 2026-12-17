@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cloris.Aion2Flow.Collections;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
@@ -169,6 +170,43 @@ public sealed class PartyRowsTests
         Assert.True(double.IsNaN(died.DamagePerSecondAlive) && double.IsNaN(never.DamagePerSecondAlive) && double.IsNaN(never.TimeAlive));
         party.Rank(rows, ByDamage);
         Assert.True(double.IsNaN(sum.DamagePerSecondAlive));
+    }
+
+    // A row's combat power and gear score (the user's wish, 16 Dec 2026): the combat power written as the Players in sight
+    // list writes it, "–" while not known; the hover text the group frame's, "–" for a part not known, none while neither
+    // is; whether a value changed (a new text alone, another language say, is written anew but changes none). A party's
+    // Sum row has neither.
+    [Fact]
+    public void A_Rows_Combat_Power_And_Gear_Score_Show_With_Their_Hover_Text()
+    {
+        const string format = "Combat power {0:N0} · gear score {1}";
+        var rows = Rows(Row(300, 1, damage: 2_000), Row(301, 1, damage: 1_000));
+        var (row, other) = (rows[0], rows[1]);
+        Assert.Equal(("–", (string?)null), (row.CombatPowerText, row.PowerTip));
+        Assert.True(double.IsNaN(row.CombatPower) && double.IsNaN(row.GearScore));
+
+        Assert.True(row.ShowPower(192_378, 2_860, format));
+        Assert.Equal((192_378d, 2_860d, "192k"), (row.CombatPower, row.GearScore, row.CombatPowerText));
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, format, 192_378, 2_860), row.PowerTip);
+        Assert.False(row.ShowPower(192_378, 2_860, format));
+        Assert.False(row.ShowPower(192_378, 2_860, "CP {0:N0}, GS {1}"));
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, "CP {0:N0}, GS {1}", 192_378, 2_860), row.PowerTip);
+
+        Assert.True(other.ShowPower(1_234_567, 0, format));
+        Assert.Equal("1.2M", other.CombatPowerText);
+        Assert.True(double.IsNaN(other.GearScore));
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, format, 1_234_567, "–"), other.PowerTip);
+        Assert.True(other.ShowPower(0, 2_860, format));
+        Assert.Equal(("–", string.Format(CultureInfo.CurrentCulture, format, "–", 2_860)), (other.CombatPowerText, other.PowerTip));
+        Assert.True(other.ShowPower(0, 0, format));
+        Assert.Null(other.PowerTip);
+
+        var party = new PartyRows(_frameBatch, new CombatantColumnLayoutViewModel(_frameBatch));
+        party.Rank(rows, ByDamage);
+        party.Show(rows, sums: true);
+        var sum = party.List.Single(static each => each.Id == -7);
+        Assert.True(double.IsNaN(sum.CombatPower) && double.IsNaN(sum.GearScore));
+        Assert.Null(sum.PowerTip);
     }
 
     // The most damage first, then by id, as the meter's order sorted by Σ DMG.

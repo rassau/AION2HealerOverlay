@@ -10,9 +10,9 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 
 namespace Cloris.Aion2Flow.Views;
 
-// The player recap frame (see PlayerRecapViewModel): placed anywhere and, like the other frames, see-through for the mouse
-// while the game has focus as its hand says. It reads your group each animation frame (only a change does anything); a click
-// on a player opens them in the player history.
+// The player recap frame (see PlayerRecapViewModel): placed anywhere, with its own size and opacity, and like the other
+// frames see-through for the mouse while the game has focus as its hand says. It reads your group each animation frame (only
+// a change does anything); a click on a player opens them in the player history.
 public partial class PlayerRecapWindow : Window
 {
     private readonly AvaloniaFrameClockService _frameClock;
@@ -68,9 +68,8 @@ public partial class PlayerRecapWindow : Window
             _persistPositionTimer.Stop();
             _persistPositionTimer.Start();
         };
-        // ponytail: no size or opacity sliders of its own (100 % of the UI scale; Settings → Visuals has only where it takes
-        // clicks); add them there if asked.
-        FrameLook.Attach(this, _settings, static _ => 100, static _ => 100, _uiScale);
+        // Its own size and opacity (the user's wish, 16 Dec 2026).
+        FrameLook.Attach(this, _settings, static s => s.PlayerRecapOpacityPercent, static s => s.PlayerRecapScalePercent, _uiScale);
         FrameChrome.Attach(this, FrameRoot, TitleLine, _settings, SettingsFlyoutViewModel.PlayerRecapKey);
         FrameChrome.AttachHand(this, HandButton, _settings, SettingsFlyoutViewModel.PlayerRecapKey);
         if (_frameClockAttached)
@@ -108,6 +107,8 @@ public partial class PlayerRecapWindow : Window
         if (sender is Button { DataContext: PlayerHistoryRow row })
             PlayerHistoryWindow.Open(Owner as Window, (row.Player.ServerId, row.Player.Name));
     }
+
+    private void SettingsClicked(object? sender, RoutedEventArgs e) => SettingsWindow.Open(_settings, SettingsTab.PlayerHistory, _uiScale);
 
     private void EyeClicked(object? sender, RoutedEventArgs e) => _settings.ToggleMinimized(SettingsFlyoutViewModel.PlayerRecapKey);
 

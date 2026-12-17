@@ -740,6 +740,15 @@ public sealed class DomainEventApplier
 
         if (state.StateCode == StateCodes.PlayerIdentity)
         {
+            // Your combat power by your id alone (0x5636): a number for the player the scene has and nothing else. Taken as a
+            // claim, a late one for the map before's id would make whatever holds that id here a player, and one for the id
+            // carried over would claim it (no stranger's name could take it from you then).
+            if (StateCodes.IsOwnPowerOnly(state.IsLocalPlayer, state.Text, state.OriginServerId, state.DetailRaw))
+            {
+                _metadataRegistry.SetLocalPlayerPower(entry.SourceEntityId, (int)state.DetailRaw, (int)(state.DetailRaw >> 32));
+                return;
+            }
+
             if (entry.SourceEntityId > 0)
             {
                 var nickname = state.Text ?? string.Empty;
@@ -757,7 +766,7 @@ public sealed class DomainEventApplier
                 var legionName = state.LegionName ?? string.Empty;
                 if (!string.IsNullOrWhiteSpace(nickname) || metadataClass is not null || state.IsLocalPlayer || state.OriginServerId is not null || !string.IsNullOrWhiteSpace(legionName))
                     _metadataRegistry.UpsertPcMetadata(entry.SourceEntityId, nickname, state.Faction, metadataClass, state.IsLocalPlayer, state.OriginServerId, legionName,
-                        side: (int)state.Value0, rank: (int)state.Value1, combatPower: (int)state.DetailRaw);
+                        side: (int)state.Value0, rank: (int)state.Value1, combatPower: (int)state.DetailRaw, gearScore: (int)(state.DetailRaw >> 32));
                 AssignKillCredits(entry.ObservedAtMilliseconds);
             }
             ReconcileBossFocusActivity();

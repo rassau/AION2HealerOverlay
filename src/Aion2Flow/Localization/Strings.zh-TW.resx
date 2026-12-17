@@ -30,6 +30,11 @@
   <data name="Settings_SceneKindTip" xml:space="preserve"><value>所有戰鬥（預設）：統計表計入上次重置或換地圖之後的一切，包含小怪。僅 Boss 戰：只在與首領交戰時計算，並顯示該戰鬥直到下一個首領；每場分別存入歷史紀錄。切換時，目前的戰鬥會存入歷史紀錄。</value></data>
   <data name="Settings_SceneKind_Standard" xml:space="preserve"><value>所有戰鬥</value></data>
   <data name="Settings_SceneKind_Boss" xml:space="preserve"><value>僅 Boss 戰</value></data>
+  <data name="Settings_MeterOverview" xml:space="preserve"><value>副本總覽</value></data>
+  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>「所有戰鬥」時統計表計入你來到此地圖或上次重置之後的一切。隱藏時，即時統計表改為顯示進行中的首領戰，或在下一次開怪前顯示上一場；此地圖第一次開怪前則不顯示首領戰。表格下方此地圖的首領戰清單另有設定（首領戰清單）。底部列與歷史紀錄仍計入整張地圖，戰鬥圖表也仍可查看此地圖的每一次開怪；歷史紀錄照常顯示表格。「僅 Boss 戰」時表格本來就是首領戰。預設顯示。</value></data>
+  <data name="Settings_MeterBossFightList" xml:space="preserve"><value>首領戰清單</value></data>
+  <data name="Settings_MeterBossFightListTip" xml:space="preserve"><value>表格下方摺疊的「首領戰」清單：此地圖除上方所顯示者以外的開怪；「僅 Boss 戰」時則為該次開怪中的其他首領戰。隱藏時，即時統計表不顯示此清單；歷史紀錄仍會顯示，戰鬥圖表也仍可查看每一次開怪。若副本總覽也隱藏，即時統計表只顯示首領戰。預設顯示。</value></data>
+  <data name="Meter_NoBossFightYet" xml:space="preserve"><value>換地圖或重置後暫無首領戰</value></data>
   <data name="Settings_MainMetricVisibility" xml:space="preserve"><value>主窗口數值</value></data>
   <data name="Settings_MainMetricVisibilityTip" xml:space="preserve"><value>選擇統計表與首領戰顯示的欄位，以及底部列的總 DPS。數字表示其中顯示了幾項。</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecond" xml:space="preserve"><value>秒傷列</value></data>
@@ -67,7 +72,7 @@
   <data name="Settings_MainMetricsCompact_On" xml:space="preserve"><value>開啟</value></data>
   <data name="Settings_MainMetricsCompact_Off" xml:space="preserve"><value>關閉</value></data>
   <data name="Settings_FocusStatusBar" xml:space="preserve"><value>目標狀態條</value></data>
-  <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>開啟（預設）：統計表上方為戰鬥中的每個首領顯示一條含名稱、生命與失衡量表的狀態條，下方顯示進行中的首領戰區塊。關閉：兩者都不顯示，戰鬥會列在表格下方的首領戰清單中。</value></data>
+  <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>開啟（預設）：統計表上方為戰鬥中的每個首領顯示一條含名稱、生命與失衡量表的狀態條，下方顯示進行中的首領戰區塊。關閉：兩者都不顯示，戰鬥會列在表格下方的首領戰清單中。隱藏副本總覽時，即使關閉狀態條，區塊仍會顯示進行中的首領戰或上一次開怪。</value></data>
   <data name="Settings_FocusStatusBar_On" xml:space="preserve"><value>開啟</value></data>
   <data name="Settings_FocusStatusBar_Off" xml:space="preserve"><value>關閉</value></data>
   <data name="Settings_ShowPlayerNames" xml:space="preserve"><value>名稱顯示</value></data>
@@ -191,13 +196,17 @@
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>友方玩家</value></data>
   <data name="Settings_Map_ShowAlliesTip" xml:space="preserve"><value>以綠色的職業圖示顯示視野內你這一方的其他玩家，箭頭相同；你的組隊與部隊成員只在顯示「組隊與部隊」時顯示。顯示「軍團圓圈」時，與你同軍團（且同伺服器）的玩家，在遊戲告知你的軍團與其軍團後，圖示周圍會有綠色圓圈。在遊戲不傳送所屬方、兩隊又可能混有兩族的戰場上，與你同族的敵人在與你或你的隊伍交戰前也會顯示在這裡。與你同軍團的友方一定會顯示，並畫在除你的組隊與部隊成員及瞄準你的敵人以外的所有人上面；其餘的計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設隱藏。</value></data>
   <data name="Settings_Map_ShowGroup" xml:space="preserve"><value>組隊與部隊</value></data>
-  <data name="Settings_Map_ShowGroupTip" xml:space="preserve"><value>以綠色的職業圖示並在周圍加上藍色圓圈，顯示視野內你的組隊與部隊成員，箭頭相同；即使隱藏「友方玩家」也會顯示。離開你的組隊或部隊的玩家會立即失去藍色圓圈，之後與其他玩家一樣顯示（僅在顯示「友方玩家」時），在之後的地圖上也是如此，直到再次加入。被踢出或隊伍解散時尚未確認。他們一定會顯示，並畫在除瞄準你的敵人以外的所有人上面，不計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
+  <data name="Settings_Map_ShowGroupTip" xml:space="preserve"><value>以綠色的職業圖示並在周圍加上藍色圓圈（HP 偏低的組隊成員為紅色圓圈：「低 HP 圓圈」），顯示視野內你的組隊與部隊成員，箭頭相同；即使隱藏「友方玩家」也會顯示。離開你的組隊或部隊的玩家會立即失去藍色圓圈，之後與其他玩家一樣顯示（僅在顯示「友方玩家」時），在之後的地圖上也是如此，直到再次加入。被踢出或隊伍解散時尚未確認。他們一定會顯示，並畫在除瞄準你的敵人以外的所有人上面（開啟「HP 最低的在上」時組隊成員依 HP 排序），不計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
+  <data name="Settings_Map_PartyByHp" xml:space="preserve"><value>HP 最低的在上</value></data>
+  <data name="Settings_Map_PartyByHpTip" xml:space="preserve"><value>依 HP 把你的組隊成員疊在一起繪製：HP 最低的畫在最上面，次低的在其下，依此類推，全部畫在部隊其他成員之上（部隊其他成員仍依階級與距離排序）；瞄準你的敵人仍畫在所有人之上。HP 與隊伍框架相同；這張地圖上尚未收到 HP 的成員視為滿血。關閉：組隊與部隊照舊依階級與距離排序。自動（預設）：你的角色是治癒星時開啟。點擊依序切換自動、開啟、關閉。</value></data>
+  <data name="Settings_Map_LowHp" xml:space="preserve"><value>低 HP 圓圈</value></data>
+  <data name="Settings_Map_LowHpTip" xml:space="preserve"><value>HP 低於這個比例的組隊成員，圖示周圍改為紅色圓圈而非藍色，每秒閃動一次；死亡的成員也一樣。不包括部隊的其他成員，也不包括這張地圖上尚未收到 HP 的成員。HP 與隊伍框架相同。顯示紅色圓圈期間，地圖在每一幀都會重新繪製（「地圖幀率」）。5 至 95 %，0 為關閉。預設 50 %。</value></data>
   <data name="Settings_Map_ShowLegion" xml:space="preserve"><value>軍團圓圈</value></data>
-  <data name="Settings_Map_ShowLegionTip" xml:space="preserve"><value>地圖顯示的每位與你同軍團（且同伺服器）的玩家，不論友方或敵方，在遊戲告知你的軍團與其軍團後，圖示周圍會有綠色圓圈；你的組隊與部隊成員則為藍色圓圈。隱藏時沒有綠色圓圈；顯示哪些玩家仍依「敵方玩家」、「友方玩家」、「組隊與部隊」與「顯示的玩家數」而定，誰畫在誰上面也不變，你的組隊與部隊成員的藍色圓圈也不變。預設顯示。</value></data>
+  <data name="Settings_Map_ShowLegionTip" xml:space="preserve"><value>地圖顯示的每位與你同軍團（且同伺服器）的玩家，不論友方或敵方，在遊戲告知你的軍團與其軍團後，圖示周圍會有綠色圓圈；你的組隊與部隊成員則為藍色圓圈（或紅色圓圈：「低 HP 圓圈」）。隱藏時沒有綠色圓圈；顯示哪些玩家仍依「敵方玩家」、「友方玩家」、「組隊與部隊」與「顯示的玩家數」而定，誰畫在誰上面也不變，你的組隊與部隊成員的藍色與紅色圓圈也不變。預設顯示。</value></data>
   <data name="Settings_Map_RingWidth" xml:space="preserve"><value>圓圈粗細</value></data>
-  <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>玩家圖示周圍綠色與藍色圓圈的粗細：1 至 8 px，每個圓圈兩側都有細細的深色邊框；階級和箭頭都與圓圈相距 2 px。寵物的金色圓圈另由「寵物圓圈粗細」設定。預設 2。</value></data>
+  <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>玩家圖示周圍綠色、藍色與紅色圓圈的粗細：1 至 8 px，每個圓圈兩側都有細細的深色邊框；階級和箭頭都與圓圈相距 2 px。寵物的金色圓圈另由「寵物圓圈粗細」設定。預設 2。</value></data>
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>顯示的玩家數</value></data>
-  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面。預設 50。</value></data>
+  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面；開啟「HP 最低的在上」時，組隊成員依 HP 排在最前。預設 50。</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>玩家圖示大小</value></data>
   <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。將游標指向圖示即可看到玩家名稱。</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>方塊圖示大小</value></data>
@@ -638,6 +647,7 @@
   <data name="Settings_TabAudio" xml:space="preserve"><value>音效</value></data>
   <data name="Settings_TabMeter" xml:space="preserve"><value>DPS 統計表</value></data>
   <data name="Settings_TabSystem" xml:space="preserve"><value>系統</value></data>
+  <data name="Settings_TabFrames" xml:space="preserve"><value>視窗</value></data>
   <data name="Settings_Hotkeys" xml:space="preserve"><value>快捷鍵</value></data>
   <data name="Settings_Updates" xml:space="preserve"><value>更新</value></data>
   <data name="Settings_Visuals_Scale" xml:space="preserve"><value>縮放</value></data>
@@ -780,6 +790,8 @@
   <data name="Settings_CombatantSortMetric_Deaths" xml:space="preserve"><value>死亡</value></data>
   <data name="Settings_CombatantSortMetric_TimeAlive" xml:space="preserve"><value>存活時間</value></data>
   <data name="Settings_CombatantSortMetric_DamagePerSecondAlive" xml:space="preserve"><value>存活 DPS</value></data>
+  <data name="Settings_CombatantSortMetric_CombatPower" xml:space="preserve"><value>戰鬥力</value></data>
+  <data name="Settings_CombatantSortMetric_GearScore" xml:space="preserve"><value>裝備分數</value></data>
   <data name="Settings_CombatantSortMetric_BossShare" xml:space="preserve"><value>首領比例</value></data>
   <data name="Settings_CombatantSortOrder" xml:space="preserve"><value>排序方向</value></data>
   <data name="Settings_CombatantSortOrderTip" xml:space="preserve"><value>由高到低（預設）或由低到高；點已排序欄位的標題也會反轉。</value></data>
@@ -833,6 +845,10 @@
   <data name="Settings_MainMetricVisibility_TimeAliveTip" xml:space="preserve"><value>每位玩家存活了多久（秒），後面附上占整段時間的比例（200 秒的戰鬥中為 80 s (40%)），與其詳細資料中的存活時間相同：表格中為表格計算的範圍，首領戰的列中為該場戰鬥。HP 為 0 時算作死亡，直到再次大於 0；在直接 HP 更新後 2 秒內仍顯示先前 HP 的組隊與部隊狀態會被略過。遊戲會在每次變化時傳送你與視野內所有人的 HP，你的組隊與部隊成員則無論身在何處約每秒傳送一次；隊伍以外的玩家若在你的視野外復活，在其 HP 再次變化前都算作死亡。–：沒有收到此玩家的 HP，或此列沒有涵蓋任何時間。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecondAlive" xml:space="preserve"><value>存活秒傷 (存活期間的每秒傷害)</value></data>
   <data name="Settings_MainMetricVisibility_DamagePerSecondAliveTip" xml:space="preserve"><value>每位玩家的傷害除以其存活時間而非整段時間：即存活期間每秒造成的傷害，因此死亡不會拉低此值。從未死亡的玩家與秒傷列相同。表格中為表格計算的範圍，首領戰的列中為該場戰鬥；合計列會將其相加。–：沒有收到此玩家的 HP，或其間從未存活。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_CombatPower" xml:space="preserve"><value>戰鬥力 (CP)</value></data>
+  <data name="Settings_MainMetricVisibility_CombatPowerTip" xml:space="preserve"><value>每位玩家的戰鬥力，寫法與視野內玩家清單相同（192k、1.2M）：你的組隊與部隊成員為其隊伍資料最後傳送的值，其他人為其最後進入視野時的值（在戰場中遊戲似乎對許多人傳送同一個值），你自己的在遊戲傳送後顯示（登入時與變化時）。將滑鼠移到名稱上會顯示完整數值與裝備分數。歷史紀錄保留你自己的值，以及每個人進入視野時的值，但不保留組隊與部隊成員的隊伍資料所傳送的值。–：未知。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_GearScore" xml:space="preserve"><value>裝備分數 (GS)</value></data>
+  <data name="Settings_MainMetricVisibility_GearScoreTip" xml:space="preserve"><value>每位玩家的裝備分數：你的組隊與部隊成員為其隊伍資料最後傳送的值，其他人為其最後進入視野時的值，你自己的在每次切換地圖時取得。歷史紀錄保留你自己的值，以及每個人進入視野時的值（此版本之前儲存的紀錄沒有），但不保留組隊與部隊成員的隊伍資料所傳送的值。–：未知。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_BossShare" xml:space="preserve"><value>首領 (該玩家削減的首領生命比例)</value></data>
   <data name="Settings_MainMetricVisibility_BossShareTip" xml:space="preserve"><value>每位玩家削減的首領生命比例；在首領出現期間，以及擊殺後到下一個首領前顯示。預設顯示。</value></data>
   <data name="BossFight_Staggers" xml:space="preserve"><value>失衡 {0} 次</value></data>
@@ -870,6 +886,10 @@
   <data name="ColumnHeader_TimeAliveTip" xml:space="preserve"><value>存活時間：此玩家存活了多久（秒），以及其占此列涵蓋時間的比例；–：沒有收到此玩家的 HP，或此列沒有涵蓋任何時間</value></data>
   <data name="ColumnHeader_DpsAlive" xml:space="preserve"><value>存活 DPS</value></data>
   <data name="ColumnHeader_DpsAliveTip" xml:space="preserve"><value>存活 DPS：此玩家的傷害 ÷ 其存活時間，即存活期間的每秒傷害；–：沒有收到此玩家的 HP，或沒有任何存活時間</value></data>
+  <data name="ColumnHeader_CombatPower" xml:space="preserve"><value>戰鬥力</value></data>
+  <data name="ColumnHeader_CombatPowerTip" xml:space="preserve"><value>戰鬥力：隊伍成員為其隊伍資料最後傳送的值，其他人為其進入視野時的值，你自己的在遊戲傳送後顯示；–：未知</value></data>
+  <data name="ColumnHeader_GearScore" xml:space="preserve"><value>裝備分數</value></data>
+  <data name="ColumnHeader_GearScoreTip" xml:space="preserve"><value>裝備分數：隊伍成員為其隊伍資料最後傳送的值，其他人為其進入視野時的值，你自己的在每次切換地圖時取得；–：未知</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>首領</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>該玩家削減的首領生命比例</value></data>
   <data name="BossSection_Toggle" xml:space="preserve"><value>顯示或隱藏此戰鬥的玩家統計</value></data>
@@ -1309,10 +1329,8 @@
   <data name="PlayerHistory_ListTab" xml:space="preserve"><value>玩家</value></data>
   <data name="PlayerHistory_Note" xml:space="preserve"><value>與你在組隊或部隊中一起打過副本的所有玩家，會在副本通關或你離開副本時記錄。點選玩家可查看一起打過的副本與你的備註。</value></data>
   <data name="PlayerHistory_Search" xml:space="preserve"><value>以名稱或伺服器搜尋</value></data>
-  <data name="PlayerHistory_SortBy" xml:space="preserve"><value>排序</value></data>
+  <data name="PlayerHistory_SortTip" xml:space="preserve"><value>依此欄排序；再按一次反向排序。選擇的排序方式在下次啟動時仍會保留。</value></data>
   <data name="PlayerHistory_LastPlayed" xml:space="preserve"><value>最後一起遊玩</value></data>
-  <data name="PlayerHistory_SortRuns" xml:space="preserve"><value>一起打的次數</value></data>
-  <data name="PlayerHistory_SortName" xml:space="preserve"><value>名稱</value></data>
   <data name="PlayerHistory_RunsColumn" xml:space="preserve"><value>次數</value></data>
   <data name="PlayerHistory_Cleared" xml:space="preserve"><value>通關</value></data>
   <data name="PlayerHistory_NotCleared" xml:space="preserve"><value>未通關</value></data>
@@ -1339,4 +1357,8 @@
   <data name="PlayerRecap_NavTip" xml:space="preserve"><value>玩家回顧：曾一起打過副本、目前在你的組隊與部隊中或申請加入你的招募的玩家；點選可查看一起打過的副本</value></data>
   <data name="PlayerRecap_CloseTip" xml:space="preserve"><value>關閉：關掉此視窗（可從 DPS 統計表的標題列重新開啟）</value></data>
   <data name="PlayerRecap_JoinRequests" xml:space="preserve"><value>加入申請</value></data>
+  <data name="Settings_PlayerRecapForce" xml:space="preserve"><value>部隊成員</value></data>
+  <data name="Settings_PlayerRecapForceTip" xml:space="preserve"><value>你部隊中其他組隊裡曾與你一起打過副本的玩家，列在你的組隊之後的「部隊」下。隱藏時，玩家回顧只列出你自己的組隊，在大型部隊中也能保持簡短；玩家紀錄不受影響。預設顯示。</value></data>
+  <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>加入申請</value></data>
+  <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>申請加入你的招募、且曾與你一起打過副本的玩家，在其申請仍有效時列在「加入申請」下。隱藏時，玩家回顧不列出他們；玩家紀錄不受影響。預設顯示。</value></data>
 </root>

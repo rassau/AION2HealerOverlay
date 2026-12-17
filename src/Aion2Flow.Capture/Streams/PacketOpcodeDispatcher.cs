@@ -45,8 +45,8 @@ internal static class PacketOpcodeDispatcher
             (0x23, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             // The map arrival since the game update of 11 Nov 2026 (see Packet2336ArrivalParser).
             (0x51, 0x96) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
-            // And since the ones of 18 and 25 Nov and 2 Dec 2026, and the one first seen on 10 Dec 2026.
-            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
+            // And since the ones of 18 and 25 Nov and 2 Dec 2026, the one first seen on 10 Dec 2026 and Season 2's (16 Dec 2026).
+            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) or (0x16, 0x78) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             (0x2e, 0x92) => PacketStateHandler.ParseMap2E92Packet(packet, ref context),
             (0x2f, 0x92) => PacketStateHandler.ParseMap2F92Packet(packet, ref context),
             (0x01, 0x40) => PacketStateHandler.ParseState0140Packet(packet, ref context),
@@ -74,7 +74,9 @@ internal static class PacketOpcodeDispatcher
             (0x1d or 0x2a, 0x37) => PacketStateHandler.ParseState1D37Packet(packet, ref context),
             (0x33, 0x36) => PacketIdentityHandler.ParseOwnNicknamePacket(packet, ref context),
             (0x4a, 0x36) => PacketIdentityHandler.ParseOwnEntity4A36Packet(packet, ref context),
-            (0x01, 0x38) => PacketIdentityHandler.PeekOwnSkill0138Packet(packet, ref context),
+            (0x56, 0x36) => PacketIdentityHandler.ParseOwnPower5636Packet(packet, ref context),
+            // The own-skill packet, 0xb33d since Season 2's update (16 Dec 2026).
+            (0x01, 0x38) or (0xb3, 0x3d) => PacketIdentityHandler.PeekOwnSkill0138Packet(packet, ref context),
             (0x09, 0x94) => PacketIdentityHandler.Parse0994NicknamePacket(packet, ref context),
             (0x0b, 0x94) => PacketIdentityHandler.Parse0994NicknamePacket(packet, ref context),
             (0x49, 0x36) => PacketStateHandler.ParseState4936Packet(packet, ref context),

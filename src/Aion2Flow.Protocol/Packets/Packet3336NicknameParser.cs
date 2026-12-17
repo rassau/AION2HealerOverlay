@@ -111,6 +111,23 @@ internal static class Packet3336NicknameParser
             BinaryPrimitives.ReadSingleLittleEndian(bytes[at..]) is var value && float.IsFinite(value) && Math.Abs(value) <= 1e6f;
     }
 
+    // The player's own gear score, for the meter's GS column (the user's wish, 16 Dec 2026): [u32 level][u32 gear score]
+    // right where the header ends, in 150 of 150 own-character packets of 73 recordings (16 Dec 2026, level 45, gear score
+    // 1,000-3,999 in all). 0 when the level isn't 1-60 or the gear score isn't 1-3,999. packet and tailOffset as TryParse
+    // took and gave them.
+    // ponytail: a fixed place after the header; check it again after game updates.
+    public static int ReadGearScore(ReadOnlySpan<byte> packet, int tailOffset)
+    {
+        var reader = new PacketSpanReader(packet);
+        if (!reader.TryReadVarInt(out _)) return 0;
+
+        var payload = packet[reader.Offset..];
+        if (tailOffset < 0 || tailOffset + 8 > payload.Length) return 0;
+
+        var gearScore = BinaryPrimitives.ReadInt32LittleEndian(payload[(tailOffset + 4)..]);
+        return BinaryPrimitives.ReadInt32LittleEndian(payload[tailOffset..]) is >= 1 and <= 60 && gearScore is >= 1 and <= 3_999 ? gearScore : 0;
+    }
+
     private static bool TryReadNamePreamble(ref PacketSpanReader reader)
     {
         if (!reader.TryReadByte(out var prefix))

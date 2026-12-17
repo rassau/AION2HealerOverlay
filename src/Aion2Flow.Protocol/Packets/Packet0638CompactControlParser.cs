@@ -22,7 +22,9 @@ internal static class Packet0638CompactControlParser
         if (!reader.TryReadUInt32Le(out var bodyResourceEffectRefRaw)) return false;
         if (!reader.TryReadByte(out var marker)) return false;
         if (!reader.TryReadByte(out var flag)) return false;
-        if (reader.Remaining != 0) return false;
+        // Since 16 Dec 2026 (Season 2) one more byte, 0 or 1, unread: all 57,546 recorded that evening had it, and none
+        // was read until b135, so no 0x0238 opener was closed.
+        if (reader.Remaining > 1) return false;
 
         result = new Packet0638CompactControl(sourceId, ResourceEffectRef.FromRaw(bodyResourceEffectRefRaw), marker, flag);
         return true;

@@ -16,7 +16,9 @@ internal static class PacketIdentityHandler
             return false;
         }
 
-        context.Sink.AppendNickname(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), isLocalPlayer: true, originServerId: parsed.OriginServerId, legionName: parsed.LegionName);
+        // With your combat power (the 0x5636 before it) and gear score, for the meter's CP and GS columns (b133).
+        context.Sink.AppendNickname(context.CreateObservationSource(0x3336, packet.Length), parsed.PlayerId, parsed.Nickname, PacketFactionMapper.ToFaction(parsed.FactionCode), isLocalPlayer: true, originServerId: parsed.OriginServerId, legionName: parsed.LegionName,
+            combatPower: OwnStats.CombatPower, gearScore: Packet3336NicknameParser.ReadGearScore(packet, parsed.TailOffset));
         context.SetLocalPlayer(parsed.PlayerId);
         // The character's number: whose loot is the player's (PetProgress) and who the player is among a group's rows
         // (GroupLeaves); 0 until the next map change when not found. Its record says where the player is, for whose
@@ -59,10 +61,29 @@ internal static class PacketIdentityHandler
         return context.MarkParsed();
     }
 
+    // 0x5636 comes only about the player's own character, their combat power (OwnStats.TryReadCombatPower): at log-in
+    // before the 0x3336, which takes it along, and on each change, which goes to the player while their id is known (the
+    // user's wish, 16 Dec 2026: the meter's CP column). Only from frames as the stream brings them: 16 bytes turn up in
+    // slices of other packets too.
+    // ponytail: at a character switch on the same connection the new character's first one (some 5 s before their 0x3336)
+    // goes to the old character's id, which has no row on the new map; hold it until the 0x3336 if that ever shows.
+    public static bool ParseOwnPower5636Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
+    {
+        if (!OwnStats.TryReadCombatPower(packet, out var combatPower) || !PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+            return false;
+
+        OwnStats.CombatPower = combatPower;
+        if (context.LocalPlayerId > 0)
+            context.Sink.AppendNickname(context.CreateObservationSource(0x5636, packet.Length), context.LocalPlayerId, string.Empty, isLocalPlayer: true, combatPower: combatPower);
+        return context.MarkParsed();
+    }
+
     // 0x0138 comes only for the player's own skills (three bytes, the skill id), in the batch of the cast (0x0238) it's
     // about, after it: 2,800 of 2,800 in 20 recordings named the player's cast, none anyone else's. Without 0x3336 or
     // 0x4a36 (an overlay started mid-session at a training dummy, which hurts no one) two in a row naming the same caster
-    // make them the player. Read only for that, so it still counts as not parsed.
+    // make them the player. Read only for that, so it still counts as not parsed. Since the Season 2 update (16 Dec 2026)
+    // it's 0xb33d in the same layout (7 or 8 bytes): none of 0x0138 that evening, 6,810 of 0xb33d, 97 % of them naming one
+    // of the player's casts within 300 ms (0x0138 92 % before); the journal still names it 0x0138.
     public static bool PeekOwnSkill0138Packet(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
         var reader = new PacketSpanReader(packet);

@@ -625,10 +625,12 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
     }
 
     public void AppendNickname(in PacketObservationSource packet, int uid, string nickname, Faction faction = Faction.Unknown, CharacterClass? characterClass = null, bool isLocalPlayer = false, int? originServerId = null, string legionName = "",
-        int side = 0, int rank = 0, int combatPower = 0)
+        int side = 0, int rank = 0, int combatPower = 0, int gearScore = 0)
     {
         uid = ResolveLifecycleId(uid);
-        AddKnownEntity(uid);
+        var detailRaw = (uint)combatPower | (long)gearScore << 32;
+        if (!StateCodes.IsOwnPowerOnly(isLocalPlayer, nickname, originServerId, detailRaw))
+            AddKnownEntity(uid);
         var stamp = CreateStamp(in packet);
         journal.Append(
             CreateHeader(in stamp, uid, 0, packet.Raw),
@@ -638,7 +640,7 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
                 StateCode = StateCodes.PlayerIdentity,
                 Value0 = side,
                 Value1 = rank,
-                DetailRaw = combatPower,
+                DetailRaw = detailRaw,
                 Text = nickname,
                 Faction = faction,
                 CharacterClass = characterClass,

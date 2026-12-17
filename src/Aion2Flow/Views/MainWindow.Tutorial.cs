@@ -348,7 +348,7 @@ public partial class MainWindow
         if (view is null)
             return Task.FromResult<Control?>(null);
 
-        return Task.FromResult(target?.Invoke(view) ?? (view.SettingsTabsPanel.Children.Count > (int)tab ? view.SettingsTabsPanel.Children[(int)tab] : null));
+        return Task.FromResult(target?.Invoke(view) ?? view.TabButton(tab));
     }
 
     // A gold ring around what the step is about, in its own window's adorner layer (it follows the window, takes no clicks).

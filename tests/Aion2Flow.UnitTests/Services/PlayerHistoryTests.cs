@@ -3,6 +3,8 @@ using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.Services;
+using Cloris.Aion2Flow.Services.Hotkeys;
+using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Tests.Services;
@@ -165,6 +167,57 @@ public sealed class PlayerHistoryTests
             history.Store.Summaries().Select(static player => (player.Name, player.ServerId, player.Class, player.Runs, player.Party)));
     }
 
+    // Another copy of the same dungeon is another run (b135), by your copy as your 0x3336 gives it (GroupLeaves.OwnPlace,
+    // made up here). A copy not known yet at the arrival (your 0x3336 still of the map before) and known a frame later goes
+    // on, as does a respawn in the same copy (a new scene); a new copy ends the run, kept as it was, and starts the next.
+    [Fact]
+    public void Another_Copy_Of_The_Map_Is_Another_Run()
+    {
+        using var history = new History();
+        var group = Registry();
+        Join(group, Abcd, "Abcd", 1001, CharacterClass.Templar, PlayerGroupKind.Party);
+        history.Place = (1110, 7);
+        history.See(Frame(600123, group), 0);
+        history.Place = (600123, 11);
+        history.See(Frame(600123, group), 0.5);
+        history.See(Frame(600123, group, Guid.NewGuid()), 5);
+        history.See(Frame(600123, group), 9.5);
+        Assert.Empty(history.Store.Summaries());
+
+        history.Place = (600123, 12);
+        history.See(Frame(600123, group), 10);
+        Assert.Equal([(At, 10 * 60_000L)], history.Store.RunsWith(1001, "Abcd").Select(static run => (run.Started, run.Milliseconds)));
+        history.See(Frame(600123, group), 14.5);
+        history.See(Frame(1110, group), 15);
+        Assert.Equal([(600123u, At.AddMinutes(10), 5 * 60_000L), (600123u, At, 10 * 60_000L)],
+            history.Store.RunsWith(1001, "Abcd").Select(static run => (run.MapId, run.Started, run.Milliseconds)));
+    }
+
+    // A clear ends its run (build 129), and a new copy of the map after it is the next run, cleared by its own clear: two
+    // cleared runs, as the group's on 16 Dec 2026. A clear counted twice (DungeonCleared: 0x0044 at the kill, the late
+    // 0x0244) finds no run open the second time.
+    [Fact]
+    public void A_Clear_A_New_Copy_And_Another_Clear_Are_Two_Cleared_Runs()
+    {
+        using var history = new History();
+        var group = Registry();
+        Join(group, Abcd, "Abcd", 1001, CharacterClass.Templar, PlayerGroupKind.Party);
+        history.Place = (600123, 11);
+        history.See(Frame(600123, group), 0);
+        history.Clears++;
+        history.See(Frame(600123, group), 16);
+        history.Clears++;
+        history.See(Frame(600123, group), 16.1);
+        history.Place = (600123, 12);
+        history.See(Frame(600123, group), 17);
+        history.Clears++;
+        history.See(Frame(600123, group), 30);
+        history.See(Frame(1110, group), 31);
+
+        Assert.Equal([(At.AddMinutes(17), 13 * 60_000L, true), (At, 16 * 60_000L, true)],
+            history.Store.RunsWith(1001, "Abcd").Select(static run => (run.Started, run.Milliseconds, run.Cleared)));
+    }
+
     // A run lasts from its map's first frame (an overlay started inside, no map known yet, counts it from there) to the
     // arrival elsewhere, or to its map's last frame when that came over a minute before: the game closed inside, the next
     // frame the next login's arrival 10 hours later. The overlay's end keeps a run still on alike, once.
@@ -278,16 +331,20 @@ public sealed class PlayerHistoryTests
         Assert.Equal(["Abcd"], new PlayerHistoryStore(history.Path + ".bak").Summaries().Select(static player => player.Name));
     }
 
-    // The window: everyone, the last played with first; found by name or server in any case, sorted by the runs together (ties
-    // by the last played) or by name. A click opens a player's page: who, when met, the runs together, the note (kept as it
-    // changes) and each run, the newest first. Forget asks once, then takes them out and the list shows again.
+    // The window: everyone, the last played with first; found by name or server in any case. A click on a heading sorts by its
+    // column: the most runs together or cleared first (ties the last played with first), A first for the character (then the
+    // server), the server (then the character) and the note (those with one first); a second click turns the order round,
+    // and the order is kept for the next start (the user's wish, 16 Dec 2026). A click opens a player's page: who, when met,
+    // the runs together, the note (kept as it changes) and each run, the newest first. Forget asks once, then takes them out
+    // and the list shows again.
     [Fact]
     public void The_Window_Lists_Finds_Sorts_And_Opens_Players()
     {
         using var history = new History();
         using var localization = English();
         var culture = CultureInfo.CurrentCulture;
-        var window = new PlayerHistoryViewModel(history.Store, localization, static map => $"Map {map}", static server => server == 1001 ? "Alpha" : "Beta");
+        var window = new PlayerHistoryViewModel(history.Store, localization, static map => $"Map {map}", static server => server == 1001 ? "Alpha" : "Beta",
+            new SettingsService(history.SettingsPath));
         Assert.Equal("No one yet. Players come in as a dungeon you're in with a party or force is cleared, or as you leave it.", window.EmptyText);
 
         history.Store.AddRun(Run(600013, 0, true, ("Abcd", 1001, PlayerGroupRelation.PartyMember), ("Efgh", 2002, PlayerGroupRelation.ForceMember)));
@@ -296,6 +353,7 @@ public sealed class PlayerHistoryTests
         history.Store.AddRun(Run(910034, 120, true, ("Efgh", 2002, PlayerGroupRelation.PartyMember)));
         window.Reload();
         Assert.Equal(["Efgh", "Ijkl", "Abcd"], Names(window));
+        Assert.Equal((PlayerHistorySort.LastPlayed, false, " ▾"), (window.SortColumn, window.SortReversed, window.SortArrow));
         Assert.Null(window.EmptyText);
 
         window.SearchText = "bET";
@@ -305,9 +363,31 @@ public sealed class PlayerHistoryTests
         window.SearchText = "zz";
         Assert.Equal(("No player matches the search.", 0), (window.EmptyText, window.ShownPlayers.Count));
         window.SearchText = "";
-        window.SelectedSort = window.Sorts.Single(static sort => sort.Sort == PlayerHistorySort.Runs);
+        window.SortByCommand.Execute(PlayerHistorySort.Runs);
         Assert.Equal(["Efgh", "Abcd", "Ijkl"], Names(window));
-        window.SelectedSort = window.Sorts.Single(static sort => sort.Sort == PlayerHistorySort.Name);
+        window.SortByCommand.Execute(PlayerHistorySort.Runs);
+        Assert.Equal(["Ijkl", "Abcd", "Efgh"], Names(window));
+        Assert.Equal((PlayerHistorySort.Runs, true, " ▴"), (window.SortColumn, window.SortReversed, window.SortArrow));
+        window.SortByCommand.Execute(PlayerHistorySort.Cleared);
+        Assert.Equal(["Efgh", "Ijkl", "Abcd"], Names(window));
+        Assert.Equal((PlayerHistorySort.Cleared, false, " ▾"), (window.SortColumn, window.SortReversed, window.SortArrow));
+        window.SortByCommand.Execute(PlayerHistorySort.Server);
+        Assert.Equal(["Abcd", "Ijkl", "Efgh"], Names(window));
+        Assert.Equal((PlayerHistorySort.Server, false, " ▴"), (window.SortColumn, window.SortReversed, window.SortArrow));
+        window.SortByCommand.Execute(PlayerHistorySort.Name);
+        window.SortByCommand.Execute(PlayerHistorySort.Name);
+        Assert.Equal(["Ijkl", "Efgh", "Abcd"], Names(window));
+        Assert.Equal((PlayerHistorySort.Name, true, " ▾"), (window.SortColumn, window.SortReversed, window.SortArrow));
+
+        // The next start: the list goes by the name, turned round, as it was left.
+        using (var restarted = new PlayerHistoryViewModel(history.Store, localization, static map => $"Map {map}", static server => server == 1001 ? "Alpha" : "Beta",
+            new SettingsService(history.SettingsPath)))
+        {
+            Assert.Equal((PlayerHistorySort.Name, true), (restarted.SortColumn, restarted.SortReversed));
+            Assert.Equal(["Ijkl", "Efgh", "Abcd"], Names(restarted));
+        }
+
+        window.SortByCommand.Execute(PlayerHistorySort.Name);
         Assert.Equal(["Abcd", "Efgh", "Ijkl"], Names(window));
 
         var row = window.ShownPlayers[0];
@@ -328,6 +408,13 @@ public sealed class PlayerHistoryTests
         window.Reload();
         Assert.Equal(("Keeps aggro\nask for buffs", "Keeps aggro", "Abcd"), (history.Store.Summaries().Single(static player => player.Name == "Abcd").Note,
             window.ShownPlayers[0].NoteLine, window.OpenedName));
+        history.Store.SetNote(1001, "Ijkl", "Calm healer");
+        window.Reload();
+        window.SortByCommand.Execute(PlayerHistorySort.Note);
+        Assert.Equal(["Ijkl", "Abcd", "Efgh"], Names(window));
+        Assert.Equal(" ▴", window.SortArrow);
+        window.SortByCommand.Execute(PlayerHistorySort.Note);
+        Assert.Equal(["Efgh", "Abcd", "Ijkl"], Names(window));
 
         window.ForgetCommand.Execute(null);
         Assert.True(window.IsForgetArmed);
@@ -340,6 +427,35 @@ public sealed class PlayerHistoryTests
         window.Select(2002, "efgh");
         Assert.Equal((true, "Efgh"), (window.IsPlayerTab, window.OpenedName));
         window.Dispose();
+    }
+
+    // The settings' tab of both windows (the user's wish, 16 Dec 2026): the history's and the recap frame's size and opacity,
+    // 100 % at first, saved as their sliders are let go, through the other saves, and read back at the next start.
+    [Fact]
+    public void Both_Windows_Size_And_Opacity_Are_Saved_And_Read_Back_At_The_Next_Start()
+    {
+        using var history = new History();
+        var language = new LanguageService();
+        language.SetLanguage(LanguageService.English);
+        using var localization = new LocalizationService(language);
+        using var watcher = new ProcessForegroundWatcher();
+        static (int, int, int, int) Look(SettingsFlyoutViewModel s) =>
+            (s.PlayerHistoryScalePercent, s.PlayerHistoryOpacityPercent, s.PlayerRecapScalePercent, s.PlayerRecapOpacityPercent);
+
+        var settingsService = new SettingsService(history.SettingsPath);
+        using var uiScale = new UiScaleService(settingsService);
+        using var names = new PlayerNameDisplayService(settingsService, localization);
+        var settings = new SettingsFlyoutViewModel(localization, language, settingsService, names, uiScale, new AppUpdateService(), watcher, new GlobalHotkeyService());
+        Assert.Equal((100, 100, 100, 100), Look(settings));
+        (settings.PlayerHistoryScalePercent, settings.PlayerHistoryOpacityPercent, settings.PlayerRecapScalePercent, settings.PlayerRecapOpacityPercent) = (125, 60, 150, 40);
+        settings.SaveOverlayOpacity();
+        settingsService.Update(static s => s.MaxVisibleCombatantRows = 7);
+
+        var restarted = new SettingsService(history.SettingsPath);
+        using var uiScaleAgain = new UiScaleService(restarted);
+        using var namesAgain = new PlayerNameDisplayService(restarted, localization);
+        Assert.Equal((125, 60, 150, 40),
+            Look(new SettingsFlyoutViewModel(localization, language, restarted, namesAgain, uiScaleAgain, new AppUpdateService(), watcher, new GlobalHotkeyService())));
     }
 
     // The recap frame: of your group only those met before, your party first and then your force's (the line between shown
@@ -414,6 +530,70 @@ public sealed class PlayerHistoryTests
         Assert.Equal((0, false), (recap.Requests.Count, recap.HasRequests));
     }
 
+    // Your force's players can be left out (Force members, the user's wish of 17 Dec 2026): then the recap lists your party's
+    // alone, without the force's line, your party's rows kept as they were. Switched on again, the force's are there at the
+    // next update, with nothing else changed, and gone again at the one after it's switched off.
+    [Fact]
+    public void The_Recap_Leaves_Out_Your_Force_While_It_Is_Hidden()
+    {
+        using var history = new History();
+        using var localization = English();
+        history.Store.AddRun(Run(600013, 0, true, ("Abcd", 1001, PlayerGroupRelation.PartyMember), ("Efgh", 2002, PlayerGroupRelation.ForceMember)));
+        var forceShown = false;
+        // No join requests, the same list at every update: the process's (JoinRequests.Live), which another class's test may
+        // fill meanwhile, could rerun an update that only the switch should.
+        (int ServerId, string Name)[] none = [];
+        var recap = new PlayerRecapViewModel(history.Store, localization, static server => server == 1001 ? "Alpha" : "Beta", requests: () => none,
+            shows: () => (forceShown, true));
+        var group = Registry();
+        Join(group, Abcd, "Abcd", 1001, CharacterClass.Templar, PlayerGroupKind.Party);
+        Join(group, Efgh, "Efgh", 2002, CharacterClass.Ranger, PlayerGroupKind.Force);
+        recap.Update(group);
+        Assert.Equal(["Abcd"], Names(recap.Party));
+        Assert.Equal((0, false), (recap.Force.Count, recap.HasForce));
+        var abcd = recap.Party[0];
+
+        forceShown = true;
+        recap.Update(group);
+        Assert.Equal(["Efgh"], Names(recap.Force));
+        Assert.True(recap.HasForce);
+        Assert.Same(abcd, Assert.Single(recap.Party));
+
+        forceShown = false;
+        recap.Update(group);
+        Assert.Equal((0, false), (recap.Force.Count, recap.HasForce));
+        Assert.Same(abcd, Assert.Single(recap.Party));
+    }
+
+    // The join requests likewise (Join requests, the same day): none listed and no line for them while they're hidden, your
+    // party's still listed; switched on again, the open ones are there at the next update, and gone again once switched off.
+    [Fact]
+    public void The_Recap_Leaves_Out_Join_Requests_While_They_Are_Hidden()
+    {
+        using var history = new History();
+        using var localization = English();
+        history.Store.AddRun(Run(600013, 0, true, ("Abcd", 1001, PlayerGroupRelation.PartyMember), ("Efgh", 2002, PlayerGroupRelation.ForceMember)));
+        (int ServerId, string Name)[] asked = [(2002, "Efgh")];
+        var requestsShown = false;
+        var recap = new PlayerRecapViewModel(history.Store, localization, static server => server == 1001 ? "Alpha" : "Beta", requests: () => asked,
+            shows: () => (true, requestsShown));
+        var group = Registry();
+        Join(group, Abcd, "Abcd", 1001, CharacterClass.Templar, PlayerGroupKind.Party);
+        recap.Update(group);
+        Assert.Equal((0, false), (recap.Requests.Count, recap.HasRequests));
+        Assert.Equal(["Abcd"], Names(recap.Party));
+
+        requestsShown = true;
+        recap.Update(group);
+        Assert.Equal(["Efgh"], Names(recap.Requests));
+        Assert.True(recap.HasRequests);
+
+        requestsShown = false;
+        recap.Update(group);
+        Assert.Equal((0, false), (recap.Requests.Count, recap.HasRequests));
+        Assert.Equal(["Abcd"], Names(recap.Party));
+    }
+
     private static string[] Names(PlayerHistoryViewModel window) => [.. window.ShownPlayers.Select(static row => row.Name)];
 
     private static string[] Names(IEnumerable<PlayerHistoryRow> rows) => [.. rows.Select(static row => row.Name)];
@@ -477,7 +657,8 @@ public sealed class PlayerHistoryTests
         ],
     };
 
-    // The history in a folder of its own, its runs taken from frames at minutes after At, with the game's clears counted here.
+    // The history in a folder of its own, its runs taken from frames at minutes after At, with the game's clears counted here
+    // and your place (map, copy) set here, as GroupLeaves is the process's: none known (0, 0) unless a test sets it.
     private sealed class History : IDisposable
     {
         private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"aion2heal-history-{Guid.NewGuid():N}");
@@ -485,12 +666,17 @@ public sealed class PlayerHistoryTests
         public History()
         {
             Store = new PlayerHistoryStore(Path);
-            Recorder = new PlayerHistoryRecorder(Store, () => Clears);
+            Recorder = new PlayerHistoryRecorder(Store, () => Clears, () => Place);
         }
 
         public long Clears { get; set; }
 
+        public (uint Map, uint Instance) Place { get; set; }
+
         public string Path => System.IO.Path.Combine(_folder, "player-history.json");
+
+        // The app's settings beside it, where the window keeps its list's order.
+        public string SettingsPath => System.IO.Path.Combine(_folder, "settings.json");
 
         public PlayerHistoryStore Store { get; }
 

@@ -51,6 +51,8 @@
                     <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn14" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn15" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn16" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn17" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn18" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecond}}"
                         Classes="OverlayColumnHeader"
@@ -232,6 +234,30 @@
                                    IsVisible="{Binding SettingsFlyout.CombatantSortMetric, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecondAlive}}" />
                     </StackPanel>
                 </Button>
+                <Button Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}"
+                        Classes="OverlayColumnHeader"
+                        Command="{Binding SettingsFlyout.SortByCommand}"
+                        CommandParameter="{x:Static vm:CombatantSortMetric.CombatPower}"
+                        ToolTip.Tip="{markups:Translate ColumnHeader_CombatPowerTip}"
+                        IsVisible="{Binding CombatantColumns.ShowCombatPowerColumn}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{markups:Translate ColumnHeader_CombatPower}" />
+                        <TextBlock Text="{Binding SettingsFlyout.SortArrow}"
+                                   IsVisible="{Binding SettingsFlyout.CombatantSortMetric, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}"
+                        Classes="OverlayColumnHeader"
+                        Command="{Binding SettingsFlyout.SortByCommand}"
+                        CommandParameter="{x:Static vm:CombatantSortMetric.GearScore}"
+                        ToolTip.Tip="{markups:Translate ColumnHeader_GearScoreTip}"
+                        IsVisible="{Binding CombatantColumns.ShowGearScoreColumn}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{markups:Translate ColumnHeader_GearScore}" />
+                        <TextBlock Text="{Binding SettingsFlyout.SortArrow}"
+                                   IsVisible="{Binding SettingsFlyout.CombatantSortMetric, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}" />
+                    </StackPanel>
+                </Button>
                 <Button Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.BossShare}}"
                         Classes="OverlayColumnHeader"
                         Command="{Binding SettingsFlyout.SortByCommand}"
@@ -348,6 +374,8 @@
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn14" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn15" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn16" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn17" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn18" />
                                     </Grid.ColumnDefinitions>
                                     <!-- The name, its number while the player is on more than one row (a history entry saved
                                          before build 121), then a grave cross with their deaths in this fight as the group
@@ -372,6 +400,7 @@
                                                             IconSpacing="4"
                                                             EntityId="{Binding Id}"
                                                             IsVisible="{Binding !IsPartySum}"
+                                                            ToolTip.Tip="{Binding PowerTip}"
                                                             VerticalAlignment="Stretch" />
                                         <TextBlock Grid.Column="1"
                                                    Classes="BossFightSumLabel"
@@ -531,6 +560,24 @@
                                                            CompactSignificantDigits="3"
                                                            Margin="6,0,0,0"
                                                            Suffix="{Binding DamagePerSecondAliveSuffix}" />
+                                    <!-- Combat power and gear score (b133), left empty on a party's Sum row; the combat power as
+                                         the Players in sight list writes it ("192k"), so a text. -->
+                                    <Panel Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}" IsVisible="{Binding Columns.ShowCombatPowerColumn}">
+                                        <TextBlock Classes="OverlayRowMetric"
+                                                   Text="{Binding CombatPowerText}"
+                                                   ToolTip.Tip="{markups:Translate ColumnHeader_CombatPowerTip}"
+                                                   IsVisible="{Binding !IsPartySum}"
+                                                   Margin="6,0,0,0" />
+                                    </Panel>
+                                    <Panel Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}" IsVisible="{Binding Columns.ShowGearScoreColumn}">
+                                        <controls:NumericBlock Classes="OverlayRowMetric"
+                                                               Value="{Binding GearScore}"
+                                                               ToolTip.Tip="{markups:Translate ColumnHeader_GearScoreTip}"
+                                                               IsVisible="{Binding !IsPartySum}"
+                                                               Formatter="0"
+                                                               Margin="6,0,0,0"
+                                                               VerticalAlignment="Center" />
+                                    </Panel>
 
                                     <controls:NumericBlock Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.BossShare}}"
                                                            Classes="CombatantBossShareValue"
@@ -549,8 +596,8 @@
 
                 <!-- The fight's Sum row, with "Add boss sum row" on and from two rows on: a thin line over it, the label
                      where the names stand and each column shown added up (the recovery time and the shares the group's),
-                     but Time alive's cell left empty: seconds alive added up mean nothing. No player: no bar, no icon, no
-                     details. -->
+                     but the cells of Time alive, combat power and gear score left empty: added up they mean nothing. No
+                     player: no bar, no icon, no details. -->
                 <Border Classes="BossFightSum"
                         IsVisible="{Binding IsSumVisible}"
                         ToolTip.Tip="{markups:Translate BossFight_SumTip}">
@@ -575,6 +622,8 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn14" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn15" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn16" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn17" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn18" />
                         </Grid.ColumnDefinitions>
                         <!-- The party number box's room before it while the rows have it, so it stays in line with the
                              names. -->
@@ -1054,7 +1103,20 @@
                                 ContentTemplate="{StaticResource BossFightTemplate}" />
             </Border>
 
-            <StackPanel Grid.Row="2">
+            <!-- The table, hidden with the dungeon overview (Settings → DPS meter); then before the map's first pull this
+                 line in its place (MainViewModel.HidesDungeonOverview, HasNoBossFightYet). -->
+            <Border Grid.Row="2"
+                    Padding="0,10"
+                    IsVisible="{Binding HasNoBossFightYet}">
+                <TextBlock Classes="OverlayMutedText OverlayEmptyStateText"
+                           Text="{markups:Translate Meter_NoBossFightYet}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <StackPanel Grid.Row="2"
+                        IsVisible="{Binding !HidesDungeonOverview}">
                 <ContentControl x:Name="ColumnHeads"
                                 Content="{Binding}"
                                 ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}" />
@@ -1120,6 +1182,8 @@
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn14" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn15" />
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn16" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn17" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="MeterColumn18" />
                                         </Grid.ColumnDefinitions>
                                         <!-- The name, its number while the player is on more than one row (a history entry
                                              saved before build 121), then a grave cross with their deaths in what the table
@@ -1142,6 +1206,7 @@
                                                                 IconSpacing="4"
                                                                 EntityId="{Binding Id}"
                                                                 IsVisible="{Binding !IsPartySum}"
+                                                                ToolTip.Tip="{Binding PowerTip}"
                                                                 VerticalAlignment="Stretch" />
                                             <TextBlock Grid.Column="1"
                                                        Classes="BossFightSumLabel"
@@ -1335,6 +1400,26 @@
                                                                CompactSignificantDigits="3"
                                                                Margin="6,0,0,0"
                                                                Suffix="{Binding DamagePerSecondAliveSuffix}" />
+
+                                        <!-- Combat power and gear score (b133), left empty on a party's Sum row; the combat power
+                                             as the Players in sight list writes it ("192k"), so a text. -->
+                                        <Panel Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}" IsVisible="{Binding Columns.ShowCombatPowerColumn}">
+                                            <TextBlock Classes="OverlayRowMetric"
+                                                       Text="{Binding CombatPowerText}"
+                                                       ToolTip.Tip="{markups:Translate ColumnHeader_CombatPowerTip}"
+                                                       IsVisible="{Binding !IsPartySum}"
+                                                       Margin="6,0,0,0" />
+                                        </Panel>
+                                        <Panel Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}" IsVisible="{Binding Columns.ShowGearScoreColumn}">
+                                            <controls:NumericBlock Classes="OverlayRowMetric"
+                                                                   Value="{Binding GearScore}"
+                                                                   ToolTip.Tip="{markups:Translate ColumnHeader_GearScoreTip}"
+                                                                   IsVisible="{Binding !IsPartySum}"
+                                                                   StableWidthScopeKey="{Binding Id}"
+                                                                   Formatter="0"
+                                                                   Margin="6,0,0,0"
+                                                                   VerticalAlignment="Center" />
+                                        </Panel>
 
                                         <controls:NumericBlock Grid.Column="{Binding Columns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.BossShare}}"
                                                                Classes="CombatantBossShareValue"

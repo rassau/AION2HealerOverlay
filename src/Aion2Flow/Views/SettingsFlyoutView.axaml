@@ -16,13 +16,19 @@
             </Setter>
         </Style>
 
-        <!-- The tabs, down the left. -->
+        <!-- The tabs: the app's down the left, beside them the frames' and windows' in a column of their own (the user's
+             wish, 16 Dec 2026). -->
         <Style Selector="StackPanel.SettingsTabs">
             <Setter Property="Background" Value="{DynamicResource OverlayBrush.DetailHudPanelSoft}" />
             <Setter Property="Spacing" Value="2" />
             <Setter Property="MinWidth" Value="150" />
         </Style>
 
+        <!-- The window sizes itself to its content and can't be resized. The frame column is the taller one: its heading
+             (about 33 px) and 13 tab buttons (about 34 px, 2 apart) stack to about 500 px, under PageScroll's 600, so the
+             page sets the window's height again (until build 134 the single column of tabs did, about 680 px).
+             ponytail: 2 more frames fit (about 572 px); a third makes that column about 608 px, taller than the page: then
+             that column alone could scroll. -->
         <Style Selector="StackPanel.SettingsTabs > ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="12,7,12,6" />
@@ -105,32 +111,41 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="Auto,*">
+    <!-- Each tab button's Tag is its tab, by which TabButton finds it in either column. -->
+    <Grid ColumnDefinitions="Auto,Auto,*">
         <StackPanel x:Name="SettingsTabsPanel" Classes="SettingsTabs">
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsScenesTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabScenes}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsWorkflowsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabWorkflows}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsVisualsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabVisuals}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsAudioTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabAudio}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
-            <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.General}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Shortcuts}" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Scenes}" IsChecked="{Binding IsScenesTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabScenes}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Workflows}" IsChecked="{Binding IsWorkflowsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabWorkflows}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Visuals}" IsChecked="{Binding IsVisualsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabVisuals}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Audio}" IsChecked="{Binding IsAudioTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabAudio}" />
+            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.System}" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
         </StackPanel>
+
+        <!-- The frames' and windows' tabs under their heading (centred, like the tab names), a thin line from the others. -->
+        <Border Grid.Column="1" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="1,0,0,0">
+            <StackPanel x:Name="FrameTabsPanel" Classes="SettingsTabs">
+                <TextBlock Classes="SettingsSection" HorizontalAlignment="Center" Text="{markups:Translate Settings_TabFrames}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.GroupFrame}" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.SkillMonitor}" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.FightGraphs}" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.HiddenCubes}" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PetFarming}" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Map}" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PvpRecap}" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerList}" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
+                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
+            </StackPanel>
+        </Border>
 
         <!-- 470 wide: a scene's frame rows with their two click columns fit in every language (German needs the most). -->
         <ScrollViewer x:Name="PageScroll"
-                      Grid.Column="1"
+                      Grid.Column="2"
                       Width="470"
                       Height="600"
                       HorizontalScrollBarVisibility="Disabled"
@@ -628,7 +643,6 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Mvp_Title}" />
                         <Menu x:Name="VisualsMvpMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <!-- The player recap and the player history have no size or opacity of their own: only where they take clicks. -->
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerRecap_Title}" />
                         <Menu x:Name="VisualsPlayerRecapMenu" Classes="SettingsMenu" />
@@ -703,6 +717,10 @@
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"
                                   Loaded="SceneKindMenuItemLoaded"
                                   ToolTip.Tip="{markups:Translate Settings_SceneKindTip}" />
+                    </Menu>
+                    <!-- Right below Meter records: the dungeon overview (b135) and the boss fight list (b136), each shown or hidden. -->
+                    <Menu x:Name="MeterOverviewMenu" Classes="SettingsMenu" />
+                    <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="CompactMainMetricsMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"
                                   Loaded="CompactMainMetricsMenuItemLoaded"
@@ -848,6 +866,19 @@
                     <Menu x:Name="TwinLibraryMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                     <Menu x:Name="TwinLibraryVisualsMenu" Classes="SettingsMenu" />
+                </StackPanel>
+                <!-- The player history and the player recap frame, one tab for both, which both gears open (the user's wish, 16
+                     Dec 2026): the history's size, opacity and where it takes clicks; then the recap on or off, whom it lists
+                     (17 Dec 2026) and the same for it, faded while it's off. The history has no on/off: it's a window opened
+                     when wanted. -->
+                <StackPanel IsVisible="{Binding IsPlayerHistoryTab}">
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerHistory_Title}" />
+                    <Menu x:Name="PlayerHistoryMenu" Classes="SettingsMenu" />
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerRecap_Title}" />
+                    <Menu x:Name="PlayerRecapEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}">
+                        <Menu x:Name="PlayerRecapMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                 </StackPanel>
                 <!-- The explorer's target and loop length are in its window: here what its plane shows, where it takes clicks
                      and its Visuals. Nothing fades: like the library it has no on/off. -->

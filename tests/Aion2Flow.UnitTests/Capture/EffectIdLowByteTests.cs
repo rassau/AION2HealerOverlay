@@ -91,6 +91,19 @@ public sealed class EffectIdLowByteTests
             events.Select(static e => (e.Contribution.Delivery, e.Contribution.Amount)));
     }
 
+    // The cast's close above (0x0638) since 16 Dec 2026 (Season 2) has one more byte, 0 or 1 (made up here, unread), and is
+    // read all the same; not with two more.
+    [Theory]
+    [InlineData("0E0638CF406F011D00A900", true)]
+    [InlineData("0F0638CF406F011D00A90000", true)]
+    [InlineData("0F0638CF406F011D00A90001", true)]
+    [InlineData("100638CF406F011D00A9000100", false)]
+    public void A_0638_Is_Read_With_Season_2s_Last_Byte(string frame, bool read)
+    {
+        Assert.Equal(read, Packet0638CompactControlParser.TryParse(Convert.FromHexString(frame), out var parsed));
+        Assert.Equal(read ? (8_271, 0xa9, 0) : default, (parsed.SourceId, parsed.Marker, parsed.Flag));
+    }
+
     // A 10-byte detail (layout key 6) starts with flag bytes: here 20 84 01 00 AB 68 59 07 01 00, the action flags (0x20, a
     // regeneration follows), the regeneration varint 84 01, the direction byte and then effect 123,300,011 (fixture
     // 20260712211428: skill 1233000 by 27457 on 41833 for 664). Its first 4 bytes, 99,360, matched skill 9,936's only slot.

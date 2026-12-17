@@ -15,8 +15,19 @@ public static class StateCodes
         new(BitConverter.Int32BitsToSingle((int)(value0 >> 32)), BitConverter.Int32BitsToSingle((int)value0), BitConverter.Int32BitsToSingle((int)value1));
 
     // A player's name, faction, class, server and legion; from their spawn (0x4536) also Value0 the side in PvP areas (1|2,
-    // 0 elsewhere), Value1 the Abyss rank grade (1-19, 0 unknown) and DetailRaw the combat power (0 unknown).
+    // 0 elsewhere), Value1 the Abyss rank grade (1-19, 0 unknown) and DetailRaw the combat power in its low 32 bits and the
+    // gear score (b133) in its high 32 bits (0 unknown; journals before b133 hold the combat power alone). Your own combat
+    // power and gear score come from your own packets (0x5636, 0x3336).
     public const int PlayerIdentity = 0;
+
+    // Your combat power by your id alone, as 0x5636 journals it (b133): you, no name, no server, a number. No other packet
+    // journals this shape (0x4a36 and 0x0138 claim you with no number, 0x3336 names you), nor did any before b133. It claims
+    // nothing: a late one on the map before's connection names that map's id, here someone else's or no one's. So it makes
+    // no entity known (IsKnownEntity, which lets a combat slice of an unread frame in) and goes only to the player the scene
+    // has (DomainEventApplier).
+    public static bool IsOwnPowerOnly(bool isLocalPlayer, string? nickname, int? originServerId, long detailRaw) =>
+        isLocalPlayer && string.IsNullOrWhiteSpace(nickname) && originServerId is null && detailRaw != 0;
+
     public const int LocalizedNpcName = -99;
     public const int NpcKind = -100;
     public const int NpcBattle = -101;

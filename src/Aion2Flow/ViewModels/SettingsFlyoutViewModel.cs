@@ -14,7 +14,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-// The settings window's tabs.
+// The settings window's tabs. Their buttons: the app's down the left, System last; the frames' and windows' (Meter to
+// RotationExplorer) in a column of their own, in this order (build 134); the tour finds one by its Tag, the tab.
+// PlayerHistory: the player history's and the player recap's (the user's wish, 16 Dec 2026).
 public enum SettingsTab
 {
     General,
@@ -34,12 +36,13 @@ public enum SettingsTab
     PlayerList,
     Mvp,
     TwinLibrary,
+    PlayerHistory,
     RotationExplorer,
     System,
 }
 
 // A meter column that shows by itself for some classes: aggro (Auto: tanks), recovery time (Auto: Clerics); or always
-// Show or Hide.
+// Show or Hide. The map's Lowest HP on top goes the same way (Auto: Clerics; Show on, Hide off).
 public enum AggroColumnMode
 {
     Auto,
@@ -131,12 +134,16 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             MeterShowDeaths = persisted.MeterShowDeaths;
             ShowTimeAliveColumn = persisted.ShowTimeAliveColumn;
             ShowDamagePerSecondAliveColumn = persisted.ShowDamagePerSecondAliveColumn;
+            ShowCombatPowerColumn = persisted.ShowCombatPowerColumn;
+            ShowGearScoreColumn = persisted.ShowGearScoreColumn;
             MeterColumnOrder = ColumnOrder(persisted.MeterColumnOrder);
             ShowBossShareColumn = persisted.ShowBossShareColumn;
             ShowTotalDamagePerSecond = persisted.ShowTotalDamagePerSecond;
             ShowColumnHeaders = persisted.ShowColumnHeaders;
             BossSectionExpanded = persisted.BossSectionExpanded;
             ShowBossSumRow = persisted.ShowBossSumRow;
+            MeterShowsDungeonOverview = persisted.MeterShowsDungeonOverview;
+            MeterShowsBossFightList = persisted.MeterShowsBossFightList;
             MeterShowPartyNumbers = persisted.MeterShowPartyNumbers;
             MeterGroupByParty = persisted.MeterGroupByParty;
             ShowPartySumRows = persisted.ShowPartySumRows;
@@ -246,6 +253,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             MapShowEnemies = persisted.MapShowEnemies;
             MapShowAllies = persisted.MapShowAllies;
             MapShowGroup = persisted.MapShowGroup;
+            MapPartyByHp = persisted.MapPartyByHp;
+            MapLowHpPercent = persisted.MapLowHpPercent;
             MapShowLegion = persisted.MapShowLegion;
             MapRingWidth = persisted.MapRingWidth;
             MapMaxPlayers = persisted.MapMaxPlayers;
@@ -287,6 +296,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             MvpOpacityPercent = persisted.MvpOpacityPercent;
             MvpPictures = persisted.MvpPictures;
             PlayerRecapEnabled = persisted.PlayerRecapEnabled;
+            PlayerRecapScalePercent = persisted.PlayerRecapScalePercent;
+            PlayerRecapOpacityPercent = persisted.PlayerRecapOpacityPercent;
+            PlayerRecapShowsForceMembers = persisted.PlayerRecapShowsForceMembers;
+            PlayerRecapShowsJoinRequests = persisted.PlayerRecapShowsJoinRequests;
+            PlayerHistoryScalePercent = persisted.PlayerHistoryScalePercent;
+            PlayerHistoryOpacityPercent = persisted.PlayerHistoryOpacityPercent;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -585,6 +600,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
     public partial bool ShowDamagePerSecondAliveColumn { get; set; }
 
+    // The combat power and gear score columns (the user's wish, 16 Dec 2026).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCombatPowerColumnDisplay))]
+    [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    public partial bool ShowCombatPowerColumn { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGearScoreColumnDisplay))]
+    [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    public partial bool ShowGearScoreColumn { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowBossShareColumnDisplay))]
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
@@ -596,6 +622,15 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // "Add boss sum row": the Sum row under each boss fight's players (BossFightViewModel.ShowSum).
     [ObservableProperty]
     public partial bool ShowBossSumRow { get; set; }
+
+    // "Dungeon overview": the meter's table; hidden, the live meter of an All fights scene leaves it out and shows its boss
+    // fight section (MainViewModel.HidesDungeonOverview). "Boss fight list": the folded list of boss fights under the table;
+    // hidden, the live meter leaves it out (MainViewModel.HidesBossFightList). Each on its own (b136).
+    [ObservableProperty]
+    public partial bool MeterShowsDungeonOverview { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MeterShowsBossFightList { get; set; } = true;
 
     // "Party numbers", "Group rows by party" and "Add party sum rows" (PartyRows): each counts only while the ones before it
     // are on (MainViewModel.GroupsByParty, ShowsPartySums), and stays as set while they're off.
@@ -948,7 +983,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
         nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsMvpTab), nameof(IsScenesTab), nameof(IsWorkflowsTab),
-        nameof(IsRotationExplorerTab))]
+        nameof(IsRotationExplorerTab), nameof(IsPlayerHistoryTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -988,6 +1023,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsMvpTab { get => Tab == SettingsTab.Mvp; set => ShowTab(SettingsTab.Mvp, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
+
+    public bool IsPlayerHistoryTab { get => Tab == SettingsTab.PlayerHistory; set => ShowTab(SettingsTab.PlayerHistory, value); }
 
     // The settings window's top left corner, saved apart from the rest.
     public System.Drawing.Point? SettingsWindowPosition
@@ -1192,6 +1229,25 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial bool MapShowGroup { get; set; } = true;
 
+    // Lowest HP on top, a row after Party and force (the user's wish, 16 Dec 2026): your party drawn over each other by
+    // their HP on the map, the lowest on top (MapViewModel.Order); Auto (at first), On or Off, as the recovery time column.
+    [ObservableProperty]
+    public partial AggroColumnMode MapPartyByHp { get; set; }
+
+    // Low HP ring, the row after it (the user's wish, 16 Dec 2026): a party member below this share of their HP has a red
+    // ring on the map, 0-95 %, 50 at first, 0 none; saved once its slider is let go.
+    [ObservableProperty]
+    public partial int MapLowHpPercent { get; set; } = 50;
+
+    // Lowest HP on top as it applies now: Auto while your character is a Cleric (LocalPlayerClass), a healer's view of the
+    // party; the map reads it at each of its frames, the row's tick on any change (SettingsFlyoutView.RefreshSections).
+    public bool MapOrdersPartyByHp => MapPartyByHp switch
+    {
+        AggroColumnMode.Show => true,
+        AggroColumnMode.Hide => false,
+        _ => LocalPlayerClass is CharacterClass.Cleric,
+    };
+
     [ObservableProperty]
     public partial bool MapShowLegion { get; set; } = true;
 
@@ -1330,9 +1386,30 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial bool MvpPictures { get; set; } = true;
 
-    // The player recap frame (build 128), on or off. Its window keeps its place itself; it has no size or opacity of its own.
+    // The player recap frame (build 128), on or off, its size and opacity, and the player history window's (the user's wish,
+    // 16 Dec 2026), saved once their sliders are let go. Both windows keep their places themselves.
     [ObservableProperty]
     public partial bool PlayerRecapEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int PlayerRecapScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PlayerRecapOpacityPercent { get; set; } = 100;
+
+    // Whom the recap lists besides your party (the user's wish, 17 Dec 2026): your force's other players and the join
+    // requests, each shown at first; the frame follows at its next animation frame (PlayerRecapViewModel).
+    [ObservableProperty]
+    public partial bool PlayerRecapShowsForceMembers { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool PlayerRecapShowsJoinRequests { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int PlayerHistoryScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int PlayerHistoryOpacityPercent { get; set; } = 100;
 
     // Where each member's auras, arrow and distance go: right of the HP bar, mirrored to its left, or off.
     [ObservableProperty]
@@ -1593,13 +1670,17 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public string ShowDamagePerSecondAliveColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowDamagePerSecondAliveColumn);
 
+    public string ShowCombatPowerColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowCombatPowerColumn);
+
+    public string ShowGearScoreColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowGearScoreColumn);
+
     public string ShowBossShareColumnDisplay => ResolveMainMetricVisibilityDisplay(ShowBossShareColumn);
 
     public string ShowTotalDamagePerSecondDisplay => ResolveMainMetricVisibilityDisplay(ShowTotalDamagePerSecond);
 
     public string ShowColumnHeadersDisplay => ResolveMainMetricVisibilityDisplay(ShowColumnHeaders);
 
-    public string MainMetricVisibilityDisplay => $"{Convert.ToInt32(ShowDamagePerSecondColumn) + Convert.ToInt32(ShowDamageColumn) + Convert.ToInt32(ShowHealingPerSecondColumn) + Convert.ToInt32(ShowHealingColumn) + Convert.ToInt32(ShowDamageTakenColumn) + Convert.ToInt32(ShowUnhealedHealthColumn) + Convert.ToInt32(ShowRecoveryTimeColumn) + Convert.ToInt32(ShowAggroColumn) + Convert.ToInt32(ShowStaggerColumn) + Convert.ToInt32(ShowKillsColumn) + Convert.ToInt32(ShowLastHitsColumn) + Convert.ToInt32(ShowCreditedColumn) + Convert.ToInt32(ShowDeathsColumn) + Convert.ToInt32(ShowTimeAliveColumn) + Convert.ToInt32(ShowDamagePerSecondAliveColumn) + Convert.ToInt32(ShowBossShareColumn) + Convert.ToInt32(ShowTotalDamagePerSecond)}/17";
+    public string MainMetricVisibilityDisplay => $"{Convert.ToInt32(ShowDamagePerSecondColumn) + Convert.ToInt32(ShowDamageColumn) + Convert.ToInt32(ShowHealingPerSecondColumn) + Convert.ToInt32(ShowHealingColumn) + Convert.ToInt32(ShowDamageTakenColumn) + Convert.ToInt32(ShowUnhealedHealthColumn) + Convert.ToInt32(ShowRecoveryTimeColumn) + Convert.ToInt32(ShowAggroColumn) + Convert.ToInt32(ShowStaggerColumn) + Convert.ToInt32(ShowKillsColumn) + Convert.ToInt32(ShowLastHitsColumn) + Convert.ToInt32(ShowCreditedColumn) + Convert.ToInt32(ShowDeathsColumn) + Convert.ToInt32(ShowTimeAliveColumn) + Convert.ToInt32(ShowDamagePerSecondAliveColumn) + Convert.ToInt32(ShowCombatPowerColumn) + Convert.ToInt32(ShowGearScoreColumn) + Convert.ToInt32(ShowBossShareColumn) + Convert.ToInt32(ShowTotalDamagePerSecond)}/19";
 
     public string BossTimeLimitDisplay => FormatBossTimeLimit(BossTimeLimitMinutes);
 
@@ -1770,6 +1851,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnShowDamagePerSecondAliveColumnChanged(bool value) => PersistSettings();
 
+    partial void OnShowCombatPowerColumnChanged(bool value) => PersistSettings();
+
+    partial void OnShowGearScoreColumnChanged(bool value) => PersistSettings();
+
     partial void OnMeterColumnOrderChanged(CombatantSortMetric[] value) => PersistSettings();
 
     partial void OnShowBossShareColumnChanged(bool value) => PersistSettings();
@@ -1777,6 +1862,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnBossSectionExpandedChanged(bool value) => PersistSettings();
 
     partial void OnShowBossSumRowChanged(bool value) => PersistSettings();
+
+    partial void OnMeterShowsDungeonOverviewChanged(bool value) => PersistSettings();
+
+    partial void OnMeterShowsBossFightListChanged(bool value) => PersistSettings();
 
     partial void OnMeterShowPartyNumbersChanged(bool value) => PersistSettings();
 
@@ -1919,6 +2008,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnMapShowGroupChanged(bool value) => PersistSettings();
 
+    partial void OnMapPartyByHpChanged(AggroColumnMode value) => PersistSettings();
+
     partial void OnMapShowLegionChanged(bool value) => PersistSettings();
 
     partial void OnMapShowRanksChanged(bool value) => PersistSettings();
@@ -1970,6 +2061,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnMvpPicturesChanged(bool value) => PersistSettings();
 
     partial void OnPlayerRecapEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerRecapShowsForceMembersChanged(bool value) => PersistSettings();
+
+    partial void OnPlayerRecapShowsJoinRequestsChanged(bool value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -2201,6 +2296,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.MeterShowDeaths = MeterShowDeaths;
             s.ShowTimeAliveColumn = ShowTimeAliveColumn;
             s.ShowDamagePerSecondAliveColumn = ShowDamagePerSecondAliveColumn;
+            s.ShowCombatPowerColumn = ShowCombatPowerColumn;
+            s.ShowGearScoreColumn = ShowGearScoreColumn;
             // Nothing while as they come, so a column a later version adds sits where that version puts it.
             s.MeterColumnOrder = MeterColumnOrder.SequenceEqual(Enum.GetValues<CombatantSortMetric>()) ? [] : [.. MeterColumnOrder.Select(static column => column.ToString())];
             s.ShowBossShareColumn = ShowBossShareColumn;
@@ -2208,6 +2305,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.ShowColumnHeaders = ShowColumnHeaders;
             s.BossSectionExpanded = BossSectionExpanded;
             s.ShowBossSumRow = ShowBossSumRow;
+            s.MeterShowsDungeonOverview = MeterShowsDungeonOverview;
+            s.MeterShowsBossFightList = MeterShowsBossFightList;
             s.MeterShowPartyNumbers = MeterShowPartyNumbers;
             s.MeterGroupByParty = MeterGroupByParty;
             s.ShowPartySumRows = ShowPartySumRows;
@@ -2332,6 +2431,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.MapShowEnemies = MapShowEnemies;
             s.MapShowAllies = MapShowAllies;
             s.MapShowGroup = MapShowGroup;
+            s.MapPartyByHp = MapPartyByHp;
+            s.MapLowHpPercent = MapLowHpPercent;
             s.MapShowLegion = MapShowLegion;
             s.MapRingWidth = MapRingWidth;
             s.MapMaxPlayers = MapMaxPlayers;
@@ -2373,6 +2474,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.MvpOpacityPercent = MvpOpacityPercent;
             s.MvpPictures = MvpPictures;
             s.PlayerRecapEnabled = PlayerRecapEnabled;
+            s.PlayerRecapScalePercent = PlayerRecapScalePercent;
+            s.PlayerRecapOpacityPercent = PlayerRecapOpacityPercent;
+            s.PlayerRecapShowsForceMembers = PlayerRecapShowsForceMembers;
+            s.PlayerRecapShowsJoinRequests = PlayerRecapShowsJoinRequests;
+            s.PlayerHistoryScalePercent = PlayerHistoryScalePercent;
+            s.PlayerHistoryOpacityPercent = PlayerHistoryOpacityPercent;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;
@@ -2412,6 +2519,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowDeathsColumnDisplay));
         OnPropertyChanged(nameof(ShowTimeAliveColumnDisplay));
         OnPropertyChanged(nameof(ShowDamagePerSecondAliveColumnDisplay));
+        OnPropertyChanged(nameof(ShowCombatPowerColumnDisplay));
+        OnPropertyChanged(nameof(ShowGearScoreColumnDisplay));
         OnPropertyChanged(nameof(ShowBossShareColumnDisplay));
         OnPropertyChanged(nameof(ShowTotalDamagePerSecondDisplay));
         OnPropertyChanged(nameof(ShowColumnHeadersDisplay));

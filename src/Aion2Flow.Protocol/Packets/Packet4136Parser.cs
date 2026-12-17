@@ -11,9 +11,10 @@ internal readonly record struct Packet4136State(int EntityId, byte Mode0, byte M
 
 internal static class Packet4136Parser
 {
-    // Right after the three mode bytes: where every monster, boss, object and friendly NPC carries its code. Since the
-    // November 2026 client the game creates all NPCs with 4136 (its 4036 spawn packet is gone), so this is where boss
-    // names and kinds come from. +5 (+4 with mode 5F) are older layouts, still tried after it.
+    // Right after the three mode bytes: where every monster, boss, object and friendly NPC carried its code from the
+    // November 2026 client on, which creates all NPCs with 4136 (its 4036 spawn packet is gone), so this is where boss
+    // names and kinds come from. +5 (+4 with mode 5F), the layouts before, are tried after it; since Season 2's update
+    // (16 Dec 2026) +5 is the current one again: 0 of 14,206 spawns that evening had the code at +3 (rec#14), 98 % at +5.
     private const int NpcCodeOffsetAfterModes = 3;
     private const int NpcCodeOffsetFromModes = 5;
     private const int DirectMode5FMinimumNpcCodeOffsetFromModes = 4;

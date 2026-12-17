@@ -18,9 +18,10 @@ namespace Cloris.Aion2Flow.Tests.Controls;
 public sealed class MapViewTests
 {
     private static readonly SKColor Green = new(0x2E, 0x8B, 0x3A), Red = new(0xB3, 0x26, 0x1E), Gold = new(0xE6, 0xC6, 0x5A);
-    // The players' rings: your legion's in the allies' green, your party's and force's blue, their edges in the map's dark
-    // (#C0101418).
-    private static readonly SKColor LegionGreen = new(0x6F, 0xD3, 0x8A), GroupBlue = new(0x4D, 0xA3, 0xFF), MapDark = new(0x10, 0x14, 0x18, 0xC0);
+    // The players' rings: your legion's in the allies' green, your party's and force's blue, a party member's low on HP in
+    // the frames' low-HP red, their edges in the map's dark (#C0101418).
+    private static readonly SKColor LegionGreen = new(0x6F, 0xD3, 0x8A), GroupBlue = new(0x4D, 0xA3, 0xFF), LowRed = new(0xF0, 0x7C, 0x82),
+        MapDark = new(0x10, 0x14, 0x18, 0xC0);
     // As at first (AppSettings): 22 px icons, 12 px diamonds and arrows, ranks below the icons, the pets' creatures' rings
     // and the players' rings 2 px wide.
     private static readonly MapLook Look = new(PlayerIconSize: 22, CubeIconSize: 12, ArrowSize: 12, RankPlacement: MapRankPlacement.Below, PetRingWidth: 2, RingWidth: 2);
@@ -318,6 +319,28 @@ public sealed class MapViewTests
 
             using var large = Render(new MapMark(MapMarkKind.AllyPlayer, 0, 0, Class: CharacterClass.Cleric, Ring: MapRing.Legion), Look with { PlayerIconSize = 40 });
             Assert.Equal((LegionGreen, LegionGreen), (large.GetPixel(71, 50), large.GetPixel(28, 50)));
+        });
+    }
+
+    // A party member low on HP (build 133, the user's wish of 16 Dec 2026) has the same ring in the frames' low-HP red, its
+    // line as wide and in the same place: wholly red on the same four pixels at a pulse of 1 (MapViewModel.Pulse), fainter at
+    // 0.3, where the dark edge under it shows through; the same marks at another pulse are taken (Show compares it too).
+    [Fact]
+    public void A_Party_Member_Low_On_HP_Has_A_Red_Ring_That_Breathes()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            (int X, int Y)[] line = [(62, 50), (37, 50), (50, 37), (50, 62)];
+            var mark = new MapMark(MapMarkKind.AllyPlayer, 0, 0, Class: CharacterClass.Ranger, Ring: MapRing.LowHp);
+            using (var full = Render(mark))
+                Assert.All(line, at => Assert.Equal(LowRed, full.GetPixel(at.X, at.Y)));
+
+            var view = View();
+            view.Show([mark], new MapScale(100, 100, 100), faded: false, calibrating: false, Look);
+            view.Show([mark], new MapScale(100, 100, 100), faded: false, calibrating: false, Look, pulse: 0.3);
+            Assert.Equal(0.3, view.Pulse);
+            using var faint = Snapshot(view);
+            Assert.All(line, at => Assert.InRange(faint.GetPixel(at.X, at.Y).Red, (byte)0, (byte)(LowRed.Red - 60)));
         });
     }
 
