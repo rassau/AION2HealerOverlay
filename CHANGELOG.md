@@ -5,6 +5,56 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 18 Dec 2026 · build 138
+
+### In short
+
+- Every feature but the DPS meter has a switch at the top of its settings tab: disabled, its button leaves the meter's title bar, it closes and does no work in the background, and scenes and the tutorial leave it alone.
+- A new install starts with the skill monitor, the PvP death recap, Players in sight, the MVP frame, the twin library and the rotation explorer disabled; an update keeps everything as it was.
+- The map's switch can be **Auto**, as on a new install: enabled while you play a Cleric or a Chanter.
+- New setting **Direction arrows and distances** under **Settings → General**: on **Auto**, as on a new install, the arrows and distances show only while you play a Cleric or a Chanter.
+- A frame's **Enable** row in its settings tab is now called **Shown**.
+
+### In detail
+
+**Settings**
+- New switch at the top of the settings tab of every feature but the DPS meter, **Enabled** or **Disabled**: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame, the twin library, the player history (with the player recap) and the rotation explorer. It stays at the top while the page scrolls. [138]
+- Disabled, the tab shows only the switch, and the feature's name greys in the **Frames** column, still opening its tab; its rows under **Visuals**, **Audio** and **General** (**Clickable without focus**, the group frame's loot bag) hide as well. Its settings stay as they are for when it's enabled again. [138]
+- A frame's own row that opens and closes it, until now **Enable**, is now called **Shown**, so it reads apart from the new switch. [138]
+- The map's switch goes through **Auto**, **Enabled** and **Disabled**: **Auto** enables the map while your character is a Cleric or a Chanter. Until the overlay knows your class, it goes by the one you played last, which the settings now keep. [138]
+- New setting **Direction arrows and distances** in **Settings → General**, above **Use momentum**, also in the group frame's tab above **Direction arrow**: **Auto**, **On** or **Off** for the arrows and distances of the group frame, the pet farming frame, the Hidden Cubes and Players in sight. **Auto** shows them while your character is a Cleric or a Chanter, whose many heals and buffs give the overlay your position all the time; the game sends that of other classes only now and then. The frames' own settings for them still apply, and the map and the order by distance don't go by it. [138]
+- A new install starts with the skill monitor, the PvP death recap, Players in sight, the MVP frame, the twin library and the rotation explorer disabled, and the map and the direction arrows on **Auto**. An install that's updated keeps every feature enabled and the arrows **On**, as before. [138]
+- The hover texts of the new settings, of **Shown**, of a scene's frames and of the arrows' sides in all four languages say so. [138]
+
+**DPS meter**
+- A disabled feature's button leaves the title bar, and its frame or window closes at once. Enabled again, a frame comes back as its own switch left it; the twin library, the player history and the rotation explorer stay closed until opened. [138]
+- With fewer buttons in the title bar, a width set with the meter's grip still never goes under the width the meter starts with. [138]
+- With the twin library disabled, the details' **Digital twin** tab hides, and nobody is looked up, neither you at the start nor your group. [138]
+
+**Scenes and workflows**
+- Scenes keep **Open**, **Folded** and **Closed** and switch no feature: they, their shortcuts and the workflows leave a disabled feature alone, its frame as it is. Its row in a scene shows greyed and keeps the scene's choice; saving the scene again keeps what it had for it. [138]
+
+**In the background**
+- A disabled feature does no work: no personal bests for the fight graphs, no loot bag for the group frame, no MVP picks or pictures, no player history runs and no twin look-ups. A player history run still on as it's disabled ends there, kept as far as it went; twin look-ups still waiting are dropped, and one already running finishes. The skill levels seen in boss fights are still kept for the twin library. [138]
+
+**Tutorial**
+- The tour leaves out the steps of a disabled feature (the group frame's three, the skill monitor's, the fight graphs' and the twin library's), and its step on the title bar's buttons says that a disabled feature has none there. While it runs, the switches take no clicks, as its end puts the frames back as they were. [138]
+
+## 17 Dec 2026 · build 137
+
+### In short
+
+- The meter's history entries now follow **Dungeon overview** and **Boss fight list** too; until now they always showed the table and the list.
+- With **Dungeon overview** off, a history entry shows its boss fight in the table's place; one without any boss fight keeps its table.
+
+### In detail
+
+**DPS meter**
+- **Dungeon overview** and **Boss fight list** under **Settings → DPS meter** now apply to the meter's history entries as to the live meter. Until now a history entry always showed the table of the whole map and the list of boss fights, whatever the settings. The bottom bar still counts the whole map, and the fight graphs still offer every pull. [137]
+- With **Dungeon overview** off, a history entry shows its boss fight in the table's place: the newest fight of a boss still in its target status bar, else its last pull. An entry without any boss fight keeps its table, as there's nothing to show in its place. [137]
+- The tour's example entry keeps its table and its list whatever the settings, as the tour points at them. [137]
+- The hover texts of both settings in all four languages say so. [137]
+
 ## 17 Dec 2026 · build 136
 
 ### In short

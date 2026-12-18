@@ -204,7 +204,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         EnemiesHead = string.Format(culture, localization["PlayerList_Enemies"], _enemies.Count);
         AlliesHead = string.Format(culture, localization["PlayerList_Allies"], _allies.Count);
         ShowAllies = settings.PlayerListMaxAllies > 0;
-        ShowArrows = settings.PlayerListShowArrows && me is not null;
+        ShowArrows = settings.PlayerListShowArrows && settings.ShowDirectionArrows && me is not null;
         TotalDamage = alive ? string.Format(culture, localization["DamageTaken_Footer"], totalDamage.ToString("N0", culture)) : null;
         ShowSort();
         return Notes(players, alive, now, stealthStarts);
@@ -251,7 +251,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                     : string.Empty;
                 row.Bar = player.Damage > 0 ? new ProgressSegment(player.Damage / (double)topDamage, MainViewModel.ClassBarBrushOf(player.Class)) : null;
                 row.TargetsYou = candidate.TargetsYou;
-                if (me is not { } mine)
+                // No distance or arrow while the direction arrows are off (build 138); the order by distance stays.
+                if (me is not { } mine || !settings.ShowDirectionArrows)
                 {
                     row.DistanceText = string.Empty;
                     row.HasArrow = false;

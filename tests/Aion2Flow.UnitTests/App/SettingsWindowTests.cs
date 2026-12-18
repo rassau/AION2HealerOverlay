@@ -15,6 +15,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture.Streams;
+using Cloris.Aion2Flow.Localization;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Twins;
 using Cloris.Aion2Flow.Services;
@@ -86,7 +87,7 @@ public sealed class SettingsWindowTests
     // 134), the player history's (build 133) after the twin library's: the tab shown ticks its button alone, the one the
     // tour finds, and a click on the player history's button shows its tab, the history's rows and the recap frame's. Not
     // the skill monitor's tab, whose lists take the game data from the app's services. The frame column, heading and all,
-    // is no taller than the page, so the page sets the window's height.
+    // is no taller than the page, so the page's fixed 600 (build 138: the grid's) sets the window's height.
     [Fact]
     public void The_Frames_Tabs_Have_A_Column_Of_Their_Own_Beside_The_Others()
     {
@@ -144,6 +145,197 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // A feature's switch on top of its tab (build 138, the user's wish of 18 Dec 2026), above the scrolling page, on each of
+    // the 12 features' tabs: named as the tab, Enabled and ticked at first, with its hover text. A click disables the
+    // feature, kept (not while the tour runs); its tab then shows only the switch, its name greys in the Frames column
+    // (still a tab to click), and its rows elsewhere hide: General's loot bag and its Clickable without focus row, its
+    // Visuals and Audio sections; a scene's row of it greys. Enabled again, all is back. The skill monitor disabled makes
+    // no lists on its tab (they'd take the game data). The meter's tab has no switch, and a frame's own on/off row is
+    // called Shown.
+    [Fact]
+    public void A_Feature_Disabled_At_The_Top_Of_Its_Tab_Leaves_Only_Its_Switch_And_Greys_Its_Name()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                settings.AddScene("Farming");
+                window = SettingsWindow.Open(settings, SettingsTab.GroupFrame, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var (switches, pages) = (view.FindControl<Menu>("FeatureMenu")!, view.FindControl<Panel>("Pages")!);
+                var feature = Assert.IsType<MenuItem>(Assert.Single(switches.Items));
+                var tab = view.TabButton(SettingsTab.GroupFrame)!;
+                Assert.True(feature.IsEffectivelyVisible && pages.IsVisible);
+                Assert.Equal([localization["Settings_GroupFrame"], localization["Settings_Feature_Enabled"]], Header(feature));
+                Assert.Equal((true, (object?)localization["Settings_FeatureTip"]), (feature.Icon is not null, ToolTip.GetTip(feature)));
+                Assert.Equal(localization["Settings_SkillMonitor_Enable"], Header(view.FindControl<Menu>("GroupFrameEnableMenu")!.Items[0])[0]);
+                Assert.Equal("Shown", Strings.ResourceManager.GetString("Settings_SkillMonitor_Enable", CultureInfo.InvariantCulture));
+                // Not while the tour runs: its end puts the frames back by the features of its start.
+                settings.TutorialRunning = true;
+                feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.GroupFrameFeatureEnabled);
+                settings.TutorialRunning = false;
+
+                feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.GroupFrameFeatureEnabled);
+                Assert.Equal([SettingsFlyoutViewModel.GroupFrameKey], new SettingsService(settingsService.FilePath).Current.DisabledFeatures);
+                Assert.Equal([localization["Settings_GroupFrame"], localization["Settings_Feature_Disabled"]], Header(feature));
+                Assert.Equal((false, true, false), (feature.Icon is not null, feature.IsEffectivelyVisible, pages.IsVisible));
+                var frames = view.FindControl<StackPanel>("FrameTabsPanel")!.Children.OfType<ToggleButton>().ToArray();
+                Assert.Equal([tab], frames.Where(static button => button.Classes.Contains("off")));
+                Assert.Equal((0.45, true, true), (tab.Opacity, tab.IsEffectivelyEnabled, tab.IsChecked == true));
+
+                // Its rows on the other tabs: General's loot bag and its Clickable without focus row (the others stay), its
+                // Visuals and Audio sections; a scene's row of it greys, the others don't. No switch on the app's tabs.
+                settings.Tab = SettingsTab.General;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true, false), (switches.IsEffectivelyVisible, pages.IsVisible, view.FindControl<Menu>("GeneralLootMenu")!.IsEffectivelyVisible));
+                Assert.Equal(SettingsFlyoutViewModel.ClickableFrames.Select(static frame => frame != SettingsFlyoutViewModel.GroupFrameKey),
+                    view.FindControl<Menu>("ClickableMenu")!.Items.Cast<MenuItem>().Select(static row => row.IsVisible));
+                settings.Tab = SettingsTab.Visuals;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true), (view.FindControl<Menu>("VisualsGroupFrameMenu")!.IsEffectivelyVisible, view.FindControl<Menu>("VisualsFightGraphsMenu")!.IsEffectivelyVisible));
+                settings.Tab = SettingsTab.Audio;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, true), (view.FindControl<Menu>("AudioMenu")!.IsEffectivelyVisible, view.FindControl<Menu>("AudioHiddenCubesMenu")!.IsEffectivelyVisible));
+                settings.Tab = SettingsTab.Scenes;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Grid[] Greyed() => [.. view.GetVisualDescendants().OfType<Grid>().Where(static row => row.Classes.Contains("SceneFrameOff"))];
+                var greyed = Assert.Single(Greyed());
+                Assert.Equal((SettingsFlyoutViewModel.GroupFrameKey, 0.4), (Assert.IsType<SceneFrameViewModel>(greyed.DataContext).Frame, greyed.Opacity));
+
+                // Enabled again from its tab: the page, its name and its rows back.
+                settings.Tab = SettingsTab.GroupFrame;
+                Dispatcher.UIThread.RunJobs();
+                feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, true, false, 1d), (settings.GroupFrameFeatureEnabled, pages.IsVisible, tab.Classes.Contains("off"), tab.Opacity));
+                Assert.Empty(Greyed());
+
+                // Every feature's tab has the switch (the tab is found by the feature's key), named as the tab's button in
+                // the Frames column, with its hover text, the map's its own; the page shows while the feature is enabled.
+                // The skill monitor disabled: its tab makes no lists, nor does enabling it on another tab.
+                settings.SkillMonitorFeatureEnabled = false;
+                foreach (var key in SettingsFlyoutViewModel.Features)
+                {
+                    var featureTab = Enum.Parse<SettingsTab>(key);
+                    settings.Tab = featureTab;
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(feature.IsEffectivelyVisible, key);
+                    Assert.Equal(view.TabButton(featureTab)!.Content, Header(feature)[0]);
+                    Assert.Equal(localization[key == SettingsFlyoutViewModel.MapKey ? "Settings_Feature_MapTip" : "Settings_FeatureTip"], ToolTip.GetTip(feature));
+                    Assert.Equal(key != SettingsFlyoutViewModel.SkillMonitorKey, pages.IsVisible);
+                }
+
+                settings.Tab = SettingsTab.SkillMonitor;
+                Dispatcher.UIThread.RunJobs();
+                var lists = view.FindControl<ContentControl>("SkillMonitorSettingsHost")!;
+                Assert.Equal([localization["Settings_SkillMonitor"], localization["Settings_Feature_Disabled"]], Header(feature));
+                Assert.Equal((false, (object?)null), (pages.IsVisible, lists.Content));
+                settings.Tab = SettingsTab.Meter;
+                Dispatcher.UIThread.RunJobs();
+                settings.SkillMonitorFeatureEnabled = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((false, (object?)null), (switches.IsEffectivelyVisible, lists.Content));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // The map's switch goes through Auto, Enabled and Disabled, with a hover text of its own; on Auto it's ticked, and the
+    // page shows, only while the class it goes by is a Cleric's or a Chanter's. Direction arrows and distances, the first of
+    // General's position rows and right above the group frame's Direction arrow, goes through Auto, On and Off, both rows
+    // saying so, ticked as it applies, and kept.
+    [Fact]
+    public void The_Maps_Switch_And_The_Direction_Arrows_Go_Through_Auto()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Map, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var (feature, pages) = (Assert.IsType<MenuItem>(Assert.Single(view.FindControl<Menu>("FeatureMenu")!.Items)), view.FindControl<Panel>("Pages")!);
+                var (enabled, disabled, auto) = (localization["Settings_Feature_Enabled"], localization["Settings_Feature_Disabled"], localization["Settings_MainMetricVisibility_Auto"]);
+                Assert.Equal([localization["Map_Title"], enabled], Header(feature));
+                Assert.Equal(localization["Settings_Feature_MapTip"], ToolTip.GetTip(feature));
+                foreach (var (mode, value) in new[] { (AggroColumnMode.Hide, disabled), (AggroColumnMode.Auto, auto) })
+                {
+                    feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal((mode, value, false, false), (settings.MapFeature, Header(feature)[1], feature.Icon is not null, pages.IsVisible));
+                }
+
+                settings.LocalPlayerClass = CharacterClass.Cleric;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((auto, true, true), (Header(feature)[1], feature.Icon is not null, pages.IsVisible));
+                feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((AggroColumnMode.Show, enabled), (settings.MapFeature, Header(feature)[1]));
+                Assert.Equal(AggroColumnMode.Show, new SettingsService(settingsService.FilePath).Current.MapFeature);
+
+                // Direction arrows and distances: On at first (as on an install from before build 138).
+                var general = view.FindControl<Menu>("GeneralPositionMenu")!.Items.Cast<MenuItem>().First();
+                var groupFrame = view.FindControl<Menu>("GroupFrameMenu")!.Items.Cast<MenuItem>().ToArray();
+                var side = Array.FindIndex(groupFrame, row => row.Header is Grid && Header(row)[0] == localization["Settings_GroupFrame_ArrowSide"]);
+                MenuItem[] arrows = [general, groupFrame[side - 1]];
+                var (on, off) = (localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]);
+                Assert.All(arrows, row => Assert.Equal((localization["Settings_DirectionArrows"], on, true, (object?)localization["Settings_DirectionArrowsTip"]),
+                    (Header(row)[0], Header(row)[1], row.Icon is not null, ToolTip.GetTip(row))));
+                foreach (var (row, mode, value) in new[] { (arrows[0], AggroColumnMode.Hide, off), (arrows[1], AggroColumnMode.Auto, auto), (arrows[0], AggroColumnMode.Show, on) })
+                {
+                    row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(mode, settings.DirectionArrows);
+                    Assert.All(arrows, each => Assert.Equal((value, mode != AggroColumnMode.Hide), (Header(each)[1], each.Icon is not null)));
+                }
+
+                Assert.Equal(AggroColumnMode.Show, new SettingsService(settingsService.FilePath).Current.DirectionArrows);
+                (settings.DirectionArrows, settings.LocalPlayerClass) = (AggroColumnMode.Auto, CharacterClass.Templar);
+                Dispatcher.UIThread.RunJobs();
+                Assert.All(arrows, each => Assert.Equal((auto, false), (Header(each)[1], each.Icon is not null)));
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     // General: how long a training dummy pull runs (a choice) and the pause that ends one (a slider, set once let go).
     [Fact]
     public void The_General_Tab_Sets_How_Training_Dummy_Pulls_Run()
@@ -189,13 +381,13 @@ public sealed class SettingsWindowTests
     }
 
     // Use momentum (build 116), then Smooth position updates (build 115), then Smooth player movement (build 116): one
-    // setting each, with a row in General, under its first rows, and one in the map's tab after the players' rows and Map
-    // frame rate (before its clickable rows), each with its label and hover text. Use momentum is off at first, Smooth
-    // position updates on, but faded and taking no clicks (its hover text still showing) while Use momentum is off, and
-    // Smooth player movement on and never faded. A click on either row of a setting turns both rows round, kept; Use
-    // momentum and Smooth player movement reach the capture (PlayerPositions.Momentum and .SmoothPlayerMovement), each
-    // leaving the other alone, and Smooth position updates keeps its own setting while it's faded again. The map is on, so
-    // its tab takes clicks.
+    // setting each, with a row in General, under its first rows and Direction arrows and distances (build 138), and one in
+    // the map's tab after the players' rows and Map frame rate (before its clickable rows), each with its label and hover
+    // text. Use momentum is off at first, Smooth position updates on, but faded and taking no clicks (its hover text still
+    // showing) while Use momentum is off, and Smooth player movement on and never faded. A click on either row of a
+    // setting turns both rows round, kept; Use momentum and Smooth player movement reach the capture
+    // (PlayerPositions.Momentum and .SmoothPlayerMovement), each leaving the other alone, and Smooth position updates
+    // keeps its own setting while it's faded again. The map is on, so its tab takes clicks.
     [Fact]
     public void Use_Momentum_Smooth_Position_Updates_And_Smooth_Player_Movement_Have_A_Row_Each_In_General_And_In_The_Map_Tab()
     {
@@ -217,9 +409,9 @@ public sealed class SettingsWindowTests
                 var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
                 var general = view.FindControl<Menu>("GeneralPositionMenu")!.Items.Cast<MenuItem>().ToArray();
                 var map = view.FindControl<Menu>("MapMenu")!.Items.Cast<MenuItem>().ToArray()[^5..^2];
-                Assert.Equal(3, general.Length);
-                MenuItem[] momentum = [general[0], map[0]], smooth = [general[1], map[1]], players = [general[2], map[2]];
-                Assert.True(general[0].IsEffectivelyVisible);
+                Assert.Equal(4, general.Length);
+                MenuItem[] momentum = [general[1], map[0]], smooth = [general[2], map[1]], players = [general[3], map[2]];
+                Assert.True(general[1].IsEffectivelyVisible);
                 settings.Tab = SettingsTab.Map;
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(map[0].IsEffectivelyVisible);
@@ -1851,6 +2043,9 @@ public sealed class SettingsWindowTests
                 Assert.Single(deaths.Items);
                 var party = view.FindControl<Menu>("MeterPartyMenu")!;
                 Assert.Equal(3, party.Items.Count);
+                // A feature's switch (build 138): one row, made anew in German.
+                var feature = view.FindControl<Menu>("FeatureMenu")!;
+                Assert.Single(feature.Items);
                 // The player history's and the player recap's rows, in the Visuals tab and in their own tab (build 133): size,
                 // opacity and where they take clicks each; the recap's switch on its own; in their tab, above the recap's size,
                 // whom it lists (build 136).
@@ -1869,6 +2064,7 @@ public sealed class SettingsWindowTests
                 Assert.Equal(localization["Settings_MeterDeaths"], Header(Assert.Single(deaths.Items))[0]);
                 Assert.Equal(3, party.Items.Count);
                 Assert.Equal(localization["Settings_MeterPartyNumbers"], Header(party.Items[0])[0]);
+                Assert.Single(feature.Items);
                 // The history's and the recap's rows too (the Visuals tab's were added a second time until build 133).
                 Assert.Equal([4, 4, 4, 1, 6], history.Select(static menu => menu.Items.Count));
                 Assert.All(history.Where(static menu => menu.Items.Count >= 4), menu => Assert.Equal(localization["Settings_TitleClickable"], Header(menu.Items[^1])[0]));

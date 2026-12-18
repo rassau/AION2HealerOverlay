@@ -1,3 +1,4 @@
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Settings;
@@ -1045,6 +1046,76 @@ public sealed class SettingsServiceTests
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    // Pins the features' switches (build 138): a settings file from before them reads as everything on, the map and the
+    // direction arrows shown and no class known; as set they stay through the other saves (each copies the settings first)
+    // and the next start, the modes and the class kept by their names.
+    [Fact]
+    public void Feature_Switches_Read_As_Everything_On_From_An_Old_File_And_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal(("", AggroColumnMode.Show, AggroColumnMode.Show, (CharacterClass?)null), Features(new SettingsService(path, newInstall: true).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                s.DisabledFeatures = [SettingsFlyoutViewModel.MvpKey, SettingsFlyoutViewModel.TwinLibraryKey];
+                (s.MapFeature, s.DirectionArrows, s.LastPlayerClass) = (AggroColumnMode.Auto, AggroColumnMode.Hide, CharacterClass.Chanter);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal(("Mvp,TwinLibrary", AggroColumnMode.Auto, AggroColumnMode.Hide, (CharacterClass?)CharacterClass.Chanter), Features(new SettingsService(path).Current));
+            var saved = File.ReadAllText(path);
+            Assert.Contains("\"MapFeature\": \"Auto\"", saved);
+            Assert.Contains("\"LastPlayerClass\": \"Chanter\"", saved);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Pins a new install (build 138, the user's choice of 18 Dec 2026): with no settings file the overlay's own settings
+    // (SettingsService() asks for a new install) start with the skill monitor, the PvP death recap, Players in sight, the MVP
+    // frame, the twin library and the rotation explorer switched off, the map and the direction arrows by class (Auto), and
+    // the first save keeps them. A file that can't be read isn't a new install: everything on, as before. The tests' own
+    // settings files ask for none, so a missing one reads as everything on too.
+    [Fact]
+    public void Only_A_New_Install_Starts_With_Features_Switched_Off()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            var everythingOn = ("", AggroColumnMode.Show, AggroColumnMode.Show, (CharacterClass?)null);
+            var newInstall = ("SkillMonitor,PvpRecap,PlayerList,Mvp,TwinLibrary,RotationExplorer", AggroColumnMode.Auto, AggroColumnMode.Auto, (CharacterClass?)null);
+            Assert.Equal(everythingOn, Features(new SettingsService(path).Current));
+            var fresh = new SettingsService(path, newInstall: true);
+            Assert.Equal(newInstall, Features(fresh.Current));
+            Assert.False(File.Exists(path));
+
+            fresh.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal(newInstall, Features(new SettingsService(path, newInstall: true).Current));
+            Assert.Equal(newInstall, Features(new SettingsService(path).Current));
+
+            File.WriteAllText(path, "{ not a settings file");
+            Assert.Equal(everythingOn, Features(new SettingsService(path, newInstall: true).Current));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The features' switches as these tests compare them: the switched-off keys joined, the map's and the arrows' modes,
+    // the last class.
+    private static (string, AggroColumnMode, AggroColumnMode, CharacterClass?) Features(AppSettings settings) =>
+        (string.Join(',', settings.DisabledFeatures), settings.MapFeature, settings.DirectionArrows, settings.LastPlayerClass);
 
     // A clock whose one timer goes off only when the test says (Fire): when it's due (null: stopped), and each time it was
     // set.

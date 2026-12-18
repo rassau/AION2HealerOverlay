@@ -25,13 +25,19 @@
         </Style>
 
         <!-- The window sizes itself to its content and can't be resized. The frame column is the taller one: its heading
-             (about 33 px) and 13 tab buttons (about 34 px, 2 apart) stack to about 500 px, under PageScroll's 600, so the
-             page sets the window's height again (until build 134 the single column of tabs did, about 680 px).
-             ponytail: 2 more frames fit (about 572 px); a third makes that column about 608 px, taller than the page: then
-             that column alone could scroll. -->
+             (about 33 px) and 13 tab buttons (about 34 px, 2 apart) stack to about 500 px, under the grid's fixed 600,
+             which sets the window's height (until build 134 the single column of tabs did, about 680 px).
+             ponytail: 2 more frames fit (about 572 px); a third makes that column about 608 px, taller than the grid: then
+             that column alone would have to scroll. -->
         <Style Selector="StackPanel.SettingsTabs > ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="12,7,12,6" />
+        </Style>
+
+        <!-- A feature switched off at the top of its tab: its name greyed in the Frames column, still taking clicks (the
+             user's wish, 18 Dec 2026). Opacity, as the theme sets a tab's Foreground on hover and while it's checked. -->
+        <Style Selector="StackPanel#FrameTabsPanel > ToggleButton.off">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
 
         <!-- A section's heading. -->
@@ -54,6 +60,11 @@
         <Style Selector="StackPanel.SceneStates > ToggleButton">
             <Setter Property="Padding" Value="5,2,5,3" />
             <Setter Property="MinWidth" Value="0" />
+        </Style>
+
+        <!-- A scene's frame whose feature is switched off: greyed, as scenes leave it alone, but still taking clicks. -->
+        <Style Selector="Grid.SceneFrameOff">
+            <Setter Property="Opacity" Value="0.4" />
         </Style>
 
         <!-- The headings of a scene's click columns: as wide as their column, on as many lines as they need (a word never
@@ -112,8 +123,8 @@
     </UserControl.Styles>
 
     <!-- Each tab button's Tag is its tab, by which TabButton finds it in either column. -->
-    <Grid ColumnDefinitions="Auto,Auto,*">
-        <StackPanel x:Name="SettingsTabsPanel" Classes="SettingsTabs">
+    <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,*" Height="600">
+        <StackPanel x:Name="SettingsTabsPanel" Grid.RowSpan="2" Classes="SettingsTabs">
             <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.General}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
             <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Shortcuts}" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
             <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Scenes}" IsChecked="{Binding IsScenesTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabScenes}" />
@@ -124,7 +135,7 @@
         </StackPanel>
 
         <!-- The frames' and windows' tabs under their heading (centred, like the tab names), a thin line from the others. -->
-        <Border Grid.Column="1" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="1,0,0,0">
+        <Border Grid.Column="1" Grid.RowSpan="2" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="1,0,0,0">
             <StackPanel x:Name="FrameTabsPanel" Classes="SettingsTabs">
                 <TextBlock Classes="SettingsSection" HorizontalAlignment="Center" Text="{markups:Translate Settings_TabFrames}" />
                 <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
@@ -143,17 +154,21 @@
             </StackPanel>
         </Border>
 
+        <!-- A feature's tab: its switch on top, above the scrolling page; only it shows while the feature is disabled
+             (the user's wish, 18 Dec 2026). -->
+        <Menu x:Name="FeatureMenu" Grid.Column="2" Classes="SettingsMenu" />
+
         <!-- 470 wide: a scene's frame rows with their two click columns fit in every language (German needs the most). -->
         <ScrollViewer x:Name="PageScroll"
                       Grid.Column="2"
+                      Grid.Row="1"
                       Width="470"
-                      Height="600"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <Panel>
-                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, whether your
-                     position glides to each update (also in the map's tab), how training dummy pulls run, and the frames
-                     that take clicks without focus. -->
+            <Panel x:Name="Pages">
+                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, the direction
+                     arrows (also in the group frame's tab), whether your position glides to each update (also in the map's
+                     tab), how training dummy pulls run, and the frames that take clicks without focus. -->
                 <StackPanel IsVisible="{Binding IsGeneralTab}">
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="LanguageMenuItem"
@@ -185,8 +200,11 @@
                                ToolTip.Tip="{markups:Translate Settings_TrainingDummiesTip}" />
                     <Menu x:Name="TrainingDummyMenu" Classes="SettingsMenu" />
 
-                    <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_BossParticipation}" />
-                    <Menu x:Name="GeneralLootMenu" Classes="SettingsMenu" />
+                    <!-- The group frame's loot bag, gone with its feature. -->
+                    <StackPanel IsVisible="{Binding GroupFrameFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_BossParticipation}" />
+                        <Menu x:Name="GeneralLootMenu" Classes="SettingsMenu" />
+                    </StackPanel>
 
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Tutorial_Section}" />
                     <Button x:Name="StartTutorialButton"
@@ -540,8 +558,9 @@
                                         </Border>
 
                                         <!-- Each frame: what the scene does with it, and whether it makes it clickable without
-                                             focus and its title line always clickable (a dash: it leaves that as it is). The
-                                             headings and the check boxes share their columns' fixed widths. -->
+                                             focus and its title line always clickable (a dash: it leaves that as it is),
+                                             greyed while its feature is switched off. The headings and the check boxes share
+                                             their columns' fixed widths. -->
                                         <Grid ColumnDefinitions="*,64,64" Margin="0,4,0,0">
                                             <TextBlock Grid.Column="1"
                                                        Classes="SceneColumnHeader"
@@ -555,7 +574,7 @@
                                         <ItemsControl ItemsSource="{Binding Frames}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:SceneFrameViewModel">
-                                                    <Grid ColumnDefinitions="*,Auto,64,64" Margin="0,1">
+                                                    <Grid ColumnDefinitions="*,Auto,64,64" Margin="0,1" Classes.SceneFrameOff="{Binding !IsFeatureEnabled}">
                                                         <TextBlock Classes="SettingsRowValue"
                                                                    Margin="0"
                                                                    HorizontalAlignment="Left"
@@ -601,75 +620,83 @@
                     </ItemsControl>
                 </StackPanel>
                 <!-- Visuals: every frame's size and opacity, whether it's clickable without focus and whether its title line
-                     always is, also in each frame's own tab. -->
+                     always is, also in each frame's own tab; none of a feature switched off. -->
                 <StackPanel IsVisible="{Binding IsVisualsTab}">
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabMeter}" />
                     <Menu x:Name="VisualsMeterMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_FooterGraphs}" />
                     <Menu x:Name="VisualsFooterGraphsMenu" Classes="SettingsMenu" />
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding GroupFrameEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding GroupFrameEnabled}" IsVisible="{Binding GroupFrameFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_GroupFrame}" />
                         <Menu x:Name="VisualsGroupFrameMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding SkillMonitorEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding SkillMonitorEnabled}" IsVisible="{Binding SkillMonitorFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_SkillMonitor}" />
                         <Menu x:Name="VisualsSkillMonitorMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding FightGraphsEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding FightGraphsEnabled}" IsVisible="{Binding FightGraphsFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_FightGraphs}" />
                         <Menu x:Name="VisualsFightGraphsMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding HiddenCubesEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding HiddenCubesEnabled}" IsVisible="{Binding HiddenCubesFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate HiddenCubes_Title}" />
                         <Menu x:Name="VisualsHiddenCubesMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}" IsVisible="{Binding PetFarmingFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PetFarming_Title}" />
                         <Menu x:Name="VisualsPetFarmingMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MapEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MapEnabled}" IsVisible="{Binding MapFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Map_Title}" />
                         <Menu x:Name="VisualsMapMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PvpRecapEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PvpRecapEnabled}" IsVisible="{Binding PvpRecapFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PvpRecap_Title}" />
                         <Menu x:Name="VisualsPvpRecapMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerListEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerListEnabled}" IsVisible="{Binding PlayerListFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerList_Title}" />
                         <Menu x:Name="VisualsPlayerListMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MvpEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding MvpEnabled}" IsVisible="{Binding MvpFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Mvp_Title}" />
                         <Menu x:Name="VisualsMvpMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}">
+                    <!-- The player recap goes with the player history's switch. -->
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}" IsVisible="{Binding PlayerHistoryFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerRecap_Title}" />
                         <Menu x:Name="VisualsPlayerRecapMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
-                    <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
-                    <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerHistory_Title}" />
-                    <Menu x:Name="VisualsPlayerHistoryMenu" Classes="SettingsMenu" />
-                    <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
-                    <Menu x:Name="VisualsRotationExplorerMenu" Classes="SettingsMenu" />
+                    <StackPanel IsVisible="{Binding TwinLibraryFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate TwinLibrary_Title}" />
+                        <Menu x:Name="VisualsTwinLibraryMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding PlayerHistoryFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerHistory_Title}" />
+                        <Menu x:Name="VisualsPlayerHistoryMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding RotationExplorerFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate RotationExplorer_Title}" />
+                        <Menu x:Name="VisualsRotationExplorerMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                 </StackPanel>
 
-                <!-- Audio: everything that makes a sound (the group frame's, so they fade with it). -->
+                <!-- Audio: everything that makes a sound (the group frame's, so they fade with it); none of a feature switched
+                     off. -->
                 <StackPanel IsVisible="{Binding IsAudioTab}">
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding GroupFrameEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding GroupFrameEnabled}" IsVisible="{Binding GroupFrameFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_GroupFrame}" />
                         <Menu x:Name="AudioMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding HiddenCubesEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding HiddenCubesEnabled}" IsVisible="{Binding HiddenCubesFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate HiddenCubes_Title}" />
                         <Menu x:Name="AudioHiddenCubesMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PetFarmingEnabled}" IsVisible="{Binding PetFarmingFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PetFarming_Title}" />
                         <Menu x:Name="AudioPetFarmingMenu" Classes="SettingsMenu" />
                     </StackPanel>
-                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerListEnabled}">
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerListEnabled}" IsVisible="{Binding PlayerListFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerList_Title}" />
                         <Menu x:Name="AudioPlayerListMenu" Classes="SettingsMenu" />
                     </StackPanel>
@@ -752,7 +779,8 @@
                     <Menu x:Name="MeterVisualsMenu" Classes="SettingsMenu" />
                 </StackPanel>
 
-                <!-- Each frame: on or off at the top, the rest fades while it's off. -->
+                <!-- Each frame: shown or not at the top (under its feature's switch, FeatureMenu), the rest fades while it's
+                     not. -->
                 <StackPanel IsVisible="{Binding IsGroupFrameTab}">
                     <Menu x:Name="GroupFrameEnableMenu" Classes="SettingsMenu" />
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding GroupFrameEnabled}">
@@ -869,8 +897,8 @@
                 </StackPanel>
                 <!-- The player history and the player recap frame, one tab for both, which both gears open (the user's wish, 16
                      Dec 2026): the history's size, opacity and where it takes clicks; then the recap on or off, whom it lists
-                     (17 Dec 2026) and the same for it, faded while it's off. The history has no on/off: it's a window opened
-                     when wanted. -->
+                     (17 Dec 2026) and the same for it, faded while it's off. The history has no shown or not, only its
+                     feature's switch above the page: it's a window opened when wanted. -->
                 <StackPanel IsVisible="{Binding IsPlayerHistoryTab}">
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerHistory_Title}" />
                     <Menu x:Name="PlayerHistoryMenu" Classes="SettingsMenu" />
@@ -881,7 +909,7 @@
                     </StackPanel>
                 </StackPanel>
                 <!-- The explorer's target and loop length are in its window: here what its plane shows, where it takes clicks
-                     and its Visuals. Nothing fades: like the library it has no on/off. -->
+                     and its Visuals. Nothing fades: like the library it has no shown or not, only its feature's switch. -->
                 <StackPanel IsVisible="{Binding IsRotationExplorerTab}">
                     <Menu x:Name="RotationExplorerMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />

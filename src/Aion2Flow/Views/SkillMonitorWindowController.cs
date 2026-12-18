@@ -47,7 +47,7 @@ internal sealed class SkillMonitorWindowController
             ClearOwner();
         _owner = owner;
         AttachOwnerEvents(owner);
-        if (!_settings.SkillMonitorEnabled)
+        if (!_settings.SkillMonitorEnabled || !_settings.SkillMonitorFeatureEnabled)
         {
             CloseWindow(clearOwner: false);
             return;
@@ -127,12 +127,13 @@ internal sealed class SkillMonitorWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.SkillMonitorEnabled))
+        // The features' switches change together, whichever was switched: a monitor already shown isn't activated by them.
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.SkillMonitorEnabled) or nameof(SettingsFlyoutViewModel.SkillMonitorFeatureEnabled))
         {
-            if (_settings.SkillMonitorEnabled && _owner is { } owner)
-                ShowOrActivate(owner);
-            else
+            if (!_settings.SkillMonitorEnabled || !_settings.SkillMonitorFeatureEnabled)
                 CloseWindow(clearOwner: false);
+            else if (_owner is { } owner && _window is not { IsVisible: true })
+                ShowOrActivate(owner);
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.IsAlwaysOnTop) && _window is { } window)
         {

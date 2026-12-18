@@ -42,7 +42,7 @@ internal sealed class PlayerListWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.PlayerListEnabled)
+        if (!_settings.PlayerListEnabled || !_settings.PlayerListFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -108,9 +108,9 @@ internal sealed class PlayerListWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.PlayerListEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PlayerListEnabled) or nameof(SettingsFlyoutViewModel.PlayerListFeatureEnabled))
         {
-            if (_settings.PlayerListEnabled && _owner is { } owner)
+            if (_settings.PlayerListEnabled && _settings.PlayerListFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

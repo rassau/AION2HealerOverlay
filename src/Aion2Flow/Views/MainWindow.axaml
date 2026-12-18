@@ -817,63 +817,74 @@
                         </Button>
 
                         <!-- The overlay's navigation: each frame on or off (in gold while on), the twin library, the player history
-                             and the rotation explorer. -->
+                             and the rotation explorer; each only while its feature is switched on (the player
+                             recap's with the player history). -->
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.GroupFrameEnabled}"
+                                IsVisible="{Binding SettingsFlyout.GroupFrameFeatureEnabled}"
                                 Click="NavGroupFrameClicked"
                                 ToolTip.Tip="{markups:Translate Settings_GroupFrame}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource heart-pulse}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.SkillMonitorEnabled}"
+                                IsVisible="{Binding SettingsFlyout.SkillMonitorFeatureEnabled}"
                                 Click="NavSkillMonitorClicked"
                                 ToolTip.Tip="{markups:Translate Settings_SkillMonitor}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource timer}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.FightGraphsEnabled}"
+                                IsVisible="{Binding SettingsFlyout.FightGraphsFeatureEnabled}"
                                 Click="NavFightGraphsClicked"
                                 ToolTip.Tip="{markups:Translate Settings_FightGraphs}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource chart-line}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.HiddenCubesEnabled}"
+                                IsVisible="{Binding SettingsFlyout.HiddenCubesFeatureEnabled}"
                                 Click="NavHiddenCubesClicked"
                                 ToolTip.Tip="{markups:Translate HiddenCubes_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource box}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.PetFarmingEnabled}"
+                                IsVisible="{Binding SettingsFlyout.PetFarmingFeatureEnabled}"
                                 Click="NavPetFarmingClicked"
                                 ToolTip.Tip="{markups:Translate PetFarming_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource paw-print}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.MapEnabled}"
+                                IsVisible="{Binding SettingsFlyout.MapFeatureEnabled}"
                                 Click="NavMapClicked"
                                 ToolTip.Tip="{markups:Translate Map_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource map}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.PvpRecapEnabled}"
+                                IsVisible="{Binding SettingsFlyout.PvpRecapFeatureEnabled}"
                                 Click="NavPvpRecapClicked"
                                 ToolTip.Tip="{markups:Translate PvpRecap_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource tombstone}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.PlayerListEnabled}"
+                                IsVisible="{Binding SettingsFlyout.PlayerListFeatureEnabled}"
                                 Click="NavPlayerListClicked"
                                 ToolTip.Tip="{markups:Translate PlayerList_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource radio}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.MvpEnabled}"
+                                IsVisible="{Binding SettingsFlyout.MvpFeatureEnabled}"
                                 Click="NavMvpClicked"
                                 ToolTip.Tip="{markups:Translate Mvp_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource trophy}" />
                         </Button>
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.PlayerRecapEnabled}"
+                                IsVisible="{Binding SettingsFlyout.PlayerHistoryFeatureEnabled}"
                                 Click="NavPlayerRecapClicked"
                                 ToolTip.Tip="{markups:Translate PlayerRecap_NavTip}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource user-check}" />
@@ -881,6 +892,7 @@
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsTwinLibraryOpen}"
+                                IsVisible="{Binding SettingsFlyout.TwinLibraryFeatureEnabled}"
                                 Click="TwinLibraryClicked"
                                 ToolTip.Tip="{markups:Translate TwinLibrary_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource users}" />
@@ -888,6 +900,7 @@
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsPlayerHistoryOpen}"
+                                IsVisible="{Binding SettingsFlyout.PlayerHistoryFeatureEnabled}"
                                 Click="PlayerHistoryClicked"
                                 ToolTip.Tip="{markups:Translate PlayerHistory_NavTip}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource book-user}" />
@@ -895,6 +908,7 @@
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsRotationExplorerOpen}"
+                                IsVisible="{Binding SettingsFlyout.RotationExplorerFeatureEnabled}"
                                 Click="RotationExplorerClicked"
                                 ToolTip.Tip="{markups:Translate RotationExplorer_Title}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource rotation-tree}" />

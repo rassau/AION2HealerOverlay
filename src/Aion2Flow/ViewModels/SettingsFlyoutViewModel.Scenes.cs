@@ -73,8 +73,9 @@ public sealed partial class SettingsFlyoutViewModel
     };
 
     // Whether one of the scenes opens the frame, open or folded (the MVP frame works then too: a workflow may open it only
-    // at a fight's end).
-    public bool SceneShows(string frame) => Scenes.Any(scene => scene.Frames.Any(row => row.Frame == frame && row.State != SceneFrameState.Closed));
+    // at a fight's end). None does while its feature is switched off.
+    public bool SceneShows(string frame) =>
+        IsFeatureEnabled(frame) && Scenes.Any(scene => scene.Frames.Any(row => row.Frame == frame && row.State != SceneFrameState.Closed));
 
     public void AttachFramePlacement(string frame, FramePlacement placement) => _framePlacements[frame] = placement;
 
@@ -85,7 +86,7 @@ public sealed partial class SettingsFlyoutViewModel
     }
 
     // The frames as they are now: each one's state, where it is (an open window's own corner, else its saved one) and where
-    // it takes clicks.
+    // it takes clicks. One whose feature is switched off is closed, with no place (a scene saved again keeps its own).
     public FrameScene CaptureFrames()
     {
         var saved = _settingsService.Current;
@@ -96,7 +97,7 @@ public sealed partial class SettingsFlyoutViewModel
             scene.Frames[frame] = new SceneFrame
             {
                 State = !IsFrameOn(frame) ? SceneFrameState.Closed : IsMinimized(frame) ? SceneFrameState.Folded : SceneFrameState.Open,
-                Position = position is { } corner && OnScreen(corner) ? corner : null,
+                Position = IsFeatureEnabled(frame) && position is { } corner && OnScreen(corner) ? corner : null,
                 RightCorner = frame == GroupFrameKey ? GroupFrameAuraSide == GroupFrameSide.Left : null,
                 // By where it grows; a closed fight graphs' saved place is the kind kept with it.
                 BottomCorner = placement is null && frame == FightGraphsKey ? saved.FightGraphsBottomCorner : GrowsUp(frame),
@@ -239,11 +240,13 @@ public sealed partial class SettingsFlyoutViewModel
     public void ApplyScene(SceneViewModel scene) => ApplyFrames(scene.ToModel());
 
     // The frames as CaptureFrames had them (a scene's, or those the tutorial puts back: a hand switched during the tour
-    // goes back too, as build 73's pin did).
+    // goes back too, as build 73's pin did). A frame whose feature is switched off is left as it is (the user's wish, 18 Dec
+    // 2026): on or off, folded or not, its place and its clicks; the scene keeps what it has for it.
     public void ApplyFrames(FrameScene model)
     {
+        var frames = model.Frames.Where(pair => IsFeatureEnabled(pair.Key)).ToDictionary();
         var auraSideRight = GroupFrameAuraSide == GroupFrameSide.Left;
-        var places = model.Frames
+        var places = frames
             .Where(pair => pair.Value.Position is { } corner && OnScreen(corner) && (pair.Value.RightCorner is not { } right || right == auraSideRight))
             .ToDictionary(static pair => pair.Key, pair => AsKept(pair.Key, pair.Value.Position!.Value, pair.Value.BottomCorner ?? false));
         _settingsService.Update(settings =>
@@ -251,11 +254,11 @@ public sealed partial class SettingsFlyoutViewModel
             foreach (var (frame, place) in places)
                 StorePosition(settings, frame, place.Corner, place.Bottom);
         });
-        MinimizedFrames = [.. Frames.Where(frame => model.Frames.TryGetValue(frame, out var saved)
+        MinimizedFrames = [.. Frames.Where(frame => frames.TryGetValue(frame, out var saved)
             ? saved.State == SceneFrameState.Folded || saved.State == SceneFrameState.Closed && IsMinimized(frame)
             : IsMinimized(frame))];
         var (clickable, title) = (ClickableWithoutFocus, TitleClickable);
-        foreach (var (frame, saved) in model.Frames)
+        foreach (var (frame, saved) in frames)
         {
             if (saved.ClickableWithoutFocus is { } clickableOn)
                 clickable = WithFrame(clickable, frame, clickableOn);
@@ -264,7 +267,7 @@ public sealed partial class SettingsFlyoutViewModel
         }
 
         (ClickableWithoutFocus, TitleClickable) = (clickable, title);
-        foreach (var (frame, saved) in model.Frames)
+        foreach (var (frame, saved) in frames)
             SetFrameOn(frame, saved.State != SceneFrameState.Closed);
         // Open windows to their place (a frame the scene just turned on opened there); the fight graphs by the scene's corner
         // of either kind, as tall as they were there (PlaceBy).
@@ -304,7 +307,8 @@ public sealed partial class SettingsFlyoutViewModel
 
     private SceneViewModel? FindScene(int id) => Scenes.FirstOrDefault(scene => scene.Id == id);
 
-    private bool IsFrameOn(string frame) => frame switch
+    // A frame whose feature is switched off counts as off, whatever its own switch says.
+    private bool IsFrameOn(string frame) => IsFeatureEnabled(frame) && frame switch
     {
         MeterKey => MeterShown,
         GroupFrameKey => GroupFrameEnabled,

@@ -103,6 +103,44 @@ public sealed class HiddenCubeFinderTests
         });
     }
 
+    // Pins the direction arrows' setting (build 138): hidden, and with Auto before a Cleric's or a Chanter's class is known,
+    // the cube lines show no arrow and no distance and still go nearest first; for a Cleric both are back.
+    [Fact]
+    public void Hidden_Direction_Arrows_Leave_The_Cube_Lines_Without_Arrow_Or_Distance()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var (viewModel, settings, uiScale) = CreateViewModel(localization);
+            using var _ = uiScale;
+            var me = new Vector3(50_000, 50_000, 1_000);
+            HiddenCubes.Clear();
+            try
+            {
+                HiddenCubes.Saw(900_001, 1_301_199, me + new Vector3(0, 17_200, 0), 1_000);
+                HiddenCubes.Saw(900_002, 1_301_199, me + new Vector3(5_000, 0, 0), 1_000);
+
+                settings.DirectionArrows = AggroColumnMode.Auto;
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.Equal([900_002, 900_001], viewModel.Cubes.Select(static row => row.EntityId));
+                Assert.All(viewModel.Cubes, static row => Assert.False(row.HasArrow));
+
+                settings.LocalPlayerClass = Cloris.Aion2Flow.SceneRuntime.Model.CharacterClass.Cleric;
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.All(viewModel.Cubes, static row => Assert.True(row.HasArrow));
+                Assert.Equal(["50 m", "172 m"], viewModel.Cubes.Select(static row => row.DistanceText));
+
+                settings.DirectionArrows = AggroColumnMode.Hide;
+                viewModel.UpdateCubes(me, false, 2_000);
+                Assert.All(viewModel.Cubes, static row => Assert.False(row.HasArrow));
+            }
+            finally
+            {
+                HiddenCubes.Clear();
+            }
+        });
+    }
+
     // A cube's line follows a language switch on the next frame, staying the same line (its arrow keeps its state).
     [Fact]
     public void Cube_Lines_Follow_The_Language()

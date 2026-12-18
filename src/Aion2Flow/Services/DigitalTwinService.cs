@@ -148,6 +148,30 @@ public sealed partial class DigitalTwinService : IDisposable
         Changed?.Invoke(serverId, name);
     }
 
+    // The lookups still waiting are dropped (the twin library switched off): each of those players counts as not looked up
+    // this session again, ready with the snapshot they had, if any.
+    // ponytail: the lookup running goes on to its end (a minute at most); cancel it too if that's ever unwanted.
+    public void ClearQueued()
+    {
+        List<(int ServerId, string Name)> dropped;
+        lock (_lock)
+        {
+            dropped = [.. _queue];
+            _queue.Clear();
+            foreach (var (serverId, name) in dropped)
+            {
+                var entry = _entries[Key(serverId, name)];
+                (entry.State, entry.FromLibrary) = (entry.Twins.Count > 0 ? DigitalTwinState.Ready : DigitalTwinState.None, true);
+            }
+        }
+
+        foreach (var (serverId, name) in dropped)
+        {
+            Interlocked.Increment(ref _version);
+            Changed?.Invoke(serverId, name);
+        }
+    }
+
     // Snapshots kept from earlier sessions: each player's shows right away (Ready), and still counts as not looked up this
     // session, so an automatic lookup fetches a fresh one once. A player looked up meanwhile keeps what's newer.
     internal void Preload(IEnumerable<DigitalTwin> twins)

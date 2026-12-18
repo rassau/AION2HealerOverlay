@@ -64,7 +64,10 @@ Turned on under Settings → **Group frame**:
   it, stays in the frame however long their HP doesn't change (one shown as "?" still goes after two minutes).
 - Hover a member's HP bar for their combat power and gear score.
 - A direction arrow (tipped up or down for members above or below you) and the distance to each member, coloured by
-  adjustable range marks; whoever is out of range fades.
+  adjustable range marks; whoever is out of range fades. **Direction arrows and distances** (Settings → General, also
+  in this tab) shows or hides them together with those of the pet farming frame, the Hidden Cubes and Players in sight;
+  on **Auto**, as on a new install, they show only while you play a Cleric or a Chanter, whose many heals and buffs
+  give the overlay your position all the time (the game sends that of other classes only now and then).
 - A red frame around whoever the boss is targeting, a warning when it's you, and an optional alert sound: a built-in
   one (the chime, a knock, a blip, a triple blip, a pling or one of two sonars) or your own clip, cut from any sound or
   video file.
@@ -86,9 +89,10 @@ Turned on under Settings → **Group frame**:
   optional DPS check against a time limit and an optional **Sum** row that adds up its players, with the UHS, damage
   taken and recovery time of you and your party (Settings → **DPS meter**). Like the table, it lists no more rows
   than **Visible rows** and scrolls the rest.
-- Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the live meter shows the boss fight
-  going on, or the last one until the next pull, instead of the table of the whole map. The list of the map's boss
-  fights under it has its own setting right below, **Boss fight list**; turn off both and only the boss fight shows.
+- Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the meter shows the boss fight going
+  on, or the last one until the next pull, instead of the table of the whole map; a history entry shows its boss
+  fight there too. The list of the map's boss fights under it has its own setting right below, **Boss fight list**;
+  turn off both and only the boss fight shows.
 - In a force, which party each player is in: a small box with its number (1 to 4) before their class icon
   (**Party numbers**), each party's players together, the parties in the order of their sum of the sorted column
   (**Group rows by party**), and a **Sum** row under each party (**Add party sum rows**), in the table and every boss
@@ -232,6 +236,13 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
   Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame and the player recap
   on or off, and opens the digital twin library, the player history and the rotation explorer.
+- Each of those features has a switch at the top of its settings tab, **Enabled** or **Disabled** (the player
+  history's covers the player recap too; the meter has none). Disabled, its button leaves the title bar and it closes,
+  it does no work in the background, scenes, workflows and the tutorial leave it alone, and its tab shows only the
+  switch; its settings stay for when you enable it again. A new install starts with the skill monitor, the PvP death
+  recap, Players in sight, the MVP frame, the twin library and the rotation explorer disabled, and the map on **Auto**:
+  enabled while you play a Cleric or a Chanter (until the overlay knows your class, the one you played last). An
+  update keeps everything enabled.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off, left of the eye a hand that
   switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
   that opens its tab of the settings (the player recap's and the player history's open the one tab they share); the

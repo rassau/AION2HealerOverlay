@@ -206,8 +206,9 @@ public sealed class MeterShownTests
         }
     }
 
-    // The overlay's settings in a folder of their own; each start reads them anew, as the overlay does.
-    private sealed class Overlay : IDisposable
+    // The overlay's settings in a folder of their own; each start reads them anew, as the overlay does (newInstall: as the
+    // overlay's own settings file, a new install's while there's none). FeatureSwitchTests start it too.
+    internal sealed class Overlay : IDisposable
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), $"aion2flow-meter-{Guid.NewGuid():N}");
         private readonly LanguageService _language = new();
@@ -223,9 +224,9 @@ public sealed class MeterShownTests
 
         public string SettingsPath => Path.Combine(_folder, "settings.json");
 
-        public SettingsFlyoutViewModel Start()
+        public SettingsFlyoutViewModel Start(bool newInstall = false)
         {
-            var settingsService = new SettingsService(SettingsPath);
+            var settingsService = new SettingsService(SettingsPath, newInstall: newInstall);
             var uiScale = new UiScaleService(settingsService);
             var names = new PlayerNameDisplayService(settingsService, _localization);
             _started.Add(uiScale);

@@ -3217,7 +3217,7 @@ public sealed class MainViewModelCombatantFilterTests
         public DateTimeOffset SceneStarted => _captureService.Scene.SessionStarted;
         public SceneLiveReadModel Scene => _captureService.Scene;
 
-        public static MainViewModelFixture Create(SceneKind sceneKind = SceneKind.Standard, DigitalTwinService? twins = null)
+        public static MainViewModelFixture Create(SceneKind sceneKind = SceneKind.Standard, DigitalTwinService? twins = null, PlayerHistoryRecorder? history = null)
         {
             CombatResourceTestFixture.SetResources(BuildSkillMap(), ResourceCatalog.Load(ResourceLanguage.English).NpcCatalog);
             var settingsPath = MainViewModelFixture.NewSettingsPath();
@@ -3237,7 +3237,7 @@ public sealed class MainViewModelCombatantFilterTests
             var playerNameDisplay = new PlayerNameDisplayService(settings, localization);
             var uiScale = new UiScaleService(settings);
             var settingsViewModel = new SettingsFlyoutViewModel(localization, language, settings, playerNameDisplay, uiScale, new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
-            var viewModel = new MainViewModel(capture, ports, language, resources, archive, details, localization, settingsViewModel, frameBatch, twins);
+            var viewModel = new MainViewModel(capture, ports, language, resources, archive, details, localization, settingsViewModel, frameBatch, twins, playerHistory: history);
             return new MainViewModelFixture(viewModel, capture, archive, frameBatch, clock);
         }
 

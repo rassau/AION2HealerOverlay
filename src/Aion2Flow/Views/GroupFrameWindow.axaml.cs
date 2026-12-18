@@ -186,7 +186,8 @@ public partial class GroupFrameWindow : Window
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.GroupFrameAuraSide) or nameof(SettingsFlyoutViewModel.GroupFrameArrowSide)
-            or nameof(SettingsFlyoutViewModel.GroupFrameDistanceSide) or nameof(SettingsFlyoutViewModel.GroupFrameShowClassIcons))
+            or nameof(SettingsFlyoutViewModel.GroupFrameDistanceSide) or nameof(SettingsFlyoutViewModel.GroupFrameShowClassIcons)
+            or nameof(SettingsFlyoutViewModel.ShowDirectionArrows))
             ApplySides();
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.GroupFrameHpOpacityPercent) or nameof(SettingsFlyoutViewModel.GroupFrameAuraOpacityPercent)
             or nameof(SettingsFlyoutViewModel.GroupFrameArrowOpacityPercent) or nameof(SettingsFlyoutViewModel.GroupFrameDistanceOpacityPercent))
@@ -199,13 +200,14 @@ public partial class GroupFrameWindow : Window
     }
 
     // Where the auras, the arrow and the distance go (see the window's styles): a class for each that's left or off; one
-    // more while the class icons are off.
+    // more while the class icons are off. The arrow and the distance are off while the direction arrows are (build 138).
     private void ApplySides()
     {
         var settings = DataContext.Settings;
+        var arrows = settings.ShowDirectionArrows;
         Apply("auras", settings.GroupFrameAuraSide);
-        Apply("arrow", settings.GroupFrameArrowSide);
-        Apply("distance", settings.GroupFrameDistanceSide);
+        Apply("arrow", arrows ? settings.GroupFrameArrowSide : GroupFrameSide.Off);
+        Apply("distance", arrows ? settings.GroupFrameDistanceSide : GroupFrameSide.Off);
         FrameRoot.Classes.Set("classIconsOff", !settings.GroupFrameShowClassIcons);
 
         void Apply(string part, GroupFrameSide side)

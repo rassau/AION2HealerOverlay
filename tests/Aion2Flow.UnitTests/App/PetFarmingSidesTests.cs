@@ -96,6 +96,60 @@ public sealed class PetFarmingSidesTests
         });
     }
 
+    // Pins the direction arrows' setting (build 138): hidden, a pet's line has neither its distance nor its arrow, whatever
+    // their sides; shown again they're back at once.
+    [Fact]
+    public void Hidden_Direction_Arrows_Take_The_Distance_And_The_Arrow_Off()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-petframe-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            using var watcher = new ProcessForegroundWatcher();
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), watcher, new GlobalHotkeyService())
+            {
+                PetFarmingEnabled = true,
+                DirectionArrows = AggroColumnMode.Hide,
+            };
+            using var resources = new GameResourceService(language);
+            var viewModel = new PetFarmingViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), localization, settings, resources);
+            var frameClock = new AvaloniaFrameClockService();
+            var window = new PetFarmingWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                // Without capture every frame empties the lines: none from here on.
+                frameClock.Dispose();
+                viewModel.Pets.Clear();
+                var pet = Row(1022, "Abcd");
+                viewModel.Pets.Add(pet);
+                string Shown()
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    return string.Join(' ', Parts(window, pet).OrderBy(part => X(window, part.Value)).Select(part => part.Key));
+                }
+
+                Assert.Equal("name", Shown());
+                settings.DirectionArrows = AggroColumnMode.Show;
+                Assert.Equal("name distance arrow", Shown());
+            }
+            finally
+            {
+                if (window.IsVisible)
+                    window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+        });
+    }
+
     private static GroupFrameMemberRow Row(int pet, string name) =>
         new(pet) { Name = name, HpText = "3/5", HasArrow = true, DistanceText = "23 m", ArrowYaw = 90 };
 

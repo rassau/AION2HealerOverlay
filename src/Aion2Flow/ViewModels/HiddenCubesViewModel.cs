@@ -94,7 +94,8 @@ public sealed class HiddenCubesViewModel(WinDivertCaptureService captureService,
             if (_announced.Add(row.EntityId))
                 (newCube, newLarge) = (newCube || !large, newLarge || large);
             row.IsOutOfRange = _shown[i].Cube.OutOfRangeSince is not null;
-            if (me is not { } mine)
+            // No arrow or distance while the direction arrows are off (build 138); the order by distance stays.
+            if (me is not { } mine || !settings.ShowDirectionArrows)
             {
                 row.HasArrow = false;
                 continue;

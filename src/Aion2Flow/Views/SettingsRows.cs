@@ -108,6 +108,20 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
             _ => GroupFrameSide.Left,
         }), () => SideText(get()), static () => false, tip);
 
+    // The direction arrows and distances of every frame (the General tab and the group frame's): a click goes through Auto
+    // (shown for Clerics and Chanters), On and Off, ticked as it applies now.
+    public MenuItem DirectionArrows() => Toggle("Settings_DirectionArrows", () => Vm.DirectionArrows = NextAuto(Vm.DirectionArrows),
+        () => Vm.DirectionArrows == AggroColumnMode.Auto ? Vm.Localization["Settings_MainMetricVisibility_Auto"] : OnOffText(Vm.ShowDirectionArrows),
+        () => Vm.ShowDirectionArrows);
+
+    // Auto, Show, Hide and round again (the direction arrows', the map's switch).
+    internal static AggroColumnMode NextAuto(AggroColumnMode mode) => mode switch
+    {
+        AggroColumnMode.Auto => AggroColumnMode.Show,
+        AggroColumnMode.Show => AggroColumnMode.Hide,
+        _ => AggroColumnMode.Auto,
+    };
+
     // An alert's sound (the boss alert's, the pet farming frame's, the Hidden Cubes'): the built-in chime, knock, blip, triple
     // blip, pling and two sonars, the user's own sounds, each with a button to export it, and a row to add one from a file,
     // which then becomes this alert's. A click picks a sound and plays it. The list is built anew only when the user's sounds

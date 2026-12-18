@@ -40,7 +40,7 @@ internal sealed class PlayerRecapWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.PlayerRecapEnabled)
+        if (!_settings.PlayerRecapEnabled || !_settings.PlayerHistoryFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -107,9 +107,9 @@ internal sealed class PlayerRecapWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.PlayerRecapEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PlayerRecapEnabled) or nameof(SettingsFlyoutViewModel.PlayerHistoryFeatureEnabled))
         {
-            if (_settings.PlayerRecapEnabled && _owner is { } owner)
+            if (_settings.PlayerRecapEnabled && _settings.PlayerHistoryFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

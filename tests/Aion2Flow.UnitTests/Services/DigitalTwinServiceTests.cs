@@ -150,6 +150,33 @@ public sealed class DigitalTwinServiceTests
         }
     }
 
+    // The lookups still waiting are dropped (the twin library switched off, build 138): each of those players counts as not
+    // looked up again, one with a snapshot still ready with it, so asking again queues them anew; the one running goes on.
+    // The pause before each request holds them all back, so the website is never asked.
+    [Fact]
+    public void Lookups_Still_Waiting_Are_Dropped_And_Can_Be_Asked_Again()
+    {
+        var website = new FakeWebsite(static _ => null);
+        using var service = new DigitalTwinService(new HttpClient(website), TimeSpan.FromMinutes(1));
+        var kept = DigitalTwinBuilderTests.Build();
+        service.Preload([kept]);
+        service.Request(1301, "Abcd");
+        Assert.True(SpinWait.SpinUntil(() => service.Get(1301, "Abcd").State == DigitalTwinState.Loading, TimeSpan.FromSeconds(10)));
+        service.Request(1301, "Efgh");
+        service.Request(kept.ServerId, kept.Name);
+
+        service.ClearQueued();
+
+        Assert.Equal((DigitalTwinState.Loading, DigitalTwinState.None, DigitalTwinState.Ready),
+            (service.Get(1301, "Abcd").State, service.Get(1301, "Efgh").State, service.Get(kept.ServerId, kept.Name).State));
+        Assert.Equal(kept.FetchedAt, service.Get(kept.ServerId, kept.Name).Twin!.FetchedAt);
+        Assert.Equal(["Abcd"], service.Fetches().Select(static fetch => fetch.Name));
+        service.Request(1301, "Efgh");
+        service.Request(kept.ServerId, kept.Name);
+        Assert.Equal((DigitalTwinState.Queued, DigitalTwinState.Queued), (service.Get(1301, "Efgh").State, service.Get(kept.ServerId, kept.Name).State));
+        Assert.Empty(website.Requests);
+    }
+
     private sealed class FakeWebsite(Func<string, string?> answer) : HttpMessageHandler
     {
         public List<string> Requests { get; } = [];

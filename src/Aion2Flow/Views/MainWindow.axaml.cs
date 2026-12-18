@@ -730,7 +730,12 @@ public partial class MainWindow : Window
             DigitalTwinLibraryWindow.CloseOpen();
     }
 
-    private void OpenTwinLibrary(bool activate = true) =>
+    // Not while its feature is switched off (build 138): its button is hidden then and no scene opens it, nor does the tour.
+    private void OpenTwinLibrary(bool activate = true)
+    {
+        if (!DataContext.SettingsFlyout.TwinLibraryFeatureEnabled)
+            return;
+
         DigitalTwinLibraryWindow.Open(
             Ioc.Default.GetRequiredService<DigitalTwinLibrary>(),
             Ioc.Default.GetRequiredService<DigitalTwinService>(),
@@ -742,6 +747,7 @@ public partial class MainWindow : Window
             this,
             activate,
             () => DataContext.LocalCharacter);
+    }
 
     private void OnRotationExplorerOpenChanged() => DataContext.IsRotationExplorerOpen = RotationExplorerWindow.IsOpen;
 

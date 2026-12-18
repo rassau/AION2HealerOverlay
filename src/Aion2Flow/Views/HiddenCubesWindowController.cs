@@ -37,7 +37,7 @@ internal sealed class HiddenCubesWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.HiddenCubesEnabled)
+        if (!_settings.HiddenCubesEnabled || !_settings.HiddenCubesFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -99,9 +99,9 @@ internal sealed class HiddenCubesWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.HiddenCubesEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.HiddenCubesEnabled) or nameof(SettingsFlyoutViewModel.HiddenCubesFeatureEnabled))
         {
-            if (_settings.HiddenCubesEnabled && _owner is { } owner)
+            if (_settings.HiddenCubesEnabled && _settings.HiddenCubesFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

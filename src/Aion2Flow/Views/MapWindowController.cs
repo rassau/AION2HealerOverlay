@@ -43,7 +43,7 @@ internal sealed class MapWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.MapEnabled)
+        if (!_settings.MapEnabled || !_settings.MapFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -109,9 +109,9 @@ internal sealed class MapWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.MapEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.MapEnabled) or nameof(SettingsFlyoutViewModel.MapFeatureEnabled))
         {
-            if (_settings.MapEnabled && _owner is { } owner)
+            if (_settings.MapEnabled && _settings.MapFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

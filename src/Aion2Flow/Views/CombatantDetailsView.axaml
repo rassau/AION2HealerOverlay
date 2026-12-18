@@ -78,6 +78,7 @@
                               IsChecked="{Binding IsBuffsSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Buffs}" />
                 <ToggleButton Classes="DetailDirectionTab"
+                              IsVisible="{Binding ShowsTwinTab}"
                               IsChecked="{Binding IsTwinSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Twin}" />
             </StackPanel>

@@ -29,6 +29,8 @@ internal sealed class ClickableFramesMenu
             var label = _named ? NameOf(_vm, frame) : _vm.Localization["Settings_ClickableWithoutFocus"];
             SettingsFlyoutView.RefreshToggleMenuItem(item, label, _vm.Localization[on ? "Settings_SkillMonitor_On" : "Settings_SkillMonitor_Off"], on);
             ToolTip.SetTip(item, _vm.Localization["Settings_ClickableWithoutFocusTip"]);
+            // None of a feature switched off (the meter and the playback have no switch).
+            item.IsVisible = _vm.IsFeatureEnabled(frame);
         }
     }
 

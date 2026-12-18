@@ -41,7 +41,7 @@ internal sealed class PvpRecapWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.PvpRecapEnabled)
+        if (!_settings.PvpRecapEnabled || !_settings.PvpRecapFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -103,9 +103,9 @@ internal sealed class PvpRecapWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.PvpRecapEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PvpRecapEnabled) or nameof(SettingsFlyoutViewModel.PvpRecapFeatureEnabled))
         {
-            if (_settings.PvpRecapEnabled && _owner is { } owner)
+            if (_settings.PvpRecapEnabled && _settings.PvpRecapFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

@@ -105,12 +105,12 @@ public sealed class AppSettings
     // A Sum row under each boss fight's players ("Add boss sum row"); off at first.
     public bool ShowBossSumRow { get; set; }
 
-    // The meter's "Dungeon overview": its table of the whole map, shown at first; hidden, the live meter of an All fights
+    // The meter's "Dungeon overview": its table of the whole map, shown at first; hidden, the meter of an All fights
     // scene leaves it out, its boss fight section showing the fight going on or the latest pull (the user's wish, 17 Dec 2026).
     public bool MeterShowsDungeonOverview { get; set; } = true;
 
     // The meter's "Boss fight list": the folded list of the map's other boss fights under the table, shown at first; hidden,
-    // the live meter leaves it out, in either scene kind (the user's wish, 17 Dec 2026: each of the two on its own, b136).
+    // the meter leaves it out, in either scene kind (the user's wish, 17 Dec 2026: each of the two on its own, b136).
     public bool MeterShowsBossFightList { get; set; } = true;
 
     // In a force each player's party number before their class icon ("Party numbers"), the rows grouped by party ("Group rows
@@ -722,4 +722,17 @@ public sealed class AppSettings
     public bool RotationExplorerDebuffStarts { get; set; }
 
     public bool RotationExplorerDebuffEnds { get; set; }
+
+    // The features switched off at the top of their settings tabs, by their frames' keys (build 138, the user's wish, 18 Dec
+    // 2026): one switched off shows nowhere, not by a scene either, and does no work in the background. The map's switch and
+    // the direction arrows have Auto too: on while your character is a Cleric or a Chanter (the last one seen until the game
+    // names it, LastPlayerClass). The initializers are what a settings file from before reads as, everything on as before; a
+    // new install gets SettingsService.NewInstall.
+    public List<string> DisabledFeatures { get; set => field = value ?? []; } = [];
+
+    public AggroColumnMode MapFeature { get; set; } = AggroColumnMode.Show;
+
+    public AggroColumnMode DirectionArrows { get; set; } = AggroColumnMode.Show;
+
+    public CharacterClass? LastPlayerClass { get; set; }
 }

@@ -101,10 +101,10 @@ public partial class PlayerRecapWindow : Window
 
     private void OnAnimationFrame(object? sender, AvaloniaFrameEventArgs e) => DataContext.ProcessUiFrame();
 
-    // A player's card: their runs in the player history.
+    // A player's card: their runs in the player history (not while it's switched off; the recap closes with it).
     private void RowClicked(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: PlayerHistoryRow row })
+        if (sender is Button { DataContext: PlayerHistoryRow row } && _settings.PlayerHistoryFeatureEnabled)
             PlayerHistoryWindow.Open(Owner as Window, (row.Player.ServerId, row.Player.Name));
     }
 

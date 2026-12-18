@@ -48,7 +48,7 @@ internal sealed class FightGraphsWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.FightGraphsEnabled)
+        if (!_settings.FightGraphsEnabled || !_settings.FightGraphsFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -113,9 +113,9 @@ internal sealed class FightGraphsWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.FightGraphsEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.FightGraphsEnabled) or nameof(SettingsFlyoutViewModel.FightGraphsFeatureEnabled))
         {
-            if (_settings.FightGraphsEnabled && _owner is { } owner)
+            if (_settings.FightGraphsEnabled && _settings.FightGraphsFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

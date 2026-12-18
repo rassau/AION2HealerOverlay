@@ -33,7 +33,7 @@ internal sealed class MvpWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.MvpEnabled)
+        if (!_settings.MvpEnabled || !_settings.MvpFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -95,9 +95,9 @@ internal sealed class MvpWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.MvpEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.MvpEnabled) or nameof(SettingsFlyoutViewModel.MvpFeatureEnabled))
         {
-            if (_settings.MvpEnabled && _owner is { } owner)
+            if (_settings.MvpEnabled && _settings.MvpFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

@@ -62,7 +62,7 @@ public sealed partial class MvpViewModel : ObservableObject
         settings.PropertyChanged += (_, e) =>
         {
             // At once, not only at the next live frame (none come while the game is closed).
-            if (e.PropertyName is nameof(SettingsFlyoutViewModel.MvpPictures) or nameof(SettingsFlyoutViewModel.MvpEnabled))
+            if (e.PropertyName is nameof(SettingsFlyoutViewModel.MvpPictures) or nameof(SettingsFlyoutViewModel.MvpEnabled) or nameof(SettingsFlyoutViewModel.MvpFeatureEnabled))
                 pictures.Paused = !(settings.MvpPictures && InUse);
             if (e.PropertyName == nameof(SettingsFlyoutViewModel.MvpPictures))
                 RefreshPictures();
@@ -80,7 +80,8 @@ public sealed partial class MvpViewModel : ObservableObject
     // The fight being worked out (for the tests).
     internal Task Pending { get; private set; } = Task.CompletedTask;
 
-    private bool InUse => _settings.MvpEnabled || _settings.SceneShows(SettingsFlyoutViewModel.MvpKey);
+    // Not at all while its feature is switched off (build 138), whatever its own switch and the scenes say.
+    private bool InUse => _settings.MvpFeatureEnabled && (_settings.MvpEnabled || _settings.SceneShows(SettingsFlyoutViewModel.MvpKey));
 
     // Each live frame (UI thread): the group's pictures asked for once a second, and a fight of yours that ended worked out.
     // Pictures not wanted (the switch off, or not in use): those still waiting aren't asked either (ProfilePictures.Paused).

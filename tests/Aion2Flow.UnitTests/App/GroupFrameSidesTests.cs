@@ -106,6 +106,62 @@ public sealed class GroupFrameSidesTests
         });
     }
 
+    // Pins the direction arrows' setting (build 138): hidden, a member's row has neither its distance nor its arrow, whatever
+    // their sides; shown again they're back on them at once, and Auto shows them for a Chanter (or a Cleric), not for a
+    // Templar.
+    [Fact]
+    public void Hidden_Direction_Arrows_Take_The_Distance_And_The_Arrow_Off()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-groupframe-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService())
+            {
+                DirectionArrows = AggroColumnMode.Hide,
+            };
+            var viewModel = new GroupFrameViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), new GameResourceService(language), localization, settings);
+            var frameClock = new AvaloniaFrameClockService();
+            var window = new GroupFrameWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                // Without capture every frame empties the rows: none from here on.
+                frameClock.Dispose();
+                var row = Row(1, 3);
+                viewModel.Members.Clear();
+                viewModel.Members.Add(row);
+                string Shown()
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    return string.Join(' ', Parts(window, row).OrderBy(part => X(window, part.Value)).Select(part => part.Key));
+                }
+
+                Assert.Equal("hp first last", Shown());
+                settings.DirectionArrows = AggroColumnMode.Show;
+                Assert.Equal("hp distance arrow first last", Shown());
+                (settings.DirectionArrows, settings.LocalPlayerClass) = (AggroColumnMode.Auto, CharacterClass.Templar);
+                Assert.Equal("hp first last", Shown());
+                settings.LocalPlayerClass = CharacterClass.Chanter;
+                Assert.Equal("hp distance arrow first last", Shown());
+            }
+            finally
+            {
+                if (window.IsVisible)
+                    window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
+            }
+        });
+    }
+
     // Each slider of the frame's "Opacity" submenu fades just its part, 100% being the part's own look; out of range
     // still dims the HP bar on top of it, and the value is kept with the settings.
     [Fact]

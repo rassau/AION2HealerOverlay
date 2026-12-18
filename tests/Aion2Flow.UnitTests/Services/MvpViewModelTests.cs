@@ -140,6 +140,32 @@ public sealed class MvpViewModelTests
         Assert.True(mvp.Pictures.Paused);
     }
 
+    // Pins the MVP frame's feature switched off (build 138): not in use, its own switch on and a scene showing it or not (no
+    // scene shows it then): a fight of yours that ends is not read, no picture asked for, the pictures paused at once; on
+    // again, the next frame reads the fight.
+    [Fact]
+    public async Task Nothing_Is_Read_Or_Asked_While_The_Feature_Is_Switched_Off()
+    {
+        using var mvp = new Mvp();
+        GroupLeaves.SetOwnCharacter(Own);
+        mvp.Settings.AddScene("Boss");
+        Assert.True(mvp.Settings.SceneShows(SettingsFlyoutViewModel.MvpKey));
+        mvp.Settings.SetFeatureEnabled(SettingsFlyoutViewModel.MvpKey, false);
+        Assert.Equal((false, true, true), (mvp.Settings.SceneShows(SettingsFlyoutViewModel.MvpKey), mvp.Settings.MvpEnabled, mvp.Pictures.Paused));
+        var fight = Fight(1, BossFightOutcome.Killed, (Qrst, 5_000, 100), (Abcd, 9_000, 200));
+
+        mvp.ViewModel.Observe(mvp.Frame(fight));
+        await mvp.Pictures.Pending;
+        Assert.Same(Task.CompletedTask, mvp.ViewModel.Pending);
+        Assert.Equal((null, 0, true), (mvp.ViewModel.Subtitle, mvp.Website.Requests.Count, mvp.Pictures.Paused));
+
+        mvp.Settings.SetFeatureEnabled(SettingsFlyoutViewModel.MvpKey, true);
+        Assert.False(mvp.Pictures.Paused);
+        mvp.ViewModel.Observe(mvp.Frame(fight));
+        await mvp.ViewModel.Pending;
+        Assert.Equal("Boss #1", mvp.ViewModel.Subtitle);
+    }
+
     // Before a fight ended only the empty text shows (no title, no cards); once one ends, the four cards in the user's order.
     [Fact]
     public async Task Empty_Until_A_Fight_Ended()

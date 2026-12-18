@@ -302,6 +302,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PlayerRecapShowsJoinRequests = persisted.PlayerRecapShowsJoinRequests;
             PlayerHistoryScalePercent = persisted.PlayerHistoryScalePercent;
             PlayerHistoryOpacityPercent = persisted.PlayerHistoryOpacityPercent;
+            DisabledFeatures = [.. persisted.DisabledFeatures];
+            MapFeature = persisted.MapFeature;
+            DirectionArrows = persisted.DirectionArrows;
             MinimizedFrames = persisted.MeterFolded && !persisted.MinimizedFrames.Contains(MeterKey) ? [.. persisted.MinimizedFrames, MeterKey] : [.. persisted.MinimizedFrames];
             GroupFrameAuraSide = persisted.GroupFrameAuraSide;
             GroupFrameArrowSide = persisted.GroupFrameArrowSide;
@@ -536,7 +539,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
     public partial AggroColumnMode RecoveryTimeColumn { get; set; }
 
-    // The player's character's class, from the live meter (not saved: the game says it again within seconds of a fight).
+    // The player's character's class, from the live meter (not saved itself: the game says it again within seconds of a
+    // fight; LastPlayerClass keeps the last one for the map's and the direction arrows' Auto).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowAggroColumn))]
     [NotifyPropertyChangedFor(nameof(ShowAggroColumnDisplay))]
@@ -623,9 +627,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowBossSumRow { get; set; }
 
-    // "Dungeon overview": the meter's table; hidden, the live meter of an All fights scene leaves it out and shows its boss
-    // fight section (MainViewModel.HidesDungeonOverview). "Boss fight list": the folded list of boss fights under the table;
-    // hidden, the live meter leaves it out (MainViewModel.HidesBossFightList). Each on its own (b136).
+    // "Dungeon overview": the meter's table; hidden, the meter of an All fights scene leaves it out and shows its boss fight
+    // section (MainViewModel.HidesDungeonOverview). "Boss fight list": the folded list of boss fights under the table; hidden,
+    // the meter leaves it out (MainViewModel.HidesBossFightList). Each on its own (b136), history entries too (b137).
     [ObservableProperty]
     public partial bool MeterShowsDungeonOverview { get; set; } = true;
 
@@ -924,6 +928,133 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // the meter shows at every start, so no one is left without it.
     [ObservableProperty]
     public partial bool MeterShown { get; set; } = true;
+
+    // The features switched on or off at the top of their settings tabs (build 138, the user's wish, 18 Dec 2026), by their
+    // frames' keys; the player recap goes with the player history, and the meter is always on. One switched off shows
+    // nowhere (not by its title-bar button, a scene, a workflow or the tour) and does no work in the background; its own on
+    // and off (GroupFrameEnabled and the like), fold and place stay for when it's on again.
+    public static readonly string[] Features =
+        [GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, TwinLibraryKey, PlayerHistoryKey, RotationExplorerKey];
+
+    // Those switched off; the map's switch is MapFeature instead: Auto (a new install's) is on while AutoClass is a Cleric or
+    // a Chanter.
+    [ObservableProperty]
+    public partial IReadOnlyList<string> DisabledFeatures { get; set; } = [];
+
+    [ObservableProperty]
+    public partial AggroColumnMode MapFeature { get; set; } = AggroColumnMode.Show;
+
+    // The direction arrows, with their distances, in the group frame, the pet farming, the Hidden Cubes and Players in sight:
+    // Auto (a new install's) shows them while AutoClass is a Cleric or a Chanter. The map, the fading out of range and the
+    // order by distance don't go by it.
+    [ObservableProperty]
+    public partial AggroColumnMode DirectionArrows { get; set; } = AggroColumnMode.Show;
+
+    // The class the two Autos go by: your character's, else the last one the game named (saved as it does), so that they
+    // hold from the start.
+    public CharacterClass? LastPlayerClass => _settingsService.Current.LastPlayerClass;
+
+    public CharacterClass? AutoClass => LocalPlayerClass ?? LastPlayerClass;
+
+    private bool AutoShows => AutoClass is CharacterClass.Cleric or CharacterClass.Chanter;
+
+    public bool IsFeatureEnabled(string frame) => frame switch
+    {
+        MeterKey => true,
+        MapKey => MapFeature switch { AggroColumnMode.Show => true, AggroColumnMode.Hide => false, _ => AutoShows },
+        PlayerRecapKey => IsFeatureEnabled(PlayerHistoryKey),
+        _ => !DisabledFeatures.Contains(frame)
+    };
+
+    // A feature's switch: the map's sets MapFeature to Show or Hide, the player recap's is the player history's.
+    public void SetFeatureEnabled(string frame, bool enabled)
+    {
+        if (frame == MapKey)
+            MapFeature = enabled ? AggroColumnMode.Show : AggroColumnMode.Hide;
+        else if (frame != MeterKey)
+            DisabledFeatures = WithFrame(DisabledFeatures, frame == PlayerRecapKey ? PlayerHistoryKey : frame, !enabled);
+    }
+
+    // Each feature's switch as it applies now, for the bindings (two-way: set, it's SetFeatureEnabled) and the frames'
+    // controllers.
+    public bool GroupFrameFeatureEnabled { get => IsFeatureEnabled(GroupFrameKey); set => SetFeatureEnabled(GroupFrameKey, value); }
+
+    public bool SkillMonitorFeatureEnabled { get => IsFeatureEnabled(SkillMonitorKey); set => SetFeatureEnabled(SkillMonitorKey, value); }
+
+    public bool FightGraphsFeatureEnabled { get => IsFeatureEnabled(FightGraphsKey); set => SetFeatureEnabled(FightGraphsKey, value); }
+
+    public bool HiddenCubesFeatureEnabled { get => IsFeatureEnabled(HiddenCubesKey); set => SetFeatureEnabled(HiddenCubesKey, value); }
+
+    public bool PetFarmingFeatureEnabled { get => IsFeatureEnabled(PetFarmingKey); set => SetFeatureEnabled(PetFarmingKey, value); }
+
+    public bool MapFeatureEnabled { get => IsFeatureEnabled(MapKey); set => SetFeatureEnabled(MapKey, value); }
+
+    public bool PvpRecapFeatureEnabled { get => IsFeatureEnabled(PvpRecapKey); set => SetFeatureEnabled(PvpRecapKey, value); }
+
+    public bool PlayerListFeatureEnabled { get => IsFeatureEnabled(PlayerListKey); set => SetFeatureEnabled(PlayerListKey, value); }
+
+    public bool MvpFeatureEnabled { get => IsFeatureEnabled(MvpKey); set => SetFeatureEnabled(MvpKey, value); }
+
+    public bool TwinLibraryFeatureEnabled { get => IsFeatureEnabled(TwinLibraryKey); set => SetFeatureEnabled(TwinLibraryKey, value); }
+
+    public bool PlayerHistoryFeatureEnabled { get => IsFeatureEnabled(PlayerHistoryKey); set => SetFeatureEnabled(PlayerHistoryKey, value); }
+
+    public bool RotationExplorerFeatureEnabled { get => IsFeatureEnabled(RotationExplorerKey); set => SetFeatureEnabled(RotationExplorerKey, value); }
+
+    public bool ShowDirectionArrows => DirectionArrows switch
+    {
+        AggroColumnMode.Show => true,
+        AggroColumnMode.Hide => false,
+        _ => AutoShows
+    };
+
+    partial void OnDisabledFeaturesChanged(IReadOnlyList<string> value) => FeaturesChanged();
+
+    partial void OnMapFeatureChanged(AggroColumnMode value) => FeaturesChanged();
+
+    partial void OnDirectionArrowsChanged(AggroColumnMode value) => FeaturesChanged();
+
+    // A class the game names that isn't the last one is saved at once, like the character (RememberLocalPlayer).
+    partial void OnLocalPlayerClassChanged(CharacterClass? value)
+    {
+        if (value is { } known && known != LastPlayerClass)
+            _settingsService.Update(settings => settings.LastPlayerClass = known);
+        RaiseFeatures();
+    }
+
+    private void FeaturesChanged()
+    {
+        RaiseFeatures();
+        PersistSettings();
+    }
+
+    // The features last raised as switched off: none at first, as DisabledFeatures and MapFeature start out.
+    private readonly HashSet<string> _featuresRaisedOff = [];
+
+    // Each feature's switch that changed (its "<key>FeatureEnabled": only those, so that a frame closed by Alt+F4, its own
+    // switch still on, doesn't come back at another feature's switch or a new class), the class and the arrows, and the
+    // scenes' rows, greyed while theirs is off. The twin library, the player history and the rotation explorer close as
+    // their feature is switched off (MainWindow) and stay closed when it's on again; the frames' controllers do the same
+    // with theirs.
+    private void RaiseFeatures()
+    {
+        foreach (var feature in Features)
+        {
+            if (IsFeatureEnabled(feature) ? _featuresRaisedOff.Remove(feature) : _featuresRaisedOff.Add(feature))
+                OnPropertyChanged($"{feature}FeatureEnabled");
+        }
+
+        OnPropertyChanged(nameof(AutoClass));
+        OnPropertyChanged(nameof(ShowDirectionArrows));
+        foreach (var scene in Scenes)
+            scene.Refresh();
+        if (!TwinLibraryFeatureEnabled && _framePlacements.ContainsKey(TwinLibraryKey))
+            TwinLibraryWanted?.Invoke(false);
+        if (!PlayerHistoryFeatureEnabled && _framePlacements.ContainsKey(PlayerHistoryKey))
+            PlayerHistoryWanted?.Invoke(false);
+        if (!RotationExplorerFeatureEnabled && _framePlacements.ContainsKey(RotationExplorerKey))
+            RotationExplorerWanted?.Invoke(false);
+    }
 
     // Each frame's own opacity and size (Visuals), saved once their slider is let go (SaveOverlayOpacity).
     [ObservableProperty]
@@ -2480,6 +2611,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PlayerRecapShowsJoinRequests = PlayerRecapShowsJoinRequests;
             s.PlayerHistoryScalePercent = PlayerHistoryScalePercent;
             s.PlayerHistoryOpacityPercent = PlayerHistoryOpacityPercent;
+            s.DisabledFeatures = [.. DisabledFeatures];
+            s.MapFeature = MapFeature;
+            s.DirectionArrows = DirectionArrows;
             SaveScenes(s);
             SaveWorkflows(s);
             s.TutorialDone = TutorialDone;

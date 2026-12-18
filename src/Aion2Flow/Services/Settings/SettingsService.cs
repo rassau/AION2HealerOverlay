@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Cloris.Aion2Flow.Services.Logging;
+using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Services.Settings;
 
@@ -26,16 +27,32 @@ public sealed class SettingsService
 
     public event EventHandler? Changed;
 
-    public SettingsService() : this(Path.Combine(WorkingDirectoryResolver.GetWorkingDirectory(), SettingsFileName))
+    // ponytail: only the overlay's own settings file is a new install when it's missing; the tests' files in temp folders
+    // read as everything on, as before build 138, unless a test asks for a new install.
+    public SettingsService() : this(Path.Combine(WorkingDirectoryResolver.GetWorkingDirectory(), SettingsFileName), newInstall: true)
     {
     }
 
-    public SettingsService(string filePath, TimeProvider? timeProvider = null)
+    public SettingsService(string filePath, TimeProvider? timeProvider = null, bool newInstall = false)
     {
         FilePath = filePath;
         _time = timeProvider ?? TimeProvider.System;
-        _current = Load();
+        _current = Load(newInstall);
     }
+
+    // What a new install starts with (the user's choice, 18 Dec 2026): the frames most players never use switched off, the
+    // map and the direction arrows by class (Auto). A settings file from before keeps everything on, and so does one that
+    // can't be read: it isn't a new install.
+    public static AppSettings NewInstall() => new()
+    {
+        DisabledFeatures =
+        [
+            SettingsFlyoutViewModel.SkillMonitorKey, SettingsFlyoutViewModel.PvpRecapKey, SettingsFlyoutViewModel.PlayerListKey,
+            SettingsFlyoutViewModel.MvpKey, SettingsFlyoutViewModel.TwinLibraryKey, SettingsFlyoutViewModel.RotationExplorerKey
+        ],
+        MapFeature = AggroColumnMode.Auto,
+        DirectionArrows = AggroColumnMode.Auto
+    };
 
 
     public void Update(Action<AppSettings> mutate)
@@ -58,13 +75,13 @@ public sealed class SettingsService
         }
     }
 
-    private AppSettings Load()
+    private AppSettings Load(bool newInstall)
     {
         try
         {
             if (!File.Exists(FilePath))
             {
-                return new AppSettings();
+                return newInstall ? NewInstall() : new AppSettings();
             }
 
             using var stream = File.OpenRead(FilePath);
@@ -405,6 +422,10 @@ public sealed class SettingsService
         RotationExplorerBuffStarts = source.RotationExplorerBuffStarts,
         RotationExplorerBuffEnds = source.RotationExplorerBuffEnds,
         RotationExplorerDebuffStarts = source.RotationExplorerDebuffStarts,
-        RotationExplorerDebuffEnds = source.RotationExplorerDebuffEnds
+        RotationExplorerDebuffEnds = source.RotationExplorerDebuffEnds,
+        DisabledFeatures = [.. source.DisabledFeatures],
+        MapFeature = source.MapFeature,
+        DirectionArrows = source.DirectionArrows,
+        LastPlayerClass = source.LastPlayerClass
     };
 }

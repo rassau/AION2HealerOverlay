@@ -40,7 +40,7 @@ internal sealed class PetFarmingWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.PetFarmingEnabled)
+        if (!_settings.PetFarmingEnabled || !_settings.PetFarmingFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -102,9 +102,9 @@ internal sealed class PetFarmingWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.PetFarmingEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PetFarmingEnabled) or nameof(SettingsFlyoutViewModel.PetFarmingFeatureEnabled))
         {
-            if (_settings.PetFarmingEnabled && _owner is { } owner)
+            if (_settings.PetFarmingEnabled && _settings.PetFarmingFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

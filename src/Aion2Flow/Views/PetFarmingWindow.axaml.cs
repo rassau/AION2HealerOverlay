@@ -120,17 +120,20 @@ public partial class PetFarmingWindow : Window
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PetFarmingArrowSide) or nameof(SettingsFlyoutViewModel.PetFarmingDistanceSide))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.PetFarmingArrowSide) or nameof(SettingsFlyoutViewModel.PetFarmingDistanceSide)
+            or nameof(SettingsFlyoutViewModel.ShowDirectionArrows))
             ApplySides();
     }
 
     // Where the arrow and the distance go (see the window's styles): a class for each that's left or off, as the group
-    // frame does. The name's width is fixed, so the frame keeps its top left corner whatever the sides.
+    // frame does; both off while the direction arrows are (build 138). The name's width is fixed, so the frame keeps its
+    // top left corner whatever the sides.
     private void ApplySides()
     {
         var settings = DataContext.Settings;
-        Apply("arrow", settings.PetFarmingArrowSide);
-        Apply("distance", settings.PetFarmingDistanceSide);
+        var arrows = settings.ShowDirectionArrows;
+        Apply("arrow", arrows ? settings.PetFarmingArrowSide : GroupFrameSide.Off);
+        Apply("distance", arrows ? settings.PetFarmingDistanceSide : GroupFrameSide.Off);
 
         void Apply(string part, GroupFrameSide side)
         {

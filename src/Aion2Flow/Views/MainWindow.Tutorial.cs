@@ -19,20 +19,24 @@ namespace Cloris.Aion2Flow.Views;
 // The tutorial (the meter's "?", or Settings → General): a tour of the overlay with a made-up fight. HappyCat, a cleric
 // ("you" for the tour), her group and Vakron are a history entry of their own while it runs, HappyCat a twin in the
 // library, and the group frame and the loot bag show the group at the fight's end. Each step brings up what it's about,
-// rings it and puts the card beside it. At the end (Done, End tour, or the meter closing) all goes back: the frames as
-// they were and the history entry shown; the demo entry and twin are gone. Should the overlay end mid-tour, the next start
-// puts the frames back (AppSettings.TutorialRestore).
+// rings it and puts the card beside it; a feature switched off has no step. At the end (Done, End tour, or the meter
+// closing) all goes back: the frames as they were and the history entry shown; the demo entry and twin are gone. Should
+// the overlay end mid-tour, the next start puts the frames back (AppSettings.TutorialRestore).
 public partial class MainWindow
 {
     private TutorialRun? _tutorial;
     private TutorialCardWindow? _tutorialCard;
     private Control? _tutorialRinged;
-    private TutorialStep[]? _tutorialSteps;
 
-    private sealed record TutorialStep(string Key, Func<TutorialRun, Task<Control?>> Show);
+    // A step: its texts' key, what it brings up, and the feature it's about (none: the meter's own).
+    private sealed record TutorialStep(string Key, Func<MainWindow, TutorialRun, Task<Control?>> Show, string? Feature = null);
 
-    private sealed class TutorialRun(TutorialDemo demo, DigitalTwin twin, FrameScene frames, IReadOnlyList<string> minimized, ArchivedEncounterRecord? shown)
+    private sealed class TutorialRun(TutorialDemo demo, DigitalTwin twin, FrameScene frames, IReadOnlyList<string> minimized, ArchivedEncounterRecord? shown,
+        TutorialStep[] steps)
     {
+        // The steps of this tour, as the features were at its start.
+        public TutorialStep[] Steps { get; } = steps;
+
         public TutorialDemo Demo { get; } = demo;
 
         public DigitalTwin Twin { get; } = twin;
@@ -51,30 +55,41 @@ public partial class MainWindow
         public int Showing { get; set; }
     }
 
-    private TutorialStep[] TutorialSteps => _tutorialSteps ??=
+    private static readonly TutorialStep[] AllTutorialSteps =
     [
-        new("Welcome", run => OnMeter(run, () => MainHudShell)),
-        new("Rows", run => OnMeter(run, () => HappyCatRow())),
-        new("Sorting", run => OnMeter(run, () => ColumnHeader(CombatantSortMetric.HealingPerSecond))),
-        new("Uhs", run => OnMeter(run, () => ColumnHeader(CombatantSortMetric.UnhealedHealth))),
-        new("Details", TutorialDetails),
-        new("BossSection", run => OnMeter(run, () => BossSection)),
-        new("History", run => OnMeter(run, () => EncounterHistoryButton)),
-        new("Playback", TutorialPlayback),
-        new("Ping", run => OnMeter(run, () => PingButton)),
-        new("Hand", run => OnMeter(run, () => HandButton)),
-        new("Frames", run => OnMeter(run, () => TitleBarLeft)),
-        new("GroupFrame", run => OnGroupFrame(run, static window => window.FrameRoot)),
-        new("LootBag", run => OnGroupFrame(run, static window => window.GetVisualDescendants().OfType<Border>().FirstOrDefault(static border => border.Classes.Contains("GroupFrameLoot")))),
-        new("TitleClick", run => OnGroupFrame(run, static window => window.TitleLine)),
-        new("SkillMonitor", run => OnFrame<SkillMonitorWindow>(run, SettingsFlyoutViewModel.SkillMonitorKey, static settings => settings.SkillMonitorEnabled = true, static window => window.MonitorRoot)),
-        new("FightGraphs", run => OnFrame<FightGraphsWindow>(run, SettingsFlyoutViewModel.FightGraphsKey, static settings => settings.FightGraphsEnabled = true, static window => window.FrameRoot)),
-        new("TwinLibrary", TutorialTwinLibrary),
-        new("Scenes", run => OnSettings(SettingsTab.Scenes)),
-        new("Workflows", run => OnSettings(SettingsTab.Workflows)),
-        new("Shortcuts", run => OnSettings(SettingsTab.Shortcuts)),
-        new("Done", run => OnSettings(SettingsTab.General, static view => view.StartTutorialButton)),
+        new("Welcome", static (main, run) => main.OnMeter(run, () => main.MainHudShell)),
+        new("Rows", static (main, run) => main.OnMeter(run, () => main.HappyCatRow())),
+        new("Sorting", static (main, run) => main.OnMeter(run, () => main.ColumnHeader(CombatantSortMetric.HealingPerSecond))),
+        new("Uhs", static (main, run) => main.OnMeter(run, () => main.ColumnHeader(CombatantSortMetric.UnhealedHealth))),
+        new("Details", static (main, run) => main.TutorialDetails(run)),
+        new("BossSection", static (main, run) => main.OnMeter(run, () => main.BossSection)),
+        new("History", static (main, run) => main.OnMeter(run, () => main.EncounterHistoryButton)),
+        new("Playback", static (main, run) => main.TutorialPlayback(run)),
+        new("Ping", static (main, run) => main.OnMeter(run, () => main.PingButton)),
+        new("Hand", static (main, run) => main.OnMeter(run, () => main.HandButton)),
+        new("Frames", static (main, run) => main.OnMeter(run, () => main.TitleBarLeft)),
+        new("GroupFrame", static (main, run) => main.OnGroupFrame(run, static window => window.FrameRoot), SettingsFlyoutViewModel.GroupFrameKey),
+        new("LootBag", static (main, run) => main.OnGroupFrame(run, static window => window.GetVisualDescendants().OfType<Border>().FirstOrDefault(static border => border.Classes.Contains("GroupFrameLoot"))),
+            SettingsFlyoutViewModel.GroupFrameKey),
+        new("TitleClick", static (main, run) => main.OnGroupFrame(run, static window => window.TitleLine), SettingsFlyoutViewModel.GroupFrameKey),
+        new("SkillMonitor", static (main, run) => main.OnFrame<SkillMonitorWindow>(run, SettingsFlyoutViewModel.SkillMonitorKey, static settings => settings.SkillMonitorEnabled = true,
+            static window => window.MonitorRoot), SettingsFlyoutViewModel.SkillMonitorKey),
+        new("FightGraphs", static (main, run) => main.OnFrame<FightGraphsWindow>(run, SettingsFlyoutViewModel.FightGraphsKey, static settings => settings.FightGraphsEnabled = true,
+            static window => window.FrameRoot), SettingsFlyoutViewModel.FightGraphsKey),
+        new("TwinLibrary", static (main, run) => main.TutorialTwinLibrary(run), SettingsFlyoutViewModel.TwinLibraryKey),
+        new("Scenes", static (main, _) => main.OnSettings(SettingsTab.Scenes)),
+        new("Workflows", static (main, _) => main.OnSettings(SettingsTab.Workflows)),
+        new("Shortcuts", static (main, _) => main.OnSettings(SettingsTab.Shortcuts)),
+        new("Done", static (main, _) => main.OnSettings(SettingsTab.General, static view => view.StartTutorialButton)),
     ];
+
+    // The steps a tour shows: none about a feature switched off at the top of its settings tab (the user's wish, 18 Dec
+    // 2026), as it would show nothing.
+    private static TutorialStep[] TutorialSteps(SettingsFlyoutViewModel settings) =>
+        [.. AllTutorialSteps.Where(step => step.Feature is not { } feature || settings.IsFeatureEnabled(feature))];
+
+    // Their keys, for the tests.
+    internal static string[] TutorialStepKeys(SettingsFlyoutViewModel settings) => [.. TutorialSteps(settings).Select(static step => step.Key)];
 
     private void TutorialClicked(object? sender, RoutedEventArgs e) => StartTutorial();
 
@@ -87,7 +102,10 @@ public partial class MainWindow
         }
 
         var settings = DataContext.SettingsFlyout;
+        // The features enabled now only: the end leaves the others as they are, also the map should the class enable it
+        // meanwhile (the switches take no clicks during the tour).
         var frames = settings.CaptureFrames();
+        frames.Frames = frames.Frames.Where(pair => settings.IsFeatureEnabled(pair.Key)).ToDictionary();
         var minimized = settings.MinimizedFrames;
         _settingsService.Update(saved =>
         {
@@ -100,7 +118,7 @@ public partial class MainWindow
         var twin = TutorialTwin.Create(DateTimeOffset.Now);
         Ioc.Default.GetRequiredService<DigitalTwinLibrary>().AddTemporary(twin);
         Ioc.Default.GetRequiredService<DigitalTwinService>().Preload([twin]);
-        var run = _tutorial = new TutorialRun(demo, twin, frames, minimized, shown);
+        var run = _tutorial = new TutorialRun(demo, twin, frames, minimized, shown, TutorialSteps(settings));
         settings.TutorialRunning = true;
         // The tour shows the meter, hidden or not (its end hides it again, with the frames).
         settings.MeterShown = true;
@@ -122,7 +140,7 @@ public partial class MainWindow
         card.PreviousRequested += () => ShowTutorialStep(run.Step - 1);
         card.NextRequested += () =>
         {
-            if (run.Step >= TutorialSteps.Length - 1)
+            if (run.Step >= run.Steps.Length - 1)
                 EndTutorial(done: true);
             else
                 ShowTutorialStep(run.Step + 1);
@@ -138,7 +156,7 @@ public partial class MainWindow
         if (_tutorial is not { } run || _tutorialCard is not { } card)
             return;
 
-        var steps = TutorialSteps;
+        var steps = run.Steps;
         index = Math.Clamp(index, 0, steps.Length - 1);
         run.Step = index;
         var showing = ++run.Showing;
@@ -146,7 +164,7 @@ public partial class MainWindow
         Control? target;
         try
         {
-            target = await step.Show(run);
+            target = await step.Show(this, run);
             // Laid out first, so that the ring and the card find it where it shows.
             await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Loaded);
         }

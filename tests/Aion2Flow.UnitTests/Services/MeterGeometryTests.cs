@@ -104,6 +104,20 @@ public sealed class MeterGeometryTests
         Assert.Equal((650d, 650d), (columns.OverlayWidth, columns.LeastWidth));
     }
 
+    // Pins the floor of build 138: with the title-bar buttons of the features switched off hidden, the title line can need
+    // less than the 334 the meter starts with, and two columns little room; a width set with the grip still never goes
+    // under 334, and a title line wider than that still counts.
+    [Fact]
+    public void A_Width_Set_With_The_Grip_Never_Goes_Under_334()
+    {
+        var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 250, MetricColumnsWidth = 100 };
+        columns.GripWidth = 200;
+        Assert.Equal((334d, 334d), (columns.OverlayWidth, columns.LeastWidth));
+
+        columns.TitleWidth = 360;
+        Assert.Equal((360d, 360d), (columns.OverlayWidth, columns.LeastWidth));
+    }
+
     // While a width is set the meter measures its columns on the first table that shows: only a Grid with the class
     // MeterTable, so no other Grid is asked for its columns. Asked, a Grid without any (a boss name's marquee) threw at its
     // next arrange at another width (Avalonia#13509, the crash of 10 Dec 2026); this one, walked over first, still

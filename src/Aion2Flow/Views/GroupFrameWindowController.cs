@@ -45,7 +45,7 @@ internal sealed class GroupFrameWindowController
             owner.Deactivated += WindowFocusChanged;
         }
 
-        if (!_settings.GroupFrameEnabled)
+        if (!_settings.GroupFrameEnabled || !_settings.GroupFrameFeatureEnabled)
         {
             CloseWindow();
             return;
@@ -108,9 +108,9 @@ internal sealed class GroupFrameWindowController
 
     private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsFlyoutViewModel.GroupFrameEnabled))
+        if (e.PropertyName is nameof(SettingsFlyoutViewModel.GroupFrameEnabled) or nameof(SettingsFlyoutViewModel.GroupFrameFeatureEnabled))
         {
-            if (_settings.GroupFrameEnabled && _owner is { } owner)
+            if (_settings.GroupFrameEnabled && _settings.GroupFrameFeatureEnabled && _owner is { } owner)
                 ShowOrActivate(owner);
             else
                 CloseWindow();

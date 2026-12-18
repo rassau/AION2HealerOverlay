@@ -98,10 +98,10 @@ public partial class SettingsFlyoutView : UserControl
         _skillMonitorSettingsViewModel = null;
     }
 
-    // The skill monitor's buff and cooldown lists, made the first time its tab shows.
+    // The skill monitor's buff and cooldown lists, made the first time its tab shows with the feature enabled.
     private void ShowSkillMonitorSettings()
     {
-        if (ViewModel?.Tab != SettingsTab.SkillMonitor || _skillMonitorSettingsViewModel is not null)
+        if (ViewModel is not { Tab: SettingsTab.SkillMonitor, SkillMonitorFeatureEnabled: true } || _skillMonitorSettingsViewModel is not null)
             return;
 
         _skillMonitorSettingsViewModel = new SkillMonitorSettingsViewModel(
@@ -126,7 +126,7 @@ public partial class SettingsFlyoutView : UserControl
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
-            VisualsPlayerRecapMenu, VisualsPlayerHistoryMenu, PlayerHistoryMenu, PlayerRecapEnableMenu, PlayerRecapMenu,
+            VisualsPlayerRecapMenu, VisualsPlayerHistoryMenu, PlayerHistoryMenu, PlayerRecapEnableMenu, PlayerRecapMenu, FeatureMenu,
         ];
         foreach (var menu in menus)
             menu.Items.Clear();
@@ -294,7 +294,10 @@ public partial class SettingsFlyoutView : UserControl
             rows.OnOff("Settings_SmoothPlayerMovement", () => vm.SmoothPlayerMovement, on => vm.SmoothPlayerMovement = on);
         }
 
-        Movement(Rows(GeneralPositionMenu));
+        // Direction arrows and distances first (also in the group frame's tab), then those.
+        var position = Rows(GeneralPositionMenu);
+        position.DirectionArrows();
+        Movement(position);
 
         // Training dummy pulls: how long one runs (a fixed length makes them comparable, and only full ones are bests),
         // the choices in a submenu of their own; and the pause that ends one.
@@ -357,7 +360,7 @@ public partial class SettingsFlyoutView : UserControl
         Rows(MeterSortMenu).Toggle("Settings_CombatantSortOrder", () => vm.CombatantSortAscending = !vm.CombatantSortAscending,
             () => vm.CombatantSortOrderDisplay, static () => false);
         // Right below Meter records, the dungeon overview (the table) and the list of boss fights under it, each shown at first
-        // and hidden on its own; both hidden, the live meter shows only its boss fight (the user's wish, 17 Dec 2026).
+        // and hidden on its own; both hidden, the meter shows only its boss fight (the user's wish, 17 Dec 2026).
         var overview = Rows(MeterOverviewMenu);
         overview.ShowHide("Settings_MeterOverview", () => vm.MeterShowsDungeonOverview, on => vm.MeterShowsDungeonOverview = on);
         overview.ShowHide("Settings_MeterBossFightList", () => vm.MeterShowsBossFightList, on => vm.MeterShowsBossFightList = on);
@@ -588,8 +591,38 @@ public partial class SettingsFlyoutView : UserControl
             save.IsEnabled = PacketRecording.HasRecording;
         });
 
+        // A feature's switch, above its tab's page (the user's wish, 18 Dec 2026): while it's disabled only the switch shows
+        // of the tab, and the feature's name greys in the Frames column. The map's goes through Auto, Enabled and Disabled.
+        // Not while the tour runs, as Overwrite and the like: its end puts the frames back by the features of its start.
+        var feature = SettingsRows.Toggle(() =>
+        {
+            if (vm.TutorialRunning || FeatureOf(vm.Tab) is not { } key)
+                return;
+            if (key == SettingsFlyoutViewModel.MapKey)
+                vm.MapFeature = SettingsRows.NextAuto(vm.MapFeature);
+            else
+                vm.SetFeatureEnabled(key, !vm.IsFeatureEnabled(key));
+        });
+        Rows(FeatureMenu).Add(feature, () =>
+        {
+            foreach (var button in FrameTabsPanel.Children.OfType<ToggleButton>())
+                button.Classes.Set("off", !vm.IsFeatureEnabled(button.Tag!.ToString()!));
+            var key = FeatureOf(vm.Tab);
+            var (on, map) = (key is null || vm.IsFeatureEnabled(key), key == SettingsFlyoutViewModel.MapKey);
+            (FeatureMenu.IsVisible, Pages.IsVisible) = (key is not null, on);
+            ToolTip.SetTip(feature, vm.Localization[map ? "Settings_Feature_MapTip" : "Settings_FeatureTip"]);
+            if (key is not null)
+                RefreshToggleMenuItem(feature, vm.Localization[SettingsFlyoutViewModel.FrameLabelKey(key)], vm.Localization[map && vm.MapFeature == AggroColumnMode.Auto
+                    ? "Settings_MainMetricVisibility_Auto" : on ? "Settings_Feature_Enabled" : "Settings_Feature_Disabled"], on);
+        });
+
         RefreshSections();
     }
+
+    // The feature a tab is the settings of, by its frame's key (the tabs are named as the frames); none for the meter's and
+    // the app's tabs.
+    private static string? FeatureOf(SettingsTab tab) =>
+        SettingsFlyoutViewModel.Features.Contains(tab.ToString()) ? tab.ToString() : null;
 
     private void RefreshSections()
     {
@@ -682,6 +715,9 @@ public partial class SettingsFlyoutView : UserControl
                 ShowSkillMonitorSettings();
                 // Each tab opens at its top: the tabs share the page's scroll (System's patch notes run several pages).
                 PageScroll.Offset = default;
+                break;
+            case nameof(SettingsFlyoutViewModel.SkillMonitorFeatureEnabled):
+                ShowSkillMonitorSettings();
                 break;
             case nameof(SettingsFlyoutViewModel.SelectedPatchNotes):
                 ShowPatchNotes();

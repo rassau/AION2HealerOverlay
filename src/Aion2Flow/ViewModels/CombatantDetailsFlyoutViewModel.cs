@@ -243,6 +243,17 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         }
     }
 
+    // The Digital twin tab shows only while the twin library is switched on (build 138, kept in step by the main view
+    // model); hidden while it's open, the details go back to their first tab.
+    [ObservableProperty]
+    public partial bool ShowsTwinTab { get; set; } = true;
+
+    partial void OnShowsTwinTabChanged(bool value)
+    {
+        if (!value && IsTwinSelected)
+            SelectedDirectionIndex = 0;
+    }
+
     // The Digital twin tab: the player as the official character website shows them (see DigitalTwin), filled by the main
     // view model while the tab is open; "Look up" asks it to look the player up (again).
     public event Action? TwinLookUpRequested;

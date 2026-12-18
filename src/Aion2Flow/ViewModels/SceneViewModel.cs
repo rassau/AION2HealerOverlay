@@ -65,7 +65,7 @@ public sealed partial class SceneViewModel : ObservableObject
 
     public IReadOnlyList<SceneFrameViewModel> Frames { get; }
 
-    // After a language switch, or while its shortcut is being pressed.
+    // After a language switch, while its shortcut is being pressed, or as a feature is switched on or off.
     internal void Refresh()
     {
         OnPropertyChanged(nameof(HotkeyDisplay));
@@ -91,13 +91,17 @@ public sealed partial class SceneViewModel : ObservableObject
         HotkeyVirtualKey = Hotkey?.VirtualKey
     };
 
-    // The frames as saved again (Overwrite, or the same name saved once more): their states, places and clicks.
+    // The frames as saved again (Overwrite, or the same name saved once more): their states, places and clicks. One whose
+    // feature is switched off keeps the scene's (it's closed now only as it's off, and captured with no place).
     internal void Replace(FrameScene captured)
     {
-        _places.Clear();
-        ReplacePlaces(captured);
-        foreach (var frame in Frames)
+        foreach (var frame in Frames.Where(frame => _settings.IsFeatureEnabled(frame.Frame)))
+        {
+            _places.Remove(frame.Frame);
             frame.Set(captured.Frames.GetValueOrDefault(frame.Frame) ?? new SceneFrame());
+        }
+
+        ReplacePlaces(captured);
     }
 
     // Only where the frames are now (its positions button): each frame's place, the group frame's, the meter's and the fight
@@ -113,6 +117,8 @@ public sealed partial class SceneViewModel : ObservableObject
     }
 
     internal LocalizationService Localization => _settings.Localization;
+
+    internal bool IsFeatureEnabled(string frame) => _settings.IsFeatureEnabled(frame);
 
     private static SceneFrame Place(SceneFrame saved) => new() { Position = saved.Position, RightCorner = saved.RightCorner, BottomCorner = saved.BottomCorner };
 
@@ -136,6 +142,9 @@ public sealed partial class SceneFrameViewModel : ObservableObject
     public string Frame { get; }
 
     public string Label => _scene.Localization[SettingsFlyoutViewModel.FrameLabelKey(Frame)];
+
+    // Its row greys while its feature is switched off, as the scene leaves the frame alone then; its choices stay.
+    public bool IsFeatureEnabled => _scene.IsFeatureEnabled(Frame);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOpen))]
@@ -186,7 +195,11 @@ public sealed partial class SceneFrameViewModel : ObservableObject
             _scene.StateChanged();
     }
 
-    internal void Refresh() => OnPropertyChanged(nameof(Label));
+    internal void Refresh()
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(IsFeatureEnabled));
+    }
 
     private void Choose(SceneFrameState state, bool chosen, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {

@@ -31,9 +31,9 @@
   <data name="Settings_SceneKind_Standard" xml:space="preserve"><value>All fights</value></data>
   <data name="Settings_SceneKind_Boss" xml:space="preserve"><value>Boss battles only</value></data>
   <data name="Settings_MeterOverview" xml:space="preserve"><value>Dungeon overview</value></data>
-  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>With "All fights", the meter's table of everything since you came onto the map or the last reset. Hidden, the live meter shows the boss fight going on instead, or the last one until the next pull, and none before the map's first pull. The list of the map's boss fights under the table has a setting of its own, Boss fight list. The bottom bar and the history still count the whole map, and the fight graphs still offer each of its pulls; a history entry shows the table as ever. With "Boss battles only" the table is the boss fight anyway. Shown at first.</value></data>
+  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>With "All fights", the meter's table of everything since you came onto the map or the last reset. Hidden, the meter leaves it out, in history entries too: the live meter shows the boss fight going on instead, or the last one until the next pull, and none before the map's first pull; a history entry shows its boss fight in the table's place and keeps the table only when it has no boss fight. The list of the map's boss fights under the table has a setting of its own, Boss fight list. The bottom bar and the history still count the whole map, and the fight graphs still offer each of its pulls. With "Boss battles only" the table is the boss fight anyway. Shown at first.</value></data>
   <data name="Settings_MeterBossFightList" xml:space="preserve"><value>Boss fight list</value></data>
-  <data name="Settings_MeterBossFightListTip" xml:space="preserve"><value>The folded list "Boss fights" under the table: the map's pulls besides the one shown above it, or with "Boss battles only" the pull's other boss fights. Hidden, the live meter leaves it out; a history entry still shows it, and the fight graphs still offer every pull. With the Dungeon overview hidden as well, the live meter shows only the boss fight. Shown at first.</value></data>
+  <data name="Settings_MeterBossFightListTip" xml:space="preserve"><value>The folded list "Boss fights" under the table: the map's pulls besides the one shown above it, or with "Boss battles only" the pull's other boss fights. Hidden, the meter leaves it out, in history entries too; the fight graphs still offer every pull. With the Dungeon overview hidden as well, the meter shows only the boss fight. Shown at first.</value></data>
   <data name="Meter_NoBossFightYet" xml:space="preserve"><value>No boss fight yet since the map change or reset</value></data>
   <data name="Settings_MainMetricVisibility" xml:space="preserve"><value>Main window metrics</value></data>
   <data name="Settings_MainMetricVisibilityTip" xml:space="preserve"><value>Which columns the meter's table and its boss fights show, and the total DPS in the bottom bar. The numbers say how many of them are shown.</value></data>
@@ -99,8 +99,12 @@
   <data name="Settings_PlayerFactionTint_On" xml:space="preserve"><value>On</value></data>
   <data name="Settings_PlayerFactionTint_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_SkillMonitor" xml:space="preserve"><value>Skill monitor</value></data>
-  <data name="Settings_SkillMonitor_Enable" xml:space="preserve"><value>Enable</value></data>
-  <data name="Settings_SkillMonitor_EnableTip" xml:space="preserve"><value>On: the frame shows. Off: it's closed, and its settings stay as they are. Its button in the meter's title bar turns it on and off too.</value></data>
+  <data name="Settings_SkillMonitor_Enable" xml:space="preserve"><value>Shown</value></data>
+  <data name="Settings_SkillMonitor_EnableTip" xml:space="preserve"><value>On: the frame shows. Off: it's closed, and its settings stay as they are. Its button in the meter's title bar opens and closes it too.</value></data>
+  <data name="Settings_Feature_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Settings_Feature_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Settings_FeatureTip" xml:space="preserve"><value>Enabled: the feature works as set below. Disabled: its button leaves the meter's title bar and it closes; scenes and the tour leave it alone, the settings below hide, and it does no work in the background. Its settings stay as they are for when you enable it again.</value></data>
+  <data name="Settings_Feature_MapTip" xml:space="preserve"><value>Auto (at first on a new install): enabled while your character is a Cleric or a Chanter, disabled for other classes; until the overlay knows your class, it goes by the one you played last. Disabled: its button leaves the meter's title bar and the map closes; scenes leave it alone, the settings below hide, and it does no work in the background. Its settings stay as they are. A click goes through Auto, Enabled and Disabled.</value></data>
   <data name="Settings_SkillMonitor_Configure" xml:space="preserve"><value>Skill monitor settings</value></data>
   <data name="Settings_SkillMonitor_On" xml:space="preserve"><value>On</value></data>
   <data name="Settings_SkillMonitor_Off" xml:space="preserve"><value>Off</value></data>
@@ -130,10 +134,12 @@
   <data name="Settings_GroupFrame_DeathsTip" xml:space="preserve"><value>Each member's deaths in the current boss fight, beside their name. Shown at first.</value></data>
   <data name="Settings_GroupFrame_ClassIcons" xml:space="preserve"><value>Class icons</value></data>
   <data name="Settings_GroupFrame_ClassIconsTip" xml:space="preserve"><value>Each member's class icon at the start of their HP bar once the class is known, yours after your first skill on each map. Shown at first.</value></data>
+  <data name="Settings_DirectionArrows" xml:space="preserve"><value>Direction arrows and distances</value></data>
+  <data name="Settings_DirectionArrowsTip" xml:space="preserve"><value>The direction arrows and distances of the group frame, the pet farming frame, the Hidden Cubes and Players in sight. Auto (at first on a new install): shown while your character is a Cleric or a Chanter, whose many heals and buffs give the overlay your position all the time; hidden for other classes, whose position the game sends only now and then. Until the overlay knows your class, it goes by the one you played last. Each frame's own settings for its arrows and distances still apply; the map and the order by distance don't go by this. A click goes through Auto, On and Off.</value></data>
   <data name="Settings_GroupFrame_ArrowSide" xml:space="preserve"><value>Direction arrow</value></data>
-  <data name="Settings_GroupFrame_ArrowSideTip" xml:space="preserve"><value>Where each member's direction arrow goes: right of the HP bar (at first), left of it or nowhere. A click moves on to the next.</value></data>
+  <data name="Settings_GroupFrame_ArrowSideTip" xml:space="preserve"><value>Where each member's direction arrow goes: right of the HP bar (at first), left of it or nowhere. A click moves on to the next. Direction arrows and distances, above, can hide both.</value></data>
   <data name="Settings_GroupFrame_DistanceSide" xml:space="preserve"><value>Distance</value></data>
-  <data name="Settings_GroupFrame_DistanceSideTip" xml:space="preserve"><value>Where each member's distance in metres goes: right of the HP bar (at first), left of it or nowhere. A click moves on to the next.</value></data>
+  <data name="Settings_GroupFrame_DistanceSideTip" xml:space="preserve"><value>Where each member's distance in metres goes: right of the HP bar (at first), left of it or nowhere. A click moves on to the next. Direction arrows and distances, above, can hide both.</value></data>
   <data name="Settings_GroupFrame_DistanceGreen" xml:space="preserve"><value>Distance: green up to</value></data>
   <data name="Settings_GroupFrame_DistanceGreenTip" xml:space="preserve"><value>A member's distance shows green up to this. 25 m at first.</value></data>
   <data name="Settings_GroupFrame_DistanceOrange" xml:space="preserve"><value>Distance: orange up to</value></data>
@@ -161,8 +167,8 @@
   <data name="PetFarming_Pet" xml:space="preserve"><value>Pet {0}</value></data>
   <data name="PetFarming_Max" xml:space="preserve"><value>max</value></data>
   <data name="Settings_PetFarming_Hint" xml:space="preserve"><value>Pets whose count rose from your own or your group's loot in the time set below (the last 5 minutes at first) show in the frame. What chests and the like give still counts, but brings no pet into it.</value></data>
-  <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>Where each line's direction arrow to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next.</value></data>
-  <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>Where each line's distance in metres to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next.</value></data>
+  <data name="Settings_PetFarming_ArrowSideTip" xml:space="preserve"><value>Where each line's direction arrow to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next. Direction arrows and distances (General) can hide both.</value></data>
+  <data name="Settings_PetFarming_DistanceSideTip" xml:space="preserve"><value>Where each line's distance in metres to the nearest creature of that pet goes: right of the name (at first), left of it or nowhere. A click moves on to the next. Direction arrows and distances (General) can hide both.</value></data>
   <data name="Settings_PetFarming_SoundEnabled" xml:space="preserve"><value>Sound when a creature comes into sight</value></data>
   <data name="Settings_PetFarming_SoundEnabledTip" xml:space="preserve"><value>On: a sound plays when a creature whose loot counts for a pet in the frame comes into sight while none was. Pets at max don't count. Off (at first): no sound.</value></data>
   <data name="Settings_PetFarming_SoundTip" xml:space="preserve"><value>The sound it plays: the pling (at first), the chime, knock, blip, triple blip, one of the two sonars or one of your own (the last five added, the same as the boss alert's). Picking one plays it.</value></data>
@@ -277,7 +283,7 @@
   <data name="Settings_PlayerList_HideGroup" xml:space="preserve"><value>Leave out party and force</value></data>
   <data name="Settings_PlayerList_HideGroupTip" xml:space="preserve"><value>On: your party and force members aren't listed; the group frame shows them. On at first.</value></data>
   <data name="Settings_PlayerList_Arrows" xml:space="preserve"><value>Direction arrows</value></data>
-  <data name="Settings_PlayerList_ArrowsTip" xml:space="preserve"><value>An arrow beside each distance pointing the way to the player, as in the group frame: as seen facing the way you're heading, tipped up or down as they stand above or below you. Off at first.</value></data>
+  <data name="Settings_PlayerList_ArrowsTip" xml:space="preserve"><value>An arrow beside each distance pointing the way to the player, as in the group frame: as seen facing the way you're heading, tipped up or down as they stand above or below you. Off at first. Direction arrows and distances (General) can hide them and the distances.</value></data>
   <data name="PlayerList_AlertNote" xml:space="preserve"><value>{0} came into sight</value></data>
   <data name="PlayerList_StealthNote" xml:space="preserve"><value>An enemy {0} went into stealth in sight</value></data>
   <data name="PlayerList_StealthNoteNoClass" xml:space="preserve"><value>An enemy went into stealth in sight</value></data>
@@ -1036,7 +1042,7 @@
   <data name="Scenes_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Scenes_Folded" xml:space="preserve"><value>Folded</value></data>
   <data name="Scenes_Closed" xml:space="preserve"><value>Closed</value></data>
-  <data name="Scenes_StateTip" xml:space="preserve"><value>What the scene does with this frame. Open: shows it. Folded: shows only its title line, like its eye. Closed: turns it off, like its cross. The DPS meter closed is only hidden, as with DPS meter shown off: the overlay runs on, and a scene that shows the meter brings it back.</value></data>
+  <data name="Scenes_StateTip" xml:space="preserve"><value>What the scene does with this frame. Open: shows it. Folded: shows only its title line, like its eye. Closed: turns it off, like its cross. The DPS meter closed is only hidden, as with DPS meter shown off: the overlay runs on, and a scene that shows the meter brings it back. A feature disabled at the top of its settings tab shows greyed here: scenes leave it alone until it's enabled again.</value></data>
   <data name="Scenes_SettingTip" xml:space="preserve"><value>Empty: the scene turns the setting off for this frame. Ticked: it turns it on. Dash: it leaves the setting as it is (older scenes show the dash). Each click moves on to the next, from the dash back to empty.</value></data>
   <data name="Scenes_ClickableHeader" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Scenes_TitleClickableHeader" xml:space="preserve"><value>Title line always clickable</value></data>
@@ -1106,7 +1112,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Clickable without focus</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like every frame, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Frames</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame, the player recap, the twin library and the player history. Gold means on.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame, the player recap, the twin library and the player history. Gold means on. A feature disabled at the top of its settings tab has no button here.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Group frame</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>Your group's HP and shields, a red frame around whom the boss targets, violet for a debuff, a cross for deaths, and your HoTs and buffs with their time left. Here the group at the end of the fight.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Loot bag</value></data>

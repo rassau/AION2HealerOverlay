@@ -322,6 +322,34 @@ public sealed class PlayerListViewModelTests
         Assert.Equal((false, false), (viewModel.ShowArrows, viewModel.Enemies[0].HasArrow));
     }
 
+    // Pins the direction arrows' setting (build 138): hidden, no line shows a distance or an arrow, Players in sight's own
+    // arrows on too, and the lines still go by distance; Auto shows them for a Chanter (or a Cleric), not for another class
+    // or before any is known.
+    [Fact]
+    public void Hidden_Direction_Arrows_Leave_No_Distance_Or_Arrow_But_The_Order()
+    {
+        using var frame = new ListFrame();
+        var viewModel = frame.ViewModel;
+        (frame.Settings.PlayerListSort, frame.Settings.PlayerListShowArrows) = (PlayerListSort.Distance, true);
+        InSight[] players = [Enemy(13, "Abcd", 30), Enemy(11, "Efgh", 10)];
+        (bool, bool, string) Shown()
+        {
+            frame.Update(players);
+            return (viewModel.ShowArrows, viewModel.Enemies[0].HasArrow, viewModel.Enemies[0].DistanceText);
+        }
+
+        frame.Settings.DirectionArrows = AggroColumnMode.Hide;
+        Assert.Equal((false, false, ""), Shown());
+        Assert.Equal(["Efgh", "Abcd"], frame.EnemyNames());
+
+        frame.Settings.DirectionArrows = AggroColumnMode.Auto;
+        Assert.Equal((false, false, ""), Shown());
+        frame.Settings.LocalPlayerClass = CharacterClass.Chanter;
+        Assert.Equal((true, true, "10 m"), Shown());
+        frame.Settings.LocalPlayerClass = CharacterClass.Gladiator;
+        Assert.Equal((false, false, ""), Shown());
+    }
+
     // An enemy of the rank set under Alert from or higher (3★ Officer, grade 7, at first) coming into sight: the alert sound
     // (the sonar at first, at 100 %) and a line naming them, their rank and distance; their rank in gold. Each enemy once per
     // map, one sound every 5 s at most (a group coming into sight sounds once), none while you're dead, so one still there

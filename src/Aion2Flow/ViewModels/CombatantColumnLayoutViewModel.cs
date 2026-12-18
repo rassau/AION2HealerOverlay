@@ -197,8 +197,9 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     }
 
     // The narrowest a width set with the grip makes the meter: its title line, or the shown columns beside the least
-    // room for the names, so nothing overlaps or is cut off on the right.
-    public double LeastWidth => Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom);
+    // room for the names, so nothing overlaps or is cut off on the right; never under the width it starts with, also with
+    // the title line short of the buttons of the features switched off (build 138).
+    public double LeastWidth => Math.Max(BaseOverlayWidth, Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom));
 
     // The width with the two columns shown at first.
     private const double BaseOverlayWidth = 334;

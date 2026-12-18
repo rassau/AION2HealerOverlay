@@ -147,19 +147,21 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         private set => SetFrameProperty(ref field, value);
     }
 
-    // Settings → DPS meter → Dungeon overview hidden (the user's wish, 17 Dec 2026): the live meter of an All fights scene
-    // leaves out the table, its boss fight section showing the fight going on or the latest pull (RefreshBossFights); the list
-    // below has a setting of its own since build 136 (HidesBossFightList). A history entry shows the table as ever, and with
-    // Boss battles only the table is the boss fight. Set with each snapshot shown.
+    // Settings → DPS meter → Dungeon overview hidden (the user's wish, 17 Dec 2026): the meter of an All fights scene leaves
+    // out the table, its boss fight section showing the fight going on or the latest pull (RefreshBossFights); the list below
+    // has a setting of its own since build 136 (HidesBossFightList). A history entry too since build 137, its boss fight in
+    // the table's place; one without a boss fight keeps its table, as does the tour's example entry. With Boss battles only
+    // the table is the boss fight. Set with each snapshot shown.
     public bool HidesDungeonOverview
     {
         get;
         private set => SetFrameProperty(ref field, value);
     }
 
-    // Settings → DPS meter → Boss fight list hidden (the user's wish, 17 Dec 2026): the live meter leaves out the list, in
-    // either scene kind (with Boss battles only it holds the pull's other boss fights, with the Target status bar off the pull
-    // too); BossFights is filled as ever. A history entry shows it. Set with each snapshot shown.
+    // Settings → DPS meter → Boss fight list hidden (the user's wish, 17 Dec 2026): the meter leaves out the list, in either
+    // scene kind (with Boss battles only it holds the pull's other boss fights, with the Target status bar off the pull too);
+    // BossFights is filled as ever. A history entry too since build 137, but for the tour's example entry. Set with each
+    // snapshot shown.
     public bool HidesBossFightList
     {
         get;
@@ -602,6 +604,21 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             foreach (var panel in Panels)
                 panel.View.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
         }
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.TwinLibraryFeatureEnabled))
+        {
+            foreach (var panel in Panels)
+                panel.View.ShowsTwinTab = SettingsFlyout.TwinLibraryFeatureEnabled;
+            // Switched off, it looks nobody up any more: the lookups still waiting go too.
+            if (!SettingsFlyout.TwinLibraryFeatureEnabled)
+                _digitalTwins?.ClearQueued();
+        }
+        else if (e.PropertyName == nameof(SettingsFlyoutViewModel.PlayerHistoryFeatureEnabled) && !SettingsFlyout.PlayerHistoryFeatureEnabled)
+        {
+            // A run still on as the player history is switched off ends there, kept as far as it went (as when you leave its
+            // map), so that nothing is written for it later (at the overlay's end, or as it's switched on again on another
+            // map) and no later clear counts for it.
+            _playerHistory?.End(DateTimeOffset.Now);
+        }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.IncludeOverhealing))
         {
             foreach (var panel in Panels)
@@ -855,8 +872,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         _latestLiveFrame = nextLiveFrame;
         _latestLiveSnapshot = nextLiveFrame.Snapshot;
-        // Kills go to the personal bests, whatever the meter shows meanwhile.
-        _bestRuns?.Observe(nextLiveFrame);
+        // Kills go to the personal bests, whatever the meter shows meanwhile. A feature switched off (build 138) does no work
+        // here: neither the fight graphs' bests, the group frame's loot bag, the MVP frame (MvpViewModel.InUse), the player
+        // history nor the twin library's look-ups.
+        // ponytail: kills of an encounter still on when the fight graphs are switched on again are kept then; mark them seen
+        // meanwhile if that's ever unwanted.
+        if (SettingsFlyout.FightGraphsFeatureEnabled)
+            _bestRuns?.Observe(nextLiveFrame);
         // Each boss fight once over leaves its players' skill levels in the twin library.
         RememberSeenLevels(nextLiveFrame);
         // So do the workflows (Settings → Workflows): a fired one applies its scene once this refresh is through.
@@ -866,11 +888,13 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             Dispatcher.UIThread.Post(() => SettingsFlyout.RunWorkflows(trigger, inPvpArea));
         _firedWorkflows.Clear();
         // And the group frame's loot bag: the player's share of the boss fight.
-        SettingsFlyout.BossParticipation.Update(nextLiveFrame.BossFights, nextLiveFrame.MetadataRegistry?.LocalPlayerEntityId ?? 0);
+        if (SettingsFlyout.GroupFrameFeatureEnabled)
+            SettingsFlyout.BossParticipation.Update(nextLiveFrame.BossFights, nextLiveFrame.MetadataRegistry?.LocalPlayerEntityId ?? 0);
         // And the MVP frame: the best of your group in the last boss fight that ended.
         _mvp?.Observe(nextLiveFrame);
         // And the player history: a dungeon run with your group, kept as you leave its map.
-        _playerHistory?.Observe(nextLiveFrame);
+        if (SettingsFlyout.PlayerHistoryFeatureEnabled)
+            _playerHistory?.Observe(nextLiveFrame);
         // And the player's own twin, once the game names them (Update myself on overlay start).
         LookUpMyselfOnce(nextLiveFrame.MetadataRegistry);
         RefreshCaptureIndicators();
@@ -918,6 +942,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     internal void RefreshCombatStatsForTesting() => RefreshCombatStats();
+
+    // The refresh a setting posts (OnSettingsFlyoutPropertyChanged), a history entry shown included.
+    internal void RefreshDisplayedSnapshotForTesting() => RefreshDisplayedSnapshot();
 
     internal void ProcessUiFrameForTesting()
     {
@@ -976,9 +1003,14 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 SelectedCombatant = null;
         }
 
-        // The boss shares first, as the rows can go by them; the boss fights by whether the overview and the list show.
-        HidesDungeonOverview = !IsViewingArchivedEncounter && snapshot.Kind != SceneKind.Boss && !SettingsFlyout.MeterShowsDungeonOverview;
-        HidesBossFightList = !IsViewingArchivedEncounter && !SettingsFlyout.MeterShowsBossFightList;
+        // The boss shares first, as the rows can go by them; the boss fights by whether the overview and the list show. A
+        // history entry hides its table only with a boss fight to show in its place; the tour's example entry hides neither,
+        // as the tour points at the table's rows and headings.
+        var entry = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
+        var tour = entry?.Trigger == EncounterArchiveService.TutorialTrigger;
+        HidesDungeonOverview = !tour && snapshot.Kind != SceneKind.Boss && !SettingsFlyout.MeterShowsDungeonOverview &&
+                               (!IsViewingArchivedEncounter || entry?.ScenePayload.BossFights.Count > 0);
+        HidesBossFightList = !tour && !SettingsFlyout.MeterShowsBossFightList;
         var liveFrame = IsViewingArchivedEncounter ? (SceneReadModelFrame?)null : _latestLiveFrame;
         RefreshBossFocus(liveFrame, snapshot);
 
@@ -1032,7 +1064,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // names the new one, so the old one is looked up too (once); a "named this session" flag in the registry if that matters.
     private void LookUpMyselfOnce(RuntimeMetadataRegistry? registry)
     {
-        if (!SettingsFlyout.UpdateMyselfOnStart || _digitalTwins is null ||
+        if (!SettingsFlyout.UpdateMyselfOnStart || !SettingsFlyout.TwinLibraryFeatureEnabled || _digitalTwins is null ||
             registry is not { LocalPlayerEntityId: > 0, LocalPlayerIdentity: { } me } || !_myselvesLookedUp.Add(me))
             return;
 
@@ -1120,10 +1152,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     }
 
     // With automatic lookups on, the live meter's party and force members (and the player) get their digital twin; each
-    // is looked up once (DigitalTwinService.Request skips players it knows).
+    // is looked up once (DigitalTwinService.Request skips players it knows). None while the twin library is switched off.
     private void RequestGroupTwins()
     {
-        if (IsViewingArchivedEncounter || _digitalTwins is not { AutoLookup: true } twins || DisplayContext is not { } context)
+        if (IsViewingArchivedEncounter || !SettingsFlyout.TwinLibraryFeatureEnabled || _digitalTwins is not { AutoLookup: true } twins ||
+            DisplayContext is not { } context)
             return;
 
         foreach (var row in Combatants)
@@ -1480,10 +1513,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         return true;
     }
 
-    // The section under the bar shows the newest fight of a boss in the bar. A wipe, or a training dummy pull (no bar),
-    // stays there, bar or not, until the next pull; every other fight sits folded in the list below the table. With the
-    // dungeon overview hidden, a boss the bar would show brings up its newest fight, bar or not (a boss-kind add killed
-    // mid-fight doesn't hide the fight going on), else the map's latest pull stays, whatever its end, until the next one.
+    // The section under the bar shows the newest fight of a boss in the bar. Live, a wipe, or a training dummy pull (no
+    // bar), stays there, bar or not, until the next pull; every other fight sits folded in the list below the table. With
+    // the dungeon overview hidden, a boss the bar would show brings up its newest fight, bar or not (a boss-kind add killed
+    // mid-fight doesn't hide the fight going on), else the map's latest pull stays, whatever its end, until the next one;
+    // a history entry likewise, by the bar it saved, else its last pull.
     private void RefreshBossFights(IReadOnlyList<SceneBossFight> fights, Guid encounterId, bool archived)
     {
         var current = -1;
@@ -1499,8 +1533,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             }
         }
 
-        if (current < 0 && !archived && fights.Count > 0 &&
-            (HidesDungeonOverview || SettingsFlyout.ShowFocusStatusBar && fights[^1] is { Outcome: BossFightOutcome.Reset } or { IsTrainingDummy: true }))
+        if (current < 0 && fights.Count > 0 &&
+            (HidesDungeonOverview || !archived && SettingsFlyout.ShowFocusStatusBar && fights[^1] is { Outcome: BossFightOutcome.Reset } or { IsTrainingDummy: true }))
             current = fights.Count - 1;
 
         _currentBossFightIndex = current;
@@ -2616,6 +2650,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         view.EncounterTimeDisplayFormat = SettingsFlyout.EncounterTimeDisplayFormat;
         view.IncludeOverhealing = SettingsFlyout.IncludeOverhealing;
         view.UseSeenSkillLevels = SettingsFlyout.UseSeenSkillLevels;
+        view.ShowsTwinTab = SettingsFlyout.TwinLibraryFeatureEnabled;
         view.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CombatantDetailsFlyoutViewModel.IsBuffsSelected) && view.IsBuffsSelected)
@@ -2633,7 +2668,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         };
         view.TwinLookUpRequested += () =>
         {
-            if (panel.TwinShown is { } shown)
+            if (panel.TwinShown is { } shown && SettingsFlyout.TwinLibraryFeatureEnabled)
                 _digitalTwins?.Request(shown.ServerId, shown.Name, again: true);
         };
         // The hover texts of the player's skills in the details take their levels from the player's twin.
