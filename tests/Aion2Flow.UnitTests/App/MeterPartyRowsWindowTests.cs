@@ -15,7 +15,8 @@ namespace Cloris.Aion2Flow.Tests.App;
 // here as MainWindow.axaml sets them up (as in BossFightRowsTests): the current pull's rows 22 high and 2 apart, bound to its
 // ShownRows and taking no selection; the table's 36 high and 3 apart, bound to MeterRows, its selection two-way to
 // SelectedCombatant and each row's root handing a press on a Sum row to MainWindow.IgnoreSumRowPress; both as many rows as
-// MainViewModel.VisibleRows (10 here). The force of PartyRowsMeterTests, every party setting on.
+// MainViewModel.VisibleRows (10 here). The force of PartyRowsMeterTests, every party setting on; the overview's Sum row
+// too (build 140).
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MeterPartyRowsWindowTests
 {
@@ -87,6 +88,62 @@ public sealed class MeterPartyRowsWindowTests
                 Assert.Equal(5, table.ItemCount);
                 Assert.All(main.Combatants, row => Assert.Same(containers[row], Container(table, row)));
                 Assert.Same(players[300], main.SelectedCombatant);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // The overview's Sum row (Add overview sum row, build 140) in the table alone: the last row, after the two parties' Sum
+    // rows, and a row for Visible rows as they are: eight take 309 (8 × 36 + 7 × 3), so in 308 the table shows 7. A left
+    // press on it selects nothing: the list's selection, the meter's and every row's stay.
+    [Fact]
+    public void The_Overview_Sum_Row_Is_The_Tables_Last_Row_And_Selects_Nothing()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = PartyRowsMeterTests.Meter(PartyRowsMeterTests.Force(yours: 1, others: 2));
+            PartyRowsMeterTests.PartiesOn(fixture);
+            var main = fixture.ViewModel;
+            (main.SettingsFlyout.MaxVisibleCombatantRows, main.SettingsFlyout.ShowOverviewSumRow) = (10, true);
+            main.RefreshCombatStatsForTesting();
+            fixture.FlushFrame();
+
+            var table = Rows(nameof(MainViewModel.MeterRows), 36, 3, static () =>
+            {
+                var root = new Border { Name = "RowRoot" };
+                root.PointerPressed += MainWindow.IgnoreSumRowPress;
+                return root;
+            });
+            table.Bind(AnimatedItemsView.SelectedItemProperty, new ReflectionBinding(nameof(MainViewModel.SelectedCombatant)) { Mode = BindingMode.TwoWay });
+            var window = new Window
+            {
+                Width = 334,
+                SizeToContent = SizeToContent.Height,
+                DataContext = main,
+                Content = new StackPanel { Children = { table } }
+            };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal([300, 400, -6, 100, 200, -7, 500, PartyRows.OverviewSum], main.MeterRows.Select(static row => row.Id));
+                Assert.Equal(8, table.ItemCount);
+                Assert.Equal(7, MeterGeometry.FitRows((Panel)window.Content!, 0, 308, 10));
+                Assert.Null(MeterGeometry.FitRows((Panel)window.Content!, 0, 309, 10));
+
+                var players = main.Combatants.ToDictionary(static row => row.Id);
+                main.SelectedCombatant = players[100];
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(Press(window, Root(table, main.MeterRows[^1])));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(players[100], table.SelectedItem);
+                Assert.Same(players[100], main.SelectedCombatant);
+                Assert.Equal([100], Selected(table));
             }
             finally
             {

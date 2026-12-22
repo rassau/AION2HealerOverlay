@@ -128,8 +128,10 @@ public sealed class PartyRowsMeterTests
         Assert.Equal([500, 100, 200, -7, 300, 400, -6], Ids(fixture.ViewModel.MeterRows));
     }
 
-    // A plain party (no force, so no number) groups as your party, without a digit, its Sum row after Efgh; you alone with a
-    // stranger group nothing: the table as before.
+    // A plain party (no force, so no number) groups as your party, without a digit; the one party of the table and of the
+    // boss fight, it gets no Sum row in either (the user's decision of 19 Dec 2026: with Add boss sum row on too, the fight
+    // showed two Sum rows alike), so the fight's own Sum row is its only one. You alone with a stranger group nothing: the
+    // table as before.
     [Fact]
     public void A_Plain_Party_Groups_As_Yours_And_No_Group_Leaves_The_Table_As_It_Was()
     {
@@ -139,8 +141,12 @@ public sealed class PartyRowsMeterTests
             fixture.AppendScenePlayerGroupMember(200, PlayerGroupMembership.Party(2));
         }, (100, 1_000), (200, 100), (500, 2_000));
         PartiesOn(party);
+        party.Settings.ShowBossSumRow = true;
         party.ViewModel.RefreshCombatStatsForTesting();
-        Assert.Equal([100, 200, -3, 500], Ids(party.ViewModel.MeterRows));
+        Assert.Equal([(100, PartyRows.YourParty), (200, PartyRows.YourParty), (500, PartyRows.Outside)], Blocks(party.ViewModel.MeterRows));
+        var fight = party.ViewModel.CurrentBossFight;
+        Assert.Equal([100, 200, 500], Ids(fight.ShownRows));
+        Assert.Equal((true, true), (fight.ShowSum, fight.HasSum));
         Assert.False(party.ViewModel.CombatantColumns.ShowPartyNumbers);
 
         var alone = Meter(static _ => { }, (100, 1_000), (500, 2_000));
@@ -300,7 +306,7 @@ public sealed class PartyRowsMeterTests
 
     // The numbered force, its four players at full HP (1,000) from 1 s, and the boss taking 400 of each at 3.5 s: party 2's
     // back at 4.5 s, party 1's at 5.5 s; Qrst hits once more at 6 s.
-    private static Fixture Wounded()
+    internal static Fixture Wounded()
     {
         int[] wounded = [100, 200, 300, 400];
         var fixture = Meter(before =>

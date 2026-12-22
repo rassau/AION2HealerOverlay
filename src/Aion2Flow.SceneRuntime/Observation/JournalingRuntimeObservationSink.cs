@@ -940,6 +940,22 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
             });
     }
 
+    // Always kept, like the ping: one or two a dungeon.
+    public void AppendDungeonCleared(in PacketObservationSource packet)
+    {
+        var stamp = CreateStamp(in packet);
+        journal.Append(
+            CreateHeader(in stamp, 0, 0, packet.Raw),
+            new StateObservation
+            {
+                EntityId = 0,
+                StateCode = StateCodes.DungeonCleared,
+                Value0 = 0,
+                Value1 = 0,
+                DetailRaw = 0
+            });
+    }
+
     public void AppendPosition(in PacketObservationSource packet, int entityId, System.Numerics.Vector3 position)
     {
         var stamp = CreateStamp(in packet);

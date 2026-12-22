@@ -264,6 +264,27 @@ public sealed class ScenePlaybackTests
         Assert.Equal(3_000, end.Snapshot.EncounterEndTime);
     }
 
+    // An "All fights" entry the game said was cleared plays back as it ran live too: from the clear on the time ends at the
+    // last hit, not at the ping after it, and a later hit takes it to that hit, where the entry's own time ends.
+    [Fact]
+    public void Seek_AllFights_EndsAtTheLastHitAfterTheClear()
+    {
+        var journal = new ObservedEventJournal();
+        var sceneId = Guid.NewGuid();
+        AppendCombat(journal, sceneId, 100, 200, 100, 1, 1_000);
+        AppendCombat(journal, sceneId, 100, 200, 300, 2, 3_000);
+        AppendState(journal, sceneId, 0, StateCodes.DungeonCleared, 0, 0, null, 3, 3_050);
+        AppendState(journal, sceneId, 0, StateCodes.Ping, 9_000, 0, null, 4, 6_400);
+        AppendCombat(journal, sceneId, 100, 200, 300, 5, 9_000);
+        journal.CompleteFlush(1);
+        var record = CreateArchiveRecord(journal, sceneId, archivedLater: 3_600);
+        var session = new ScenePlaybackSession(new ArchivedScenePlaybackSource(record.ScenePayload));
+
+        Assert.Equal(8_000, record.ScenePayload.Snapshot.EncounterTime);
+        Assert.Equal(2_000, session.Seek(6_400, TestContext.Current.CancellationToken).Snapshot.EncounterTime);
+        Assert.Equal(8_000, session.Seek(9_000, TestContext.Current.CancellationToken).Snapshot.EncounterTime);
+    }
+
     // An "All fights" entry saved before build 75 (an imported file of then too) has its time up to its last hit: its
     // playback runs no further, to its end.
     [Fact]

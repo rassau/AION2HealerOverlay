@@ -35,11 +35,13 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 11. Close the overlay
 
 Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map), the PvP death recap's
-(a tombstone), Players in sight's (radio waves: a dot between two pairs of arcs), the MVP frame's (a trophy) and the
-player recap's (a person with a tick) follow 6; the player history's button (a book with a person) and the rotation
-explorer's (a small tree) follow 7. The gear (the settings) and the hand, which the picture
-shows at the bottom bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's
-old place holds the grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
+(a tombstone), Players in sight's (radio waves: a dot between two pairs of arcs), the MVP frame's (a trophy), the
+player recap's (a person with a tick) and the centre line's (a vertical line between two arrows: it shows a thin vertical
+line through the middle of the game's screen, on top of the game, the mouse going through it) follow 6; the player
+history's button (a book with a person) and the rotation explorer's (a small tree) follow 7. The gear (the settings) and
+the hand, which the picture shows at the bottom bar's left and right ends, now sit between 9 and 10, the gear first, as
+on every frame; the hand's old place holds the grip that sets how wide the meter is and how tall it may grow (see
+"Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -91,14 +93,18 @@ Turned on under Settings → **Group frame**:
   than **Visible rows** and scrolls the rest.
 - Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the meter shows the boss fight going
   on, or the last one until the next pull, instead of the table of the whole map; a history entry shows its boss
-  fight there too. The list of the map's boss fights under it has its own setting right below, **Boss fight list**;
-  turn off both and only the boss fight shows.
+  fight there too, and the bottom bar counts that boss fight (nothing before the map's first pull). The list of the
+  map's boss fights under it has its own setting right below, **Boss fight list**; turn off both and only the boss
+  fight shows.
+- **Add overview sum row** (Settings → **DPS meter**, off at first) puts a **Sum** row at the bottom of the table that
+  adds up everyone in it, every party of a force included, whatever the party settings below. Its UHS and recovery
+  time are those of everyone whose UHS counted, not only you and your party's as the bottom bar's UHS\* and Rec.\*.
 - In a force, which party each player is in: a small box with its number (1 to 4) before their class icon
   (**Party numbers**), each party's players together, the parties in the order of their sum of the sorted column
   (**Group rows by party**), and a **Sum** row under each party (**Add party sum rows**), in the table and every boss
-  fight (Settings → **DPS meter**, all off at first). A party's **Sum** row counts as a row for **Visible rows**. The
-  game sends the numbers only when the force forms, so start the overlay before you form or join it; without them your
-  party and the rest of your force are grouped without a number.
+  fight with two parties or more (Settings → **DPS meter**, all off at first). A party's **Sum** row, like the
+  overview's, counts as a row for **Visible rows**. The game sends the numbers only when the force forms, so start the
+  overlay before you form or join it; without them your party and the rest of your force are grouped without a number.
 - A player's details show **Time alive** beside their name: how long they were alive in the entry or boss fight shown,
   in seconds and as a share of its time.
 - How often each player died: a grave cross and the count beside their name, as in the group frame (**Deaths beside the
@@ -114,19 +120,33 @@ Turned on under Settings → **Group frame**:
   on that entry and player while the meter shows another, a live one keeps updating, and several can be open at once.
 - A grip in the meter's bottom right corner (shown while the overlay has focus and the meter isn't folded) sets how
   wide the meter is and how tall it may grow. It can be as wide as you like, but never narrower than its title bar's
-  buttons need or than its columns with a little room left for the names. Under a height set with the grip the table
-  and the boss fights show as many rows as fit and scroll the rest, and **Visible rows** says that the grip sets
-  them. A drag sideways leaves the height as it was, a drag up or down the width; a double-click on the grip makes both
-  automatic again. **Direction** (Settings → **DPS meter**) lets the meter grow upward instead, keeping its bottom
-  right corner, for a meter in a screen's bottom right corner; the grip then sits at the top left of its title bar (a
-  drag to the left widens it to the left), and the meter never grows taller than the room above it, so its title bar
-  stays on the screen (it shows fewer rows then).
+  buttons or its bottom bar need, or than its columns with a little room left for the names. Under a height set with
+  the grip the table and the boss fights show as many rows as fit and scroll the rest, and **Visible rows** says that
+  the grip sets them. A drag sideways leaves the height as it was, a drag up or down the width; a double-click on the
+  grip makes both automatic again. **Direction** (Settings → **DPS meter**) lets the meter grow upward instead,
+  keeping its bottom right corner, for a meter in a screen's bottom right corner; the grip then sits at the top left of
+  its title bar (a drag to the left widens it to the left), and the meter never grows taller than the room above it,
+  so its title bar stays on the screen (it shows fewer rows then).
 - Training dummies get pulls too: your hits from the first until you pause (5 s by default) or for a fixed length, with
   your DPS second by second in the fight graphs and a personal best for each length (Settings → General).
 - The bottom bar shows your ping, with what 99 % of the last 2 minutes' pings stayed at or below in brackets, the game's
   frames per second and your odyle energy as the game shows it. A click on the ping or the FPS opens its graph below
   the meter, both side by side if you like: the last hour's pings, or the last ten minutes' frame rate with its 1 % low,
   to scroll or drag through (Settings → **DPS meter** sets how often the FPS are measured, and the graphs' look).
+- **Bottom bar** (Settings → **DPS meter**) picks which values the bottom bar shows, in the order of the meter's
+  columns, all counted in what the bar counts: a boss fight you're in while it goes on, else the table, or with
+  **Dungeon overview** off the boss fight shown in its place; the bar's DPS and time count the same. Your own values are
+  as your row has them; Taken\*, UHS\* and Rec.\*, each right after its own, are you and your party's added up (not your
+  force's), whatever the Statistics scope. Until you pick, UHS\* and Rec.\* show while the UHS and Rec. columns do. The
+  meter grows wider when the bar needs the room.
+- **Solo content DPS meter** (Settings → **DPS meter**): a table you fight alone shows a row for each of your skills
+  instead of the players, ranked by DPS with a bar each: a dungeon you run alone, a boss you fight alone and every
+  training dummy pull of yours, also in a group; in the overview, the boss fight section and the list, history entries
+  too. A member of your party or force always brings the players back, another player only when the Statistics scope
+  lists them and they did damage; live, a table waits until it has run 3 seconds. Its columns are the values your
+  details show for each skill (DPS, Σ DMG, Σ Heal, Hit Count, Critical, Smite, Multi-Hit and Evade at first; a boss
+  fight counts your damage on its boss), and a click on a row opens your details. **Always show Solo content DPS
+  meter** shows your skills everywhere, also in a group. The bottom bar counts as before.
 - Hovering over the odyle energy shows the rewards it pays for (40 odyle each, or your own price), the runs with
   premium (2 rewards per run) and the time to the next +15; the bottom bar can show either count instead
   (Settings → **DPS meter** → **Odyle energy**).
@@ -295,11 +315,12 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   up-down for the minimap's scale; place, size, zoom and stretch are kept. **Fit to minimap** under them does all of
   that in one click: with the frame roughly over the minimap at about its size, it reads the screen there once (the
   frame left out, nothing kept or sent), lays the frame over the minimap's map area and measures the zoom on the dots
-  of four or more monsters spread round you, or else takes the minimap's default of 299 m. While the overlay has focus
-  its title line and corner grip sit on a dark backdrop and its edge shows; the map itself stays see-through. It needs
-  your own position, which the game sends with your own auras (all the time for a Cleric with Light of Protection) and,
-  for every class, now and then otherwise: when a monster or player aims a skill at you, when the game stops or moves
-  you, and at each map change.
+  of four or more monsters spread round you, or else takes the minimap's default of 299 m. Dungeons keep a zoom of
+  their own, as their minimap shows less: 200 m across at first, Fit's default there too, switched as you enter or
+  leave one. While the overlay has focus its title line and corner grip sit on a dark backdrop and its edge shows; the
+  map itself stays see-through. It needs your own position, which the game sends with your own auras (all the time for
+  a Cleric with Light of Protection) and, for every class, now and then otherwise: when a monster or player aims a
+  skill at you, when the game stops or moves you, and at each map change.
 - A **PvP death recap** (the tombstone in the meter's title bar): after you die, the players who took the most of your
   HP (3 at first, 1 to 5), each with their class, name, share of the damage you took, their skills that did you the
   most damage (5 at first, 1 to 10) and the debuffs they put on you, which explain themselves on hover; on top, how long

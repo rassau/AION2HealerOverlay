@@ -1,5 +1,7 @@
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime;
+using Cloris.Aion2Flow.SceneRuntime.Journal;
+using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.Tests.Support;
 
 using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
@@ -62,6 +64,47 @@ public sealed class DungeonClearedTests
         Assert.Equal(before, DungeonCleared.Count);
     }
 
+    // Each clear counted is journaled once for the scene too (StateCodes.DungeonCleared, b139: the time of "All fights" ends
+    // at its last hit from then on), through the sinks as live; a 0x0244 with another body and a clear inside another
+    // frame's body or in a packet that isn't whole frames neither count nor journal.
+    [Fact]
+    public void Each_Clear_Counted_Is_Journaled_Once()
+    {
+        using var harness = new SceneTestHarness();
+        using var parser = new PacketFrameParser(harness.Sink, null, null, new PacketPlayerGroupState());
+        var before = DungeonCleared.Count;
+
+        Parse(parser, BuildFrame(0x00, 0x44, [0x04, 0x00, .. new byte[95]]));
+        Assert.Equal((before + 1, 1), (DungeonCleared.Count, Clears(harness)));
+        Parse(parser, BuildFrame(0x02, 0x44, [0x00, 0x00]));
+        Assert.Equal((before + 2, 2), (DungeonCleared.Count, Clears(harness)));
+
+        Parse(parser, BuildFrame(0x02, 0x44, [0x01, 0x00]));
+        Parse(parser, BuildFrame(0x2a, 0x38, BuildFrame(0x00, 0x44, [0x04, 0x00])));
+        Parse(parser, [0x00, .. BuildFrame(0x02, 0x44, [0x00, 0x00]), .. PacketTransportCodec.Pattern]);
+        Assert.Equal((before + 2, 2), (DungeonCleared.Count, Clears(harness)));
+    }
+
     private static bool Parse(PacketFrameParser parser, byte[] packet) =>
         parser.ParsePacketEntry(packet, new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(At, 0), 1);
+
+    // The clears the harness's scene journaled.
+    private static int Clears(SceneTestHarness harness)
+    {
+        var (journal, clears) = (harness.Journal, 0);
+        var cursor = journal.CreateCursor(journal.FirstObservationOrdinal);
+        while (cursor.NextObservationOrdinal < journal.NextObservationOrdinal)
+        {
+            cursor = journal.ReadEntries(cursor, ObservedEventJournal.SegmentCapacity, entries =>
+            {
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    if (entries[i].Domain == ObservedEventDomain.State && entries[i].State.StateCode == StateCodes.DungeonCleared)
+                        clears++;
+                }
+            }).Cursor;
+        }
+
+        return clears;
+    }
 }

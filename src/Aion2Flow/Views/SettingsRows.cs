@@ -66,7 +66,8 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         return item;
     }
 
-    public MenuItem ShowHide(string labelKey, Func<bool> get, Action<bool> set) => Toggle(labelKey, () => set(!get()), () => ShowHideText(get()), get);
+    // tip: the hover text's key, when not the label key + "Tip".
+    public MenuItem ShowHide(string labelKey, Func<bool> get, Action<bool> set, string? tip = null) => Toggle(labelKey, () => set(!get()), () => ShowHideText(get()), get, tip);
 
     // live: the setting follows the slider while it moves (saved once it's let go); otherwise it's set once let go. text: how
     // the value reads, when not as itself with the unit. tip: the hover text's key, when not the label key + "Tip".

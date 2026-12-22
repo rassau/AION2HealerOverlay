@@ -19,7 +19,7 @@ namespace Cloris.Aion2Flow.Views;
 // (how many metres the body's width spans) and its stretch left-right and up-down set in the rows Calibrate shows under
 // it, all kept once let go, like its place; or all of it at once by Fit to minimap in those rows (FitClicked). It has its
 // own opacity but no scale of its own: that would scale the map's metres with the frame and undo the calibration. Like
-// the other frames see-through for the mouse while the game has focus.
+// the other frames see-through for the mouse while the game has focus. Dungeons keep their own zoom (FollowMap).
 public partial class MapWindow : Window
 {
     private const double MinBodySize = 80, MaxBodySize = 2_000;
@@ -31,6 +31,8 @@ public partial class MapWindow : Window
     private Point _gripOffset;
     // Zoom and stretch: the sliders' as they move, each kept once let go.
     private MapScale _scale;
+    // Whether the zoom is the dungeons' (FollowMap).
+    private bool _inDungeon;
 
     public MapWindow()
         : this(
@@ -56,7 +58,7 @@ public partial class MapWindow : Window
         (MapBody.Width, MapBody.Height) = (kept.MapWidth, kept.MapHeight);
         TitleLine.MinWidth = MapBody.Width;
         _scale = new MapScale(kept.MapMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent);
-        Calibration(ZoomSlider, ZoomValue, "m", _scale.MetersAcross, v => _scale = _scale with { MetersAcross = v }, static (s, v) => s.MapMetersAcross = v);
+        Calibration(ZoomSlider, ZoomValue, "m", _scale.MetersAcross, v => _scale = _scale with { MetersAcross = v }, (s, v) => KeepZoom(s, _inDungeon, v));
         Calibration(StretchXSlider, StretchXValue, "%", _scale.StretchXPercent, v => _scale = _scale with { StretchXPercent = v }, static (s, v) => s.MapStretchXPercent = v);
         Calibration(StretchYSlider, StretchYValue, "%", _scale.StretchYPercent, v => _scale = _scale with { StretchYPercent = v }, static (s, v) => s.MapStretchYPercent = v);
     }
@@ -160,15 +162,43 @@ public partial class MapWindow : Window
     }
 
     // The view model's marks to the view, at the zoom and stretch as the sliders have them, so they move as those do (the
-    // marks' look likewise: Settings → Map's sliders and where the ranks go), and the red rings' pulse.
+    // marks' look likewise: Settings → Map's sliders and where the ranks go), and the red rings' pulse. The zoom's slider
+    // follows where you are first (FollowMap).
     internal void Draw()
     {
+        FollowMap();
         var map = DataContext;
         var settings = map.Settings;
         View.Show(map.Marks, _scale, map.IsFaded, map.IsCalibrating,
             new MapLook(settings.MapPlayerIconSize, settings.MapCubeIconSize, settings.MapArrowSize, settings.MapRankPlacement, settings.MapPetRingWidth,
                 settings.MapRingWidth), map.Pulse);
         NoPositionHint.IsVisible = !map.HasPosition && (map.IsCalibrating || FrameRoot.Classes.Contains("interactive"));
+    }
+
+    // The zoom of where you are (the user's report, 20 Dec 2026): a dungeon's minimap shows less than the open world's
+    // (MinimapFit.DungeonMetersAcross), so the dungeons keep a zoom of their own (MapDungeonMetersAcross), everywhere else
+    // has the other (MapMetersAcross); switched as you enter or leave a dungeon (MapViewModel.InDungeon), the slider and
+    // its row's label with it. That keeps nothing: only a let-go does (SettingsRows.OnLetGo: a hand's release or a key on
+    // the slider), for where you are then (KeepZoom).
+    private void FollowMap()
+    {
+        var dungeon = DataContext.InDungeon;
+        if (dungeon == _inDungeon)
+            return;
+
+        _inDungeon = dungeon;
+        var kept = _settingsService.Current;
+        ZoomSlider.Value = dungeon ? kept.MapDungeonMetersAcross : kept.MapMetersAcross;
+        (ZoomLabel.IsVisible, DungeonZoomLabel.IsVisible) = (!dungeon, dungeon);
+    }
+
+    // The zoom kept for the dungeons or for everywhere else (FollowMap).
+    private static void KeepZoom(AppSettings settings, bool dungeon, int metersAcross)
+    {
+        if (dungeon)
+            settings.MapDungeonMetersAcross = metersAcross;
+        else
+            settings.MapMetersAcross = metersAcross;
     }
 
     // An old Fit to minimap's line doesn't greet the next calibration.
@@ -180,8 +210,11 @@ public partial class MapWindow : Window
 
     // Fit to minimap: the screen under the body and half its size round it read once, the frame left out (GrabAsync); the
     // minimap's map area found in it (MinimapFit), the body laid over it, its zoom from the minimap's dots while your
-    // position is fresh, else the minimap's default zoom, the stretch back to 100 %; all kept at once, and a line under the
-    // button says what came of it. No minimap found: nothing changes.
+    // position is fresh, else the minimap's default zoom (a dungeon's in one), the stretch back to 100 %; all kept at once,
+    // the zoom for where you are at the click (KeepZoom), and a line under the button says what came of it. No minimap
+    // found: nothing changes.
+    // ponytail: a map change during the read (~0.4 s at most) keeps the zoom for where the click was, the slider showing it
+    // until the next change; the game's loading screen shows no minimap to fit anyway.
     private async void FitClicked(object? sender, RoutedEventArgs e)
     {
         FitButton.IsEnabled = false;
@@ -195,9 +228,11 @@ public partial class MapWindow : Window
             // As of now: the marks are renewed each frame, and the read may take a frame or two.
             var map = DataContext;
             List<MapMark> monsters = map.HasPosition && !map.IsFaded ? [.. map.Marks.Where(static m => m.Kind == MapMarkKind.Monster)] : [];
+            var dungeon = _inDungeon;
+            var defaultZoom = dungeon ? MinimapFit.DungeonMetersAcross : MinimapFit.DefaultMetersAcross;
             // The analysis off the UI thread (up to ~0.4 s on a 4K grab where the frame lines have to find the minimap without
             // your disc): Fit is pure and its inputs are copies; what follows runs back on the UI thread.
-            var fit = await GrabScreen(area) is { } pixels ? await Task.Run(() => MinimapFit.Fit(pixels, area, scaling, monsters)) : null;
+            var fit = await GrabScreen(area) is { } pixels ? await Task.Run(() => MinimapFit.Fit(pixels, area, scaling, monsters, defaultZoom)) : null;
             // Closed meanwhile: nothing to lay or keep. Dragged meanwhile: the body moves from where it is now.
             if (PlatformImpl is null)
                 return;
@@ -209,8 +244,11 @@ public partial class MapWindow : Window
                 TitleLine.MinWidth = found.Width;
                 // The sliders move the marks and show the values (their ValueChanged); kept here, as no hand lets them go.
                 (ZoomSlider.Value, StretchXSlider.Value, StretchYSlider.Value) = (found.Scale.MetersAcross, found.Scale.StretchXPercent, found.Scale.StretchYPercent);
-                _settingsService.Update(s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) =
-                    (found.Width, found.Height, found.Scale.MetersAcross, found.Scale.StretchXPercent, found.Scale.StretchYPercent));
+                _settingsService.Update(s =>
+                {
+                    (s.MapWidth, s.MapHeight, s.MapStretchXPercent, s.MapStretchYPercent) = (found.Width, found.Height, found.Scale.StretchXPercent, found.Scale.StretchYPercent);
+                    KeepZoom(s, dungeon, found.Scale.MetersAcross);
+                });
                 // The body's corner where the map area's is; kept by PositionChanged's timer, as after a drag.
                 Position += found.Corner - body.Position;
             }

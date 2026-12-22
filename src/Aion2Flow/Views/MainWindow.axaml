@@ -28,7 +28,7 @@
              another moves its column there in every table (MeterGeometry.AttachColumnDrag): each cell and heading takes its
              column from the order (MainWindow.ColumnOf), and the shared size groups go by place. This Grid and those of a
              pull's rows, its Sum row and the main table's rows have the class MeterTable: only they are asked for their columns
-             while a meter width is set (MeterGeometry.FirstTable). -->
+             while a meter width is set (MeterGeometry.FirstTable), with the solo meter's SkillTable ones. -->
         <DataTemplate x:Key="CombatantColumnHeaderTemplate" x:DataType="vm:MainViewModel">
             <Grid Classes="MeterTable"
                   Margin="5,0,5,1"
@@ -273,6 +273,541 @@
             </Grid>
         </DataTemplate>
 
+        <!-- The solo meter's column heads (the user's wish, 21 Dec 2026) over a table that shows your skills: the meter's
+             DPS, Σ DMG, HPS and Σ Heal, then the details' names, each while picked (Settings → DPS meter → Solo content DPS
+             meter: CombatantColumns.SkillColumns), always in this order. Plain text as the meter's heads, not clickable: the
+             skills go by DPS. Typed, so no content (a table of players) builds none. This Grid and the skill rows' have the
+             class SkillTable (MeterGeometry.FirstTable). -->
+        <DataTemplate x:Key="SkillColumnHeaderTemplate" x:DataType="vm:CombatantColumnLayoutViewModel" DataType="{x:Type vm:CombatantColumnLayoutViewModel}">
+            <Grid Classes="SkillTable"
+                  Margin="5,0,5,1"
+                  IsVisible="{Binding $parent[Window].DataContext.SettingsFlyout.ShowColumnHeaders}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn1" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn2" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn3" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn4" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn5" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn6" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn7" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn8" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn9" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn10" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn11" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn12" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn13" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn14" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn15" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn16" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn17" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn18" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn19" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn20" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn21" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn22" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn23" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn24" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn25" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn26" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn27" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn28" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn29" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn30" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate ColumnHeader_Dps}"
+                           ToolTip.Tip="{markups:Translate ColumnHeader_DpsTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DamagePerSecond}}" />
+                <TextBlock Grid.Column="2"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate ColumnHeader_Damage}"
+                           ToolTip.Tip="{markups:Translate ColumnHeader_DamageTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.TotalDamage}}" />
+                <TextBlock Grid.Column="3"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate ColumnHeader_Hps}"
+                           ToolTip.Tip="{markups:Translate ColumnHeader_HpsTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.HealingPerSecond}}" />
+                <TextBlock Grid.Column="4"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate ColumnHeader_Healing}"
+                           ToolTip.Tip="{markups:Translate ColumnHeader_HealingTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.TotalHealing}}" />
+                <TextBlock Grid.Column="5"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Direct}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_DirectTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Direct}}" />
+                <TextBlock Grid.Column="6"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate MetricShort_PeriodicDamage}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PeriodicDamageTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicDamage}}" />
+                <TextBlock Grid.Column="7"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Max}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_MaxTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Max}}" />
+                <TextBlock Grid.Column="8"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Min}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_MinTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Min}}" />
+                <TextBlock Grid.Column="9"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Average}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_AverageTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Average}}" />
+                <TextBlock Grid.Column="10"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Metric_HitCount}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_HitsTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Hits}}" />
+                <TextBlock Grid.Column="11"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate MetricShort_PeriodicHits}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PeriodicHitsTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicHits}}" />
+                <TextBlock Grid.Column="12"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Share}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_ShareTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Share}}" />
+                <TextBlock Grid.Column="13"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Column_Stagger}"
+                           ToolTip.Tip="{markups:Translate Column_StaggerTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Stagger}}" />
+                <TextBlock Grid.Column="14"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Critical}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_CriticalTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Critical}}" />
+                <TextBlock Grid.Column="15"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Perfect}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PerfectTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Perfect}}" />
+                <TextBlock Grid.Column="16"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Smite}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_SmiteTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Smite}}" />
+                <TextBlock Grid.Column="17"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_MultiHit}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_MultiHitTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.MultiHit}}" />
+                <TextBlock Grid.Column="18"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Front}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_FrontTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Front}}" />
+                <TextBlock Grid.Column="19"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Back}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_BackTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Back}}" />
+                <TextBlock Grid.Column="20"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Parry}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_ParryTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Parry}}" />
+                <TextBlock Grid.Column="21"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_PerfectParry}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PerfectParryTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PerfectParry}}" />
+                <TextBlock Grid.Column="22"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Block}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_BlockTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Block}}" />
+                <TextBlock Grid.Column="23"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_PerfectBlock}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PerfectBlockTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PerfectBlock}}" />
+                <TextBlock Grid.Column="24"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Endurance}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_EnduranceTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Endurance}}" />
+                <TextBlock Grid.Column="25"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Regeneration}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_RegenerationTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Regeneration}}" />
+                <TextBlock Grid.Column="26"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Evade}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_EvadeTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Evade}}" />
+                <TextBlock Grid.Column="27"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Stat_Invincible}"
+                           ToolTip.Tip="{markups:Translate Stat_InvincibleTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Invincible}}" />
+                <TextBlock Grid.Column="28"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate Metric_DirectHealing}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_DirectHealingTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DirectHealing}}" />
+                <TextBlock Grid.Column="29"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate MetricShort_Hot}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_PeriodicHealingTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicHealing}}" />
+                <TextBlock Grid.Column="30"
+                           Classes="SkillColumnHeader"
+                           Text="{markups:Translate MetricShort_DrainHeal}"
+                           ToolTip.Tip="{markups:Translate SkillColumn_DrainHealingTip}"
+                           IsVisible="{Binding SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DrainHealing}}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- A skill's row in the solo meter, 22 high as a boss fight's players': its icon and name with the details' hover
+             text, then its values under the heads (SkillColumnHeaderTemplate), a bar for its DPS against the highest. A click
+             opens your details for its table (MainWindow.SkillRowTapped). Not named RowRoot: the tour points at players' rows. -->
+        <DataTemplate x:Key="SkillRowTemplate" x:DataType="vm:SkillMeterRowViewModel">
+            <Border Classes="OverlayRowCard BossFightRowCard"
+                    Height="22"
+                    Tapped="SkillRowTapped">
+                <Grid>
+                    <controls:SlantedProgressBar Classes="CombatantRowBar"
+                                                 Segment="{Binding BarSegment}"
+                                                 IsHitTestVisible="False" />
+
+                    <Border Classes="OverlayRowHover" IsHitTestVisible="False" />
+
+                    <Grid Classes="SkillTable" Margin="5,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn1" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn2" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn3" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn4" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn5" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn6" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn7" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn8" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn9" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn10" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn11" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn12" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn13" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn14" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn15" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn16" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn17" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn18" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn19" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn20" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn21" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn22" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn23" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn24" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn25" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn26" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn27" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn28" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn29" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SkillColumn30" />
+                        </Grid.ColumnDefinitions>
+                        <controls:SkillDisplay Grid.Column="0"
+                                               Classes="BossSectionName"
+                                               IconSize="20"
+                                               IconSpacing="4"
+                                               SkillCode="{Binding SkillCode}"
+                                               FallbackText="{Binding DisplayName}"
+                                               ToolTip.Tip="{Binding Tip}"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Stretch" />
+                        <controls:NumericBlock Grid.Column="1"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding DamagePerSecond}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DpsTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DamagePerSecond}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Suffix="/s"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="2"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding TotalAmount}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DamageTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.TotalDamage}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="3"
+                                               Classes="OverlayRowMetric OverlayRowHealing"
+                                               Value="{Binding HealingPerSecond}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_HpsTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.HealingPerSecond}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Suffix="/s"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="4"
+                                               Classes="OverlayRowMetric OverlayRowHealing"
+                                               Value="{Binding Healing}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_HealingTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.TotalHealing}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="5"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding DirectAmount}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_DirectTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Direct}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="6"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding PeriodicAmount}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PeriodicDamageTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicDamage}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="7"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding MaximumDamage}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_MaxTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Max}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="8"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding MinimumDamage}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_MinTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Min}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="9"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding AverageDamage}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_AverageTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Average}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="10"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding Hits}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_HitsTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Hits}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="N0"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="11"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding PeriodicHits}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PeriodicHitsTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicHits}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="N0"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="12"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding SharePercent}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_ShareTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Share}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="13"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding Stagger}"
+                                               ToolTip.Tip="{markups:Translate Column_StaggerTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Stagger}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="#,##0.#"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="14"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding CriticalRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_CriticalTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Critical}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="15"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding PerfectRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PerfectTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Perfect}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="16"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding SmiteRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_SmiteTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Smite}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="17"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding MultiHitRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_MultiHitTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.MultiHit}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="18"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding FrontRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_FrontTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Front}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="19"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding BackRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_BackTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Back}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="20"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding ParryRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_ParryTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Parry}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="21"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding PerfectParryRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PerfectParryTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PerfectParry}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="22"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding BlockRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_BlockTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Block}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="23"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding PerfectBlockRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PerfectBlockTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PerfectBlock}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="24"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding EnduranceRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_EnduranceTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Endurance}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="25"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding RegenerationRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_RegenerationTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Regeneration}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="26"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding EvadeRate}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_EvadeTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Evade}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="27"
+                                               Classes="OverlayRowMetric"
+                                               Value="{Binding InvincibleRate}"
+                                               ToolTip.Tip="{markups:Translate Stat_InvincibleTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.Invincible}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               Formatter="P1"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="28"
+                                               Classes="OverlayRowMetric OverlayRowHealing"
+                                               Value="{Binding DirectHealing}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_DirectHealingTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DirectHealing}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="29"
+                                               Classes="OverlayRowMetric OverlayRowHealing"
+                                               Value="{Binding PeriodicHealing}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_PeriodicHealingTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.PeriodicHealing}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                        <controls:NumericBlock Grid.Column="30"
+                                               Classes="OverlayRowMetric OverlayRowHealing"
+                                               Value="{Binding DrainHealing}"
+                                               ToolTip.Tip="{markups:Translate SkillColumn_DrainHealingTip}"
+                                               IsVisible="{Binding Columns.SkillColumns, Converter={x:Static views:MainWindow.InSkills}, ConverterParameter={x:Static vm:SkillColumn.DrainHealing}}"
+                                               StableWidthScopeKey="{Binding $parent[Window].DataContext.NumericStableWidthScopeKey}"
+                                               UseCompactNotation="{Binding Columns.UseCompactMainMetrics}"
+                                               Formatter="N0"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Margin="6,0,0,0" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
         <!-- A boss fight: a header that folds it, the DPS check, and the main table's columns over the fight. -->
         <DataTemplate x:Key="BossFightTemplate" x:DataType="vm:BossFightViewModel">
             <StackPanel Spacing="0">
@@ -325,7 +860,7 @@
 
                 <ContentControl Content="{Binding $parent[Window].DataContext}"
                                 ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}"
-                                IsVisible="{Binding IsExpanded}" />
+                                IsVisible="{Binding IsPlayerListVisible}" />
 
                 <!-- The fight's rows, its players and, with Add party sum rows on, each party's Sum row after its last
                      player (BossFightViewModel.ShownRows): no more rows than the main table shows (Settings → DPS meter →
@@ -333,7 +868,7 @@
                      MainViewModel.VisibleRows), the rest scrolled with the mouse wheel as there. A click selects the player's
                      row of the main table (MainViewModel.SelectCombatantRow), so these rows take no selection of their own. -->
                 <controls:AnimatedItemsView ItemsSource="{Binding ShownRows}"
-                                            IsVisible="{Binding IsExpanded}"
+                                            IsVisible="{Binding IsPlayerListVisible}"
                                             IsSelectionEnabled="False"
                                             MaxVisibleItems="{Binding $parent[Window].DataContext.VisibleRows}"
                                             ItemHeight="22"
@@ -594,6 +1129,32 @@
                     </controls:AnimatedItemsView.ItemTemplate>
                 </controls:AnimatedItemsView>
 
+                <!-- Or your skills in their place (the solo meter, MainViewModel.RefreshSkills; BossFightViewModel.SkillHeads,
+                     SkillRows: none while the fight shows players), as many as the players' rows would show. -->
+                <ContentControl Content="{Binding SkillHeads}"
+                                ContentTemplate="{StaticResource SkillColumnHeaderTemplate}" />
+                <controls:AnimatedItemsView ItemsSource="{Binding SkillRows}"
+                                            IsVisible="{Binding SkillRows, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                            IsSelectionEnabled="False"
+                                            MaxVisibleItems="{Binding $parent[Window].DataContext.VisibleRows}"
+                                            ItemHeight="22"
+                                            ItemSpacing="2"
+                                            MoveDuration="0:0:0.16"
+                                            AddRemoveDuration="0:0:0.14"
+                                            AddRemoveOffset="16"
+                                            ItemTemplate="{StaticResource SkillRowTemplate}">
+                    <controls:AnimatedItemsView.EmptyTemplate>
+                        <DataTemplate x:DataType="vm:BossFightViewModel">
+                            <Border Padding="0,6">
+                                <TextBlock Classes="OverlayMutedText OverlayEmptyStateText"
+                                           Text="{markups:Translate Empty_Skills}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </Border>
+                        </DataTemplate>
+                    </controls:AnimatedItemsView.EmptyTemplate>
+                </controls:AnimatedItemsView>
+
                 <!-- The fight's Sum row, with "Add boss sum row" on and from two rows on: a thin line over it, the label
                      where the names stand and each column shown added up (the recovery time and the shares the group's),
                      but the cells of Time alive, combat power and gear score left empty: added up they mean nothing. No
@@ -818,7 +1379,7 @@
 
                         <!-- The overlay's navigation: each frame on or off (in gold while on), the twin library, the player history
                              and the rotation explorer; each only while its feature is switched on (the player
-                             recap's with the player history). -->
+                             recap's with the player history), the centre line's always (it has no feature switch). -->
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding SettingsFlyout.GroupFrameEnabled}"
                                 IsVisible="{Binding SettingsFlyout.GroupFrameFeatureEnabled}"
@@ -888,6 +1449,12 @@
                                 Click="NavPlayerRecapClicked"
                                 ToolTip.Tip="{markups:Translate PlayerRecap_NavTip}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource user-check}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.CenterLineShown}"
+                                Click="NavCenterLineClicked"
+                                ToolTip.Tip="{markups:Translate CenterLine_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource separator-vertical}" />
                         </Button>
 
                         <Button Classes="WindowBtn NavBtn"
@@ -1118,7 +1685,8 @@
             </Border>
 
             <!-- The table, hidden with the dungeon overview (Settings → DPS meter); then before the map's first pull this
-                 line in its place (MainViewModel.HidesDungeonOverview, HasNoBossFightYet). -->
+                 line in its place (MainViewModel.HidesDungeonOverview, HasNoBossFightYet). Your skills in place of its players
+                 while it shows them (the solo meter, MainViewModel.ShowsSkills). -->
             <Border Grid.Row="2"
                     Padding="0,10"
                     IsVisible="{Binding HasNoBossFightYet}">
@@ -1133,11 +1701,13 @@
                         IsVisible="{Binding !HidesDungeonOverview}">
                 <ContentControl x:Name="ColumnHeads"
                                 Content="{Binding}"
-                                ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}" />
+                                ContentTemplate="{StaticResource CombatantColumnHeaderTemplate}"
+                                IsVisible="{Binding !ShowsSkills}" />
 
-                <!-- The table's players and, with Add party sum rows on, each party's Sum row after its last player
-                     (MainViewModel.MeterRows). -->
+                <!-- The table's players and, with Add party sum rows on, each party's Sum row after its last player, with
+                     Add overview sum row on the overview's Sum row last (MainViewModel.MeterRows). -->
                 <controls:AnimatedItemsView x:Name="TableRows"
+                                             IsVisible="{Binding !ShowsSkills}"
                                              ItemSpacing="3"
                                              ItemsSource="{Binding MeterRows}"
                                              SelectedItem="{Binding SelectedCombatant, Mode=TwoWay}"
@@ -1222,12 +1792,19 @@
                                                                 IsVisible="{Binding !IsPartySum}"
                                                                 ToolTip.Tip="{Binding PowerTip}"
                                                                 VerticalAlignment="Stretch" />
-                                            <TextBlock Grid.Column="1"
-                                                       Classes="BossFightSumLabel"
-                                                       Margin="40,0,0,0"
-                                                       Text="{markups:Translate BossFight_Sum}"
-                                                       IsVisible="{Binding IsPartySum}"
-                                                       ToolTip.Tip="{markups:Translate Meter_PartySumTip}" />
+                                            <!-- The overview's Sum row (Add overview sum row) with a hover text of its own. -->
+                                            <Panel Grid.Column="1" IsVisible="{Binding IsPartySum}">
+                                                <TextBlock Classes="BossFightSumLabel"
+                                                           Margin="40,0,0,0"
+                                                           Text="{markups:Translate BossFight_Sum}"
+                                                           IsVisible="{Binding !IsOverviewSum}"
+                                                           ToolTip.Tip="{markups:Translate Meter_PartySumTip}" />
+                                                <TextBlock Classes="BossFightSumLabel"
+                                                           Margin="40,0,0,0"
+                                                           Text="{markups:Translate BossFight_Sum}"
+                                                           IsVisible="{Binding IsOverviewSum}"
+                                                           ToolTip.Tip="{markups:Translate Meter_OverviewSumTip}" />
+                                            </Panel>
                                             <Border Grid.Column="2"
                                                     Classes="MeterSamePlayer"
                                                     IsVisible="{Binding IsRepeated}"
@@ -1449,6 +2026,33 @@
                         </DataTemplate>
                     </controls:AnimatedItemsView.ItemTemplate>
                 </controls:AnimatedItemsView>
+
+                <!-- Or your skills in their place (MainViewModel.SkillHeads, SkillRows: none while it shows players), 22 high
+                     as a boss fight's rows, as many as Visible rows. -->
+                <ContentControl x:Name="SkillHeads"
+                                Content="{Binding SkillHeads}"
+                                ContentTemplate="{StaticResource SkillColumnHeaderTemplate}" />
+                <controls:AnimatedItemsView ItemsSource="{Binding SkillRows}"
+                                            IsVisible="{Binding ShowsSkills}"
+                                            IsSelectionEnabled="False"
+                                            MaxVisibleItems="{Binding VisibleRows}"
+                                            ItemHeight="22"
+                                            ItemSpacing="2"
+                                            MoveDuration="0:0:0.16"
+                                            AddRemoveDuration="0:0:0.14"
+                                            AddRemoveOffset="16"
+                                            ItemTemplate="{StaticResource SkillRowTemplate}">
+                    <controls:AnimatedItemsView.EmptyTemplate>
+                        <DataTemplate x:DataType="vm:MainViewModel">
+                            <Border Padding="0,10">
+                                <TextBlock Classes="OverlayMutedText OverlayEmptyStateText"
+                                           Text="{markups:Translate Empty_Skills}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </Border>
+                        </DataTemplate>
+                    </controls:AnimatedItemsView.EmptyTemplate>
+                </controls:AnimatedItemsView>
             </StackPanel>
 
             <StackPanel Grid.Row="3"
@@ -1484,19 +2088,24 @@
         <Border x:Name="BottomBar"
                 Grid.Row="5"
                 Classes="MainHudFooter">
-            <Grid ColumnDefinitions="*,Auto"
+            <!-- The meter is never narrower than the status dots, the ping and everything on the right need
+                 (MainWindow.MeasureFooter); the FPS and the odyle may still be cut off. -->
+            <Grid x:Name="BottomBarGrid"
+                  ColumnDefinitions="*,Auto"
                   ColumnSpacing="6"
                   Margin="2,0">
                 <!-- Clipped: on the narrowest meter (334 px) with a boss time limit's DPS check, the FPS's end is cut off
                      rather than drawn over the figures on the right. Its left end in line with the title bar's first icon. -->
-                <StackPanel Orientation="Horizontal"
+                <StackPanel x:Name="BottomBarLeft"
+                            Orientation="Horizontal"
                             Grid.Column="0"
                             Margin="6,0,0,0"
                             Spacing="6"
                             VerticalAlignment="Center"
                             ClipToBounds="True"
                             ToolTip.Tip="{Binding Status}">
-                    <StackPanel Orientation="Horizontal"
+                    <StackPanel x:Name="BottomBarDots"
+                                Orientation="Horizontal"
                                 Spacing="4"
                                 VerticalAlignment="Center">
                         <Border Classes="BottomBarStatusIndicator"
@@ -1587,36 +2196,305 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1"
+                <StackPanel x:Name="BottomBarRight"
+                            Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="3"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Right">
-                    <!-- The group's recovery time, with its column. -->
-                    <controls:NumericBlock Classes="BottomBarMetric BottomBarTotalUnhealedHealth"
-                                           IsVisible="{Binding CombatantColumns.ShowRecoveryTimeColumn}"
-                                           Value="{Binding TotalRecoveryTime}"
-                                           Formatter="{Binding TotalRecoveryTime, Converter={x:Static controls:FightGraph.SecondsFormatter}}"
-                                           StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
-                                           ToolTip.Tip="{markups:Translate Footer_RecoveryTimeTip}"
-                                           Margin="0,0,5,0"
-                                           HorizontalAlignment="Right"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
+                    <!-- Your own values as picked under Settings → DPS meter → Bottom bar (the user's wish, 21 Dec 2026), in
+                         the order of the meter's columns, each as your row has it in what the bar counts (OwnRow, "–" while
+                         you're not in it): a boss fight you're in while it goes on, else the table, or with the Dungeon
+                         overview hidden the fight in its place; Taken*, UHS* and Rec.* beside your own, the total DPS and
+                         the time beside them alike (MainViewModel.RefreshFooterTotals, build 143). Hidden while it shows
+                         none, so the bar keeps no gap for it. -->
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                          IsVisible="{Binding CombatantColumns.ShowsFooterColumns}"
+                          VerticalAlignment="Center">
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecond}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecond}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.DamagePerSecond}"
+                                               Formatter="N0"
+                                               UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Suffix="{Binding OwnRow.DamagePerSecond, Converter={x:Static views:MainWindow.PerSecond}}"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DpsTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
 
-                    <controls:NumericBlock Classes="BottomBarMetric BottomBarTotalUnhealedHealth"
-                                           IsVisible="{Binding CombatantColumns.ShowUnhealedHealthColumn}"
-                                           Value="{Binding TotalUnhealedHealthSeconds}"
-                                           Formatter="N0"
-                                           UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
-                                           CompactThreshold="1000"
-                                           CompactSignificantDigits="3"
-                                           StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
-                                           ToolTip.Tip="{markups:Translate Footer_UnhealedHealthTip}"
-                                           Margin="0,0,5,0"
-                                           HorizontalAlignment="Right"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.TotalDamage}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.TotalDamage}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.Damage}"
+                                               Formatter="N0"
+                                               UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DamageTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.HealingPerSecond}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.HealingPerSecond}}"
+                                               Classes="BottomBarMetric OverlayRowHealing"
+                                               Value="{Binding OwnRow.HealingPerSecond}"
+                                               Formatter="N0"
+                                               UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Suffix="{Binding OwnRow.HealingPerSecond, Converter={x:Static views:MainWindow.PerSecond}}"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_HpsTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.TotalHealing}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.TotalHealing}}"
+                                               Classes="BottomBarMetric OverlayRowHealing"
+                                               Value="{Binding OwnRow.Healing}"
+                                               Formatter="N0"
+                                               UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_HealingTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <!-- Taken, UHS and Rec.: yours, then right after it the starred one (the user's wish, 21 Dec 2026),
+                             you and your party's added up whatever the Statistics scope (MainViewModel.PartyHealerTotals, a
+                             fight's Sum row), each shown while picked. -->
+                        <StackPanel Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.DamageTaken}}"
+                                    Orientation="Horizontal">
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.DamageTaken}}"
+                                                   Classes="BottomBarMetric OverlayRowDamageTaken"
+                                                   Value="{Binding OwnRow.DamageTaken}"
+                                                   Formatter="N0"
+                                                   UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                                   CompactThreshold="1000"
+                                                   CompactSignificantDigits="3"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate ColumnHeader_DamageTakenTip, Format=Footer_OwnTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterPartyColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.DamageTaken}}"
+                                                   Classes="BottomBarMetric OverlayRowDamageTaken"
+                                                   Value="{Binding TotalDamageTaken}"
+                                                   Formatter="N0"
+                                                   UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                                   CompactThreshold="1000"
+                                                   CompactSignificantDigits="3"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate Footer_DamageTakenTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.UnhealedHealth}}"
+                                    Orientation="Horizontal">
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.UnhealedHealth}}"
+                                                   Classes="BottomBarMetric OverlayRowUnhealedHealth"
+                                                   Value="{Binding OwnRow.UnhealedHealthSeconds}"
+                                                   Formatter="N0"
+                                                   UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                                   CompactThreshold="1000"
+                                                   CompactSignificantDigits="3"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate ColumnHeader_UnhealedHealthTip, Format=Footer_OwnTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterPartyColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.UnhealedHealth}}"
+                                                   Classes="BottomBarMetric BottomBarTotalUnhealedHealth"
+                                                   Value="{Binding TotalUnhealedHealthSeconds}"
+                                                   Formatter="N0"
+                                                   UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                                   CompactThreshold="1000"
+                                                   CompactSignificantDigits="3"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate Footer_UnhealedHealthTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.RecoveryTime}}"
+                                    Orientation="Horizontal">
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.RecoveryTime}}"
+                                                   Classes="BottomBarMetric OverlayRowUnhealedHealth"
+                                                   Value="{Binding OwnRow.RecoveryTime}"
+                                                   Formatter="{Binding OwnRow.RecoveryTime, Converter={x:Static controls:FightGraph.SecondsFormatter}}"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate ColumnHeader_RecoveryTimeTip, Format=Footer_OwnTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                            <controls:NumericBlock IsVisible="{Binding CombatantColumns.FooterPartyColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.RecoveryTime}}"
+                                                   Classes="BottomBarMetric BottomBarTotalUnhealedHealth"
+                                                   Value="{Binding TotalRecoveryTime}"
+                                                   Formatter="{Binding TotalRecoveryTime, Converter={x:Static controls:FightGraph.SecondsFormatter}}"
+                                                   StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                                   ToolTip.Tip="{markups:Translate Footer_RecoveryTimeTip}"
+                                                   Margin="3,0,5,0"
+                                                   HorizontalAlignment="Right"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.Aggro}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.Aggro}}"
+                                               Classes="BottomBarMetric OverlayRowAggro"
+                                               Value="{Binding OwnRow.AggroShare}"
+                                               Formatter="P0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_AggroTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.Stagger}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.Stagger}}"
+                                               Classes="BottomBarMetric OverlayRowStagger"
+                                               Value="{Binding OwnRow.StaggerShare}"
+                                               Formatter="P0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_StaggerTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.Kills}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.Kills}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.Kills}"
+                                               Formatter="N0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_KillsTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.LastHits}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.LastHits}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.LastHits}"
+                                               Formatter="N0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_LastHitsTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.Credited}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.Credited}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.Credited}"
+                                               Formatter="N0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_CreditedTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.Deaths}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.Deaths}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.Deaths}"
+                                               Formatter="N0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DeathsTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.TimeAlive}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.TimeAlive}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.TimeAlive}"
+                                               Formatter="#,##0' s'"
+                                               Suffix="{Binding OwnRow.TimeAliveShare}"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_TimeAliveTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecondAlive}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.DamagePerSecondAlive}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.DamagePerSecondAlive}"
+                                               Formatter="N0"
+                                               UseCompactNotation="{Binding CombatantColumns.UseCompactMainMetrics}"
+                                               CompactThreshold="1000"
+                                               CompactSignificantDigits="3"
+                                               Suffix="{Binding OwnRow.DamagePerSecondAliveSuffix}"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_DpsAliveTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <!-- The combat power as the meter's rows write it ("192k"), so a text. -->
+                        <TextBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}"
+                                   IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.CombatPower}}"
+                                   Classes="BottomBarMetric"
+                                   Text="{Binding OwnRow.CombatPowerText}"
+                                   ToolTip.Tip="{markups:Translate ColumnHeader_CombatPowerTip, Format=Footer_OwnTip}"
+                                   Margin="3,0,5,0"
+                                   HorizontalAlignment="Right"
+                                   TextAlignment="Right" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.GearScore}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.GearScore}"
+                                               Formatter="0"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_GearScoreTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+
+                        <controls:NumericBlock Grid.Column="{Binding CombatantColumns.Order, Converter={x:Static views:MainWindow.ColumnOf}, ConverterParameter={x:Static vm:CombatantSortMetric.BossShare}}"
+                                               IsVisible="{Binding CombatantColumns.FooterColumns, Converter={x:Static views:MainWindow.InFooter}, ConverterParameter={x:Static vm:CombatantSortMetric.BossShare}}"
+                                               Classes="BottomBarMetric"
+                                               Value="{Binding OwnRow.BossShareRatio}"
+                                               Formatter="P1"
+                                               StableWidthScopeKey="{Binding NumericStableWidthScopeKey}"
+                                               ToolTip.Tip="{markups:Translate ColumnHeader_BossShareTip, Format=Footer_OwnTip}"
+                                               Margin="3,0,5,0"
+                                               HorizontalAlignment="Right"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+                    </Grid>
 
                     <controls:NumericBlock Classes="BottomBarMetric BottomBarTotalDps"
                                            IsVisible="{Binding CombatantColumns.ShowTotalDamagePerSecond}"
@@ -1655,7 +2533,8 @@
                          Here in the bottom right corner while the meter grows downward, top left in the title line
                          while it grows upward. Shown while the overlay has focus and the meter is open
                          (OverlayTheme). -->
-                    <Border Classes="MeterGrip"
+                    <Border x:Name="BottomBarGrip"
+                            Classes="MeterGrip"
                             Cursor="BottomRightCorner"
                             VerticalAlignment="Bottom"
                             IsVisible="{Binding !SettingsFlyout.MeterGrowsUp}"

@@ -145,20 +145,22 @@ internal static class MeterGeometry
     }
 
     // The first of the meter's tables in body that shows (MainWindow.MeasureColumns): a Grid with the class MeterTable (the
-    // column heads, a pull's rows, its Sum row, the main table's rows). Only those are asked for their columns: on a Grid
-    // without any that getter makes an empty list without a new measure (Avalonia#13509, open in 12.2.1), and its next
-    // arrange at another width threw, the crash of 10 Dec 2026 (a boss name's marquee in the boss bar above the tables).
-    internal static Grid? FirstTable(Visual body) =>
-        body.GetVisualDescendants().OfType<Grid>().FirstOrDefault(static grid => grid.IsEffectivelyVisible && grid.Classes.Contains("MeterTable"));
+    // column heads, a pull's rows, its Sum row, the main table's rows), or SkillTable for the solo meter's (its heads and
+    // rows). Only those are asked for their columns: on a Grid without any that getter makes an empty list without a new
+    // measure (Avalonia#13509, open in 12.2.1), and its next arrange at another width threw, the crash of 10 Dec 2026 (a boss
+    // name's marquee in the boss bar above the tables).
+    internal static Grid? FirstTable(Visual body, string table = "MeterTable") =>
+        body.GetVisualDescendants().OfType<Grid>().FirstOrDefault(grid => grid.IsEffectivelyVisible && grid.Classes.Contains(table));
 
     // The meter's tables in body that don't show (a pull's section after its fight, a folded pull, the heads turned off),
-    // given their columns anew once the columns move (MainWindow): a Grid's columns learn their widths only in its measure,
-    // which a hidden one skips, so such a table still held in the shared size groups, which go by place, the widths of what
-    // stood at each place where it last showed, and a column moved past hidden ones left a gap that wide where it had stood
-    // until that table showed again. New columns hold nothing until then.
+    // given their columns anew once the columns move or the solo meter's change (MainWindow): a Grid's columns learn their
+    // widths only in its measure, which a hidden one skips, so such a table still held in the shared size groups, which go
+    // by place, the widths of what stood at each place where it last showed, and a column moved past hidden ones left a gap
+    // that wide where it had stood until that table showed again. New columns hold nothing until then.
     internal static void ForgetHiddenWidths(Visual body)
     {
-        foreach (var table in body.GetVisualDescendants().OfType<Grid>().Where(static grid => !grid.IsEffectivelyVisible && grid.Classes.Contains("MeterTable")))
+        foreach (var table in body.GetVisualDescendants().OfType<Grid>()
+                     .Where(static grid => !grid.IsEffectivelyVisible && (grid.Classes.Contains("MeterTable") || grid.Classes.Contains("SkillTable"))))
             table.ColumnDefinitions = [.. table.ColumnDefinitions.Select(static column => new ColumnDefinition(column.Width) { SharedSizeGroup = column.SharedSizeGroup })];
     }
 

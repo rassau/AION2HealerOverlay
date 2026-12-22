@@ -225,7 +225,7 @@ public sealed class FightTimeline
 
     // The players' recovery time second by second: their UHS so far ÷ their damage taken so far while their missing HP
     // counted (the meter's CountedDamageTakenAmount; all of it without Counted). Whoever missed no HP in the whole fight is
-    // left out, as the meter's bottom bar leaves them out: their damage taken has no UHS beside it.
+    // left out, as the meter's bottom bar's Rec.* leaves them out: their damage taken has no UHS beside it.
     public static double[] RecoveryTime(FightTimeline timeline, IEnumerable<int> players)
     {
         var known = players

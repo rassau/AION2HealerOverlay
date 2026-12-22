@@ -1105,10 +1105,10 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
 
     // The sum line of a metric (and the overview's UHS*, Taken*, Rec.*), as the meter's sums have it (the user's wish, 10 Dec
     // 2026): the players the Statistics scope takes in, by the pull's own context (the live scene's, a history entry's, a
-    // compared run's); UHS, the damage taken and the recovery time always you and your party, as the bottom bar has them
-    // (MainViewModel.InHealerGroup, by whose missing HP counted in the pull's journal), which also leaves the force's other
-    // parties out of the live scene and of entries saved by 1.0.122 or from build 124 on, all of which count them, and
-    // anyone else out of those saved before 1.0.122. Each player's own curve stays whole.
+    // compared run's); UHS, the damage taken and the recovery time always you and your party, as the bottom bar's UHS*,
+    // Taken* and Rec.* (MainViewModel.InHealerGroup, by whose missing HP counted in the pull's journal), which also leaves the
+    // force's other parties out of the live scene and of entries saved by 1.0.122 or from build 124 on, all of which count
+    // them, and anyone else out of those saved before 1.0.122. Each player's own curve stays whole.
     private double[] PartyTotal(FightData data, FightMetric metric)
     {
         var timeline = data.Timeline;
@@ -1123,7 +1123,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         foreach (var player in players)
         {
             // The party's damage taken (Taken*): what each took while their missing HP counted (GroupPresence), of those who
-            // missed HP in the pull, as Rec.* beside it, the bottom bar and the Sum row go by (one whose max HP isn't known
+            // missed HP in the pull, as Rec.* beside it, the bottom bar's and the Sum row go by (one whose max HP isn't known
             // has none); all of it in an entry saved before build 122.
             if (metric == FightMetric.DamageTaken && timeline.Values[player][(int)FightMetric.UnhealedHealth].Sum() <= 0)
                 continue;

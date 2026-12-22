@@ -116,6 +116,12 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     [ObservableProperty]
     public partial bool IsCalibrating { get; set; }
 
+    // On a dungeon's map (WorkflowTriggerTracker.IsDungeon) as of the last frame, for the zoom the map frame keeps for them
+    // (MapWindow; the user's report, 20 Dec 2026); from the map you're on as the frame opens.
+    // ponytail: an overlay started inside a dungeon may go by the other zoom until the game names the map, at the next
+    // map change at the latest (WorkflowTriggerTracker saw the Abyss unnamed for minutes).
+    internal bool InDungeon { get; private set; } = WorkflowTriggerTracker.IsDungeon(captureService.Scene.Owner.Boundary.CurrentMapId);
+
     public SettingsFlyoutViewModel Settings => settings;
 
     // Any players to draw: the players in sight are read only then.
@@ -123,6 +129,7 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
     public void ProcessUiFrame()
     {
+        OnMap(captureService.Scene.Owner.Boundary.CurrentMapId);
         if (!captureService.IsDriverActive)
         {
             UpdateMarks(null, false, 0);
@@ -181,6 +188,13 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         }
 
         UpdateMarks(me, guessed, now, _seen, _players, self, readAnew, _partyHp);
+    }
+
+    // The map you're on (InDungeon); 0, not known yet or between maps, keeps the last.
+    internal void OnMap(uint mapId)
+    {
+        if (mapId != 0)
+            InDungeon = WorkflowTriggerTracker.IsDungeon(mapId);
     }
 
     // The start of the map frame `now` is in, on the capture clock: whole multiples of 1000 / Map frame rate ms.

@@ -71,7 +71,8 @@ public static class CombatContributionResolver
         if (packet.Strength == CombatPacketEvidenceStrength.Default &&
             packet.HasCandidate &&
             CombatContributionAdmission.IsCandidateAdmissible(sourceId, targetId, packet.Candidate!.Value) &&
-            !IsNonHealthEffect(in semantic))
+            (!IsNonHealthEffect(in semantic) ||
+             packet.Rule != CombatPacketRule.CompactDirectValue && packet.Candidate.Value.Metric == CombatMetricKind.Damage && DealsDirectDamage(in semantic)))
         {
             return CreateContribution(
                 packet.Candidate.Value,
@@ -185,6 +186,16 @@ public static class CombatContributionResolver
     private static bool IsNonHealthEffect(in CombatSemanticEvidence semantic) =>
         semantic.Match == CombatSemanticMatchKind.ExactNode &&
         semantic.Resource.Semantics == SkillSemanticValue.KnownNonQuantified;
+
+    // ponytail: the game data classes a DoT detonation (likely Explode_Dot or Multiply_Dot) that way too, but its skill slot
+    // deals direct damage and its value is HP: Elemental Fusion, Hellfire - Max and Triniel's Dagger lost 6 M of a 62.7 M
+    // boss (18 Dec 2026), and their hits match the boss's HP and the game's numbers. Those came as ordinary values, so a
+    // compact one stays refused (TryResolve), the shape of the non-HP values known (Benevolence's stamina in its test).
+    // Ceiling: a non-HP rider sent as an ordinary value in a damaging slot would count as damage, such as the "MP damage"
+    // of Siphon or the Assault skills if the game sends one (never seen); check such hits against the target's HP, and
+    // class the effect types in the packs if one shows.
+    private static bool DealsDirectDamage(in CombatSemanticEvidence semantic) =>
+        semantic.Resource.Slot is { } slot && (slot.DirectSemantics.QuantifiedFacets & SkillQuantifiedFacet.DirectDamage) != 0;
 
     private static CombatPacketRule ResolveTracePacketRule(
         in CombatWireObservation observation,

@@ -60,6 +60,8 @@ internal sealed class IconGeometries : ResourceDictionary
         // The player recap frame (Lucide's user-check) and the player history (Lucide's book-user), build 128.
         Add("user-check", Geometry("M16 11l2 2 4-4M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"));
         Add("book-user", Geometry("M15 13a3 3 0 1 0-6 0M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20M14 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"));
+        // The centre line (Lucide's separator-vertical), build 146.
+        Add("separator-vertical", Geometry("M12 3v18M8 8l-4 4 4 4M16 16l4-4-4-4"));
         // The rotation explorer (the meter's navigation): a shared opener, a root and one cast, then two branches, read left
         // to right like its plane.
         Add("rotation-tree", Geometry("M1 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM8 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM5 12h3M12 12C15.5 12 15.5 5 19 5M12 12C15.5 12 15.5 19 19 19M19 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM19 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"));

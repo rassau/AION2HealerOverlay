@@ -174,7 +174,9 @@
                         MinWidth="240"
                         IsVisible="{Binding IsCalibrating}">
                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                        <TextBlock Text="{markups:Translate Playback_Label_Zoom}" ToolTip.Tip="{markups:Translate Map_ZoomTip}" />
+                        <!-- In a dungeon its row reads Dungeon zoom: the dungeons keep a zoom of their own (MapWindow.FollowMap). -->
+                        <TextBlock x:Name="ZoomLabel" Text="{markups:Translate Playback_Label_Zoom}" ToolTip.Tip="{markups:Translate Map_ZoomTip}" />
+                        <TextBlock x:Name="DungeonZoomLabel" Text="{markups:Translate Map_DungeonZoom}" ToolTip.Tip="{markups:Translate Map_ZoomTip}" IsVisible="False" />
                         <Slider x:Name="ZoomSlider"
                                 Grid.Column="1"
                                 Classes="SettingsScaleSlider"

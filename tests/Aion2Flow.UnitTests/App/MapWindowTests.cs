@@ -31,7 +31,8 @@ namespace Cloris.Aion2Flow.Tests.App;
 // for (not level-1 creatures; see MapViewModelTests) and shows the zoom and the stretch under the map, which move the marks
 // as they move and are kept once let go; the marks look as Settings → Map sets them (MapViewTests draws them). Fit to
 // minimap under them lays the frame over a minimap in a made-up read of the screen (MinimapFitTests.Scene) and keeps it;
-// one test reads the real screen, only where its own windows are. The NPC codes are the game data's.
+// one test reads the real screen, only where its own windows are. Dungeons keep a zoom of their own. The NPC codes are
+// the game data's.
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MapWindowTests
 {
@@ -176,6 +177,68 @@ public sealed class MapWindowTests
                 Dispatcher.UIThread.RunJobs();
                 ClearCapture();
             }
+        });
+    }
+
+    // The zoom kept apart for dungeons (the user's report, 20 Dec 2026): on a dungeon's map (Cradle of Nihility's, 600121)
+    // the marks at the dungeons' zoom, 200 m at first, the slider showing it and its row reading Dungeon zoom, nothing kept
+    // by the switch; moved and let go there, kept as the dungeons' zoom only; a map not known yet (0) keeps it; in a town
+    // (1110) the zoom there as it was, the row reading Zoom again, and moved and let go there, kept as that one only; back
+    // in a dungeon the dungeons' zoom as kept.
+    [Fact]
+    public void Dungeons_Keep_A_Zoom_Of_Their_Own()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                var map = window.DataContext;
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.Draw();
+                Assert.Equal((false, "299 m", 299), (map.InDungeon, window.ZoomValue.Text, window.View.Drawn.Scale.MetersAcross));
+                Assert.Equal((true, false), (window.ZoomLabel.IsVisible, window.DungeonZoomLabel.IsVisible));
+
+                map.OnMap(600_121);
+                window.Draw();
+                Assert.Equal(("200 m", 200), (window.ZoomValue.Text, window.View.Drawn.Scale.MetersAcross));
+                Assert.Equal((false, true, services.Localization["Map_DungeonZoom"]), (window.ZoomLabel.IsVisible, window.DungeonZoomLabel.IsVisible, window.DungeonZoomLabel.Text));
+                Assert.Equal((299, 200), Kept());
+
+                window.ZoomSlider.Value = 120;
+                window.ZoomSlider.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Left });
+                Dispatcher.UIThread.RunJobs();
+                window.Draw();
+                Assert.Equal((120, (299, 120)), (window.View.Drawn.Scale.MetersAcross, Kept()));
+
+                map.OnMap(0);
+                window.Draw();
+                Assert.Equal(("120 m", 120), (window.ZoomValue.Text, window.View.Drawn.Scale.MetersAcross));
+
+                map.OnMap(1_110);
+                window.Draw();
+                Assert.Equal(("299 m", 299, true, false), (window.ZoomValue.Text, window.View.Drawn.Scale.MetersAcross, window.ZoomLabel.IsVisible, window.DungeonZoomLabel.IsVisible));
+                Assert.Equal((299, 120), Kept());
+                window.ZoomSlider.Value = 450;
+                window.ZoomSlider.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((450, 120), Kept());
+
+                map.OnMap(600_121);
+                window.Draw();
+                Assert.Equal(("120 m", 120, (450, 120)), (window.ZoomValue.Text, window.View.Drawn.Scale.MetersAcross, Kept()));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            (int, int) Kept() => (services.SettingsService.Current.MapMetersAcross, services.SettingsService.Current.MapDungeonMetersAcross);
         });
     }
 
@@ -382,6 +445,66 @@ public sealed class MapWindowTests
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
                 ClearCapture();
+            }
+        });
+    }
+
+    // Fit to minimap in a dungeon (the user's report, 20 Dec 2026), without your position: the dungeons' default zoom,
+    // 200 m, kept as theirs only (the zoom everywhere else stays as kept), the body's place and size and the stretch (back to
+    // 100 %) for both, as before; out of the dungeon the zoom there with Fit's stretch.
+    [Fact]
+    public void Fit_In_A_Dungeon_Keeps_The_Dungeons_Zoom()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new MapServices();
+            ClearCapture();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                var map = window.DataContext;
+                window.CalibrateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                services.SettingsService.Update(static s => (s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent) = (450, 150, 110));
+                window.StretchXSlider.Value = 110;
+                map.OnMap(600_121);
+                window.Draw();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.Equal(new MapScale(150, 110, 100), window.View.Drawn.Scale);
+                var scaling = window.RenderScaling;
+                var panel = window.BodyOnScreen().Position + new PixelPoint(23, -17);
+                MinimapFitResult? expected = null;
+                window.GrabScreen = area =>
+                {
+                    var grab = Minimap(area, panel);
+                    expected = MinimapFit.Fit(grab, area, scaling, [], MinimapFit.DungeonMetersAcross);
+                    return Task.FromResult<byte[]?>(grab);
+                };
+
+                ClickFit(window);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+
+                Assert.True(expected is { Dots: 0, Scale: { MetersAcross: 200, StretchXPercent: 100, StretchYPercent: 100 } }, $"{expected}");
+                var found = expected.Value;
+                Assert.Equal(found.Corner, window.BodyOnScreen().Position);
+                Assert.Equal(("200 m", "100 %", "100 %"), (window.ZoomValue.Text, window.StretchXValue.Text, window.StretchYValue.Text));
+                window.Draw();
+                Assert.Equal(new MapScale(200, 100, 100), window.View.Drawn.Scale);
+                var kept = services.SettingsService.Current;
+                Assert.Equal((found.Width, found.Height, 450, 200, 100, 100),
+                    (kept.MapWidth, kept.MapHeight, kept.MapMetersAcross, kept.MapDungeonMetersAcross, kept.MapStretchXPercent, kept.MapStretchYPercent));
+                Assert.Equal(string.Format(CultureInfo.CurrentCulture, services.Localization["Map_FitDefault"], 200), window.FitResult.Text);
+
+                map.OnMap(1_110);
+                window.Draw();
+                Assert.Equal(("450 m", new MapScale(450, 100, 100)), (window.ZoomValue.Text, window.View.Drawn.Scale));
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
             }
         });
     }

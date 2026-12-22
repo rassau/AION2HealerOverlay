@@ -62,4 +62,7 @@ public static class StateCodes
     // EntityId their entity on this map, Value0 the map (0: between maps, or gone: their character's tie moved to another
     // entity), Value1 which copy of it, DetailRaw 1 while they're in your sight (so in your copy), else 0. Read as OwnPlace.
     public const int MemberPlace = -116;
+    // The game's "dungeon cleared" (0x0044, or 0x0244 with the body 00 00; DungeonCleared), at a dungeon's last boss; no
+    // entity. Once one came, the time of an "All fights" scene ends at its last hit (SceneProjectionState.RunningEnd, b139).
+    public const int DungeonCleared = -117;
 }

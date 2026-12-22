@@ -1,5 +1,6 @@
 using Cloris.Aion2Flow.Collections;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using CommunityToolkit.Mvvm.Input;
 
@@ -40,7 +41,36 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
         }
     }
 
-    public bool IsSumVisible => ShowSum && HasSum && IsExpanded;
+    public bool IsSumVisible => ShowSum && HasSum && IsExpanded && !ShowsSkills;
+
+    // Your skills in place of the players (the solo meter, MainViewModel.RefreshSkills): the players' heads and rows show
+    // while the fight is open and doesn't show them; the skills' heads and rows are there only while it does, so a fight
+    // that doesn't builds none (MainWindow.axaml).
+    public SkillTable Skills { get; } = new(frameBatchService, columns);
+
+    public bool ShowsSkills
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                QueueListsShown();
+        }
+    }
+
+    public bool IsPlayerListVisible => IsExpanded && !ShowsSkills;
+
+    public CombatantColumnLayoutViewModel? SkillHeads => IsExpanded && ShowsSkills ? Skills.Columns : null;
+
+    public KeyedObservableCollection<SkillBaseKey, SkillMeterRowViewModel>? SkillRows => IsExpanded && ShowsSkills ? Skills.Rows : null;
+
+    private void QueueListsShown()
+    {
+        QueueFramePropertyChanged(nameof(IsSumVisible));
+        QueueFramePropertyChanged(nameof(IsPlayerListVisible));
+        QueueFramePropertyChanged(nameof(SkillHeads));
+        QueueFramePropertyChanged(nameof(SkillRows));
+    }
 
     // What the main view model last filled a fight of the list from (MainViewModel.RefreshBossFights).
     internal MainViewModel.BossFightFill? FilledFrom { get; set; }
@@ -59,7 +89,7 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
             if (SetFrameProperty(ref field, value))
             {
                 QueueFramePropertyChanged(nameof(IsDpsCheckVisible));
-                QueueFramePropertyChanged(nameof(IsSumVisible));
+                QueueListsShown();
             }
         }
     } = isExpanded;
@@ -149,8 +179,8 @@ public sealed partial class BossFightViewModel(UiFrameBatchService frameBatchSer
 
     // The rows added up, once they're filled (MainViewModel.FillBossFight); the shares become the group's. UHS, the damage
     // taken and the recovery time are you and your party's whatever the Statistics scope (the user's wish, 10 Dec 2026), as
-    // the bottom bar has them (MainViewModel.PartyHealerTotals): their UHS, the damage they took while it counted (Taken*,
-    // not the column above added up), and the one over the other.
+    // the bottom bar's UHS*, Taken* and Rec.* (MainViewModel.PartyHealerTotals): their UHS, the damage they took while it
+    // counted (not the column above added up), and the one over the other.
     internal void RefreshSum((double Unhealed, double Taken) party)
     {
         HasSum = Rows.Count >= 2;

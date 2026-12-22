@@ -476,9 +476,11 @@ public sealed class SettingsWindowTests
         });
     }
 
-    // DPS meter: "Add boss sum row" is off at first, says on hover what the row adds up, and a click turns it on (kept).
+    // DPS meter: "Add overview sum row" (build 140) right before "Add boss sum row", both off at first, each saying on hover
+    // what its row adds up, and taking clicks whatever the party rows below; a click turns each on (kept), the other left
+    // alone.
     [Fact]
-    public void The_Meter_Tab_Turns_The_Boss_Sum_Row_On()
+    public void The_Meter_Tab_Turns_The_Overview_And_Boss_Sum_Rows_On()
     {
         AvaloniaTestHost.Run(() =>
         {
@@ -495,15 +497,23 @@ public sealed class SettingsWindowTests
                     new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
                 window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
                 Dispatcher.UIThread.RunJobs();
-                var row = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single().FindControl<Menu>("MeterBossSumMenu")!.Items.Cast<MenuItem>().Single();
-                Assert.True(row.IsEffectivelyVisible);
-                Assert.False(settings.ShowBossSumRow);
-                Assert.Equal(localization["Settings_BossSumRowTip"], ToolTip.GetTip(row));
+                var rows = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single().FindControl<Menu>("MeterBossSumMenu")!.Items.Cast<MenuItem>().ToArray();
+                Assert.Equal(2, rows.Length);
+                var (overview, row) = (rows[0], rows[1]);
+                Assert.All(rows, static each => Assert.True(each.IsEffectivelyVisible && each.IsEnabled));
+                Assert.Equal((false, false), (settings.ShowOverviewSumRow, settings.ShowBossSumRow));
+                Assert.Equal(localization["Settings_OverviewSumRow"], Header(overview)[0]);
+                Assert.Equal([localization["Settings_OverviewSumRowTip"], localization["Settings_BossSumRowTip"]], rows.Select(static each => ToolTip.GetTip(each) as string));
 
                 row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(settings.ShowBossSumRow);
+                Assert.Equal((false, true), (settings.ShowOverviewSumRow, settings.ShowBossSumRow));
                 Assert.True(new SettingsService(settingsService.FilePath).Current.ShowBossSumRow);
+
+                overview.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((true, true), (settings.ShowOverviewSumRow, settings.ShowBossSumRow));
+                Assert.True(new SettingsService(settingsService.FilePath).Current.ShowOverviewSumRow);
             }
             finally
             {
@@ -627,6 +637,150 @@ public sealed class SettingsWindowTests
                 Assert.True(settings.ShowDeathsColumn);
                 Assert.True(new SettingsService(settingsService.FilePath).Current.ShowDeathsColumn);
                 Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(deaths)[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // DPS meter (build 142): "Bottom bar" right after the rows of Main window metrics, Column headings and Meter records,
+    // before Dungeon overview, says how many of its 21 values the bar shows (none at first); its submenu has a Show/Hide for
+    // each column, named by the meter's headings in their first order, with the column's hover text, Taken*, UHS* and Rec.*
+    // (build 145) each right after its own with the bar's, and stays open on a click. A click shows the value in the bar
+    // (kept) and the row says so, a starred one's too.
+    [Fact]
+    public void The_Meter_Tab_Picks_Your_Values_For_The_Bottom_Bar()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var menu = view.FindControl<Menu>("MeterFooterMenu")!;
+                var panel = (StackPanel)menu.Parent!;
+                var metrics = (Menu)view.FindControl<MenuItem>("MainMetricVisibilityMenuItem")!.Parent!;
+                Assert.Equal(panel.Children.IndexOf(metrics) + 1, panel.Children.IndexOf(menu));
+                Assert.Equal(panel.Children.IndexOf(view.FindControl<Menu>("MeterOverviewMenu")!) - 1, panel.Children.IndexOf(menu));
+                var row = menu.Items.Cast<MenuItem>().Single();
+                Assert.True(row.IsEffectivelyVisible);
+                Assert.Equal([localization["Settings_FooterColumns"], "0/21"], Header(row));
+                Assert.Equal(localization["Settings_FooterColumnsTip"], ToolTip.GetTip(row));
+
+                var items = row.Items.Cast<MenuItem>().ToArray();
+                string[] headings = ["Dps", "Damage", "Hps", "Healing", "DamageTaken", "UnhealedHealth", "RecoveryTime", "Aggro", "Stagger", "Kills", "LastHits",
+                    "Credited", "Deaths", "TimeAlive", "DpsAlive", "CombatPower", "GearScore", "BossShare"];
+                string[] keys = [.. headings.SelectMany(static heading => heading is "DamageTaken" or "UnhealedHealth" or "RecoveryTime"
+                    ? [$"ColumnHeader_{heading}", $"Footer_{heading}"]
+                    : new[] { $"ColumnHeader_{heading}" })];
+                Assert.Equal(keys.Select(key => localization[key]), items.Select(static item => Header(item)[0]));
+                Assert.All(items, item => Assert.Equal(localization["Settings_MainMetricVisibility_Hide"], Header(item)[1]));
+                Assert.All(items, static item => Assert.True(item.StaysOpenOnClick));
+                Assert.Equal(keys.Select(key => localization[$"{key}Tip"]), items.Select(static item => ToolTip.GetTip(item) as string));
+
+                var kills = items[Array.IndexOf(keys, "ColumnHeader_Kills")];
+                kills.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal([CombatantSortMetric.Kills], settings.FooterColumnsShown);
+                Assert.Equal(["Kills"], new SettingsService(settingsService.FilePath).Current.MeterFooterColumns);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(kills)[1]);
+                Assert.Equal("1/21", Header(row)[1]);
+
+                var uhs = items[Array.IndexOf(keys, "Footer_UnhealedHealth")];
+                uhs.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal([CombatantSortMetric.UnhealedHealth], settings.FooterPartyColumnsShown);
+                Assert.Equal(["UnhealedHealth"], new SettingsService(settingsService.FilePath).Current.MeterFooterPartyColumns);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(uhs)[1]);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Hide"], Header(items[Array.IndexOf(keys, "ColumnHeader_UnhealedHealth")])[1]);
+                Assert.Equal("2/21", Header(row)[1]);
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    // DPS meter (build 144): "Solo content DPS meter" right after Dungeon overview and Boss fight list says how many of its 30
+    // columns show (the eight of the user's wish at first); its submenu has a Show/Hide for each, named as the details name
+    // them, in the tables' order, each with a hover text, and stays open on a click. A click shows the column (kept) and the
+    // row says so. "Always show Solo content DPS meter" below it is off at first; a click turns it on (kept).
+    [Fact]
+    public void The_Meter_Tab_Picks_The_Solo_Content_Columns()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var menu = view.FindControl<Menu>("MeterSoloMenu")!;
+                var panel = (StackPanel)menu.Parent!;
+                Assert.Equal(panel.Children.IndexOf(view.FindControl<Menu>("MeterOverviewMenu")!) + 1, panel.Children.IndexOf(menu));
+                Assert.Equal(2, menu.Items.Count);
+                var (row, always) = ((MenuItem)menu.Items[0]!, (MenuItem)menu.Items[1]!);
+                Assert.True(row.IsEffectivelyVisible);
+                Assert.Equal([localization["Settings_SoloMeterColumns"], "8/30"], Header(row));
+                Assert.Equal(localization["Settings_SoloMeterColumnsTip"], ToolTip.GetTip(row));
+
+                var items = row.Items.Cast<MenuItem>().ToArray();
+                string[] headings = ["ColumnHeader_Dps", "ColumnHeader_Damage", "ColumnHeader_Hps", "ColumnHeader_Healing", "Column_Direct", "MetricShort_PeriodicDamage",
+                    "Column_Max", "Column_Min", "Column_Average", "Metric_HitCount", "MetricShort_PeriodicHits", "Column_Share", "Column_Stagger", "Stat_Critical", "Stat_Perfect",
+                    "Stat_Smite", "Stat_MultiHit", "Stat_Front", "Stat_Back", "Stat_Parry", "Stat_PerfectParry", "Stat_Block", "Stat_PerfectBlock", "Stat_Endurance",
+                    "Stat_Regeneration", "Stat_Evade", "Stat_Invincible", "Metric_DirectHealing", "MetricShort_Hot", "MetricShort_DrainHeal"];
+                Assert.Equal(headings.Select(heading => localization[heading]), items.Select(static item => Header(item)[0]));
+                Assert.All(items, static item => Assert.True(item.StaysOpenOnClick));
+                Assert.All(items, static item => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(item) as string)));
+                Assert.Equal(Enum.GetValues<SkillColumn>().Select(column => localization[Array.IndexOf(SettingsFlyoutViewModel.DefaultSoloColumns, column) >= 0
+                    ? "Settings_MainMetricVisibility_Show"
+                    : "Settings_MainMetricVisibility_Hide"]), items.Select(static item => Header(item)[1]));
+
+                var max = items[(int)SkillColumn.Max];
+                max.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(SkillColumn.Max, settings.SoloColumnsShown);
+                Assert.Contains("Max", new SettingsService(settingsService.FilePath).Current.SoloMeterColumns!);
+                Assert.Equal(localization["Settings_MainMetricVisibility_Show"], Header(max)[1]);
+                Assert.Equal("9/30", Header(row)[1]);
+
+                Assert.Equal([localization["Settings_SoloMeterAlways"], localization["Settings_SkillMonitor_Off"]], Header(always));
+                Assert.Equal(localization["Settings_SoloMeterAlwaysTip"], ToolTip.GetTip(always));
+                always.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(settings.AlwaysShowSoloMeter);
+                Assert.True(new SettingsService(settingsService.FilePath).Current.AlwaysShowSoloMeter);
+                Assert.Equal(localization["Settings_SkillMonitor_On"], Header(always)[1]);
             }
             finally
             {
@@ -2043,6 +2197,9 @@ public sealed class SettingsWindowTests
                 Assert.Single(deaths.Items);
                 var party = view.FindControl<Menu>("MeterPartyMenu")!;
                 Assert.Equal(3, party.Items.Count);
+                // The solo meter's two rows (build 144), its columns' submenu with all 30.
+                var solo = view.FindControl<Menu>("MeterSoloMenu")!;
+                Assert.Equal((2, 30), (solo.Items.Count, ((MenuItem)solo.Items[0]!).Items.Count));
                 // A feature's switch (build 138): one row, made anew in German.
                 var feature = view.FindControl<Menu>("FeatureMenu")!;
                 Assert.Single(feature.Items);
@@ -2064,6 +2221,8 @@ public sealed class SettingsWindowTests
                 Assert.Equal(localization["Settings_MeterDeaths"], Header(Assert.Single(deaths.Items))[0]);
                 Assert.Equal(3, party.Items.Count);
                 Assert.Equal(localization["Settings_MeterPartyNumbers"], Header(party.Items[0])[0]);
+                Assert.Equal((2, 30), (solo.Items.Count, ((MenuItem)solo.Items[0]!).Items.Count));
+                Assert.Equal(localization["Settings_SoloMeterColumns"], Header(solo.Items[0])[0]);
                 Assert.Single(feature.Items);
                 // The history's and the recap's rows too (the Visuals tab's were added a second time until build 133).
                 Assert.Equal([4, 4, 4, 1, 6], history.Select(static menu => menu.Items.Count));

@@ -47,6 +47,26 @@ public sealed class CombatContributionResolverTests
         Assert.Equal(CombatMetricKind.Damage, Resolve(4_156, 34_135, in counter).Metric);
     }
 
+    // A hit of an effect the game data gives no amount (likely a DoT detonation) whose skill slot deals direct damage is
+    // damage: Elemental Fusion, Hellfire - Max and Triniel's Dagger, refused before build 139 (6 M of a 62.7 M boss). As an
+    // ordinary value, as theirs came; a compact one stays refused, the shape of the non-HP values known (the stamina above).
+    [Theory]
+    [InlineData(16_302_350, 1_630_235_013)]
+    [InlineData(15_061_453, 1_506_145_312)]
+    [InlineData(13_300_040, 1_330_004_014)]
+    public void Hit_Of_A_Damaging_Slots_Effect_Without_An_Amount_Is_Damage(int skillCode, int effectRef)
+    {
+        var hit = DirectValue(skillCode, 50_000) with { DetailResourceEffectRef = ResourceEffectRef.FromRaw(effectRef) };
+        var semantic = CombatSemanticEvidenceResolver.Evaluate(in hit);
+        Assert.Equal((CombatSemanticMatchKind.ExactNode, SkillSemanticValue.KnownNonQuantified), (semantic.Match, semantic.Resource.Semantics));
+
+        var contribution = Resolve(4_156, 34_135, in hit);
+
+        Assert.Equal((CombatMetricKind.Damage, CombatDeliveryKind.Direct, CombatResolutionAuthority.PacketDefault, 50_000L),
+            (contribution.Metric, contribution.Delivery, contribution.Resolution.Authority, contribution.Amount));
+        Assert.False(CombatContributionResolver.TryResolve(4_156, 34_135, in hit, Occurrence(CombatPacketRule.CompactDirectValue), out _));
+    }
+
     [Fact]
     public void Unknown_Self_Direct_Value_Is_Not_A_Combat_Contribution()
     {

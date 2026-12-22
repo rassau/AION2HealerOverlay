@@ -137,10 +137,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             ShowCombatPowerColumn = persisted.ShowCombatPowerColumn;
             ShowGearScoreColumn = persisted.ShowGearScoreColumn;
             MeterColumnOrder = ColumnOrder(persisted.MeterColumnOrder);
+            (MeterFooterColumns, MeterFooterPartyColumns) = FooterColumnsOf(persisted.MeterFooterColumns, persisted.MeterFooterPartyColumns);
+            SoloMeterColumns = SoloColumnsOf(persisted.SoloMeterColumns);
+            AlwaysShowSoloMeter = persisted.AlwaysShowSoloMeter;
             ShowBossShareColumn = persisted.ShowBossShareColumn;
             ShowTotalDamagePerSecond = persisted.ShowTotalDamagePerSecond;
             ShowColumnHeaders = persisted.ShowColumnHeaders;
             BossSectionExpanded = persisted.BossSectionExpanded;
+            ShowOverviewSumRow = persisted.ShowOverviewSumRow;
             ShowBossSumRow = persisted.ShowBossSumRow;
             MeterShowsDungeonOverview = persisted.MeterShowsDungeonOverview;
             MeterShowsBossFightList = persisted.MeterShowsBossFightList;
@@ -300,6 +304,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PlayerRecapOpacityPercent = persisted.PlayerRecapOpacityPercent;
             PlayerRecapShowsForceMembers = persisted.PlayerRecapShowsForceMembers;
             PlayerRecapShowsJoinRequests = persisted.PlayerRecapShowsJoinRequests;
+            CenterLineShown = persisted.CenterLineShown;
             PlayerHistoryScalePercent = persisted.PlayerHistoryScalePercent;
             PlayerHistoryOpacityPercent = persisted.PlayerHistoryOpacityPercent;
             DisabledFeatures = [.. persisted.DisabledFeatures];
@@ -471,11 +476,94 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     // The saved names as columns: each known one once in its order, then the ones missing (a version before them saved it) as
     // they come.
-    internal static CombatantSortMetric[] ColumnOrder(IEnumerable<string> saved) =>
-        [.. saved.Select(static name => Enum.TryParse<CombatantSortMetric>(name, out var column) && Enum.IsDefined(column) ? column : (CombatantSortMetric?)null)
-            .OfType<CombatantSortMetric>()
-            .Concat(Enum.GetValues<CombatantSortMetric>())
-            .Distinct()];
+    internal static CombatantSortMetric[] ColumnOrder(IEnumerable<string> saved) => [.. Known<CombatantSortMetric>(saved).Concat(Enum.GetValues<CombatantSortMetric>()).Distinct()];
+
+    // A list of the bottom bar's picked columns (AppSettings.MeterFooterColumns, MeterFooterPartyColumns): each known name
+    // once, the rest skipped; null stays null (never picked).
+    internal static CombatantSortMetric[]? FooterColumnsOf(IEnumerable<string>? saved) => saved is null ? null : [.. Known<CombatantSortMetric>(saved).Distinct()];
+
+    // Both of the bar's lists (AppSettings.MeterFooterColumns, MeterFooterPartyColumns), the starred one of PartyFooterColumns
+    // only. Builds 142-144 (never released) saved one list, its UHS and Rec. the party's: without a starred list they move there.
+    internal static (CombatantSortMetric[]? Own, CombatantSortMetric[]? Party) FooterColumnsOf(IEnumerable<string>? own, IEnumerable<string>? party)
+    {
+        var (mine, ours) = (FooterColumnsOf(own), FooterColumnsOf(party)?.Intersect(PartyFooterColumns).ToArray());
+        if (mine is null || ours is not null)
+            return (mine, ours);
+
+        CombatantSortMetric[] moved = [CombatantSortMetric.UnhealedHealth, CombatantSortMetric.RecoveryTime];
+        return ([.. mine.Except(moved)], [.. mine.Intersect(moved)]);
+    }
+
+    // The same for the solo meter's (AppSettings.SoloMeterColumns).
+    internal static SkillColumn[]? SoloColumnsOf(IEnumerable<string>? saved) => saved is null ? null : [.. Known<SkillColumn>(saved).Distinct()];
+
+    private static IEnumerable<T> Known<T>(IEnumerable<string> names) where T : struct, Enum =>
+        names.Select(static name => Enum.TryParse<T>(name, out var column) && Enum.IsDefined(column) ? column : (T?)null).OfType<T>();
+
+    // Your own values in the bottom bar (the user's wish, 21 Dec 2026), picked under Bottom bar; null until then.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsDisplay))]
+    public partial CombatantSortMetric[]? MeterFooterColumns { get; set; }
+
+    // Beside them Taken*, UHS* and Rec.* (PartyFooterColumns), you and your party's added up (the user's wish, 21 Dec 2026),
+    // picked there too; null until then.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FooterPartyColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsDisplay))]
+    public partial CombatantSortMetric[]? MeterFooterPartyColumns { get; set; }
+
+    internal static readonly CombatantSortMetric[] PartyFooterColumns = [CombatantSortMetric.DamageTaken, CombatantSortMetric.UnhealedHealth, CombatantSortMetric.RecoveryTime];
+
+    // Your values in the bar as they apply now (the meter puts them in MeterColumnOrder): the ones picked, none until then.
+    public CombatantSortMetric[] FooterColumnsShown => MeterFooterColumns ?? [];
+
+    // The starred ones likewise; until picked, as in 1.0.138, UHS* while the UHS column shows and Rec.* while the Rec.
+    // column shows (Auto included).
+    public CombatantSortMetric[] FooterPartyColumnsShown => MeterFooterPartyColumns ?? (ShowUnhealedHealthColumn, ShowRecoveryTimeColumn) switch
+    {
+        (true, true) => [CombatantSortMetric.UnhealedHealth, CombatantSortMetric.RecoveryTime],
+        (true, false) => [CombatantSortMetric.UnhealedHealth],
+        (false, true) => [CombatantSortMetric.RecoveryTime],
+        _ => [],
+    };
+
+    // A Show/Hide of the bar's (party: a starred one): from then on the bar keeps both lists as they show now, whatever the
+    // table's columns do. The starred list first, so a save between the two never reads as one of builds 142-144.
+    public void ToggleFooterColumn(CombatantSortMetric column, bool party = false)
+    {
+        var (own, starred) = (FooterColumnsShown, FooterPartyColumnsShown);
+        var shown = party ? starred : own;
+        shown = Array.IndexOf(shown, column) >= 0 ? [.. shown.Where(each => each != column)] : [.. shown, column];
+        (MeterFooterPartyColumns, MeterFooterColumns) = party ? (shown, own) : (starred, shown);
+    }
+
+    public string FooterColumnsDisplay =>
+        $"{FooterColumnsShown.Length + FooterPartyColumnsShown.Length}/{Enum.GetValues<CombatantSortMetric>().Length + PartyFooterColumns.Length}";
+
+    // The solo meter's columns (the user's wish, 21 Dec 2026), picked under Solo content DPS meter; null until then: the
+    // eight of the wish (DefaultSoloColumns). The tables show them in SkillColumn's order.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SoloColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(SoloColumnsDisplay))]
+    public partial SkillColumn[]? SoloMeterColumns { get; set; }
+
+    internal static readonly SkillColumn[] DefaultSoloColumns = [SkillColumn.DamagePerSecond, SkillColumn.TotalDamage, SkillColumn.TotalHealing, SkillColumn.Hits,
+        SkillColumn.Critical, SkillColumn.Smite, SkillColumn.MultiHit, SkillColumn.Evade];
+
+    public SkillColumn[] SoloColumnsShown => SoloMeterColumns ?? DefaultSoloColumns;
+
+    public void ToggleSoloColumn(SkillColumn column)
+    {
+        var shown = SoloColumnsShown;
+        SoloMeterColumns = Array.IndexOf(shown, column) >= 0 ? [.. shown.Where(each => each != column)] : [.. shown, column];
+    }
+
+    public string SoloColumnsDisplay => $"{SoloColumnsShown.Length}/{Enum.GetValues<SkillColumn>().Length}";
+
+    // "Always show Solo content DPS meter": every table shows your skills, also in a group (MainViewModel.RefreshSkills).
+    [ObservableProperty]
+    public partial bool AlwaysShowSoloMeter { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CombatantStatisticsScopeDisplay))]
@@ -525,6 +613,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUnhealedHealthColumnDisplay))]
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    [NotifyPropertyChangedFor(nameof(FooterPartyColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsDisplay))]
     public partial bool ShowUnhealedHealthColumn { get; set; }
 
     [ObservableProperty]
@@ -537,6 +627,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowRecoveryTimeColumn))]
     [NotifyPropertyChangedFor(nameof(ShowRecoveryTimeColumnDisplay))]
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    [NotifyPropertyChangedFor(nameof(FooterPartyColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsDisplay))]
     public partial AggroColumnMode RecoveryTimeColumn { get; set; }
 
     // The player's character's class, from the live meter (not saved itself: the game says it again within seconds of a
@@ -547,6 +639,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowRecoveryTimeColumn))]
     [NotifyPropertyChangedFor(nameof(ShowRecoveryTimeColumnDisplay))]
     [NotifyPropertyChangedFor(nameof(MainMetricVisibilityDisplay))]
+    [NotifyPropertyChangedFor(nameof(FooterPartyColumnsShown))]
+    [NotifyPropertyChangedFor(nameof(FooterColumnsDisplay))]
     public partial CharacterClass? LocalPlayerClass { get; set; }
 
     // Tanks want the boss's attention, like in the best runs' aggro (BestRunKeys.HigherIsBetter): Templars and Gladiators.
@@ -622,6 +716,11 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool BossSectionExpanded { get; set; } = true;
+
+    // "Add overview sum row" (the user's wish, 19 Dec 2026): the Sum row of the whole table under it, whatever the party
+    // settings (PartyRows.Show).
+    [ObservableProperty]
+    public partial bool ShowOverviewSumRow { get; set; }
 
     // "Add boss sum row": the Sum row under each boss fight's players (BossFightViewModel.ShowSum).
     [ObservableProperty]
@@ -1536,6 +1635,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial bool PlayerRecapShowsJoinRequests { get; set; } = true;
 
+    // The centre line (build 146, CenterLineWindow): shown or hidden by its button in the meter's title line, kept as left.
+    [ObservableProperty]
+    public partial bool CenterLineShown { get; set; }
+
     [ObservableProperty]
     public partial int PlayerHistoryScalePercent { get; set; } = 100;
 
@@ -1988,9 +2091,19 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnMeterColumnOrderChanged(CombatantSortMetric[] value) => PersistSettings();
 
+    partial void OnMeterFooterColumnsChanged(CombatantSortMetric[]? value) => PersistSettings();
+
+    partial void OnMeterFooterPartyColumnsChanged(CombatantSortMetric[]? value) => PersistSettings();
+
+    partial void OnSoloMeterColumnsChanged(SkillColumn[]? value) => PersistSettings();
+
+    partial void OnAlwaysShowSoloMeterChanged(bool value) => PersistSettings();
+
     partial void OnShowBossShareColumnChanged(bool value) => PersistSettings();
 
     partial void OnBossSectionExpandedChanged(bool value) => PersistSettings();
+
+    partial void OnShowOverviewSumRowChanged(bool value) => PersistSettings();
 
     partial void OnShowBossSumRowChanged(bool value) => PersistSettings();
 
@@ -2196,6 +2309,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnPlayerRecapShowsForceMembersChanged(bool value) => PersistSettings();
 
     partial void OnPlayerRecapShowsJoinRequestsChanged(bool value) => PersistSettings();
+
+    partial void OnCenterLineShownChanged(bool value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -2431,10 +2546,15 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.ShowGearScoreColumn = ShowGearScoreColumn;
             // Nothing while as they come, so a column a later version adds sits where that version puts it.
             s.MeterColumnOrder = MeterColumnOrder.SequenceEqual(Enum.GetValues<CombatantSortMetric>()) ? [] : [.. MeterColumnOrder.Select(static column => column.ToString())];
+            s.MeterFooterColumns = MeterFooterColumns is { } footer ? [.. footer.Select(static column => column.ToString())] : null;
+            s.MeterFooterPartyColumns = MeterFooterPartyColumns is { } party ? [.. party.Select(static column => column.ToString())] : null;
+            s.SoloMeterColumns = SoloMeterColumns is { } solo ? [.. solo.Select(static column => column.ToString())] : null;
+            s.AlwaysShowSoloMeter = AlwaysShowSoloMeter;
             s.ShowBossShareColumn = ShowBossShareColumn;
             s.ShowTotalDamagePerSecond = ShowTotalDamagePerSecond;
             s.ShowColumnHeaders = ShowColumnHeaders;
             s.BossSectionExpanded = BossSectionExpanded;
+            s.ShowOverviewSumRow = ShowOverviewSumRow;
             s.ShowBossSumRow = ShowBossSumRow;
             s.MeterShowsDungeonOverview = MeterShowsDungeonOverview;
             s.MeterShowsBossFightList = MeterShowsBossFightList;
@@ -2609,6 +2729,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PlayerRecapOpacityPercent = PlayerRecapOpacityPercent;
             s.PlayerRecapShowsForceMembers = PlayerRecapShowsForceMembers;
             s.PlayerRecapShowsJoinRequests = PlayerRecapShowsJoinRequests;
+            s.CenterLineShown = CenterLineShown;
             s.PlayerHistoryScalePercent = PlayerHistoryScalePercent;
             s.PlayerHistoryOpacityPercent = PlayerHistoryOpacityPercent;
             s.DisabledFeatures = [.. DisabledFeatures];

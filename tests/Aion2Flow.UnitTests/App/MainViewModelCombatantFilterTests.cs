@@ -147,6 +147,63 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Null(row.CharacterClass);
     }
 
+    // The bottom bar's own values (build 142) are your row of the table (OwnRow; of a boss fight you're in while it goes on
+    // since build 143, DungeonOverviewTests), looked up while the bar shows one of them (UHS and Rec. too since build 145), at
+    // once when one is picked; while you aren't in the table, or the bar shows none, a blank row, "–" everywhere.
+    [Fact]
+    public void The_Bottom_Bars_Own_Values_Come_From_Your_Row()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(100, "Abcd", isLocalPlayer: true);
+        fixture.AppendSceneIdentity(200, "Efgh");
+        fixture.AppendSceneDamage(200, 900_002, 11000010, 800, 3_000, 1);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        fixture.Settings.ToggleFooterColumn(CombatantSortMetric.TotalDamage);
+
+        var blank = fixture.ViewModel.OwnRow;
+        Assert.Equal([CombatantSortMetric.TotalDamage], fixture.ViewModel.CombatantColumns.FooterColumns);
+        Assert.DoesNotContain(fixture.ViewModel.Combatants, row => ReferenceEquals(row, blank));
+        Assert.True(double.IsNaN(blank.Damage) && double.IsNaN(blank.DamagePerSecond) && double.IsNaN(blank.Kills) && double.IsNaN(blank.RecoveryTime) && double.IsNaN(blank.BossShareRatio));
+        Assert.Equal("–", blank.CombatPowerText);
+
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 1_000, 3_100, 2);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        var own = fixture.ViewModel.OwnRow;
+        Assert.Same(fixture.ViewModel.Combatants.Single(static row => row.Id == 100), own);
+        Assert.Equal(1_000d, own.Damage);
+
+        fixture.Settings.ToggleFooterColumn(CombatantSortMetric.TotalDamage);
+        Assert.Empty(fixture.ViewModel.CombatantColumns.FooterColumns);
+        Assert.Same(blank, fixture.ViewModel.OwnRow);
+        fixture.Settings.ToggleFooterColumn(CombatantSortMetric.Kills);
+        Assert.Same(own, fixture.ViewModel.OwnRow);
+    }
+
+    // The bar's Time alive (build 142) is worked out while only the bar shows it, not its column in the table.
+    [Fact]
+    public void The_Bottom_Bars_Time_Alive_Is_Worked_Out_Without_Its_Column()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var fixture = MainViewModelFixture.Create();
+            fixture.AppendSceneIdentity(300, "Abcd", isLocalPlayer: true);
+            fixture.AppendSceneHp(300, 9_000, 1_000, 1);
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 3_000, 2);
+            // A second hit, so the fight has a time (with none, Time alive is "–" anyway).
+            fixture.AppendSceneDamage(300, 900_002, 11000010, 1_000, 6_000, 3);
+            fixture.ViewModel.RefreshCombatStatsForTesting();
+            Assert.True(fixture.ViewModel.EncounterDuration > TimeSpan.Zero);
+            var abcd = fixture.ViewModel.Combatants.Single(static row => row.Id == 300);
+            Assert.True(double.IsNaN(abcd.TimeAlive));
+
+            fixture.Settings.ToggleFooterColumn(CombatantSortMetric.TimeAlive);
+            Assert.False(fixture.ViewModel.CombatantColumns.ShowTimeAliveColumn);
+            Assert.Same(abcd, fixture.ViewModel.OwnRow);
+            RunUntil(() => !double.IsNaN(fixture.ViewModel.OwnRow.TimeAlive));
+            Assert.Equal(" (100%)", fixture.ViewModel.OwnRow.TimeAliveShare);
+        });
+    }
+
     [Fact]
     public void RefreshCombatStats_PartyScope_ShowsLocalPlayerAndPartyMembers()
     {
@@ -1217,10 +1274,10 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Equal(new[] { 300, 301, 302 }, rows.Select(static row => row.Id));
     }
 
-    // The row's and the bottom bar's recovery time go by the damage taken while one counted: Abcd (300) takes 600 at 3.2 s,
-    // healed by 3.25 s, before a membership row names them of your party at 3.3 s, then the boss's 400 at 3.5 s, 400 HP
-    // short for a second: 400 ÷ 400, not ÷ all 1,000. Efgh (301), of no group, takes 700 at 3.6 s and misses it to the end
-    // with their max HP known (0x008D, as in PvP areas): no UHS, no recovery time, nothing in the bottom bar's.
+    // The row's recovery time and the bottom bar's Rec.* go by the damage taken while one counted: Abcd (300) takes 600 at
+    // 3.2 s, healed by 3.25 s, before a membership row names them of your party at 3.3 s, then the boss's 400 at 3.5 s, 400
+    // HP short for a second: 400 ÷ 400, not ÷ all 1,000. Efgh (301), of no group, takes 700 at 3.6 s and misses it to the
+    // end with their max HP known (0x008D, as in PvP areas): no UHS, no recovery time, nothing in the bottom bar's.
     [Fact]
     public void A_Members_Recovery_Time_Leaves_Out_What_They_Took_Before_They_Counted()
     {
@@ -1254,7 +1311,7 @@ public sealed class MainViewModelCombatantFilterTests
 
     // A history entry saved before build 122 kept no damage taken while UHS counted (nor who counted when): its recovery time
     // goes by all of the damage taken, as then. Abcd (300), of your party, is 400 HP short for a second after the boss's
-    // 400: 1 s, in the row, the bottom bar and the boss fight.
+    // 400: 1 s, in the row, the bottom bar's Rec.* and the boss fight.
     [Fact]
     public async Task A_History_Entry_Saved_Before_Build_122_Keeps_Its_Recovery_Time()
     {

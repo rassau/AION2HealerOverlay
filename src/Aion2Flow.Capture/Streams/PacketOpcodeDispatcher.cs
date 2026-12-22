@@ -19,15 +19,15 @@ internal static class PacketOpcodeDispatcher
         var opcode0 = packet[reader.Offset];
         var opcode1 = packet[reader.Offset + 1];
         // The odyle energy, the own stat table, who is or was of your party or force, a dungeon cleared and join requests,
-        // read on the way (see OdyleEnergy, OwnStats, GroupLeaves, which journals what the scene must know of it,
-        // DungeonCleared, JoinRequests); the frame goes on as before. Group frames, the clear and the requests only as the
+        // read on the way (see OdyleEnergy, OwnStats, GroupLeaves and DungeonCleared, which journal what the scene must
+        // know of them, JoinRequests); the frame goes on as before. Group frames, the clear and the requests only as the
         // stream brings them: a slice the parser tries out could look like a leave, a clear or a request.
         OdyleEnergy.Observe(opcode0, opcode1, packet);
         OwnStats.Observe(opcode0, opcode1, packet);
         if (opcode1 is (0x92 or 0x93 or 0x96) && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
             GroupLeaves.Observe(opcode0, opcode1, packet, context.Sink, context.CreateObservationSource((ushort)(opcode0 << 8 | opcode1), packet.Length));
-        if (opcode1 == 0x44 && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
-            DungeonCleared.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..]);
+        if (opcode1 == 0x44 && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath) && DungeonCleared.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..]))
+            context.Sink.AppendDungeonCleared(context.CreateObservationSource((ushort)(opcode0 << 8 | opcode1), packet.Length));
         if (opcode1 == 0x97 && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
             JoinRequests.Live.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..], Environment.TickCount64);
         return (opcode0, opcode1) switch

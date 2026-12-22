@@ -38,7 +38,7 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         private set => SetFrameProperty(ref field, value);
     }
 
-    // With it the bottom bar's recovery time too.
+    // With it the bottom bar's Rec.* too, while Bottom bar was never picked in the settings (FooterPartyColumns).
     public bool ShowRecoveryTimeColumn
     {
         get;
@@ -138,6 +138,49 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         set => SetFrameProperty(ref field, value);
     } = Enum.GetValues<CombatantSortMetric>();
 
+    // Your own values in the bottom bar (the user's wish, 21 Dec 2026): the ones the settings put there
+    // (SettingsFlyoutViewModel.FooterColumnsShown), the boss share only while its column could show (a boss bar is up). Each
+    // cell takes its place from Order (MainWindow.InFooter, ColumnOf). A new array only when they change.
+    public CombatantSortMetric[] FooterColumns
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    } = [];
+
+    // The bar's Taken*, UHS* and Rec.*, you and your party's (SettingsFlyoutViewModel.FooterPartyColumnsShown), each right
+    // after your own value in its column's place (MainWindow.InFooter). A new array only when they change.
+    public CombatantSortMetric[] FooterPartyColumns
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    } = [];
+
+    // While the bar shows a value of either list: its cells' row, hidden otherwise so the bar keeps no gap for it.
+    public bool ShowsFooterColumns
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    // The solo meter's columns shown (SettingsFlyoutViewModel.SoloColumnsShown, the user's wish of 21 Dec 2026): each skill
+    // cell and head shows while its column is in it (MainWindow.InSkills). A new array only when they change.
+    public SkillColumn[] SkillColumns
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    } = [];
+
+    // While any table shows your skills (MainViewModel.RefreshSkills): the meter is as wide as their columns make it too.
+    public bool ShowsSkillTables
+    {
+        get;
+        set
+        {
+            if (SetFrameProperty(ref field, value))
+                ApplyWidth();
+        }
+    }
+
     public bool ShowTotalDamagePerSecond
     {
         get;
@@ -151,9 +194,9 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     } = true;
 
     // Overlay width at 100% UI scale: the original 300 fits the names next to two metric columns, and every further
-    // column brings its own room instead of squeezing the names; never narrower than its title line needs (TitleWidth).
-    // With a width set with the grip (GripWidth) that one, wider or narrower than the columns make it, but never
-    // narrower than LeastWidth.
+    // column brings its own room instead of squeezing the names; never narrower than its title line needs (TitleWidth) or
+    // its bottom bar (FooterWidth). With a width set with the grip (GripWidth) that one, wider or narrower than the columns
+    // make it, but never narrower than LeastWidth.
     public double OverlayWidth
     {
         get;
@@ -163,6 +206,18 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     // What the meter's title line needs at 100% UI scale, its buttons and 40 for the map's name (where it drags and
     // folds), as the meter measures it (MainWindow); 0 until then.
     public double TitleWidth
+    {
+        get;
+        set
+        {
+            field = value;
+            ApplyWidth();
+        }
+    }
+
+    // What the meter's bottom bar needs at 100% UI scale, its status, ping and values (FooterColumns, FooterPartyColumns)
+    // up to the grip, as the meter measures it (MainWindow.MeasureFooter); 0 until then.
+    public double FooterWidth
     {
         get;
         set
@@ -196,10 +251,10 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         }
     }
 
-    // The narrowest a width set with the grip makes the meter: its title line, or the shown columns beside the least
-    // room for the names, so nothing overlaps or is cut off on the right; never under the width it starts with, also with
-    // the title line short of the buttons of the features switched off (build 138).
-    public double LeastWidth => Math.Max(BaseOverlayWidth, Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom));
+    // The narrowest a width set with the grip makes the meter: its title line, its bottom bar, or the shown columns beside
+    // the least room for the names, so nothing overlaps or is cut off on the right; never under the width it starts with,
+    // also with the title line short of the buttons of the features switched off (build 138).
+    public double LeastWidth => Math.Max(Math.Max(BaseOverlayWidth, FooterWidth), Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom));
 
     // The width with the two columns shown at first.
     private const double BaseOverlayWidth = 334;
@@ -210,8 +265,38 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     private double LeastNameRoom => 5 + 36 + 4 + 40 + 5 + (ShowPartyNumbers ? 18 : 0);
 
     private double _columnsWidth = BaseOverlayWidth;
+    private double _skillColumnsWidth = BaseOverlayWidth;
     private bool _bossShareColumnEnabled = true;
     private bool _hasBossFocus;
+    private CombatantSortMetric[] _footerColumnsShown = [];
+
+    public void SetFooterColumns(CombatantSortMetric[] shown, CombatantSortMetric[] party)
+    {
+        _footerColumnsShown = shown;
+        if (!party.SequenceEqual(FooterPartyColumns))
+            FooterPartyColumns = party;
+        ApplyFooterColumns();
+    }
+
+    public void SetSkillColumns(SkillColumn[] shown)
+    {
+        if (!shown.SequenceEqual(SkillColumns))
+            SkillColumns = shown;
+        // ponytail: a flat allowance per column as the players' (not compact); the details' long headings (Perfect Weapon
+        // Parry) take more: measure the heads if one gets cut.
+        _skillColumnsWidth = BaseOverlayWidth + Math.Max(0, shown.Length - 2) * 56;
+        ApplyWidth();
+    }
+
+    private void ApplyFooterColumns()
+    {
+        var columns = _hasBossFocus || Array.IndexOf(_footerColumnsShown, CombatantSortMetric.BossShare) < 0
+            ? _footerColumnsShown
+            : Array.FindAll(_footerColumnsShown, static column => column != CombatantSortMetric.BossShare);
+        if (!columns.SequenceEqual(FooterColumns))
+            FooterColumns = columns;
+        ShowsFooterColumns = FooterColumns.Length + FooterPartyColumns.Length > 0;
+    }
 
     public void ApplyMetricDisplaySettings(bool showDamagePerSecondColumn, bool showDamageColumn, bool showHealingPerSecondColumn, bool showHealingColumn, bool showDamageTakenColumn, bool showUnhealedHealthColumn, bool showRecoveryTimeColumn, bool showAggroColumn, bool showStaggerColumn, bool showKillsColumn, bool showLastHitsColumn, bool showCreditedColumn, bool showDeathsColumn, bool showTimeAliveColumn, bool showDamagePerSecondAliveColumn, bool showCombatPowerColumn, bool showGearScoreColumn, bool showBossShareColumn, bool showTotalDamagePerSecond, bool useCompactMainMetrics)
     {
@@ -248,14 +333,17 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     }
 
     // As set with the grip, never narrower than the least; otherwise as the columns make it, the party number's box bringing
-    // its own room as every further column does, never narrower than the title line.
+    // its own room as every further column does, the skill tables' columns while one shows, never narrower than the title
+    // line or the bottom bar.
     private void ApplyWidth() =>
-        OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth) : Math.Max(_columnsWidth + (ShowPartyNumbers ? 18 : 0), TitleWidth);
+        OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth)
+            : Math.Max(Math.Max(Math.Max(_columnsWidth + (ShowPartyNumbers ? 18 : 0), ShowsSkillTables ? _skillColumnsWidth : 0), TitleWidth), FooterWidth);
 
-    // The boss column shows while a boss bar is up, unless it's turned off in the settings.
+    // The boss column shows while a boss bar is up, unless it's turned off in the settings; the bar's boss share while one is up.
     public void SetBossShareColumnVisibility(bool hasBossFocus)
     {
         _hasBossFocus = hasBossFocus;
         ShowBossShareColumn = _bossShareColumnEnabled && hasBossFocus;
+        ApplyFooterColumns();
     }
 }

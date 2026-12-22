@@ -745,8 +745,11 @@
                                   Loaded="SceneKindMenuItemLoaded"
                                   ToolTip.Tip="{markups:Translate Settings_SceneKindTip}" />
                     </Menu>
-                    <!-- Right below Meter records: the dungeon overview (b135) and the boss fight list (b136), each shown or hidden. -->
+                    <!-- Right below Meter records: your own values in the bottom bar (b142), then the dungeon overview (b135)
+                         and the boss fight list (b136), each shown or hidden, then the solo meter's columns and Always (b144). -->
+                    <Menu x:Name="MeterFooterMenu" Classes="SettingsMenu" />
                     <Menu x:Name="MeterOverviewMenu" Classes="SettingsMenu" />
+                    <Menu x:Name="MeterSoloMenu" Classes="SettingsMenu" />
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="CompactMainMetricsMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"

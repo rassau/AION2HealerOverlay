@@ -30,10 +30,40 @@
   <data name="Settings_SceneKindTip" xml:space="preserve"><value>所有戰鬥（預設）：統計表計入上次重置或換地圖之後的一切，包含小怪。僅 Boss 戰：只在與首領交戰時計算，並顯示該戰鬥直到下一個首領；每場分別存入歷史紀錄。切換時，目前的戰鬥會存入歷史紀錄。</value></data>
   <data name="Settings_SceneKind_Standard" xml:space="preserve"><value>所有戰鬥</value></data>
   <data name="Settings_SceneKind_Boss" xml:space="preserve"><value>僅 Boss 戰</value></data>
+  <data name="Settings_FooterColumns" xml:space="preserve"><value>底部列</value></data>
+  <data name="Settings_FooterColumnsTip" xml:space="preserve"><value>底部列要顯示哪些數值，順序與統計表的欄位相同（拖曳標題會一起移動），都以底部列所計對象為準：你參與的首領戰進行中時為該場首領戰，否則為表格，隱藏副本總覽時為表格位置上的首領戰。不帶 * 的數值只算你自己，與該對象中你那一列的數值相同（你不在其中時為 –）；承傷*、UHS* 與恢復* 各自緊接在你自己的數值之後，不論統計範圍為何，都是你與你的組隊的合計（不含部隊）。在此選擇之前，底部列會在 UHS 與恢復欄顯示時顯示 UHS* 與恢復*。底部列需要更多空間時，統計表會自動變寬。</value></data>
   <data name="Settings_MeterOverview" xml:space="preserve"><value>副本總覽</value></data>
-  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>「所有戰鬥」時統計表計入你來到此地圖或上次重置之後的一切。隱藏時，統計表不顯示此表格，歷史紀錄亦然。即時統計表改為顯示進行中的首領戰，或在下一次開怪前顯示上一場；此地圖第一次開怪前則不顯示首領戰。歷史紀錄則在表格的位置顯示其首領戰，只有沒有首領戰的歷史紀錄才保留表格。表格下方此地圖的首領戰清單另有設定（首領戰清單）。底部列與歷史紀錄仍計入整張地圖，戰鬥圖表也仍可查看此地圖的每一次開怪。「僅 Boss 戰」時表格本來就是首領戰。預設顯示。</value></data>
+  <data name="Settings_MeterOverviewTip" xml:space="preserve"><value>「所有戰鬥」時統計表計入你來到此地圖或上次重置之後的一切。隱藏時，統計表不顯示此表格，歷史紀錄亦然。即時統計表改為顯示進行中的首領戰，或在下一次開怪前顯示上一場；此地圖第一次開怪前則不顯示首領戰。歷史紀錄則在表格的位置顯示其首領戰，只有沒有首領戰的歷史紀錄才保留表格。表格下方此地圖的首領戰清單另有設定（首領戰清單）。底部列計入你參與且進行中的首領戰，否則計入表格，隱藏時則計入表格位置上的首領戰（此地圖第一次開怪前則無）；歷史紀錄仍計入整張地圖，戰鬥圖表也仍可查看此地圖的每一次開怪。「僅 Boss 戰」時表格本來就是首領戰。預設顯示。</value></data>
   <data name="Settings_MeterBossFightList" xml:space="preserve"><value>首領戰清單</value></data>
   <data name="Settings_MeterBossFightListTip" xml:space="preserve"><value>表格下方摺疊的「首領戰」清單：此地圖除上方所顯示者以外的開怪；「僅 Boss 戰」時則為該次開怪中的其他首領戰。隱藏時，統計表不顯示此清單，歷史紀錄亦然；戰鬥圖表仍可查看每一次開怪。若副本總覽也隱藏，統計表只顯示首領戰。預設顯示。</value></data>
+  <data name="Settings_SoloMeterColumns" xml:space="preserve"><value>單人內容 DPS 統計表</value></data>
+  <data name="Settings_SoloMeterColumnsTip" xml:space="preserve"><value>你獨自戰鬥的表格會改為每個技能一列，取代玩家，依 DPS 排序：你獨自進行的副本、你獨自挑戰的首領，歷史紀錄亦然；你在訓練稻草人的每次開怪也一樣，即使在組隊中。只要有你的組隊或部隊成員，一律改回顯示玩家；其他玩家則只有在統計範圍列出他們且他們造成傷害（首領戰中為對該首領）時才會。即時表格會等到進行 3 秒後才切換，以免組隊開怪時先閃現你的技能。首領戰中，技能列只計算你對該首領造成的傷害。在此選擇欄位，即詳細資料中每個技能顯示的數值；點擊技能可開啟你的詳細資料。底部列照舊計算。</value></data>
+  <data name="Settings_SoloMeterAlways" xml:space="preserve"><value>總是顯示單人內容 DPS 統計表</value></data>
+  <data name="Settings_SoloMeterAlwaysTip" xml:space="preserve"><value>每個表格與每場首領戰都立即改為顯示你的技能，取代玩家，組隊中亦然；你沒有參與的則不顯示技能。底部列照舊計算。預設關閉。</value></data>
+  <data name="SkillColumn_DirectTip" xml:space="preserve"><value>技能直擊造成的傷害</value></data>
+  <data name="SkillColumn_PeriodicDamageTip" xml:space="preserve"><value>技能的持續傷害</value></data>
+  <data name="SkillColumn_MaxTip" xml:space="preserve"><value>技能的最大單次傷害</value></data>
+  <data name="SkillColumn_MinTip" xml:space="preserve"><value>技能的最小單次傷害</value></data>
+  <data name="SkillColumn_AverageTip" xml:space="preserve"><value>技能的平均單次傷害</value></data>
+  <data name="SkillColumn_HitsTip" xml:space="preserve"><value>技能命中次數（不含持續傷害）</value></data>
+  <data name="SkillColumn_PeriodicHitsTip" xml:space="preserve"><value>技能持續傷害的跳數</value></data>
+  <data name="SkillColumn_ShareTip" xml:space="preserve"><value>技能佔你傷害的比例</value></data>
+  <data name="SkillColumn_CriticalTip" xml:space="preserve"><value>技能命中中暴擊的比例</value></data>
+  <data name="SkillColumn_PerfectTip" xml:space="preserve"><value>技能命中中完美命中的比例</value></data>
+  <data name="SkillColumn_SmiteTip" xml:space="preserve"><value>技能命中中強擊（雙倍傷害）的比例</value></data>
+  <data name="SkillColumn_MultiHitTip" xml:space="preserve"><value>技能命中中帶出額外打擊的比例</value></data>
+  <data name="SkillColumn_FrontTip" xml:space="preserve"><value>技能命中中從前方命中的比例</value></data>
+  <data name="SkillColumn_BackTip" xml:space="preserve"><value>技能命中中從背後命中的比例</value></data>
+  <data name="SkillColumn_ParryTip" xml:space="preserve"><value>技能命中中目標以武器格擋的比例</value></data>
+  <data name="SkillColumn_PerfectParryTip" xml:space="preserve"><value>技能命中中目標以武器完美格擋的比例</value></data>
+  <data name="SkillColumn_BlockTip" xml:space="preserve"><value>技能命中中目標以盾牌格擋的比例</value></data>
+  <data name="SkillColumn_PerfectBlockTip" xml:space="preserve"><value>技能命中中目標以盾牌完美格擋的比例</value></data>
+  <data name="SkillColumn_EnduranceTip" xml:space="preserve"><value>技能命中中遇上目標鐵壁的比例</value></data>
+  <data name="SkillColumn_RegenerationTip" xml:space="preserve"><value>技能命中中伴隨再生的比例</value></data>
+  <data name="SkillColumn_EvadeTip" xml:space="preserve"><value>技能攻擊中被目標迴避（未命中）的比例</value></data>
+  <data name="SkillColumn_DirectHealingTip" xml:space="preserve"><value>技能直接治療的治療量</value></data>
+  <data name="SkillColumn_PeriodicHealingTip" xml:space="preserve"><value>技能的持續治療量</value></data>
+  <data name="SkillColumn_DrainHealingTip" xml:space="preserve"><value>技能吸收後回復給你的 HP</value></data>
   <data name="Meter_NoBossFightYet" xml:space="preserve"><value>換地圖或重置後暫無首領戰</value></data>
   <data name="Settings_MainMetricVisibility" xml:space="preserve"><value>主窗口數值</value></data>
   <data name="Settings_MainMetricVisibilityTip" xml:space="preserve"><value>選擇統計表與首領戰顯示的欄位，以及底部列的總 DPS。數字表示其中顯示了幾項。</value></data>
@@ -50,7 +80,7 @@
   <data name="Settings_MainMetricVisibility_DamageTaken" xml:space="preserve"><value>承受傷害列</value></data>
   <data name="Settings_MainMetricVisibility_DamageTakenTip" xml:space="preserve"><value>每位玩家承受的傷害。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_UnhealedHealth" xml:space="preserve"><value>未治療生命秒數 (UHS) 列</value></data>
-  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>損失生命 × 秒數：玩家缺了多少生命、缺了多久。只計你、你的組隊與部隊成員在你的地圖上的時間，其他人一律為 0。對治療者而言越低越好；你與你的組隊的合計在底部列。預設隱藏。</value></data>
+  <data name="Settings_MainMetricVisibility_UnhealedHealthTip" xml:space="preserve"><value>損失生命 × 秒數：玩家缺了多少生命、缺了多久。只計你、你的組隊與部隊成員在你的地圖上的時間，其他人一律為 0。對治療者而言越低越好；你與你的組隊的合計會隨此欄顯示在底部列，也可在「底部列」另行選擇。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_Aggro" xml:space="preserve"><value>仇恨 (敵方施放指向該玩家的比例)</value></data>
   <data name="Settings_MainMetricVisibility_Auto" xml:space="preserve"><value>自動</value></data>
   <data name="Settings_MainMetricVisibility_AggroTip" xml:space="preserve"><value>自動：你的角色是劍星或守護星時顯示。點擊依序切換自動、顯示、隱藏。</value></data>
@@ -182,12 +212,13 @@
   <data name="Map_Title" xml:space="preserve"><value>地圖</value></data>
   <data name="Map_CalibrateTip" xml:space="preserve"><value>校準：在視野內每隻在小地圖上有點的怪物周圍顯示白色圓圈（Shadow Spider 等 1 級生物除外），在你站的位置顯示十字，並顯示地圖的邊緣，地圖下方則是縮放和拉伸。要把地圖疊在遊戲的小地圖上，請讓覆蓋層取得焦點並站著不動：拖曳視窗，讓地圖蓋住小地圖的地圖區域、十字落在你的箭頭上，用角落的拖曳把手調整大小，再移動縮放直到圓圈落在小地圖的白點上；若只有一個方向對齊，就拉伸 X 或 Y。每一步都會立即儲存。把視窗大致放到小地圖上並調到和小地圖差不多大後，地圖下方的「對齊小地圖」可替你完成其餘步驟。再點一次即可結束。</value></data>
   <data name="Map_NoPosition" xml:space="preserve"><value>地圖需要你自己的位置。位置會隨你自己的光環傳來（治癒星的 Light of Protection 每秒一次），偶爾也會在其他時候傳來：指定目標的技能對你施放時、遊戲讓你停下或移動你時，以及每次換地圖時。最近 10 秒內沒有。</value></data>
-  <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺：預設 299 m，測量時在各種大小下都與遊戲的小地圖相符。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時儲存。</value></data>
+  <data name="Map_ZoomTip" xml:space="preserve"><value>地圖寬度涵蓋多少公尺，副本另外儲存：預設野外 299 m、副本 200 m，與遊戲小地圖最遠的縮放層級相同（副本只有兩個縮放層級，第二個約 100 m）。進出副本時會自動切換。移動它直到圓圈落在小地圖的白點上；在遊戲中縮放小地圖後也要重新調整。要微調時先點一下它的滑塊，再用 ←/→ 每次移動 1 m。放開時依你是否在副本中分開儲存。</value></data>
+  <data name="Map_DungeonZoom" xml:space="preserve"><value>副本縮放</value></data>
   <data name="Map_StretchX" xml:space="preserve"><value>X 拉伸</value></data>
   <data name="Map_StretchY" xml:space="preserve"><value>Y 拉伸</value></data>
   <data name="Map_StretchTip" xml:space="preserve"><value>在縮放之外，只把地圖左右（X）或上下（Y）拉伸：用於寬度和高度無法用同一個縮放對齊的小地圖（例如遊戲換了螢幕解析度或介面縮放之後）。預設 100 %：照縮放。先調好縮放，再朝圓圈仍偏離白點的方向拉伸；要微調時先點一下滑塊，再用 ←/→ 每次移動 1 %。放開時儲存。</value></data>
   <data name="Map_Fit" xml:space="preserve"><value>對齊小地圖</value></data>
-  <data name="Map_FitTip" xml:space="preserve"><value>替你把地圖疊到遊戲的小地圖上。先把視窗大致拖到小地圖上，並用角落的拖曳把手調到和小地圖差不多大，讓整個小地圖都看得到、上面沒有其他視窗，然後點一下：覆蓋層會讀取一次視窗下方及周圍的畫面（不含視窗本身；不保留也不傳送任何東西），依小地圖細細的邊線找出它的地圖區域，並據此設定視窗的位置和大小、縮放與拉伸（100 %）。若你站著不動、你的位置在最近 2 秒內已知（地圖沒有變淡），且至少 4 隻在小地圖上顯示為點的怪物分散在你四周，就會用這些點測量縮放，因此在遊戲中縮放小地圖後也能對齊；否則採用小地圖的預設縮放，寬 299 m。立即儲存。</value></data>
+  <data name="Map_FitTip" xml:space="preserve"><value>替你把地圖疊到遊戲的小地圖上。先把視窗大致拖到小地圖上，並用角落的拖曳把手調到和小地圖差不多大，讓整個小地圖都看得到、上面沒有其他視窗，然後點一下：覆蓋層會讀取一次視窗下方及周圍的畫面（不含視窗本身；不保留也不傳送任何東西），依小地圖細細的邊線找出它的地圖區域，並據此設定視窗的位置和大小、縮放與拉伸（100 %）。若你站著不動、你的位置在最近 2 秒內已知（地圖沒有變淡），且至少 4 隻在小地圖上顯示為點的怪物分散在你四周，就會用這些點測量縮放，因此在遊戲中縮放小地圖後也能對齊；否則採用小地圖的預設縮放，寬 299 m（副本中 200 m）。立即儲存，縮放依你是否在副本中分開儲存。</value></data>
   <data name="Map_FitDots" xml:space="preserve"><value>已對齊：寬 {0} m，以 {1} 個點測量。</value></data>
   <data name="Map_FitDefault" xml:space="preserve"><value>已對齊：寬 {0} m，採用小地圖的預設縮放。若要用點測量縮放，請在你的位置已知、且至少 4 隻怪物分散在你四周時站著不動。</value></data>
   <data name="Map_FitNotFound" xml:space="preserve"><value>視窗下方找不到小地圖：把視窗拖到小地圖上並調到和小地圖差不多大，讓整個小地圖都看得到，再點一次。</value></data>
@@ -368,7 +399,7 @@
   <data name="Settings_SkillMonitor_DebuffsFromAnyone" xml:space="preserve"><value>所有人的 Debuff</value></data>
   <data name="Settings_SkillMonitor_DebuffsFromAnyoneTip" xml:space="preserve"><value>開啟：顯示目標身上已勾選的 Debuff，不論是誰施放的。關閉：只顯示你自己施放在目標身上的。你身上的不受影響，Debuff 仍和以前一樣算作 Buff。Debuff 和 Buff 依遊戲資料區分；只有資料標為兩者皆是或皆非的技能，才依施放者所屬的一方判斷：從另一方施放的算作 Debuff；在敵人身上，除了它自己和它那一方施放的以外都算（你的組隊和部隊一律算你這方；在深淵等 PvP 區域，得知你所屬的一方後，其他玩家依遊戲隨每位玩家傳送的所屬方區分；在其他地方以及得知之前，在這張地圖上與你或你的隊伍交戰過的玩家不論陣營都算另一方，其餘依陣營區分，陣營不明的玩家算你這方）。目標是你最後一個指定目標的技能所針對的對象。冷卻一律是你自己的。預設關閉。</value></data>
   <data name="Settings_VisibleRows" xml:space="preserve"><value>顯示行數</value></data>
-  <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>統計表與每場首領戰一次顯示的玩家數（組隊合計列也計入）；其餘可用滑鼠滾輪捲動。預設 5。</value></data>
+  <data name="Settings_VisibleRowsTip" xml:space="preserve"><value>統計表與每場首領戰一次顯示的玩家數（組隊合計列與總覽合計列也計入）；其餘可用滑鼠滾輪捲動。預設 5。</value></data>
   <data name="Settings_VisibleRowsGripNote" xml:space="preserve"><value>目前由統計表的拖曳把手決定：依拖曳出的高度顯示放得下的行數。按兩下把手即可恢復此設定（以把手設定的寬度也會恢復自動）。</value></data>
   <data name="Settings_VisibleRows_Grip" xml:space="preserve"><value>拖曳把手</value></data>
   <data name="Settings_MeterShown" xml:space="preserve"><value>顯示 DPS 統計表</value></data>
@@ -379,7 +410,7 @@
   <data name="Settings_MeterGrowth_Up" xml:space="preserve"><value>向上延伸</value></data>
   <data name="Settings_FightGraphsGrowthTip" xml:space="preserve"><value>向下（預設）：視窗上緣不動，在下方變長或變短，拖曳把手在右下角。向上：右下角不動，適合放在螢幕下方的戰鬥圖表，在上方變長或變短，拖曳把手在標題列左上；用拖曳把手設定高度後，切換分頁或戰鬥時標題列也不會移動。兩種方式下都不會超出螢幕邊緣：放不下的部分可捲動。</value></data>
   <data name="Settings_CombatantStatisticsScope" xml:space="preserve"><value>統計範圍</value></data>
-  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。它也決定合計加總哪些人：底部列的 DPS、首領戰的合計列，以及戰鬥圖表中傷害、治療、仇恨與失衡的合計線。UHS、承受傷害與恢復時間的合計則一律只計你與你的隊伍；組隊合計列則為該組隊自己的值。</value></data>
+  <data name="Settings_CombatantStatisticsScopeTip" xml:space="preserve"><value>統計表列出的玩家：只有你、你的隊伍、你的整個部隊，或戰鬥中的所有人（預設）。它也決定合計加總哪些人：底部列的 DPS、首領戰的合計列，以及戰鬥圖表中傷害、治療、仇恨與失衡的合計線。UHS、承受傷害與恢復時間的合計則一律只計你與你的隊伍；組隊合計列則為該組隊自己的值，總覽合計列則為表格中所有玩家的值。</value></data>
   <data name="Settings_CombatantStatisticsScope_Self" xml:space="preserve"><value>自己</value></data>
   <data name="Settings_CombatantStatisticsScope_Party" xml:space="preserve"><value>組隊</value></data>
   <data name="Settings_CombatantStatisticsScope_Force" xml:space="preserve"><value>部隊</value></data>
@@ -711,10 +742,15 @@
   <data name="Metric_Dps" xml:space="preserve"><value>DPS</value></data>
   <data name="Metric_Hps" xml:space="preserve"><value>HPS</value></data>
   <data name="Metric_Duration" xml:space="preserve"><value>戰鬥時長</value></data>
-  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>你與你的組隊成員在你的地圖上時的恢復時間，不論統計範圍為何：UHS 總和 ÷ 這段期間承受的傷害總和，傷害平均多少秒未被治療</value></data>
-  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>你與你的組隊成員的未治療生命秒數總和，不論統計範圍為何：他們在你的地圖上時的損失生命 × 秒數</value></data>
-  <data name="Footer_DpsTip" xml:space="preserve"><value>統計表中所有人的每秒傷害總和</value></data>
-  <data name="Footer_DurationTip" xml:space="preserve"><value>上次重置或換地圖後第一擊以來的時間：開怪之間與最後一個首領之後也會繼續計時，直到你離開地圖，每秒數值都以此為準。「僅 Boss 戰」時則是首領戰的時間。</value></data>
+  <data name="Footer_DamageTaken" xml:space="preserve"><value>承傷*</value></data>
+  <data name="Footer_DamageTakenTip" xml:space="preserve"><value>你與你的組隊成員的承受傷害總和，不論統計範圍為何：他們的 UHS 計入期間承受的傷害，以底部列的時間為準（底部列計入首領戰時為該場首領戰），也就是恢復* 的分母（恢復* = UHS* ÷ 此值）</value></data>
+  <data name="Footer_RecoveryTime" xml:space="preserve"><value>恢復*</value></data>
+  <data name="Footer_RecoveryTimeTip" xml:space="preserve"><value>你與你的組隊成員在你的地圖上時的恢復時間，不論統計範圍為何，以底部列的時間為準（底部列計入首領戰時為該場首領戰）：UHS 總和 ÷ 這段期間承受的傷害總和，傷害平均多少秒未被治療</value></data>
+  <data name="Footer_UnhealedHealth" xml:space="preserve"><value>UHS*</value></data>
+  <data name="Footer_UnhealedHealthTip" xml:space="preserve"><value>你與你的組隊成員的未治療生命秒數總和，不論統計範圍為何：他們在你的地圖上時的損失生命 × 秒數，以底部列的時間為準（底部列計入首領戰時為該場首領戰）</value></data>
+  <data name="Footer_DpsTip" xml:space="preserve"><value>統計表中所有人的每秒傷害總和：你參與的首領戰進行中時為該場首領戰，否則為表格，隱藏副本總覽時為表格位置上的首領戰</value></data>
+  <data name="Footer_DurationTip" xml:space="preserve"><value>上次重置或換地圖後第一擊以來的時間：開怪之間會繼續計時，遊戲通知副本已通關後則停在最後一擊，否則會繼續計時直到你離開地圖。你參與的首領戰進行中時，改為該場首領戰的時間；隱藏副本總覽時，則是表格位置上那場首領戰的時間；「僅 Boss 戰」時則是首領戰的時間。底部列的每秒數值都以此為準。</value></data>
+  <data name="Footer_OwnTip" xml:space="preserve"><value>你的數值：{0}</value></data>
   <data name="Metric_TotalHealing" xml:space="preserve"><value>總治療</value></data>
   <data name="Metric_DirectHealing" xml:space="preserve"><value>直接治療</value></data>
   <data name="Metric_Attacks" xml:space="preserve"><value>攻擊次數</value></data>
@@ -821,12 +857,14 @@
   <data name="BossFight_HpLeft" xml:space="preserve"><value>剩餘 HP {0:P0}</value></data>
   <data name="BossFight_List" xml:space="preserve"><value>首領戰 ({0})</value></data>
   <data name="BossFight_Sum" xml:space="preserve"><value>合計</value></data>
-  <data name="BossFight_SumTip" xml:space="preserve"><value>上方玩家在此戰鬥的合計。UHS、承傷與恢復與底部列相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間：承傷是他們的 UHS 計入期間承受的傷害，也就是恢復時間的分母，而不是上方欄位的合計</value></data>
+  <data name="BossFight_SumTip" xml:space="preserve"><value>上方玩家在此戰鬥的合計。UHS、承傷與恢復與底部列的 UHS*、承傷*、恢復* 相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間：承傷是他們的 UHS 計入期間承受的傷害，也就是恢復時間的分母，而不是上方欄位的合計</value></data>
   <data name="BossFight_DeathsTip" xml:space="preserve"><value>在此首領戰中死亡的次數</value></data>
   <data name="Meter_DeathsTip" xml:space="preserve"><value>在表格計算的範圍內死亡的次數：上次重置或換地圖之後、「僅 Boss 戰」時的首領戰，或顯示中的歷史紀錄</value></data>
   <data name="Meter_SamePlayerTip" xml:space="preserve"><value>同一位玩家出現在多列：玩家回來時（例如從其他地圖回來或重新登入後），遊戲會給予新的 ID，而此歷史紀錄是在統計表將這些 ID 合併計算之前儲存的。</value></data>
+  <data name="Settings_OverviewSumRow" xml:space="preserve"><value>新增總覽合計列</value></data>
+  <data name="Settings_OverviewSumRowTip" xml:space="preserve"><value>在表格最下方加上一列合計（兩位玩家起），進行中的戰鬥與歷史紀錄都有，「僅 Boss 戰」時也有：顯示的每一欄為表格中所有玩家的合計，包括你的部隊的每個組隊以及統計範圍列出的其他所有人（存活時間留空），仇恨、失衡與首領欄為隊伍的占比。承傷是上方欄位的合計，UHS 與恢復時間只計 UHS 計入的玩家（他們的 UHS ÷ 這段期間承受的傷害），因此可能與底部列的 UHS*、恢復* 及首領戰合計列（你與你的組隊的值）不同。不受組隊設定影響；在「顯示行數」中算作一行，並隨副本總覽一起隱藏。預設關閉。</value></data>
   <data name="Settings_BossSumRow" xml:space="preserve"><value>新增首領戰合計列</value></data>
-  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計（存活時間留空），仇恨、失衡與首領欄為隊伍的占比。UHS、承受傷害與恢復時間則與底部列相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間；承受傷害是他們的 UHS 計入期間承受的傷害，恢復時間以此為分母。</value></data>
+  <data name="Settings_BossSumRowTip" xml:space="preserve"><value>在每場首領戰的玩家下方加上一列合計（兩位玩家起），進行中的戰鬥、先前的開怪與歷史紀錄都有：顯示的每一欄為整場戰鬥的合計（存活時間留空），仇恨、失衡與首領欄為隊伍的占比。UHS、承受傷害與恢復時間則與底部列的 UHS*、承傷*、恢復* 相同，不論統計範圍為何，只計你與你的組隊成員在你的地圖上的時間；承受傷害是他們的 UHS 計入期間承受的傷害，恢復時間以此為分母。</value></data>
   <data name="Settings_MeterDeaths" xml:space="preserve"><value>名稱旁顯示死亡</value></data>
   <data name="Settings_MeterDeathsTip" xml:space="preserve"><value>與隊伍框架相同，在每位玩家名稱旁顯示墓碑十字與死亡次數：表格中為表格計算的範圍，首領戰中為該場戰鬥，死亡過才會顯示。HP 降到 0 即算死亡，計入你與視野內所有人，以及無論身在何處的組隊與部隊成員。「僅 Boss 戰」時，在首領死亡之後才死亡的玩家不計入該場首領戰。此版本之前儲存的歷史紀錄不會顯示。預設顯示。</value></data>
   <data name="Settings_MeterPartyNumbers" xml:space="preserve"><value>組隊編號</value></data>
@@ -834,9 +872,10 @@
   <data name="Settings_MeterGroupByParty" xml:space="preserve"><value>依組隊分組排列</value></data>
   <data name="Settings_MeterGroupByPartyTip" xml:space="preserve"><value>將每個組隊的玩家排在一起，表格與每場首領戰都是如此，組隊內依你排序的欄位排序。組隊之間依該欄的組隊合計排列（恢復時間為組隊的 UHS ÷ 其 UHS 計入期間承受的傷害，存活時間為秒數合計），依排序方向由高到低或由低到高；沒有數值（–）的組隊排在其他組隊之後。沒有編號時（部隊組成後才啟動覆蓋層，或此版本之前儲存的歷史紀錄），你的組隊與部隊其餘成員各自成組、不顯示編號；部隊之外則將你的組隊分為一組。你的組隊與部隊以外的玩家排在最後。僅在顯示「組隊編號」時有效。預設關閉。</value></data>
   <data name="Settings_PartySumRows" xml:space="preserve"><value>新增組隊合計列</value></data>
-  <data name="Settings_PartySumRowsTip" xml:space="preserve"><value>在每個組隊的玩家下方加上一列合計（兩位玩家起），表格與每場首領戰都有，包括進行中的戰鬥、先前的開怪與歷史紀錄：顯示的每一欄為合計（存活時間留空），仇恨、失衡與首領欄為組隊的占比。承傷是上方欄位的合計，恢復時間是組隊的 UHS ÷ 其 UHS 計入期間承受的傷害，因此兩者可能與首領戰合計列不同（後者顯示你與你的組隊在 UHS 計入期間承受的傷害）。沒有編號的部隊其餘成員只在可能是一個組隊時（最多五人）才有合計列，你的組隊與部隊以外的玩家則沒有。每列合計在「顯示行數」中算作一行。僅在顯示「組隊編號」並開啟「依組隊分組排列」時有效。預設關閉。</value></data>
+  <data name="Settings_PartySumRowsTip" xml:space="preserve"><value>在每個組隊的玩家下方加上一列合計（兩位玩家起），表格與每場首領戰都有，包括進行中的戰鬥、先前的開怪與歷史紀錄，但只在有兩個以上組隊時顯示（只有一個組隊的表格或首領戰沒有：「新增總覽合計列」與「新增首領戰合計列」會加總其中所有人）：顯示的每一欄為合計（存活時間留空），仇恨、失衡與首領欄為組隊的占比。承傷是上方欄位的合計，恢復時間是組隊的 UHS ÷ 其 UHS 計入期間承受的傷害，因此兩者可能與首領戰合計列不同（後者顯示你與你的組隊在 UHS 計入期間承受的傷害）。沒有編號的部隊其餘成員只在可能是一個組隊時（最多五人）才有合計列，你的組隊與部隊以外的玩家則沒有。每列合計在「顯示行數」中算作一行。僅在顯示「組隊編號」並開啟「依組隊分組排列」時有效。預設關閉。</value></data>
   <data name="Meter_PartyNumberTip" xml:space="preserve"><value>此玩家在你的部隊中所屬的組隊，依遊戲為部隊各組隊的編號（1 到 4）</value></data>
-  <data name="Meter_PartySumTip" xml:space="preserve"><value>上方此組隊玩家的合計。承傷是上方欄位的合計；UHS 與恢復只計 UHS 計入的玩家（恢復 = 他們的 UHS ÷ 這段期間承受的傷害），因此可能與底部列及首領戰合計列（你與你的組隊的值）不同</value></data>
+  <data name="Meter_PartySumTip" xml:space="preserve"><value>上方此組隊玩家的合計。承傷是上方欄位的合計；UHS 與恢復只計 UHS 計入的玩家（恢復 = 他們的 UHS ÷ 這段期間承受的傷害），因此可能與底部列的 UHS*、恢復* 及首領戰合計列（你與你的組隊的值）不同</value></data>
+  <data name="Meter_OverviewSumTip" xml:space="preserve"><value>上方所有玩家的合計，包括你的部隊的每個組隊。承傷是上方欄位的合計；UHS 與恢復只計 UHS 計入的玩家（恢復 = 他們的 UHS ÷ 這段期間承受的傷害），因此可能與底部列的 UHS*、恢復* 及首領戰合計列（你與你的組隊的值）不同</value></data>
   <data name="Settings_MainMetricVisibility_Stagger" xml:space="preserve"><value>失衡 (對首領失衡量表的貢獻比例，依時間推算)</value></data>
   <data name="Settings_MainMetricVisibility_StaggerTip" xml:space="preserve"><value>每位玩家對首領失衡量表的貢獻比例，依其攻擊時間推算（估計值）。預設隱藏。</value></data>
   <data name="Settings_MainMetricVisibility_Kills" xml:space="preserve"><value>擊殺 (依最多傷害)</value></data>
@@ -1097,7 +1136,7 @@
   <data name="Tutorial_Sorting_Title" xml:space="preserve"><value>依欄位排序</value></data>
   <data name="Tutorial_Sorting_Text" xml:space="preserve"><value>點欄位標題即依此排序，再點一次反轉順序。將滑鼠移到數值上可看說明。欄位在 設定 → DPS 統計表 中選擇。</value></data>
   <data name="Tutorial_Uhs_Title" xml:space="preserve"><value>未治療生命值 (UHS)</value></data>
-  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>缺少的 HP × 秒數：缺了多少生命值、缺了多久。對治療者而言越低越好；整個隊伍的數值在下方列。恢復時間（治癒星會顯示）是 UHS ÷ 計入 UHS 期間承受的傷害：傷害平均多少秒未被治療。</value></data>
+  <data name="Tutorial_Uhs_Text" xml:space="preserve"><value>缺少的 HP × 秒數：缺了多少生命值、缺了多久。對治療者而言越低越好；整個隊伍的數值可顯示在下方列。恢復時間（治癒星會顯示）是 UHS ÷ 計入 UHS 期間承受的傷害：傷害平均多少秒未被治療。</value></data>
   <data name="Tutorial_Details_Title" xml:space="preserve"><value>玩家詳情</value></data>
   <data name="Tutorial_Details_Text" xml:space="preserve"><value>點一列會打開詳情：技能的命中、暴擊與目標、治療、承受傷害與增益。這裡是 HappyCat 的，包括她的治療、持續治療跳數與護盾。</value></data>
   <data name="Tutorial_BossSection_Title" xml:space="preserve"><value>首領戰</value></data>
@@ -1111,7 +1150,7 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、中心線、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>
@@ -1367,4 +1406,5 @@
   <data name="Settings_PlayerRecapForceTip" xml:space="preserve"><value>你部隊中其他組隊裡曾與你一起打過副本的玩家，列在你的組隊之後的「部隊」下。隱藏時，玩家回顧只列出你自己的組隊，在大型部隊中也能保持簡短；玩家紀錄不受影響。預設顯示。</value></data>
   <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>加入申請</value></data>
   <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>申請加入你的招募、且曾與你一起打過副本的玩家，在其申請仍有效時列在「加入申請」下。隱藏時，玩家回顧不列出他們；玩家紀錄不受影響。預設顯示。</value></data>
+  <data name="CenterLine_NavTip" xml:space="preserve"><value>中心線：一條由上到下穿過遊戲畫面正中央的細垂直線，顯示在遊戲上方，從不擋住滑鼠；點選可顯示或隱藏</value></data>
 </root>

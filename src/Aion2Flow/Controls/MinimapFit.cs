@@ -35,9 +35,15 @@ internal readonly record struct MinimapFitResult(PixelPoint Corner, int Width, i
 // three; every length goes with the UI scale s = the disc's radius / 30.55. Not found: null (no dots: an empty list).
 internal static class MinimapFit
 {
-    // The minimap at the game's default zoom: 299 m across its width at any panel size (Dranactus, Battlescar Mound; 1-2 Dec
-    // 2026), the same scale up-down.
+    // The minimap at the game's default zoom, the farthest of its three steps in the open world: 299 m across its width at
+    // any panel size (Dranactus, Battlescar Mound; 1-2 Dec 2026), the same scale up-down; the other two aren't measured.
     internal const int DefaultMetersAcross = 299;
+
+    // A dungeon's minimap at its farthest zoom, the first of only two steps there: about 200 m across, the second about
+    // 100 m (Cradle of Nihility, 20 Dec 2026: the game's party markers at 2.86-2.95 px/m on the large panel's 582 px, ours
+    // at 0.64-0.68 of that with 299 m; its second step doubled their distances).
+    // ponytail: one dungeon measured, taken for all (WorkflowTriggerTracker.IsDungeon); a zoom per map if one differs.
+    internal const int DungeonMetersAcross = 200;
 
     // The player disc's rim radius at the game's UI scale 1 (five screenshots: 30.44-30.68 px).
     internal const double DiscRadius = 30.55;
@@ -95,8 +101,10 @@ internal static class MinimapFit
     // are there, the disc they predict checked on its rim. Stretch 100 / 100: the dots only tell it to about +-1-2 %. Null
     // when the grab holds no minimap, or one not wholly in it (a line beyond the grab's edge pixels; one on them is in, its
     // centre may come out a hair beyond), or a "panel" under 4 disc radii across (in a grab cut close round the disc its fill
-    // can pass for lines; a minimap's map area is 7.6 radii across or more).
-    internal static MinimapFitResult? Fit(byte[] bgra, PixelRect area, double scaling, IReadOnlyList<MapMark> monsters)
+    // can pass for lines; a minimap's map area is 7.6 radii across or more). The default zoom: 299 m, a dungeon's 200 m
+    // (DungeonMetersAcross), which the dots' scan goes by too (FitScale's k0).
+    internal static MinimapFitResult? Fit(byte[] bgra, PixelRect area, double scaling, IReadOnlyList<MapMark> monsters,
+        int defaultMetersAcross = DefaultMetersAcross)
     {
         var (w, h) = (area.Width, area.Height);
         var (found, lines) = (FindDisc(bgra, w, h), (MinimapLines?)null);
@@ -117,9 +125,9 @@ internal static class MinimapFit
         var (corner, width, height) = Snap(panel with { Left = panel.Left + area.X, Top = panel.Top + area.Y, Right = panel.Right + area.X, Bottom = panel.Bottom + area.Y }, scaling);
         // The body's own px: whole DIP at 150 % leave it half a px short of the lines, which the zoom makes up for.
         var bodyPixels = width * scaling;
-        var (zoom, dots) = (DefaultMetersAcross * bodyPixels / across, 0);
+        var (zoom, dots) = (defaultMetersAcross * bodyPixels / across, 0);
         if (monsters.Count > 0 && FitScale(FindDots(bgra, w, h, disc, panel), disc.X, disc.Y, [.. monsters.Select(static m => ((double)m.East, (double)m.South))],
-                across / DefaultMetersAcross, disc.UiScale) is { } fit)
+                across / defaultMetersAcross, disc.UiScale) is { } fit)
             (zoom, dots) = (bodyPixels / fit.K, fit.Pairs);
 
         return new MinimapFitResult(corner, width, height, new MapScale(Math.Clamp((int)Math.Round(zoom), 50, 1_500), 100, 100), dots);
@@ -568,7 +576,7 @@ internal static class MinimapFit
     }
 
     // The zoom from the dots (grab px) and the monsters (metres east and south of you), the player's point (cx, cy: the disc's
-    // centre), k0 the px per metre expected (the lines' distance / 299) and s the UI scale:
+    // centre), k0 the px per metre expected (the lines' distance / the default zoom, 299 m or 200 m) and s the UI scale:
     // 1. One common k from 0.5 k0 to 2 k0 in 0.5 % steps, the centre at the disc: how many monsters land within 3 s px of a
     //    dot (one to one, closest first); the best has the most pairs, then the least sum of squares. Monsters without a dot
     //    (hidden, filtered) and dots without a monster just don't match.

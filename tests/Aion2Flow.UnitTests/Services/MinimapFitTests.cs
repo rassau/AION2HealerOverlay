@@ -148,7 +148,8 @@ public sealed class MinimapFitTests
         Assert.Equal((new PixelPoint(x, y), width, height), MinimapFit.Snap(new MinimapLines(left, top, right, bottom), scaling));
 
     // Without monsters (no fresh position): the body over the map area wherever the grab lies on the screen, the minimap's
-    // default zoom, 299 m, stretch 100 / 100, no dots; at 150 % too, where whole DIP leave the body half a px short.
+    // default zoom, 299 m, stretch 100 / 100, no dots; at 150 % too, where whole DIP leave the body half a px short. In a
+    // dungeon Fit is given its default, 200 m: the same but for that zoom.
     [Theory]
     [InlineData(1.0)]
     [InlineData(1.25)]
@@ -165,6 +166,24 @@ public sealed class MinimapFitTests
         Assert.True(Math.Abs(fit.Value.Corner.X - corner.X) <= 1 && Math.Abs(fit.Value.Corner.Y - corner.Y) <= 1, $"x{f}: {fit} against {corner}");
         Assert.True(Math.Abs(fit.Value.Width - width) <= 1 && Math.Abs(fit.Value.Height - height) <= 1, $"x{f}: {fit} against {width} x {height}");
         Assert.Equal((new MapScale(299, 100, 100), 0), (fit.Value.Scale, fit.Value.Dots));
+        Assert.Equal(fit.Value with { Scale = new MapScale(200, 100, 100) }, MinimapFit.Fit(bgra, new PixelRect(-300, 50, w, h), f, [], MinimapFit.DungeonMetersAcross));
+    }
+
+    // A dungeon's minimap zoomed in to its second step, 100 m across: measured on the dots with the dungeons' default zoom
+    // (200 m), as the scan goes from half to twice its px per metre (400 m to 100 m); with the open world's, Fit's own
+    // default, whose scan ends at 150 m, no dot matches and it takes 299 m.
+    [Fact]
+    public void Fit_In_A_Dungeon_Measures_Its_Second_Zoom_Step()
+    {
+        var (monsters, dots) = Monsters(100);
+        var bgra = Scene(Width, Height, DiscX, DiscY, dots, seed: 5).Bgra;
+        var area = new PixelRect(0, 0, Width, Height);
+
+        var fit = MinimapFit.Fit(bgra, area, 1, monsters, MinimapFit.DungeonMetersAcross);
+
+        Assert.True(fit is { Dots: >= 8 } found && Math.Abs(found.Scale.MetersAcross - 100) <= 1 && found.Scale is { StretchXPercent: 100, StretchYPercent: 100 }, $"{fit}");
+        var open = MinimapFit.Fit(bgra, area, 1, monsters);
+        Assert.True(open is { Dots: 0, Scale.MetersAcross: 299 }, $"{open}");
     }
 
     // With monsters around: the zoom measured on their dots (2 of them hidden, a stray dot without a monster), the minimap

@@ -120,7 +120,7 @@ public partial class SettingsFlyoutView : UserControl
         Menu[] menus =
         [
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
-            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterOverviewMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
+            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterFooterMenu, MeterOverviewMenu, MeterSoloMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
@@ -359,15 +359,76 @@ public partial class SettingsFlyoutView : UserControl
         // The meter's order: the highest first or the lowest (a click on the sorted column's head turns it round too).
         Rows(MeterSortMenu).Toggle("Settings_CombatantSortOrder", () => vm.CombatantSortAscending = !vm.CombatantSortAscending,
             () => vm.CombatantSortOrderDisplay, static () => false);
-        // Right below Meter records, the dungeon overview (the table) and the list of boss fights under it, each shown at first
-        // and hidden on its own; both hidden, the meter shows only its boss fight (the user's wish, 17 Dec 2026).
+        // Right below Meter records, your own values in the bottom bar, picked one by one by the meter's headings (the user's
+        // wish, 21 Dec 2026; SettingsFlyoutViewModel.FooterColumnsShown), Taken*, UHS* and Rec.* (you and your party's,
+        // FooterPartyColumnsShown) each right after its own with the bar's hover text; the submenu stays open, its row says
+        // how many show.
+        var footer = Rows(MeterFooterMenu);
+        var footerColumns = SettingsRows.Row();
+        footer.Tip(footerColumns, "Settings_FooterColumnsTip");
+        var footerRows = new SettingsRows(vm, footerColumns.Items);
+        string[] headings =
+        [
+            "ColumnHeader_Dps", "ColumnHeader_Damage", "ColumnHeader_Hps", "ColumnHeader_Healing", "ColumnHeader_DamageTaken", "ColumnHeader_UnhealedHealth",
+            "ColumnHeader_RecoveryTime", "ColumnHeader_Aggro", "ColumnHeader_Stagger", "ColumnHeader_Kills", "ColumnHeader_LastHits", "ColumnHeader_Credited",
+            "ColumnHeader_Deaths", "ColumnHeader_TimeAlive", "ColumnHeader_DpsAlive", "ColumnHeader_CombatPower", "ColumnHeader_GearScore", "ColumnHeader_BossShare",
+        ];
+        foreach (var (column, heading) in Enum.GetValues<CombatantSortMetric>().Zip(headings))
+        {
+            footerRows.ShowHide(heading, () => Array.IndexOf(vm.FooterColumnsShown, column) >= 0, _ => vm.ToggleFooterColumn(column));
+            if (column switch
+                {
+                    CombatantSortMetric.DamageTaken => "Footer_DamageTaken",
+                    CombatantSortMetric.UnhealedHealth => "Footer_UnhealedHealth",
+                    CombatantSortMetric.RecoveryTime => "Footer_RecoveryTime",
+                    _ => null,
+                } is { } starred)
+                footerRows.ShowHide(starred, () => Array.IndexOf(vm.FooterPartyColumnsShown, column) >= 0, _ => vm.ToggleFooterColumn(column, party: true));
+        }
+        footer.Add(footerColumns, () =>
+        {
+            SetRowHeader(footerColumns, vm.Localization["Settings_FooterColumns"], vm.FooterColumnsDisplay);
+            footerRows.Refresh();
+        });
+        // Below them the dungeon overview (the table) and the list of boss fights under it, each shown at first and hidden on
+        // its own; both hidden, the meter shows only its boss fight (the user's wish, 17 Dec 2026).
         var overview = Rows(MeterOverviewMenu);
         overview.ShowHide("Settings_MeterOverview", () => vm.MeterShowsDungeonOverview, on => vm.MeterShowsDungeonOverview = on);
         overview.ShowHide("Settings_MeterBossFightList", () => vm.MeterShowsBossFightList, on => vm.MeterShowsBossFightList = on);
+        // Right below them the solo meter (the user's wish, 21 Dec 2026): its columns picked one by one by the details' names
+        // (SettingsFlyoutViewModel.SoloColumnsShown), the submenu staying open, its row saying how many show; then Always.
+        var solo = Rows(MeterSoloMenu);
+        var soloColumns = SettingsRows.Row();
+        solo.Tip(soloColumns, "Settings_SoloMeterColumnsTip");
+        var soloRows = new SettingsRows(vm, soloColumns.Items);
+        (string Heading, string Tip)[] skillHeadings =
+        [
+            ("ColumnHeader_Dps", "ColumnHeader_DpsTip"), ("ColumnHeader_Damage", "ColumnHeader_DamageTip"), ("ColumnHeader_Hps", "ColumnHeader_HpsTip"),
+            ("ColumnHeader_Healing", "ColumnHeader_HealingTip"), ("Column_Direct", "SkillColumn_DirectTip"), ("MetricShort_PeriodicDamage", "SkillColumn_PeriodicDamageTip"),
+            ("Column_Max", "SkillColumn_MaxTip"), ("Column_Min", "SkillColumn_MinTip"), ("Column_Average", "SkillColumn_AverageTip"), ("Metric_HitCount", "SkillColumn_HitsTip"),
+            ("MetricShort_PeriodicHits", "SkillColumn_PeriodicHitsTip"), ("Column_Share", "SkillColumn_ShareTip"), ("Column_Stagger", "Column_StaggerTip"),
+            ("Stat_Critical", "SkillColumn_CriticalTip"), ("Stat_Perfect", "SkillColumn_PerfectTip"), ("Stat_Smite", "SkillColumn_SmiteTip"),
+            ("Stat_MultiHit", "SkillColumn_MultiHitTip"), ("Stat_Front", "SkillColumn_FrontTip"), ("Stat_Back", "SkillColumn_BackTip"), ("Stat_Parry", "SkillColumn_ParryTip"),
+            ("Stat_PerfectParry", "SkillColumn_PerfectParryTip"), ("Stat_Block", "SkillColumn_BlockTip"), ("Stat_PerfectBlock", "SkillColumn_PerfectBlockTip"),
+            ("Stat_Endurance", "SkillColumn_EnduranceTip"), ("Stat_Regeneration", "SkillColumn_RegenerationTip"), ("Stat_Evade", "SkillColumn_EvadeTip"),
+            ("Stat_Invincible", "Stat_InvincibleTip"), ("Metric_DirectHealing", "SkillColumn_DirectHealingTip"), ("MetricShort_Hot", "SkillColumn_PeriodicHealingTip"),
+            ("MetricShort_DrainHeal", "SkillColumn_DrainHealingTip"),
+        ];
+        foreach (var (column, (heading, tip)) in Enum.GetValues<SkillColumn>().Zip(skillHeadings))
+            soloRows.ShowHide(heading, () => Array.IndexOf(vm.SoloColumnsShown, column) >= 0, _ => vm.ToggleSoloColumn(column), tip);
+        solo.Add(soloColumns, () =>
+        {
+            SetRowHeader(soloColumns, vm.Localization["Settings_SoloMeterColumns"], vm.SoloColumnsDisplay);
+            soloRows.Refresh();
+        });
+        solo.OnOff("Settings_SoloMeterAlways", () => vm.AlwaysShowSoloMeter, on => vm.AlwaysShowSoloMeter = on);
         // Each player's deaths beside their name, as the group frame has them, shown at first (the user's wish, 7 Dec 2026);
-        // then the Sum row under each boss fight's players, off at first.
+        // then the Sum row of the whole table under it, whatever the party rows below (the user's wish, 19 Dec 2026), and the
+        // one under each boss fight's players, both off at first.
         Rows(MeterDeathsMenu).ShowHide("Settings_MeterDeaths", () => vm.MeterShowDeaths, on => vm.MeterShowDeaths = on);
-        Rows(MeterBossSumMenu).OnOff("Settings_BossSumRow", () => vm.ShowBossSumRow, on => vm.ShowBossSumRow = on);
+        var sums = Rows(MeterBossSumMenu);
+        sums.OnOff("Settings_OverviewSumRow", () => vm.ShowOverviewSumRow, on => vm.ShowOverviewSumRow = on);
+        sums.OnOff("Settings_BossSumRow", () => vm.ShowBossSumRow, on => vm.ShowBossSumRow = on);
         // In a force each player's party number (a box before the class icon), the rows grouped by party, a Sum row under each
         // party: each needs the one before (faded while it's off), all off at first (b124).
         var party = Rows(MeterPartyMenu);

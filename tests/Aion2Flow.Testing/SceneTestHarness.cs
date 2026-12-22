@@ -1,5 +1,6 @@
 using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
+using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
@@ -21,6 +22,7 @@ public sealed class SceneTestHarness : IDisposable
 
     public IRuntimeObservationSink Sink => _sink;
     public SceneReadModelOwner Owner => _holder.Owner;
+    public ObservedEventJournal Journal => _holder.Journal;
 
     public SceneCombatSnapshot CreateSnapshot()
     {
@@ -195,6 +197,7 @@ public sealed class SceneTestHarness : IDisposable
         public void AppendBossTarget(in PacketObservationSource packet, int targetId) => inner.AppendBossTarget(in packet, targetId);
         public void AppendOwnPlace(in PacketObservationSource packet, int entityId, uint map, uint instance) => inner.AppendOwnPlace(in packet, entityId, map, instance);
         public void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight) => inner.AppendMemberPlace(in packet, entityId, map, instance, inSight);
+        public void AppendDungeonCleared(in PacketObservationSource packet) => inner.AppendDungeonCleared(in packet);
         public void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0) => inner.AppendNpc2136State(in packet, instanceId, sequence, value0);
         public void AppendNpc0140Value(in PacketObservationSource packet, int instanceId, long value0) => inner.AppendNpc0140Value(in packet, instanceId, value0);
         public void AppendNpc0240Value(in PacketObservationSource packet, int instanceId, long value0) => inner.AppendNpc0240Value(in packet, instanceId, value0);

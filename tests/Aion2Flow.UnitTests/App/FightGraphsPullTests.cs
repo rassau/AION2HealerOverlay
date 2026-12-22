@@ -139,7 +139,8 @@ public sealed class FightGraphsPullTests
 
     // Taken* and the damage taken graph's Party line are the damage taken while it counted, which Rec.* divides by: the tank
     // leaves the party 1.2 s into the second pull and takes 1,000 more at 1.5 s, which neither adds up. Nor do the user's
-    // 300, as their HP isn't known (no UHS): like the bottom bar and the Sum row, they add up only those who missed HP.
+    // 300, as their HP isn't known (no UHS): like the bottom bar's Taken* and the Sum row, they add up only those who
+    // missed HP.
     [Fact]
     public void The_Groups_Damage_Taken_Is_What_Was_Taken_While_It_Counted()
     {

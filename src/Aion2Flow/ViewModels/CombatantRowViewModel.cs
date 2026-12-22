@@ -130,8 +130,11 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
     // for its party's Sum row: one none of whose ids counted shows "–" there, which UHS 0 can't tell. Not shown.
     public bool Counted { get; set; }
 
-    // A party's Sum row (PartyRows): ids block - 8, below every player's and the boss Sum row's 0.
+    // A party's Sum row (PartyRows): ids block - 8, below every player's and the boss Sum row's 0. The overview's Sum row
+    // (Add overview sum row) looks and acts as one, with its own hover text.
     public bool IsPartySum => Id < 0;
+
+    public bool IsOverviewSum => Id == PartyRows.OverviewSum;
 
     // While this player is on more than one row (a history entry saved before build 121 has a row per id of one who came
     // back), this row's place among them by id, beside the name; 0 on one row (MainViewModel.NumberSamePlayerRows).
@@ -250,7 +253,7 @@ public sealed class CombatantRowViewModel(UiFrameBatchService frameBatchService,
     public double BossShareRatio
     {
         get;
-        private set => SetFrameProperty(ref field, value);
+        set => SetFrameProperty(ref field, value);
     }
 
     public void UpdateBar(double ratio, IBrush brush)

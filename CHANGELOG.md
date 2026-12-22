@@ -5,6 +5,137 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 21 Dec 2026 · build 146
+
+### In short
+
+- A new button in the meter's title bar shows a thin vertical line through the middle of the game's screen; off at first.
+
+### In detail
+
+**Centre line**
+- A thin gold vertical line from the top to the bottom of the screen, exactly through its middle, on top of the game. The mouse always goes through it, whatever the hand and the click settings, and it never takes the focus; it isn't in the taskbar or Alt+Tab. [146]
+- It goes on the game's screen: placed as it shows and again each time the game comes to the front; while another program is in front it stays where it is. Shown from the meter while the overlay is in front, it starts on the meter's screen. [146]
+- Its button (a vertical line between two arrows) sits in the meter's title bar right after the player recap's, gold while the line shows; a click shows or hides it. It has no settings tab and no feature switch, so the button is always there. The line is off at first and stays as you left it, also after a restart. [146]
+
+## 21 Dec 2026 · build 145
+
+### In short
+
+- The bottom bar can now also show **Taken***, the damage you and your party took, next to your own **Taken**.
+- Under **Bottom bar**, **UHS*** and **Rec.*** are the UHS and recovery time of you and your party, which the bar showed before too; the plain **UHS** and **Rec.** there are yours alone, like the bar's other values.
+
+### In detail
+
+**DPS meter**
+- **Bottom bar** (Settings → DPS meter) has three more Show/Hide items, each right after its own: **Taken*** after **Taken**, **UHS*** after **UHS** and **Rec.*** after **Rec.**, with their hover texts; its row now counts 21. [145]
+- **Taken***, **UHS*** and **Rec.*** are you and your party's added up (not your force's), whatever the Statistics scope, over what the bar counts: the boss fight you're in while it goes on (then its **Sum** row's values), else the table, or with **Dungeon overview** off the boss fight in its place. **Taken*** is the damage they took while their missing HP counted, which **Rec.*** divides **UHS*** by. [145]
+- Each sits right after your own value in its column's place; **UHS*** and **Rec.*** look as the bar's UHS and recovery time did, **Taken*** like your **Taken**. [145]
+- **UHS** and **Rec.** picked for the bar are now yours alone, as your row has them (– while you aren't in what the bar counts), like every other value there, coloured like the meter's UHS column. **Taken** stays yours. [145]
+- Until you pick under **Bottom bar**, the bar shows **UHS*** and **Rec.*** while the UHS and Rec. columns show, as in 1.0.138. [145]
+- The hover texts of **Bottom bar**, of the new values and of the **Sum** rows say so in all four languages. [145]
+
+## 21 Dec 2026 · build 144
+
+### In short
+
+- Fighting a boss or a whole dungeon alone, or a training dummy, the meter now shows a row for each of your skills instead of the players, your skills ranked against each other by DPS.
+- New setting **Solo content DPS meter** (Settings → DPS meter) picks their columns from the values your details show for each skill: DPS, Σ DMG, Σ Heal, Hit Count, Critical, Smite, Multi-Hit and Evade at first.
+- **Always show Solo content DPS meter** shows your skills in every fight, also in a group. The bottom bar counts as before.
+
+### In detail
+
+**DPS meter**
+- A table you fight alone shows a row for each of your skills in place of the players: the dungeon overview, the boss fight section and the list of boss fights, history entries too. So a dungeon you run alone and its boss fights, a boss you fight alone in the open world, and every training dummy pull of yours, also in a group. [144]
+- A member of your party or force in a table always brings the players back, whatever the Statistics scope; another player only when the Statistics scope lists them (under All, the default, everyone) and they did damage in it (in a boss fight: on its boss). A player who only healed you or only took damage doesn't count, nor do NPC helpers and summons. A boss fight also shows the players while a member of your group is anywhere in its scene. [144]
+- Live, a table turns to your skills only once it has run 3 seconds (a boss fight also once it's over), so a group's pull doesn't flash your skills before your mates' first hits; it turns back to the players at once. A training dummy pull turns at once. [144]
+- Each row is one of your skills as your details count it, over the table's time; a boss fight's counts your damage on its boss only, as its rows do, so the skills' damage adds up to your row's. A skill that heals has its healing in the same row. [144]
+- The rows go by DPS, the highest first (then by healing), each with a bar in your colour; **Visible rows** counts them as it counts players. The headings show the details' names with their hover texts. A click on a row opens your details for its table or boss fight. [144]
+- **Solo content DPS meter** (Settings → DPS meter, right below **Boss fight list**) has a Show/Hide for each of its 30 columns, named as in the details: DPS, Σ DMG, HPS and Σ Heal as the meter's own, the damage values (Direct, Periodic DMG, Max, Min, Avg, Hit Count, Periodic Hits, Share, Stagger, as rates of the skill's hits Critical, Perfect, Smite, Multi-Hit, Front Attack, Back Attack, Weapon Parry, Perfect Weapon Parry, Shield Block, Perfect Shield Block, Endurance and Regeneration, as rates of its attacks Evade and Invincible) and the healing values (Direct Healing, HoT, Drain Heal); its row says how many show, 8 of 30 at first. The meter widens for them while a table shows skills. [144]
+- **Always show Solo content DPS meter** (off at first) shows your skills in every table and boss fight at once, also in a group; one you take no part in shows none. The tour's example entry keeps its players. [144]
+- The bottom bar, the details, the details frames, the MVP frame and the fight graphs count the players as before; a table showing skills leaves out its Sum rows. [144]
+- The hover texts of the new settings and of the skill columns are in all four languages. [144]
+
+## 21 Dec 2026 · build 143
+
+### In short
+
+- While you're in a boss fight, the meter's bottom bar shows that fight: its total DPS, UHS, recovery time, time and your own values. Outside boss fights it shows the dungeon overview's, as before.
+- With **Dungeon overview** turned off, the bottom bar shows the boss fight shown in its place.
+
+### In detail
+
+**DPS meter**
+- The bottom bar counts a boss fight you're in while it goes on (a training dummy pull too): the total DPS, the UHS and recovery time of you and your party, the time and your own values picked under **Bottom bar** are that fight's. Once it's over, and between pulls, they're the table's (the dungeon overview) again, as before. [143]
+- A fight is yours once you or your party hit its boss and it lists you (it lists everyone who hit, healed or took damage while it went on), so a healer's fight is theirs while the party hits the boss, and another group's boss fight nearby doesn't take the bar, even while you fight or heal next to it. With two of yours going on at once, the one under the boss bar counts, else the newest. [143]
+- With **Dungeon overview** off, the bar counts the boss fight shown in the table's place, whoever's (your values – while you aren't in it); before the map's first pull it counts nothing: 0 DPS, no UHS, no time, – for the recovery time and your values. [143]
+- A history entry counts its table, also one saved mid-pull, or with **Dungeon overview** off its boss fight in the table's place. With **Boss battles only** nothing changes: the table is the boss fight there. [143]
+- The hover texts of the bar's time, DPS, UHS and recovery time, of **Bottom bar** and of **Dungeon overview** say so in all four languages. [143]
+
+## 21 Dec 2026 · build 142
+
+### In short
+
+- New setting **Bottom bar** (Settings → DPS meter): pick which of your own values the meter's bottom bar shows, any of the meter's columns, in the same order as the columns.
+- The meter grows wider when the bottom bar needs the room.
+
+### In detail
+
+**DPS meter**
+- **Bottom bar**, right below **Meter records**, has a Show/Hide for each of the meter's 18 columns, named by their headings; its row says how many the bar shows. The bar shows them left of the total DPS in the order of the meter's columns, so dragging a heading moves them there too. [142]
+- Each value is yours as your row in the table has it, formatted and coloured like the column; – while you aren't in the table. Hovering over one shows the column's hover text as yours. The boss share shows while a boss bar is up, as its column. [142]
+- Until you pick under **Bottom bar**, the bar shows the UHS and recovery time of you and your party while their columns show, as before; with both columns on, they now come in the table's order (UHS first unless you moved a heading). [142]
+- The meter is never narrower than its bottom bar needs: the status dots and the ping on its left, everything on its right (the FPS and the odyle energy between them may still be cut off). It widens as the values grow and keeps that width until the meter starts anew (a reset, another map, another history entry, with **Boss battles only** each pull) or the bar's makeup changes. [142]
+- The hover texts of **Bottom bar**, of the UHS column and of the tour's UHS step say so in all four languages. [142]
+
+## 20 Dec 2026 · build 141
+
+### In short
+
+- The map now has a zoom of its own for dungeons, 200 m at first: the game's minimap shows dungeons closer than the open world, so your party's icons sat off the game's markers there.
+- It switches by itself as you enter or leave a dungeon; the zoom slider and **Fit to minimap** set the zoom of where you are.
+
+### In detail
+
+**Map**
+- The game's minimap shows a dungeon closer than the open world: at its farthest zoom it spans about 200 m across its width in a dungeon, 299 m in the open world. The map used 299 m everywhere, so in a dungeon every mark sat at about two thirds of its distance from you and your party's icons were off the game's markers; their directions were right. [141]
+- The map now keeps a second zoom for dungeons, 200 m at first, also in an updated install, and switches to it by itself as you enter a dungeon and back as you leave. The zoom you had stays the zoom everywhere else: the open world, towns, the Abyss, arenas, battlefields and Nightmare. [141]
+- The zoom slider under **Calibrate** sets the zoom of where you are, kept once let go; in a dungeon its row reads **Dungeon zoom**. **Fit to minimap** keeps its zoom for where you are too, and without dots it takes 200 m in a dungeon; the frame's place, size and stretch stay the same for both. [141]
+- If you use the game's closer zoom steps, set the slider to match: a dungeon's minimap has two, the second about 100 m across. [141]
+- The hover texts of the zoom and of **Fit to minimap** say so in all four languages. [141]
+
+## 19 Dec 2026 · build 140
+
+### In short
+
+- New setting **Add overview sum row** (Settings → DPS meter): a Sum row under the table that adds up everyone in it, every party of a force included.
+- **Add party sum rows** now adds the parties' Sum rows only when two parties or more took part, so a single party gets none, in the table and in boss fights; for the total, turn on **Add overview sum row** (in boss fights **Add boss sum row**).
+
+### In detail
+
+**DPS meter**
+- New setting **Add overview sum row** under **Settings → DPS meter**, right before **Add boss sum row** and off at first: a **Sum** row at the bottom of the table that adds up every player in it, every party of your force and anyone else the **Statistics scope** lists, whatever the party settings and the sort. Every column shown is added up (Time alive, CP and GS left empty), the aggro, stagger and boss columns as the group's share. [140]
+- Its Taken is the column above added up, its UHS and recovery time those of the players whose UHS counted, so they can differ from the bottom bar's **UHS*** and **Rec.*** and the boss Sum row's, which are you and your party's. Hover over its **Sum** to see what it counts. [140]
+- It shows live, in history entries and with **Boss battles only**, from two players on, counts as a row for **Visible rows** and hides with the **Dungeon overview**. The boss fights keep their own Sum row (**Add boss sum row**). [140]
+- **Add party sum rows** now adds the parties' Sum rows only where two parties or more took part, counted for the table and for each boss fight on its own. Until now a single party got its Sum row too, so a boss fight of that party alone with **Add boss sum row** on showed two Sum rows alike, one under the other. The rest of your force without numbers counts as a party, players outside your party and force don't. [140]
+- The hover texts of both settings, of **Visible rows** and of **Statistics scope** say so in all four languages. [140]
+
+## 19 Dec 2026 · build 139
+
+### In short
+
+- Elementalist, Sorcerer and Assassin damage was too low since the game update of 16 Dec: hits of Elemental Fusion, Hellfire - Max and Triniel's Dagger, and skills like them, weren't counted.
+- With **All fights**, the meter's time now stops at a dungeon's last boss once the game says it's cleared, instead of running on until you leave the map.
+
+### In detail
+
+**DPS meter**
+- Since the game update of 16 Dec, nearly all of Elemental Fusion's damage (Elementalist), the second hit of Triniel's Dagger (Assassin), extra hits of Hellfire - Max (Sorcerer) and a few hits of other skills come as effects that the overlay's game data (from 18 Nov) doesn't list as damage, and a rule from build 18, which kept Benevolence's stamina out of the damage, left them out: about 7 % of all players' damage in the recordings since. Such hits now count as damage when their skill deals direct damage. In one boss fight they were 6 M of the boss's 62.7 M HP, a fifth of one player's damage; with them, the damage on the boss adds up to its HP, and the damage of the two players checked matches what the game showed within 0.2 % (their DPS can still read up to 1.5 % lower, as the game seems to time each damage dealer from their own first hit). Benevolence's stamina and the flat self-heals of defensive skills still don't count. [139]
+- The full damage shows in every view: the table, the boss fights and their list, the details and their skills, MVP, the personal bests, the group DPS, the DPS check, the damage taken, the recovery time and the PvP death recap. History entries saved before keep their numbers; their playback, which replays the fight, counts these hits too. [139]
+- With **Settings → DPS meter → Meter records** on **All fights**, the time in the bottom bar now ends at the last hit once the game says the dungeon is cleared, which it does right after a dungeon's last boss, and the per-second values go by that time. Until now it ran on until you left the map, which put the whole map's DPS and HPS about 10 to 12 % low. It still runs on between pulls, and a later hit on the same map takes it on to that hit. [139]
+- The dungeon's history entry keeps the time up to the last hit too. Maps that never say they're cleared (Nightmare and tiered dungeons, the open world) and **Boss battles only** are as before. [139]
+- The time's hover text in all four languages says so. [139]
+
 ## 18 Dec 2026 · build 138
 
 ### In short

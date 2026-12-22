@@ -376,6 +376,123 @@ public sealed class BossSceneCollectionTests
         Assert.Equal(17_000, scene.CreateFrame().Snapshot.EncounterTime);
     }
 
+    // Once the game says the dungeon is cleared (StateCodes.DungeonCleared), the time of "All fights" ends at the last hit,
+    // as before build 75: neither the entries after it (a ping here) nor the clock take it on, and the meter's poll sees no
+    // change. A later hit on the map takes it to that hit; after a reset it runs on again, past a clear that comes before
+    // the scene's first hit too (the late 0x0244 after a reset or a map change: the fight before's).
+    [Fact]
+    public void StandardTimeEndsAtTheLastHitOnceTheDungeonIsCleared()
+    {
+        var timeProvider = new MutableTimeProvider(Started);
+        var scene = new SceneLiveReadModel(Started, timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 300, 2_100_001, NpcKind.Monster, 20);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        AppendDamage(sink, 100, 300, 500, 3_000, 2);
+        sink.CompleteFlush(2);
+        sink.AppendDungeonCleared(Source(3_050));
+        sink.AppendPing(Source(20_400), 9);
+        Assert.Equal(2_000, scene.CreateFrame().Snapshot.EncounterTime);
+
+        timeProvider.SetUtcNow(Started.AddMinutes(10));
+        Assert.False(scene.Owner.HasPendingProjectionChanges);
+        Assert.Equal(2_000, scene.CreateFrame().Snapshot.EncounterTime);
+
+        AppendDamage(sink, 100, 300, 500, 30_000, 3);
+        sink.CompleteFlush(3);
+        Assert.Equal(29_000, scene.CreateFrame().Snapshot.EncounterTime);
+
+        scene.Reset(Started.AddSeconds(40));
+        sink.AppendDungeonCleared(Source(40_500));
+        AppendDamage(sink, 100, 300, 500, 41_000, 4);
+        AppendDamage(sink, 100, 300, 500, 43_000, 5);
+        sink.CompleteFlush(5);
+        sink.AppendPing(Source(60_400), 9);
+        Assert.Equal(19_000, scene.CreateFrame().Snapshot.EncounterTime);
+    }
+
+    // The clear holds for your copy of the map: a teleport inside it keeps it, another copy inside the same scene (a dungeon
+    // reset whose map event the overlay never saw, as when started inside) is a new run, whose time runs on again.
+    [Fact]
+    public void ANewCopyOfTheMapForgetsTheClear()
+    {
+        var scene = new SceneLiveReadModel(Started, new MutableTimeProvider(Started));
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 300, 2_100_001, NpcKind.Monster, 20);
+        sink.AppendOwnPlace(Source(30), 100, 600_123, 11);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        AppendDamage(sink, 100, 300, 500, 3_000, 2);
+        sink.CompleteFlush(2);
+        sink.AppendDungeonCleared(Source(3_050));
+        sink.AppendOwnPlace(Source(8_600), 100, 600_123, 11);
+        sink.AppendPing(Source(20_400), 9);
+        Assert.Equal(2_000, scene.CreateFrame().Snapshot.EncounterTime);
+
+        sink.AppendOwnPlace(Source(40_000), 100, 600_123, 12);
+        AppendDamage(sink, 100, 300, 500, 41_000, 3);
+        sink.CompleteFlush(3);
+        sink.AppendPing(Source(50_400), 9);
+        Assert.Equal(49_000, scene.CreateFrame().Snapshot.EncounterTime);
+    }
+
+    // The map change after a clear archives that time too, however long the group stayed on; the next map's time runs on
+    // between pulls again.
+    [Fact]
+    public void MapChangeAfterTheDungeonIsClearedArchivesTheTimeToTheLastHit()
+    {
+        var timeProvider = new MutableTimeProvider(Started);
+        var scene = new SceneLiveReadModel(Started, timeProvider);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        sink.SetCurrentMap(Source(1), 600_123);
+        Assert.True(scene.TryDequeueMapTransition(out _));
+        sink.RegisterMapEvent(Source(2), 113_515);
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 300, 2_100_001, NpcKind.Monster, 20);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        AppendDamage(sink, 100, 300, 500, 3_000, 2);
+        sink.CompleteFlush(2);
+        sink.AppendDungeonCleared(Source(3_050));
+        sink.AppendPing(Source(20_400), 9);
+        _ = scene.CreateFrame();
+        timeProvider.SetUtcNow(Started.AddMinutes(10));
+
+        sink.StageMapCandidate(Source(82_000, 3), 1_110);
+        sink.UnregisterMapEvent(Source(82_005, 3), 113_515);
+        sink.ConfirmDestinationMapArrival(Source(82_010, 3));
+        sink.CompleteFlush(3);
+
+        Assert.True(scene.TryDequeueMapTransition(out var archived));
+        Assert.Equal(2_000, archived!.Snapshot.EncounterTime);
+
+        AppendPlayer(sink, 100, "Abcd", 82_020);
+        AppendNpc(sink, 301, 2_100_001, NpcKind.Monster, 82_030);
+        AppendDamage(sink, 100, 301, 500, 83_010, 4);
+        AppendDamage(sink, 100, 301, 500, 85_010, 5);
+        sink.CompleteFlush(5);
+        sink.AppendPing(Source(102_410), 9);
+        Assert.Equal(19_000, scene.CreateFrame().Snapshot.EncounterTime);
+    }
+
+    // A boss pull's time ends at its last hit anyway: a clear neither freezes the pull nor archives it.
+    [Fact]
+    public void DungeonClearChangesNothingForABossPull()
+    {
+        var scene = CreateBossScene();
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Abcd", 10);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        AppendDamage(sink, 100, 300, 500, 1_000, 1);
+        AppendDamage(sink, 100, 300, 500, 3_000, 2);
+        sink.CompleteFlush(2);
+        sink.AppendDungeonCleared(Source(3_050));
+        sink.AppendPing(Source(20_400), 9);
+
+        Assert.Equal((2_000L, BossSceneState.Recording), (scene.CreateFrame().Snapshot.EncounterTime, scene.BossState));
+        Assert.False(scene.TryDequeuePendingArchive(out _));
+    }
+
     // Entries go by the capture's clock, the time between them by the monotonic clock: with the wall clock set 400 s ahead
     // of the capture clock or behind it (time sync), the times are those without, in the fight and past it.
     [Theory]

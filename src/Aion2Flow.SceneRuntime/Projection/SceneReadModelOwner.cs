@@ -291,6 +291,17 @@ public sealed class SceneReadModelOwner(
         }
     }
 
+    // The same straight into a writer, no lists (the solo meter's skill rows, MainViewModel.RefreshSkills); nothing for a
+    // snapshot of an earlier encounter.
+    public void WriteDetailEventsWithin(SceneCombatSnapshot snapshot, int combatantId, ICombatDetailEventWriter writer, long fromMilliseconds, long toMilliseconds)
+    {
+        lock (_gate)
+        {
+            if (snapshot.EncounterId == EncounterId)
+                CreateAdapter().WriteDetailEvents(snapshot, combatantId, writer, CombatDetailProjectionScope.EncounterWindow, fromMilliseconds, toMilliseconds);
+        }
+    }
+
     // The players' metric events from one moment to another, all in one pass (the fight graphs, best runs); see
     // SceneCombatSnapshotAdapter.CreateMetricEventsWithin. None for a snapshot of an earlier encounter.
     public Dictionary<int, List<CombatMetricDetailEvent>> CreateMetricEventsWithin(SceneCombatSnapshot snapshot, IReadOnlyCollection<int> players, long fromMilliseconds, long toMilliseconds)

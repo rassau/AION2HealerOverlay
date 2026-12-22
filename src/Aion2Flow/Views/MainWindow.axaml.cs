@@ -83,6 +83,18 @@ public partial class MainWindow : Window
     public static readonly IValueConverter ColumnOf =
         new FuncValueConverter<CombatantSortMetric[], CombatantSortMetric, int>(static (order, column) => 1 + Array.IndexOf(order!, column));
 
+    // Whether the bottom bar shows the metric the ConverterParameter names (CombatantColumns.FooterColumns, or the starred
+    // FooterPartyColumns).
+    public static readonly IValueConverter InFooter =
+        new FuncValueConverter<CombatantSortMetric[], CombatantSortMetric, bool>(static (shown, column) => Array.IndexOf(shown!, column) >= 0);
+
+    // Whether the solo meter shows the column the ConverterParameter names (CombatantColumns.SkillColumns).
+    public static readonly IValueConverter InSkills =
+        new FuncValueConverter<SkillColumn[], SkillColumn, bool>(static (shown, column) => Array.IndexOf(shown!, column) >= 0);
+
+    // "/s" after your DPS and HPS in the bottom bar, none after "–" (you not in what it counts), as DPS alive has it.
+    public static readonly IValueConverter PerSecond = new FuncValueConverter<double, string?>(static value => double.IsNaN(value) ? null : "/s");
+
     public MainWindow()
     {
         DataContext = Ioc.Default.GetRequiredService<MainViewModel>();
@@ -123,6 +135,7 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.IsOnScreen = corner => Screens.All.Any(screen =>
             corner.X >= screen.Bounds.X - 8 && corner.X <= screen.Bounds.Right + 8 && corner.Y >= screen.Bounds.Y - 8 && corner.Y <= screen.Bounds.Bottom + 8);
         DataContext.CombatantColumns.PropertyChanged += OnCombatantColumnsPropertyChanged;
+        DataContext.PropertyChanged += OnNewFightWidths;
         ApplyMeterWidth();
         Width = DataContext.CombatantColumns.OverlayWidth;
         TitleBarLeft.SizeChanged += OnTitleBarSizeChanged;
@@ -134,6 +147,7 @@ public partial class MainWindow : Window
             FitRows();
             if (DataContext.CombatantColumns.GripWidth > 0)
                 MeasureColumns();
+            MeasureFooter();
         };
         FrameChrome.AttachHand(this, HandButton, DataContext.SettingsFlyout, SettingsFlyoutViewModel.MeterKey);
         MeterGeometry.AttachColumnDrag(this, DataContext.SettingsFlyout.MoveMeterColumn);
@@ -198,6 +212,7 @@ public partial class MainWindow : Window
         _playerListWindowController.ShowOrActivate(this);
         _mvpWindowController.ShowOrActivate(this);
         _playerRecapWindowController.ShowOrActivate(this);
+        CenterLineWindow.Follow(this, DataContext.SettingsFlyout, _foregroundWatcher);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -360,6 +375,7 @@ public partial class MainWindow : Window
         _foregroundWatcher.ForegroundChanged -= OnForegroundChanged;
         DataContext.SettingsFlyout.DetachFramePlacement(SettingsFlyoutViewModel.MeterKey, _meterPlacement);
         DataContext.CombatantColumns.PropertyChanged -= OnCombatantColumnsPropertyChanged;
+        DataContext.PropertyChanged -= OnNewFightWidths;
         _globalHotkeyService.Triggered -= OnGlobalHotkeyTriggered;
         Activated -= OnFocusChanged;
         Deactivated -= OnFocusChanged;
@@ -638,9 +654,47 @@ public partial class MainWindow : Window
             _uiScale.SetWindowBaseWidth(this, DataContext.CombatantColumns.OverlayWidth);
             ApplyGraphsScale();
         }
-        else if (e.PropertyName == nameof(CombatantColumnLayoutViewModel.Order))
+        else if (e.PropertyName is nameof(CombatantColumnLayoutViewModel.Order) or nameof(CombatantColumnLayoutViewModel.SkillColumns))
             MeterGeometry.ForgetHiddenWidths(MeterBody);
+        else if (e.PropertyName is nameof(CombatantColumnLayoutViewModel.FooterColumns) or nameof(CombatantColumnLayoutViewModel.FooterPartyColumns)
+                 or nameof(CombatantColumnLayoutViewModel.ShowTotalDamagePerSecond) or nameof(CombatantColumnLayoutViewModel.UseCompactMainMetrics))
+            _footerAnew = true;
     }
+
+    // Set when the bottom bar's makeup changes (its values, the total DPS, compact or not, a new fight's widths): measured
+    // anew then, otherwise it only grows. Set by the change notices, which come with the bar's own (frame-batched), so the
+    // next layout shows the new makeup.
+    private bool _footerAnew;
+
+    private void OnNewFightWidths(object? sender, PropertyChangedEventArgs e) => _footerAnew |= e.PropertyName == nameof(MainViewModel.NumericStableWidthScopeKey);
+
+    // What the bottom bar needs at 100 % UI scale (CombatantColumns.FooterWidth, which the meter is never narrower than),
+    // measured after every layout while the bar shows.
+    private void MeasureFooter()
+    {
+        if (!BottomBar.IsEffectivelyVisible)
+            return;
+
+        var columns = DataContext.CombatantColumns;
+        var width = FooterWidthAfter(columns.FooterWidth, FooterNeeds(BottomBar, BottomBarGrid, BottomBarLeft, BottomBarDots, PingButton, BottomBarRight, BottomBarGrip), _footerAnew);
+        if (width != columns.FooterWidth)
+            columns.FooterWidth = width;
+        _footerAnew = false;
+    }
+
+    // The bar laid out as MainWindow.axaml has it: the status dots and the ping on the left (the FPS and the odyle may still be
+    // cut off, as before), all on the right, and the grip's room while it's up in the title line too, as the title line
+    // counts it (OnTitleBarSizeChanged).
+    internal static double FooterNeeds(Border bar, Grid grid, StackPanel left, Control dots, Control ping, StackPanel right, Control grip) =>
+        bar.Padding.Left + bar.Padding.Right + grid.Margin.Left + grid.Margin.Right + grid.ColumnSpacing
+        + left.Margin.Left + dots.DesiredSize.Width + left.Spacing + ping.DesiredSize.Width
+        + right.DesiredSize.Width
+        + (grip.IsVisible ? 0 : grip.Margin.Left + grip.Width + grip.Margin.Right + right.Spacing);
+
+    // The width kept for the bar: what it needs now once its makeup changed (anew), otherwise only ever wider, so the meter
+    // doesn't twitch as the ping's digits come and go; half a pixel either way changes nothing.
+    internal static double FooterWidthAfter(double kept, double needed, bool anew) =>
+        (anew ? Math.Abs(needed - kept) > 0.5 : needed > kept + 0.5) ? needed : kept;
 
     // The title line's buttons and margins and 40 for the map's name (the one place to drag and fold the meter): the meter
     // is never narrower (CombatantColumns.TitleWidth). The buttons change with the tutorial's "?". The grip's room counts
@@ -689,6 +743,9 @@ public partial class MainWindow : Window
     private void NavMvpClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.MvpEnabled ^= true;
 
     private void NavPlayerRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerRecapEnabled ^= true;
+
+    // The centre line (CenterLineWindow), which has no tab of its own.
+    private void NavCenterLineClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.CenterLineShown ^= true;
 
     private void OnPlayerHistoryOpenChanged() => DataContext.IsPlayerHistoryOpen = PlayerHistoryWindow.IsOpen;
 
@@ -1062,17 +1119,18 @@ public partial class MainWindow : Window
         DataContext.CombatantColumns.GripWidth = _gripWidth ?? DataContext.SettingsFlyout.MeterWidth;
 
     // While a width is set or the grip is pressed: the shown metric columns as wide as laid out, from the first of the
-    // meter's tables that shows (heads or rows; the shared size groups make them alike in all), so the width never cuts
-    // one off (CombatantColumns.LeastWidth). With none showing (folded, no rows and no heads) the last measure stays.
-    // ponytail: walks the meter's visuals after each layout pass while a width is set, up to the first table; keep that
-    // grid at hand if it ever shows up in a profile.
+    // meter's tables that shows (heads or rows; the shared size groups make them alike in all), the wider of the players'
+    // and the skills' (the solo meter) where both show, so the width never cuts one off (CombatantColumns.LeastWidth). With
+    // none showing (folded, no rows and no heads) the last measure stays.
+    // ponytail: walks the meter's visuals after each layout pass while a width is set, up to the first table of each kind;
+    // keep those grids at hand if it ever shows up in a profile.
     private void MeasureColumns()
     {
-        var table = MeterGeometry.FirstTable(MeterBody);
         // Half a unit to spare for the layout's rounding, so a meter at its least width never follows it to and fro.
-        if (table?.ColumnDefinitions.Skip(1).Sum(static column => column.ActualWidth) is { } width
-            && Math.Abs(width - DataContext.CombatantColumns.MetricColumnsWidth) > 0.5)
+        if (Math.Max(Width("MeterTable"), Width("SkillTable")) is var width and >= 0 && Math.Abs(width - DataContext.CombatantColumns.MetricColumnsWidth) > 0.5)
             DataContext.CombatantColumns.MetricColumnsWidth = width;
+
+        double Width(string table) => MeterGeometry.FirstTable(MeterBody, table)?.ColumnDefinitions.Skip(1).Sum(static column => column.ActualWidth) ?? -1;
     }
 
     // The meter's height, in its own units: as dragged while the grip moves, otherwise as its content wants up to its
@@ -1139,8 +1197,9 @@ public partial class MainWindow : Window
     // The meter's own units in pixels of the screen: its scaling and its UI scale.
     private double Unit => DesktopScaling * _uiScale.GetWindowScale(this);
 
-    // The least a maximum is: the meter's title line, the column headings, a row and the bottom bar.
-    private double Least => TitleLine.DesiredSize.Height + ColumnHeads.DesiredSize.Height + TableRows.ItemHeight + BottomBar.DesiredSize.Height;
+    // The least a maximum is: the meter's title line, the column headings (the players' or the skills'), a row and the bottom
+    // bar.
+    private double Least => TitleLine.DesiredSize.Height + ColumnHeads.DesiredSize.Height + SkillHeads.DesiredSize.Height + TableRows.ItemHeight + BottomBar.DesiredSize.Height;
 
     // The window's size in pixels (it has no frame).
     private System.Drawing.Size SizeInPixels() => new((int)Math.Round(Bounds.Width * DesktopScaling), (int)Math.Round(Bounds.Height * DesktopScaling));
@@ -1161,6 +1220,13 @@ public partial class MainWindow : Window
     {
         if (sender is Control { DataContext: CombatantRowViewModel { IsPartySum: false } combatant })
             ShowCombatantDetails(combatant);
+    }
+
+    // A skill's row (the solo meter): your details for its table, a boss fight's for that fight.
+    private void SkillRowTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Control { DataContext: SkillMeterRowViewModel skill } && DataContext.OwnRowOf(skill) is { } own)
+            ShowCombatantDetails(own);
     }
 
     // A party's Sum row selects nothing: AnimatedItemsViewItem selects what it holds on a left press (OnPointerPressed, a class

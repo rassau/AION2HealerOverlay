@@ -191,8 +191,35 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     public KeyedObservableCollection<int, CombatantRowViewModel> Combatants { get; } = new(x => x.Id);
 
     // What the main table shows: its players (Combatants, which everything else reads), with each party's Sum row after its
-    // last player while Add party sum rows is on (PartyRows.Show).
+    // last player while Add party sum rows is on and the overview's Sum row last while Add overview sum row is
+    // (PartyRows.Show).
     public KeyedObservableCollection<int, CombatantRowViewModel> MeterRows => _meterParty.SumsShown ? _meterParty.List : Combatants;
+
+    // The solo meter (the user's wish, 21 Dec 2026): your skills in place of the overview's players while ShowsSkills
+    // (RefreshSkills); their heads and rows are there only then, so a table of players builds none (MainWindow.axaml).
+    public SkillTable Skills { get; }
+
+    public bool ShowsSkills
+    {
+        get;
+        private set
+        {
+            if (SetFrameProperty(ref field, value))
+            {
+                QueueFramePropertyChanged(nameof(SkillHeads));
+                QueueFramePropertyChanged(nameof(SkillRows));
+            }
+        }
+    }
+
+    public CombatantColumnLayoutViewModel? SkillHeads => ShowsSkills ? CombatantColumns : null;
+
+    public KeyedObservableCollection<SkillBaseKey, SkillMeterRowViewModel>? SkillRows => ShowsSkills ? Skills.Rows : null;
+
+    private readonly SkillCounter _skillCounter = new();
+    private readonly Func<int, SkillTip?> _describeSkill;
+    // When a count the live poll put off is due (FillSkills); long.MaxValue: none.
+    private long _skillsDueAt = long.MaxValue;
 
     public ObservableCollection<EncounterHistoryItemViewModel> EncounterHistory { get; } = [];
 
@@ -276,6 +303,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     private (int Value, int Bracket)? _shownOdyle;
     private long _shownOdyleSecond;
 
+    // The bottom bar's time, which its per-second values go by: that of what the bar counts (RefreshFooterTotals), a boss
+    // fight's or the scene's.
     public TimeSpan EncounterDuration
     {
         get;
@@ -294,12 +323,33 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         private set => SetFrameProperty(ref field, value);
     }
 
+    // The group's damage taken while their missing HP counted (Taken*, the user's wish of 21 Dec 2026), which
+    // TotalRecoveryTime divides by.
+    public double TotalDamageTaken
+    {
+        get;
+        private set => SetFrameProperty(ref field, value);
+    }
+
     // The group's recovery time as shown (FightGraph.ShownSeconds); NaN for none ("–").
     public double TotalRecoveryTime
     {
         get;
         private set => SetFrameProperty(ref field, value);
     } = double.NaN;
+
+    // Your row (by any of its ids) among the rows the bottom bar counts (RefreshFooterTotals: the table's or a boss fight's),
+    // for your own values there (the user's wish, 21 Dec 2026; CombatantColumns.FooterColumns); a blank one ("–") while
+    // you're not among them.
+    public CombatantRowViewModel OwnRow
+    {
+        get => field ?? _noOwnRow;
+        private set => SetFrameProperty(ref field, value);
+    }
+
+    private readonly CombatantRowViewModel _noOwnRow;
+    // The boss fight the bottom bar counts (RefreshFooterTotals); null: the table.
+    private BossFightViewModel? _footerFight;
 
     public Guid NumericStableWidthScopeKey
     {
@@ -447,11 +497,18 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         if (SettingsFlyout.RememberedLocalPlayer is { } localPlayer)
             _captureService.Scene.RememberLocalPlayer(localPlayer.ServerId, localPlayer.Nickname);
         CombatantColumns = new CombatantColumnLayoutViewModel(frameBatchService);
+        _noOwnRow = new CombatantRowViewModel(frameBatchService, CombatantColumns, 0, null, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN)
+        {
+            RecoveryTime = double.NaN, AggroShare = double.NaN, StaggerShare = double.NaN, Kills = double.NaN, LastHits = double.NaN, Credited = double.NaN, Deaths = double.NaN,
+            BossShareRatio = double.NaN,
+        };
         _meterParty = new PartyRows(frameBatchService, CombatantColumns);
         CurrentBossFight = new BossFightViewModel(frameBatchService, CombatantColumns, -1, SettingsFlyout.BossSectionExpanded, expanded => SettingsFlyout.BossSectionExpanded = expanded)
         {
             ShowSum = SettingsFlyout.ShowBossSumRow,
         };
+        Skills = new SkillTable(frameBatchService, CombatantColumns);
+        _describeSkill = DescribeSkill;
         ApplyCombatantMetricDisplaySettings();
         CombatantColumns.SetBossShareColumnVisibility(false);
         DisplayContext = CreateDisplayContext(
@@ -590,7 +647,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         if (e.PropertyName is nameof(SettingsFlyoutViewModel.CombatantSortMetric) or nameof(SettingsFlyoutViewModel.CombatantSortAscending)
             or nameof(SettingsFlyoutViewModel.BarColorsByClass) or nameof(SettingsFlyoutViewModel.MeterShowPartyNumbers)
             or nameof(SettingsFlyoutViewModel.MeterGroupByParty) or nameof(SettingsFlyoutViewModel.ShowPartySumRows)
-            or nameof(SettingsFlyoutViewModel.MeterShowsDungeonOverview) or nameof(SettingsFlyoutViewModel.MeterShowsBossFightList))
+            or nameof(SettingsFlyoutViewModel.ShowOverviewSumRow)
+            or nameof(SettingsFlyoutViewModel.MeterShowsDungeonOverview) or nameof(SettingsFlyoutViewModel.MeterShowsBossFightList)
+            or nameof(SettingsFlyoutViewModel.AlwaysShowSoloMeter))
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.LookUpDigitalTwins) && _digitalTwins is not null)
         {
@@ -631,10 +690,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.SceneKind))
             Dispatcher.UIThread.Post(ChangeSceneKind);
-        else if (e.PropertyName is nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn) or nameof(SettingsFlyoutViewModel.ShowDamagePerSecondAliveColumn))
+        else if (e.PropertyName is nameof(SettingsFlyoutViewModel.ShowTimeAliveColumn) or nameof(SettingsFlyoutViewModel.ShowDamagePerSecondAliveColumn)
+                 or nameof(SettingsFlyoutViewModel.FooterColumnsShown) or nameof(SettingsFlyoutViewModel.FooterPartyColumnsShown))
         {
             ApplyCombatantMetricDisplaySettings();
-            // Worked out only while one is shown (RefreshTimeAliveColumn).
+            // Worked out only while one is shown, in the table or the bottom bar (RefreshTimeAliveColumn).
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         }
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.UseCompactMainMetrics) ||
@@ -656,7 +716,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowGearScoreColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowBossShareColumn) ||
                  e.PropertyName == nameof(SettingsFlyoutViewModel.ShowTotalDamagePerSecond) ||
-                 e.PropertyName == nameof(SettingsFlyoutViewModel.MeterColumnOrder))
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.MeterColumnOrder) ||
+                 e.PropertyName == nameof(SettingsFlyoutViewModel.SoloColumnsShown))
             ApplyCombatantMetricDisplaySettings();
         else if (e.PropertyName == nameof(SettingsFlyoutViewModel.EncounterTimeDisplayFormat))
         {
@@ -913,7 +974,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
 
         _displayedSnapshot = _latestLiveSnapshot;
-        ApplySnapshot(_displayedSnapshot);
+        ApplySnapshot(_displayedSnapshot, polled: true);
     }
 
     public void ProcessUiFrame(TimeSpan timestamp)
@@ -965,13 +1026,20 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     {
         if (_captureService.Scene.HasPendingProjectionChanges)
             RefreshCombatStats();
+        // A skill table's count the 500 ms put off (FillSkills), once due also without a change to bring it: a fight's last
+        // blows.
+        else if (Environment.TickCount64 >= _skillsDueAt)
+        {
+            _skillsDueAt = long.MaxValue;
+            RefreshDisplayedSnapshot();
+        }
     }
 
-    private void ApplySnapshot(SceneCombatSnapshot snapshot, bool forceDetailRefresh = false)
+    // polled: the live poll's refresh (RefreshCombatStats), which counts a skill table at most every 500 ms (FillSkills).
+    private void ApplySnapshot(SceneCombatSnapshot snapshot, bool forceDetailRefresh = false, bool polled = false)
     {
         UpdateDisplayContext(snapshot);
         NumericStableWidthScopeKey = snapshot.EncounterId;
-        EncounterDuration = TimeSpan.FromMilliseconds(snapshot.EncounterTime);
         LiveSceneMapId = snapshot.MapId;
         EnsureBarBrushScope(snapshot.EncounterId);
         RefreshTimeAliveColumn(snapshot);
@@ -1017,8 +1085,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         RefreshCombatantBars(Combatants, snapshot.EncounterId);
         SortRows(Combatants, _meterParty);
         // A toggle reloads the view, scrolled up; the players keep their containers.
-        if (_meterParty.Show(Combatants, ShowsPartySums))
+        if (_meterParty.Show(Combatants, ShowsPartySums, SettingsFlyout.ShowOverviewSumRow))
             QueueFramePropertyChanged(nameof(MeterRows));
+        // After the bars: your bar's colour is the rows' own.
+        RefreshSkills(snapshot, entry is not null ? entry.ScenePayload.BossFights : liveFrame?.BossFights ?? [], tour, polled);
         RefreshFooterTotals(snapshot);
 
         RefreshCombatantDetails(forceDetailRefresh);
@@ -1548,6 +1618,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             // Its list shown empties too, its ItemsSource kept, so a pull's first rows come in with their entrance.
             CurrentBossFight.Party.Clear();
             CurrentBossFight.HasDpsCheck = false; // the bottom bar's gap goes with the section
+            // So do its sums and time, which the bar counts with the overview hidden before the map's first pull: none.
+            CurrentBossFight.RefreshSum(default);
+            CurrentBossFight.Duration = TimeSpan.Zero;
         }
 
         if (_bossFightListEncounterId != encounterId)
@@ -1667,6 +1740,139 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // A history entry that ends mid-fight ended it too: the group left. A training dummy pull just ends.
     private static bool IsFailed(SceneBossFight fight, bool archived) =>
         !fight.IsTrainingDummy && (fight.Outcome == BossFightOutcome.Reset || archived && fight.Outcome == BossFightOutcome.Ongoing);
+
+    // How long a live table runs before it shows your skills (RefreshSkills): a group's pull starts with one player's hit.
+    private const long SkillsSettleMilliseconds = 3_000;
+
+    // The solo meter (Settings → DPS meter → Solo content DPS meter, the user's wish of 21 Dec 2026): a table you fought
+    // alone (FoughtAlone) shows a row for each of your skills in place of its players: the overview, the boss fight section
+    // and each fight of the list, a fight also only in a scene without a member of your party or force. Live only once it
+    // has run 3 seconds or, a fight, ended, so a group's pull doesn't flash your skills first; back to the players at once.
+    // A training dummy pull of yours shows them at once, also in a group, and with Always show Solo content DPS meter every
+    // table does. The players' rows are worked out as ever (the bottom bar, the details and the rest read them); the tour's
+    // example entry keeps them. polled: the live poll's refresh.
+    private void RefreshSkills(SceneCombatSnapshot snapshot, IReadOnlyList<SceneBossFight> fights, bool tour, bool polled)
+    {
+        var (you, archived, always) = (YourTableRowId(), IsViewingArchivedEncounter, !tour && SettingsFlyout.AlwaysShowSoloMeter);
+        _skillsDueAt = long.MaxValue;
+        bool? group = null; // a member of your party or force in the scene, looked for once a fight asks
+        CombatDetailDelta? yours = null; // a history entry's events of yours, read once for all its tables
+
+        ShowsSkills = !tour && !HidesDungeonOverview &&
+                      (always || (archived || snapshot.EncounterTime >= SkillsSettleMilliseconds) && FoughtAlone(snapshot, you));
+        Refresh(Skills, ShowsSkills, null, -1);
+
+        var index = _currentBossFightIndex;
+        var current = index >= 0 && index < fights.Count ? fights[index] : null;
+        CurrentBossFight.ShowsSkills = !tour && current is not null && (always || Alone(current));
+        Refresh(CurrentBossFight.Skills, CurrentBossFight.ShowsSkills, current, index);
+
+        var any = ShowsSkills || CurrentBossFight.ShowsSkills;
+        foreach (var listed in BossFights)
+        {
+            var fight = listed.Key < fights.Count ? fights[listed.Key] : null;
+            listed.ShowsSkills = !tour && !HidesBossFightList && fight is not null && (always || Alone(fight));
+            Refresh(listed.Skills, listed.ShowsSkills, fight, listed.Key);
+            any |= listed.ShowsSkills;
+        }
+
+        CombatantColumns.ShowsSkillTables = any;
+
+        bool Alone(SceneBossFight fight) => fight.IsTrainingDummy
+            ? you != 0 && fight.Snapshot.Combatants.ContainsKey(you)
+            : (archived || fight.Outcome != BossFightOutcome.Ongoing || fight.Snapshot.EncounterTime >= SkillsSettleMilliseconds) &&
+              FoughtAlone(fight.Snapshot, you) && !(group ??= HasCompany(snapshot, groupOnly: true));
+
+        void Refresh(SkillTable table, bool shown, SceneBossFight? fight, int at)
+        {
+            if (shown)
+                FillSkills(table, fight, at, you, polled, ref yours);
+            else if (table.From is not null)
+                table.Clear();
+        }
+    }
+
+    // A table you fought alone: you're in it, without company in it (HasCompany).
+    private bool FoughtAlone(SceneCombatSnapshot table, int you) => you != 0 && table.Combatants.ContainsKey(you) && !HasCompany(table, groupOnly: false);
+
+    // Someone in the table besides you (by any of your ids) who is a member of your party or force, whatever the Statistics
+    // scope; or, but for groupOnly, a player the table lists under the scope who did damage in it (a boss fight's: on its
+    // boss). So a stranger counts only while the scope lists strangers (All, at first), and not for healing or being hit.
+    private bool HasCompany(SceneCombatSnapshot table, bool groupOnly)
+    {
+        var (context, samePlayers) = (DisplayContext, DisplayedSamePlayers);
+        foreach (ref readonly var entry in table.Combatants.AsSpan())
+        {
+            if (!entry.Metrics.IsVisiblePlayerCombatant || InStatisticsScope(entry.Id, CombatantStatisticsScope.Self, context, samePlayers))
+                continue;
+            if (InStatisticsScope(entry.Id, CombatantStatisticsScope.Force, context, samePlayers) ||
+                !groupOnly && entry.Metrics.DamageAmount > 0 && ShouldDisplayCombatant(entry.Id, entry.Metrics))
+                return true;
+        }
+
+        return false;
+    }
+
+    // A table's skills counted anew once what they come from changed (SkillsFill), a live table whose amounts only grew at
+    // most every 500 ms on the live poll (what that puts off by the first poll after, ProcessPendingProjectionChanges); then
+    // each skill's time, the order and the bars at every refresh.
+    // ponytail: counts from scratch (a fight from the first storage segment that reaches it), also while the meter is folded
+    // or hidden; count on from the last read, as the fight graphs do (FightEventsCheckpoint), if long maps lag.
+    private void FillSkills(SkillTable table, SceneBossFight? fight, int at, int you, bool polled, ref CombatDetailDelta? yours)
+    {
+        var (shown, now) = (_displayedSnapshot, Environment.TickCount64);
+        var counted = fight?.Snapshot ?? shown;
+        var entry = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
+        // A table without you (Always show Solo content DPS meter) counts none of yours.
+        var inIt = counted.Combatants.TryGetValue(you, out var mine);
+        var (from, to) = fight is null ? (long.MinValue, long.MaxValue) : (counted.EncounterStartTime, counted.EncounterEndTime);
+        var key = new SkillsFill(shown.EncounterId, entry, at, from, to, mine.DamageAmount, mine.HealingAmount, mine.EffectiveHealingAmount, you,
+            SettingsFlyout.IncludeOverhealing, _displayContextVersion, _languageService.CurrentCulture);
+        var grew = table.From is { } last && last with { From = from, To = to, Damage = key.Damage, Healing = key.Healing, EffectiveHealing = key.EffectiveHealing } == key;
+        if (table.From != key && polled && grew && now - table.BuiltAt < 500)
+            _skillsDueAt = Math.Min(_skillsDueAt, table.BuiltAt + 500);
+        else if (table.From != key)
+        {
+            // Another language or game data: names and hover texts anew.
+            if (table.From is { } before && (before.Culture != key.Culture || before.DisplayVersion != key.DisplayVersion))
+                table.Rows.Clear();
+            _skillCounter.Start(you, fight?.BossId ?? 0, key.IncludeOverhealing);
+            if (inIt && entry is null)
+                _captureService.Scene.WriteDetailEventsWithin(shown, you, _skillCounter, from, to);
+            else if (inIt && entry is not null)
+                _skillCounter.Add(yours ??= entry.ScenePayload.CreateDetailDelta(you), from, to);
+            _skillCounter.Build(DisplayContext, Localization);
+            table.Fill(_skillCounter.Skills, _describeSkill);
+            (table.From, table.BuiltAt) = (key, now);
+        }
+
+        if (table.Rows.Count > 0)
+            table.Show(counted.EncounterTime, ResolveCombatantBarBrush(shown.EncounterId, you));
+    }
+
+    // What a table's skill rows were counted from (FillSkills): the encounter, the history entry (null live; a class, so by
+    // reference), the table (-1 the overview, else the fight's index), its window and your amounts in it (the overview's
+    // window all of it), you, overhealing, game data and language. A miss alone changes none: it shows with your next hit.
+    internal readonly record struct SkillsFill(Guid EncounterId, ArchivedEncounterRecord? Entry, int Table, long From, long To, long Damage, long Healing,
+        long EffectiveHealing, int You, bool IncludeOverhealing, int DisplayVersion, System.Globalization.CultureInfo Culture);
+
+    // Your row of the table that holds a skill's row (a click on it, MainWindow.SkillRowTapped): the overview's, the boss
+    // fight section's or a listed fight's; SelectCombatantRow then opens your details for that table (FindBossFightIndex).
+    internal CombatantRowViewModel? OwnRowOf(SkillMeterRowViewModel skill)
+    {
+        var rows = Holds(Skills) ? Combatants : Holds(CurrentBossFight.Skills) ? CurrentBossFight.Rows : BossFights.FirstOrDefault(fight => Holds(fight.Skills))?.Rows;
+        return rows is not null && rows.TryGetValue(YourTableRowId(), out var own) ? own : null;
+
+        bool Holds(SkillTable table) => table.Rows.TryGetValue(skill.BaseKey, out var row) && ReferenceEquals(row, skill);
+    }
+
+    // A skill's hover text as the details have it (CombatantDetailsFlyoutViewModel.DescribeSkill), without its level.
+    private SkillTip DescribeSkill(int skillCode)
+    {
+        var context = DisplayContext;
+        var name = context?.ResolveSkillName(skillCode) is { Length: > 0 } resolved ? resolved : skillCode.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return SkillTip.For(skillCode, name, context?.ResolveSkillName(skillCode / 10_000 * 10_000), Localization);
+    }
 
     private string GetBossFightTitle(SceneBossFight fight, bool archived) => BossFightTitle(fight, DisplayContext, Localization, archived);
 
@@ -2006,6 +2212,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             SettingsFlyout.UseCompactMainMetrics);
         CombatantColumns.ShowDeathsBesideName = SettingsFlyout.MeterShowDeaths;
         CombatantColumns.Order = SettingsFlyout.MeterColumnOrder;
+        CombatantColumns.SetFooterColumns(SettingsFlyout.FooterColumnsShown, SettingsFlyout.FooterPartyColumnsShown);
+        CombatantColumns.SetSkillColumns(SettingsFlyout.SoloColumnsShown);
+        // A value just picked for the bar shows at once, not at the next refresh.
+        RefreshOwnRow();
     }
 
     private void RefreshCombatantBars(IReadOnlyList<CombatantRowViewModel> rows, Guid encounterId)
@@ -2036,11 +2246,12 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // member of your party if any id is, else of your force if any is (as InStatisticsScope takes any id), and counted if
     // any id is in the frame's or entry's counted (all of them in an entry saved before build 122). Grouped at all once any
     // row has a number or a relation: alone, every row is outside and the table looks as before. Your row's number goes to
-    // your party's members without one (b125). While Party numbers is off only a pass that puts the blocks to 0.
+    // your party's members without one (b125). While Party numbers is off only a pass that puts the blocks to 0, but for
+    // the overview's Sum row (Add overview sum row), whose UHS goes by Counted too: then the blocks are 0 and Counted is set.
     private void ResolvePartyGroups()
     {
-        var (changed, numbered) = (false, false);
-        if (!SettingsFlyout.MeterShowPartyNumbers)
+        var (changed, numbered, numbers) = (false, false, SettingsFlyout.MeterShowPartyNumbers);
+        if (!numbers && !SettingsFlyout.ShowOverviewSumRow)
         {
             for (var i = 0; i < Combatants.Count; i++)
             {
@@ -2082,7 +2293,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             {
                 var row = Combatants[i];
                 var (number, isYou, relation, rowCounted) = _partyFacts[i];
-                var group = PartyRows.GroupOf(number, isYou, relation, grouped, yours);
+                var group = numbers ? PartyRows.GroupOf(number, isYou, relation, grouped, yours) : 0;
                 if (row.PartyGroup != group || row.Counted != rowCounted)
                     (row.PartyGroup, row.Counted, changed) = (group, rowCounted, true);
                 numbered |= row.HasPartyNumber;
@@ -2148,17 +2359,101 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _ => row.DamagePerSecond
         };
 
-    // The DPS of the rows shown added up; UHS and the recovery time always you and your party's (PartyHealerTotals).
+    // What the bottom bar counts (the user's wish, 21 Dec 2026): live in an All fights scene a boss fight going on that you're
+    // in (FightGoingOnWithYou), else the table (the dungeon overview), or with it hidden the fight in its place, whoever's (the
+    // emptied section before the map's first pull: nothing). A history entry has none going on; with Boss battles only the
+    // table is the boss fight. Its rows' DPS added up, its time and your row in it; Taken*, UHS* and Rec.* always you and
+    // your party's (PartyHealerTotals, which a fight's Sum row has over the fight).
     private void RefreshFooterTotals(SceneCombatSnapshot snapshot)
     {
-        var total = 0d;
-        for (var i = 0; i < Combatants.Count; i++)
-            total += Combatants[i].DamagePerSecond;
+        _footerFight = FightGoingOnWithYou(snapshot) ?? (HidesDungeonOverview ? CurrentBossFight : null);
+        if (_footerFight is { Sum: var sum } fight)
+        {
+            (TotalFilteredDamagePerSecond, TotalDamageTaken, TotalUnhealedHealthSeconds, TotalRecoveryTime) =
+                (sum.DamagePerSecond, sum.DamageTaken, sum.UnhealedHealthSeconds, sum.RecoveryTime);
+            EncounterDuration = fight.Duration;
+        }
+        else
+        {
+            var total = 0d;
+            for (var i = 0; i < Combatants.Count; i++)
+                total += Combatants[i].DamagePerSecond;
 
-        var (unhealed, taken) = PartyHealerTotals(snapshot);
-        TotalFilteredDamagePerSecond = total;
-        TotalUnhealedHealthSeconds = unhealed;
-        TotalRecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(unhealed, taken));
+            var (unhealed, taken) = PartyHealerTotals(snapshot);
+            TotalFilteredDamagePerSecond = total;
+            TotalDamageTaken = taken;
+            TotalUnhealedHealthSeconds = unhealed;
+            TotalRecoveryTime = FightGraph.ShownSeconds(FightTimeline.RecoveryTime(unhealed, taken));
+            EncounterDuration = TimeSpan.FromMilliseconds(snapshot.EncounterTime);
+        }
+
+        RefreshOwnRow();
+    }
+
+    // Live in an All fights scene, a boss fight going on (a training dummy pull while you keep hitting) that's yours: its rows
+    // hold yours, and you or your party (InHealerGroup, whatever the Statistics scope) hit its boss, a fight's damage being
+    // the damage on its boss. A fight lists anyone in combat while it's on (BossFightTracker.ObserveCombat), so without the
+    // hit, fighting or healing near another group's field boss would hand the bar their fight. The section's, else the
+    // newest; null for none.
+    private BossFightViewModel? FightGoingOnWithYou(SceneCombatSnapshot snapshot)
+    {
+        if (IsViewingArchivedEncounter || snapshot.Kind == SceneKind.Boss)
+            return null;
+
+        var (fights, you) = (_latestLiveFrame.BossFights, (int?)null);
+        var (counted, context, samePlayers) = (DisplayedUhsCounted, DisplayContext, DisplayedSamePlayers);
+        if (Yours(_currentBossFightIndex, CurrentBossFight))
+            return CurrentBossFight;
+        for (var i = fights.Count - 1; i >= 0; i--)
+        {
+            if (BossFights.TryGetValue(i, out var listed) && Yours(i, listed))
+                return listed;
+        }
+
+        return null;
+
+        // Your row is looked up once, at the first fight going on.
+        bool Yours(int index, BossFightViewModel fight) =>
+            index >= 0 && index < fights.Count && fights[index].Outcome == BossFightOutcome.Ongoing && fight.Rows.ContainsKey(you ??= YourTableRowId()) &&
+            HitByYourParty(fights[index].Snapshot);
+
+        bool HitByYourParty(SceneCombatSnapshot fight)
+        {
+            foreach (ref readonly var entry in fight.Combatants.AsSpan())
+            {
+                if (entry.Metrics.DamageAmount > 0 && InHealerGroup(entry.Id, counted, context, samePlayers))
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    // Your row among the rows the bar counts (_footerFight's, else the table's), looked up only while the bar shows one of
+    // your own values, else the blank row.
+    private void RefreshOwnRow()
+    {
+        var you = CombatantColumns.FooterColumns.Length > 0 ? YourTableRowId() : 0;
+        OwnRow = (_footerFight?.Rows ?? Combatants).TryGetValue(you, out var own) ? own : _noOwnRow;
+    }
+
+    // The id of your row of the table (by any of its ids), 0 while you're not in it; a boss fight's rows go by the same ids.
+    // ponytail: walks the rows and, per row, the same-character map, at every refresh while the bar shows a value of yours and
+    // again while a fight goes on; keep the row ResolvePartyGroups finds you in (isYou) if that shows.
+    private int YourTableRowId()
+    {
+        var (context, samePlayers) = (DisplayContext, DisplayedSamePlayers);
+        for (var i = 0; context is not null && i < Combatants.Count; i++)
+        {
+            var ids = SamePlayerIdsOf(samePlayers, Combatants[i].Id);
+            for (var j = 0; j < (ids?.Count ?? 1); j++)
+            {
+                if (context.TryResolvePcMetadata(ids?[j] ?? Combatants[i].Id, out var pc) && pc.IsLocalPlayer)
+                    return Combatants[i].Id;
+            }
+        }
+
+        return 0;
     }
 
     private void EnsureBarBrushScope(Guid encounterId)
@@ -2323,7 +2618,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             });
     }
 
-    // Who the healer values add up (the bottom bar, a boss fight's Sum row, the fight graphs' UHS*, Taken* and Rec.*, a
+    // Who the healer values add up (the bottom bar's and the fight graphs' UHS*, Taken* and Rec.*, a boss fight's Sum row, a
     // stored run's group values, a live best's), whatever the Statistics scope: whose missing HP counted in the frame or
     // entry (counted, GroupPresence: every id of yours on the map, your party's and your force's members), a row by any of
     // its ids, but not one the registry has in the force's other parties, whom the scene counts, as an entry saved by
@@ -2344,18 +2639,18 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         // their party row, so they count in your party's values for the whole scene, also while in the other party (their box
         // and that party's Sum row show the new one; fixture 20260702200648, and the user's force run of 11 Dec 2026, where
         // from build 125 a member who left your party and came back into the other one shows there: your party's Sum row
-        // then adds up less than the bottom bar); one who came into your party from another brings their part from before; a
-        // force member's id another player was named on since counts as it counted (0 in 69 recordings). Count by the time of
-        // the move, or leave out an id whose own number isn't yours: due, now that moves showed up.
+        // then adds up less than the bottom bar's UHS*); one who came into your party from another brings their part from
+        // before; a force member's id another player was named on since counts as it counted (0 in 69 recordings). Count by
+        // the time of the move, or leave out an id whose own number isn't yours: due, now that moves showed up.
         bool Counts(int id) =>
             counted.ContainsKey(id) &&
             !(context is not null && context.TryResolvePcMetadata(id, out var metadata) && metadata.GroupRelation == PlayerGroupRelation.ForceMember);
     }
 
-    // The healer values' sums (the bottom bar, a boss fight's Sum row) are always you and your party's (InHealerGroup),
-    // whatever scope is picked (the user's wish, 10 Dec 2026: they tell how well the party's healer heals): their UHS, and
-    // the damage taken while it counted of those with UHS, which the recovery time divides by (all of it in an entry saved
-    // before build 122).
+    // The healer values' sums (the bottom bar's UHS*, Taken* and Rec.*, a boss fight's Sum row) are always you and your
+    // party's (InHealerGroup), whatever scope is picked (the user's wish, 10 Dec 2026: they tell how well the party's healer
+    // heals): their UHS, and the damage taken while it counted of those with UHS, which the recovery time divides by (all
+    // of it in an entry saved before build 122).
     private (double Unhealed, double Taken) PartyHealerTotals(SceneCombatSnapshot snapshot)
     {
         var savedBeforeUhsRule = ShowsEntrySavedBeforeUhsRule;
@@ -2615,9 +2910,15 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         Combatants.Clear();
         // The table's list with the parties' Sum rows too: emptied without a refresh, while not capturing none follows.
         _meterParty.Clear();
+        // So are its skills; the boss fights keep theirs, and the meter's width with them.
+        ShowsSkills = false;
+        Skills.Clear();
+        CombatantColumns.ShowsSkillTables = CurrentBossFight.ShowsSkills || BossFights.Any(static fight => fight.ShowsSkills);
         TotalFilteredDamagePerSecond = 0;
+        TotalDamageTaken = 0;
         TotalUnhealedHealthSeconds = 0;
         TotalRecoveryTime = double.NaN;
+        (OwnRow, _footerFight) = (_noOwnRow, null);
         _flyoutPanel.BuffUptimeShown = null;
         _flyoutPanel.SpecializationsShown = null;
         _flyoutPanel.TimeAliveShown = null;
@@ -2794,15 +3095,17 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             TaskScheduler.Default);
     }
 
-    // The meter's Time alive column (the user's wish, 8 Dec 2026) and DPS alive (13 Dec 2026), only while one is shown or the
-    // meter goes by one: everyone's dead stretches in the entry shown, read in one pass off the UI thread (TimeAlive.ReadAll), a
-    // history entry's once, the live scene's at most every 2 s, each read going on from the last; the table's rows and its
-    // boss fights' take theirs from it, each over its own time (DeadMillisecondsOf), and the meter shows again once one is in.
-    // Another entry shows "–" until its read is in; a read for an entry no longer shown is dropped.
+    // The meter's Time alive column (the user's wish, 8 Dec 2026) and DPS alive (13 Dec 2026), only while one is shown, in the
+    // table or the bottom bar (build 142), or the meter goes by one: everyone's dead stretches in the entry shown, read in one
+    // pass off the UI thread (TimeAlive.ReadAll), a history entry's once, the live scene's at most every 2 s, each read going
+    // on from the last; the table's rows and its boss fights' take theirs from it, each over its own time (DeadMillisecondsOf),
+    // and the meter shows again once one is in. Another entry shows "–" until its read is in; a read for an entry no longer
+    // shown is dropped.
     private void RefreshTimeAliveColumn(SceneCombatSnapshot snapshot)
     {
         if (!SettingsFlyout.ShowTimeAliveColumn && !SettingsFlyout.ShowDamagePerSecondAliveColumn
-            && SettingsFlyout.CombatantSortMetric is not (CombatantSortMetric.TimeAlive or CombatantSortMetric.DamagePerSecondAlive))
+            && SettingsFlyout.CombatantSortMetric is not (CombatantSortMetric.TimeAlive or CombatantSortMetric.DamagePerSecondAlive)
+            && !Array.Exists(CombatantColumns.FooterColumns, static column => column is CombatantSortMetric.TimeAlive or CombatantSortMetric.DamagePerSecondAlive))
         {
             if (_timeAliveShown is not null)
             {

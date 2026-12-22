@@ -347,6 +347,33 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The meter's Add overview sum row (build 140) is off at first, on a new install too and in a settings file from before
+    // it; turned on, it stays on through the other saves (each copies the settings first) and the next start, by its own
+    // name.
+    [Fact]
+    public void The_Overview_Sum_Row_Is_Off_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.False(new SettingsService(path).Current.ShowOverviewSumRow || new SettingsService(path, newInstall: true).Current.ShowOverviewSumRow);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.False(new SettingsService(path).Current.ShowOverviewSumRow);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.ShowOverviewSumRow = true);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Contains("\"ShowOverviewSumRow\": true", File.ReadAllText(path));
+            Assert.True(new SettingsService(path).Current.ShowOverviewSumRow);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // The Time alive column (build 120) and DPS alive (build 130) are hidden at first, also in a settings file from before
     // them; shown, and the meter sorted by one (kept by its name), they stay through the other saves and the next start.
     [Fact]
@@ -432,6 +459,68 @@ public sealed class SettingsServiceTests
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
             Assert.Equal(moved, SettingsFlyoutViewModel.ColumnOrder(new SettingsService(path).Current.MeterColumnOrder));
             Assert.Contains("\"HealingPerSecond\"", File.ReadAllText(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The bottom bar's own columns (build 142) and its starred ones (build 145): never picked at first (null, not even
+    // written), also in a settings file from before them; picked, each list stays by name through the other saves (each
+    // copies the settings first) and the next start, none picked too (empty, not null). Names this version doesn't know are
+    // skipped, each column once, the starred list keeping Taken, UHS and Rec. alone; a list of builds 142-144 without a
+    // starred one gives that its UHS and Rec.
+    [Fact]
+    public void The_Bottom_Bars_Columns_Are_Unpicked_At_First_And_Kept_By_Name()
+    {
+        Assert.Null(SettingsFlyoutViewModel.FooterColumnsOf(null));
+        Assert.Empty(SettingsFlyoutViewModel.FooterColumnsOf([])!);
+        Assert.Equal([CombatantSortMetric.Kills, CombatantSortMetric.UnhealedHealth], SettingsFlyoutViewModel.FooterColumnsOf(["Kills", "Nonsense", "99", "Kills", "UnhealedHealth"]));
+        var (own, party) = SettingsFlyoutViewModel.FooterColumnsOf(null, null);
+        Assert.True(own is null && party is null);
+        (own, party) = SettingsFlyoutViewModel.FooterColumnsOf(["UnhealedHealth"], ["RecoveryTime", "Kills", "Nonsense", "DamageTaken", "RecoveryTime"]);
+        Assert.Equal([CombatantSortMetric.UnhealedHealth], own);
+        Assert.Equal([CombatantSortMetric.RecoveryTime, CombatantSortMetric.DamageTaken], party);
+        (own, party) = SettingsFlyoutViewModel.FooterColumnsOf(["TotalDamage", "UnhealedHealth", "RecoveryTime"], null);
+        Assert.Equal([CombatantSortMetric.TotalDamage], own);
+        Assert.Equal([CombatantSortMetric.UnhealedHealth, CombatantSortMetric.RecoveryTime], party);
+
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            Assert.Null(new SettingsService(path).Current.MeterFooterColumns);
+            Assert.Null(new SettingsService(path).Current.MeterFooterPartyColumns);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            var settings = new SettingsService(path);
+            Assert.Null(settings.Current.MeterFooterColumns);
+            Assert.Null(settings.Current.MeterFooterPartyColumns);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.DoesNotContain("MeterFooter", File.ReadAllText(path));
+
+            settings.Update(static s =>
+            {
+                s.MeterFooterColumns = ["Kills", "UnhealedHealth"];
+                s.MeterFooterPartyColumns = ["RecoveryTime"];
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 9);
+            var picked = new SettingsService(path).Current;
+            Assert.Equal(["Kills", "UnhealedHealth"], picked.MeterFooterColumns);
+            Assert.Equal(["RecoveryTime"], picked.MeterFooterPartyColumns);
+
+            settings.Update(static s =>
+            {
+                s.MeterFooterColumns = [];
+                s.MeterFooterPartyColumns = [];
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 10);
+            var none = new SettingsService(path).Current;
+            Assert.NotNull(none.MeterFooterColumns);
+            Assert.Empty(none.MeterFooterColumns);
+            Assert.NotNull(none.MeterFooterPartyColumns);
+            Assert.Empty(none.MeterFooterPartyColumns);
         }
         finally
         {
@@ -677,10 +766,10 @@ public sealed class SettingsServiceTests
         }
     }
 
-    // The map frame: off, its body the small minimap's map area (350 × 233), 299 m across its width and unstretched (100 %
-    // each way), the pets' creatures and the Hidden Cubes shown and at full opacity at first, also in a settings file from
-    // before it; as set, through the other saves (each copies the settings first) and the next start; its size, zoom and
-    // stretch within their bounds.
+    // The map frame: off, its body the small minimap's map area (350 × 233), 299 m across its width (200 m in dungeons, a
+    // zoom of their own) and unstretched (100 % each way), the pets' creatures and the Hidden Cubes shown and at full
+    // opacity at first, also in a settings file from before it; as set, through the other saves (each copies the settings
+    // first) and the next start; its size, zooms and stretch within their bounds.
     [Fact]
     public void Map_Frame_Settings_Survive_Other_Saves()
     {
@@ -689,24 +778,26 @@ public sealed class SettingsServiceTests
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            static (bool, System.Drawing.Point?, int, int, int, int, int, bool, bool, int) Map(AppSettings s) =>
-                (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent, s.MapShowPets, s.MapShowCubes, s.MapOpacityPercent);
+            static (bool, System.Drawing.Point?, int, int, int, int, int, int, bool, bool, int) Map(AppSettings s) =>
+                (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent, s.MapShowPets,
+                    s.MapShowCubes, s.MapOpacityPercent);
             File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
-            Assert.Equal((false, (System.Drawing.Point?)null, 350, 233, 299, 100, 100, true, true, 100), Map(new SettingsService(path).Current));
+            Assert.Equal((false, (System.Drawing.Point?)null, 350, 233, 299, 200, 100, 100, true, true, 100), Map(new SettingsService(path).Current));
 
             var settings = new SettingsService(path);
             settings.Update(static s =>
             {
                 (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight) = (true, new System.Drawing.Point(120, 80), 582, 388);
-                (s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (450, 104, 97);
+                (s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (450, 120, 104, 97);
                 (s.MapShowPets, s.MapShowCubes, s.MapOpacityPercent) = (false, false, 60);
             });
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
-            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 582, 388, 450, 104, 97, false, false, 60), Map(new SettingsService(path).Current));
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 582, 388, 450, 120, 104, 97, false, false, 60), Map(new SettingsService(path).Current));
 
-            settings.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (10, 5_000, 20, 10, 900));
-            Assert.Equal((80, 2_000, 50, 50, 150),
-                (settings.Current.MapWidth, settings.Current.MapHeight, settings.Current.MapMetersAcross, settings.Current.MapStretchXPercent, settings.Current.MapStretchYPercent));
+            settings.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (10, 5_000, 20, 5_000, 10, 900));
+            Assert.Equal((80, 2_000, 50, 1_500, 50, 150),
+                (settings.Current.MapWidth, settings.Current.MapHeight, settings.Current.MapMetersAcross, settings.Current.MapDungeonMetersAcross, settings.Current.MapStretchXPercent,
+                    settings.Current.MapStretchYPercent));
         }
         finally
         {

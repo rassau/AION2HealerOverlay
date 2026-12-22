@@ -139,6 +139,10 @@ public interface IRuntimeObservationSink
     // counts wherever they are.
     void AppendMemberPlace(in PacketObservationSource packet, int entityId, uint map, uint instance, bool inSight);
 
+    // The game's "dungeon cleared" (see StateCodes.DungeonCleared). No default body either: without it the time of "All
+    // fights" runs on past the last boss until you leave the map.
+    void AppendDungeonCleared(in PacketObservationSource packet);
+
     void AppendNpc2136State(in PacketObservationSource packet, int instanceId, long sequence, long value0);
 
     void AppendNpc0140Value(in PacketObservationSource packet, int instanceId, long value0);

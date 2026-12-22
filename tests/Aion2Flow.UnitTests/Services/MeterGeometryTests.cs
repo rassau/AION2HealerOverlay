@@ -118,8 +118,80 @@ public sealed class MeterGeometryTests
         Assert.Equal((360d, 360d), (columns.OverlayWidth, columns.LeastWidth));
     }
 
+    // The bottom bar (build 142) brings its own room as the title line does: the automatic width is never under what the bar
+    // needs (FooterWidth, as the meter measures it), nor is a width set with the grip; a narrower bar leaves the rest.
+    [Fact]
+    public void The_Bottom_Bar_Brings_Its_Own_Room()
+    {
+        var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService()) { TitleWidth = 300 };
+        Assert.Equal(334d, columns.OverlayWidth);
+        columns.FooterWidth = 420;
+        Assert.Equal((420d, 420d), (columns.OverlayWidth, columns.LeastWidth));
+        columns.GripWidth = 380;
+        Assert.Equal(420d, columns.OverlayWidth);
+        columns.GripWidth = 500;
+        Assert.Equal(500d, columns.OverlayWidth);
+        columns.FooterWidth = 200;
+        Assert.Equal(500d, columns.OverlayWidth);
+        columns.GripWidth = 0;
+        Assert.Equal((334d, 334d), (columns.OverlayWidth, columns.LeastWidth));
+    }
+
+    // The bottom bar's own values (build 142) as the settings show them, the boss share only while a boss bar is up, as its
+    // column; a new list only when they change, so the bar's cells aren't asked again for nothing; the starred ones (build
+    // 145) likewise. Each cell shows while its list has its column (MainWindow.InFooter), the cells' row while either list
+    // has any (ShowsFooterColumns).
+    [Fact]
+    public void The_Bottom_Bar_Shows_The_Boss_Share_Only_With_A_Boss_Bar()
+    {
+        var columns = new CombatantColumnLayoutViewModel(new UiFrameBatchService());
+        Assert.Empty(columns.FooterColumns);
+        Assert.False(columns.ShowsFooterColumns);
+        columns.SetFooterColumns([CombatantSortMetric.Kills, CombatantSortMetric.BossShare], []);
+        Assert.Equal([CombatantSortMetric.Kills], columns.FooterColumns);
+        var shown = columns.FooterColumns;
+        columns.SetBossShareColumnVisibility(false);
+        Assert.Same(shown, columns.FooterColumns);
+
+        columns.SetBossShareColumnVisibility(true);
+        Assert.Equal([CombatantSortMetric.Kills, CombatantSortMetric.BossShare], columns.FooterColumns);
+        shown = columns.FooterColumns;
+        columns.SetFooterColumns([CombatantSortMetric.Kills, CombatantSortMetric.BossShare], []);
+        Assert.Same(shown, columns.FooterColumns);
+        columns.SetBossShareColumnVisibility(false);
+        Assert.Equal([CombatantSortMetric.Kills], columns.FooterColumns);
+
+        bool In(CombatantSortMetric[] list, CombatantSortMetric column) =>
+            Assert.IsType<bool>(MainWindow.InFooter.Convert(list, typeof(bool), column, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal((true, false, true), (In(columns.FooterColumns, CombatantSortMetric.Kills), In(columns.FooterColumns, CombatantSortMetric.BossShare),
+            columns.ShowsFooterColumns));
+
+        columns.SetFooterColumns([], [CombatantSortMetric.UnhealedHealth]);
+        var party = columns.FooterPartyColumns;
+        columns.SetFooterColumns([], [CombatantSortMetric.UnhealedHealth]);
+        Assert.Same(party, columns.FooterPartyColumns);
+        Assert.Equal((true, false, true), (In(party, CombatantSortMetric.UnhealedHealth), In(columns.FooterColumns, CombatantSortMetric.UnhealedHealth),
+            columns.ShowsFooterColumns));
+        columns.SetFooterColumns([], []);
+        Assert.False(columns.ShowsFooterColumns);
+    }
+
+    // The width kept for the bottom bar (build 142, MainWindow.FooterWidthAfter): only ever wider while the bar's makeup stays
+    // (a ping of fewer digits leaves it as it is), what it needs once the makeup changed, narrower too; half a pixel either
+    // way changes nothing.
+    [Fact]
+    public void The_Bottom_Bars_Width_Only_Grows_Until_Its_Makeup_Changes()
+    {
+        Assert.Equal(300d, MainWindow.FooterWidthAfter(0, 300, anew: false));
+        Assert.Equal(300d, MainWindow.FooterWidthAfter(300, 280, anew: false));
+        Assert.Equal(300d, MainWindow.FooterWidthAfter(300, 300.4, anew: false));
+        Assert.Equal(320d, MainWindow.FooterWidthAfter(300, 320, anew: false));
+        Assert.Equal(280d, MainWindow.FooterWidthAfter(300, 280, anew: true));
+        Assert.Equal(300d, MainWindow.FooterWidthAfter(300, 299.6, anew: true));
+    }
+
     // While a width is set the meter measures its columns on the first table that shows: only a Grid with the class
-    // MeterTable, so no other Grid is asked for its columns. Asked, a Grid without any (a boss name's marquee) threw at its
+    // MeterTable (or SkillTable, the solo meter's), so no other Grid is asked for its columns. Asked, a Grid without any (a boss name's marquee) threw at its
     // next arrange at another width (Avalonia#13509, the crash of 10 Dec 2026); this one, walked over first, still
     // arranges wider. Plain layout, no window.
     [Fact]
@@ -131,11 +203,18 @@ public sealed class MeterGeometryTests
             Classes = { "MeterTable" },
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "CombatantMetricPrimary" }]
         };
-        var body = new StackPanel { Children = { plain, table } };
+        // The solo meter's (build 144) by their own class.
+        var skills = new Grid
+        {
+            Classes = { "SkillTable" },
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "SkillColumn1" }]
+        };
+        var body = new StackPanel { Children = { plain, skills, table } };
         body.Measure(Size.Infinity);
         body.Arrange(new Rect(body.DesiredSize));
 
         Assert.Same(table, MeterGeometry.FirstTable(body));
+        Assert.Same(skills, MeterGeometry.FirstTable(body, "SkillTable"));
         plain.Arrange(new Rect(0, 0, 50, 10));
         Assert.Equal(new Rect(0, 0, 50, 10), plain.Bounds);
     }
@@ -146,20 +225,22 @@ public sealed class MeterGeometryTests
     [Fact]
     public void A_Hidden_Table_Gets_Its_Columns_Anew_Once_They_Move()
     {
-        static Grid Table() => new()
+        static Grid Table(string kind = "MeterTable") => new()
         {
-            Classes = { "MeterTable" },
+            Classes = { kind },
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "MeterColumn1" }]
         };
-        var (shown, hidden) = (Table(), Table());
-        hidden.IsVisible = false;
-        var body = new StackPanel { Children = { shown, hidden } };
-        var (kept, old) = (shown.ColumnDefinitions[1], hidden.ColumnDefinitions[1]);
+        // A hidden table of the solo meter's (build 144) too.
+        var (shown, hidden, skills) = (Table(), Table(), Table("SkillTable"));
+        (hidden.IsVisible, skills.IsVisible) = (false, false);
+        var body = new StackPanel { Children = { shown, hidden, skills } };
+        var (kept, old, oldSkill) = (shown.ColumnDefinitions[1], hidden.ColumnDefinitions[1], skills.ColumnDefinitions[1]);
 
         MeterGeometry.ForgetHiddenWidths(body);
 
         Assert.Same(kept, shown.ColumnDefinitions[1]);
         Assert.NotSame(old, hidden.ColumnDefinitions[1]);
+        Assert.NotSame(oldSkill, skills.ColumnDefinitions[1]);
         Assert.Equal([GridLength.Star, GridLength.Auto], hidden.ColumnDefinitions.Select(static column => column.Width));
         Assert.Equal("MeterColumn1", hidden.ColumnDefinitions[1].SharedSizeGroup);
     }

@@ -94,6 +94,22 @@ public sealed class AppSettings
     // (SettingsFlyoutViewModel.ColumnOrder).
     public List<string> MeterColumnOrder { get; set => field = value ?? []; } = [];
 
+    // Your own values in the bottom bar, by column name (the user's wish, 21 Dec 2026); they show in the columns' order
+    // above. Null: never picked, none (SettingsFlyoutViewModel.FooterColumnsShown).
+    public List<string>? MeterFooterColumns { get; set; }
+
+    // The bar's Taken*, UHS* and Rec.*, you and your party's, by column name (DamageTaken, UnhealedHealth, RecoveryTime; the
+    // user's wish, 21 Dec 2026). Null: never picked, so UHS* while its column shows and Rec.* while its column shows, as
+    // before build 142 (SettingsFlyoutViewModel.FooterPartyColumnsShown).
+    public List<string>? MeterFooterPartyColumns { get; set; }
+
+    // The solo meter's columns by name (the user's wish, 21 Dec 2026); null: never picked, so the eight of the wish
+    // (SettingsFlyoutViewModel.SoloColumnsShown). A name this version doesn't know is skipped.
+    public List<string>? SoloMeterColumns { get; set; }
+
+    // "Always show Solo content DPS meter": every table shows your skills, also in a group; off at first.
+    public bool AlwaysShowSoloMeter { get; set; }
+
     public bool ShowBossShareColumn { get; set; } = true;
 
     public bool ShowTotalDamagePerSecond { get; set; } = true;
@@ -101,6 +117,9 @@ public sealed class AppSettings
     public bool ShowColumnHeaders { get; set; } = true;
 
     public bool BossSectionExpanded { get; set; } = true;
+
+    // A Sum row of the whole table under it ("Add overview sum row", the user's wish of 19 Dec 2026); off at first.
+    public bool ShowOverviewSumRow { get; set; }
 
     // A Sum row under each boss fight's players ("Add boss sum row"); off at first.
     public bool ShowBossSumRow { get; set; }
@@ -524,6 +543,12 @@ public sealed class AppSettings
 
     public int MapMetersAcross { get; set => field = Math.Clamp(value, 50, 1500); } = 299;
 
+    // The zoom in dungeons (WorkflowTriggerTracker.IsDungeon; the user's report, 20 Dec 2026): their minimap shows about
+    // 200 m across at its farthest zoom, the open world's 299 m (MinimapFit), so at 299 m a dungeon's marks sat at two
+    // thirds of their distance. MapMetersAcross stays the zoom everywhere else; the map frame switches as you enter or
+    // leave a dungeon. 200 at first, also in a settings file from before it.
+    public int MapDungeonMetersAcross { get; set => field = Math.Clamp(value, 50, 1500); } = 200;
+
     public int MapStretchXPercent { get; set => field = Math.Clamp(value, 50, 150); } = 100;
 
     public int MapStretchYPercent { get; set => field = Math.Clamp(value, 50, 150); } = 100;
@@ -696,6 +721,10 @@ public sealed class AppSettings
     public bool PlayerRecapShowsForceMembers { get; set; } = true;
 
     public bool PlayerRecapShowsJoinRequests { get; set; } = true;
+
+    // The centre line (build 146, the user's wish of 21 Dec 2026; CenterLineWindow), off at first, also in a settings file
+    // from before it.
+    public bool CenterLineShown { get; set; }
 
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }

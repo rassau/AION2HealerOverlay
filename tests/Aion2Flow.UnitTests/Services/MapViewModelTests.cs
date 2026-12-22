@@ -801,6 +801,38 @@ public sealed class MapViewModelTests
         }
     }
 
+    // Whether you're in a dungeon, for the zoom the map frame keeps for them (MapWindow; the user's report, 20 Dec 2026), by
+    // the map you're on (WorkflowTriggerTracker.IsDungeon): not before a map is known (none here), on Cradle of Nihility's
+    // map (600121) and a tiered instance's (910033) yes, in a town (1110) no; a map not known yet (0, between maps) keeps
+    // the last, as a frame without capture reads it (0). Each frame reads the capture's map, and a view model made on
+    // a dungeon's map (the frame opened there) knows it at once.
+    [Fact]
+    public void The_Map_Knows_Whether_You_Are_In_A_Dungeon()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        Assert.False(map.InDungeon);
+
+        map.OnMap(600_121);
+        Assert.True(map.InDungeon);
+        map.OnMap(0);
+        map.ProcessUiFrame();
+        Assert.True(map.InDungeon);
+        map.OnMap(1_110);
+        Assert.False(map.InDungeon);
+        map.OnMap(0);
+        Assert.False(map.InDungeon);
+        map.OnMap(910_033);
+        Assert.True(map.InDungeon);
+
+        var boundary = frame.Capture.Scene.Owner.Boundary;
+        boundary.SetCurrentMap(1_110);
+        map.ProcessUiFrame();
+        Assert.False(map.InDungeon);
+        boundary.SetCurrentMap(600_121);
+        Assert.True(new MapViewModel(frame.Capture, frame.Settings).InDungeon);
+    }
+
     private static MapMark[] Sorted(MapViewModel map) => [.. map.Marks.OrderBy(static mark => mark.East).ThenBy(static mark => mark.South)];
 
     // The frame's view model with settings of its own (saved: as a settings file had them) and English texts; the capture's
@@ -829,12 +861,15 @@ public sealed class MapViewModelTests
             _resources = new GameResourceService(_language);
             Settings = new SettingsFlyoutViewModel(_localization, _language, SettingsService, _names, _uiScale,
                 new AppUpdateService(), _watcher, new GlobalHotkeyService()) { MapEnabled = true };
-            ViewModel = new MapViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), Settings, _names, _resources);
+            Capture = new WinDivertCaptureService(new ProcessPortDiscoveryService());
+            ViewModel = new MapViewModel(Capture, Settings, _names, _resources);
         }
 
         public SettingsService SettingsService { get; }
 
         public SettingsFlyoutViewModel Settings { get; }
+
+        public WinDivertCaptureService Capture { get; }
 
         public MapViewModel ViewModel { get; }
 

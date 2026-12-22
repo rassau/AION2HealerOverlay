@@ -815,7 +815,9 @@ public sealed class DomainEventApplier
             return;
         }
 
-        if (state.StateCode is StateCodes.Cooldown4738 or StateCodes.CooldownStart0238 or StateCodes.CooldownCharge2238 or StateCodes.Ping or StateCodes.SkillLevel)
+        // A dungeon's clear only ends the scene's running time (SceneProjectionState.RunningEnd): no entity of its own.
+        if (state.StateCode is StateCodes.Cooldown4738 or StateCodes.CooldownStart0238 or StateCodes.CooldownCharge2238 or StateCodes.Ping or StateCodes.SkillLevel
+            or StateCodes.DungeonCleared)
             return;
 
         if (state.StateCode == StateCodes.BossTarget)

@@ -239,7 +239,8 @@ public sealed class ScenePlaybackSession
         }
 
         // An "All fights" history entry runs on no further than the time it was archived with, and ends on it: one saved
-        // before build 75 at its last hit, a newer one where the wall clock had taken it. A live scene is uncapped.
+        // before build 75 at its last hit, a newer one where the wall clock had taken it, or at its last hit when the game
+        // said the dungeon was cleared (b139; the projection stops it there during playback too). A live scene is uncapped.
         long? archivedEnd = _source.SourceKind == ScenePlaybackSourceKind.Archived && baseSnapshot.Kind == SceneKind.Standard
             ? baseSnapshot.EncounterStartTime + baseSnapshot.EncounterTime
             : null;

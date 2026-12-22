@@ -304,6 +304,12 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             return Owner.CreateDetailDeltaWithin(snapshot, combatantId, fromMilliseconds, toMilliseconds);
     }
 
+    public void WriteDetailEventsWithin(SceneCombatSnapshot snapshot, int combatantId, ICombatDetailEventWriter writer, long fromMilliseconds, long toMilliseconds)
+    {
+        lock (_gate)
+            Owner.WriteDetailEventsWithin(snapshot, combatantId, writer, fromMilliseconds, toMilliseconds);
+    }
+
     // Each player's metric events from one moment to another (the fight graphs, best runs), all read in one pass; none for
     // anyone else.
     public Func<int, IReadOnlyList<CombatMetricDetailEvent>> CreateMetricEventsWithin(SceneCombatSnapshot snapshot, IReadOnlyCollection<int> players, long fromMilliseconds, long toMilliseconds)

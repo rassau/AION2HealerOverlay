@@ -518,7 +518,7 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
 
     void ICombatDetailEventWriter.Clear() => ClearDetailEvents();
 
-    void ICombatDetailEventWriter.AddMetric(in CombatMetricDetailEvent detailEvent) => _metricDetailEvents.Add(ToDisplayed(in detailEvent));
+    void ICombatDetailEventWriter.AddMetric(in CombatMetricDetailEvent detailEvent) => _metricDetailEvents.Add(ToDisplayed(in detailEvent, IncludeOverhealing));
 
     void ICombatDetailEventWriter.AddMechanic(in CombatMechanicDetailEvent detailEvent) => _mechanicDetailEvents.Add(detailEvent);
 
@@ -539,12 +539,12 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
     private void AddMetricDetailEvents(IReadOnlyList<CombatMetricDetailEvent> detailEvents)
     {
         foreach (var detailEvent in detailEvents)
-            _metricDetailEvents.Add(ToDisplayed(in detailEvent));
+            _metricDetailEvents.Add(ToDisplayed(in detailEvent, IncludeOverhealing));
     }
 
-    // With overhealing hidden, a heal contributes only the HP it actually restored.
-    private CombatMetricDetailEvent ToDisplayed(in CombatMetricDetailEvent detailEvent) =>
-        IncludeOverhealing || detailEvent.Metric != CombatMetricKind.Healing
+    // With overhealing hidden, a heal contributes only the HP it actually restored (also the solo meter's, SkillCounter).
+    internal static CombatMetricDetailEvent ToDisplayed(in CombatMetricDetailEvent detailEvent, bool includeOverhealing) =>
+        includeOverhealing || detailEvent.Metric != CombatMetricKind.Healing
             ? detailEvent
             : detailEvent with { Contribution = detailEvent.Contribution with { Amount = detailEvent.EffectiveHealing } };
 
@@ -910,12 +910,13 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         resourceAggregation.Reset(selectableResourceCounterpartCount > 0 && selectedResourceCounterpartIds.Count != selectableResourceCounterpartCount);
     }
 
-    private static void AccumulateMetricSection(
+    // selectedCounterpartIds null: every counterpart (the solo meter's healing, SkillCounter).
+    internal static void AccumulateMetricSection(
         SkillDetailSectionAggregation aggregation,
         in CombatMetricDetailEvent detailEvent,
         DetailSectionKind sectionKind,
         int combatantId,
-        HashSet<int> selectedCounterpartIds)
+        HashSet<int>? selectedCounterpartIds)
     {
         // The cheap checks before the counterpart's lookup; each only returns.
         if (!SkillDetailSectionRules.Matches(in detailEvent, sectionKind, combatantId) ||
@@ -925,7 +926,7 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         var counterpartCombatantId = SkillDetailSectionRules.GetCounterpartCombatantId(in detailEvent, sectionKind);
         if (counterpartCombatantId > 0)
         {
-            if (!selectedCounterpartIds.Contains(counterpartCombatantId))
+            if (selectedCounterpartIds is not null && !selectedCounterpartIds.Contains(counterpartCombatantId))
                 return;
         }
         else if (aggregation.HasSubsetFilter)
@@ -957,12 +958,12 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         aggregation.CountOccurrence(eventKey, detailEvent.SourceId, detailEvent.TargetId, detailEvent.ObservedAtMilliseconds, detailEvent.SourceObservationOrdinal, detailEvent.Revision);
     }
 
-    private static void AccumulateMechanicSection(
+    internal static void AccumulateMechanicSection(
         SkillDetailSectionAggregation aggregation,
         in CombatMechanicDetailEvent detailEvent,
         DetailSectionKind sectionKind,
         int combatantId,
-        HashSet<int> selectedCounterpartIds)
+        HashSet<int>? selectedCounterpartIds)
     {
         if (!SkillDetailSectionRules.Matches(in detailEvent, sectionKind, combatantId))
             return;
@@ -970,7 +971,7 @@ public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, 
         var counterpartCombatantId = SkillDetailSectionRules.GetCounterpartCombatantId(in detailEvent, sectionKind);
         if (counterpartCombatantId > 0)
         {
-            if (!selectedCounterpartIds.Contains(counterpartCombatantId))
+            if (selectedCounterpartIds is not null && !selectedCounterpartIds.Contains(counterpartCombatantId))
                 return;
         }
         else if (aggregation.HasSubsetFilter)

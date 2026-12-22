@@ -72,8 +72,9 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         if (start == end && start >= 0 && combat.EventSpan.Length > 0)
             ExpandSinglePointEncounterWindowFromRelevantRecovery(ref start, ref end);
         var encounterTime = end > start ? end - start : 0;
-        // All fights: the time runs on from the first hit, between pulls and after the last one, and the per-second values
-        // with it; the window (UHS, details, buff uptime) still ends at the last hit.
+        // All fights: the time runs on from the first hit, between pulls and after the last one (up to a dungeon's clear,
+        // SceneProjectionState.RunningEnd), and the per-second values with it; the window (UHS, details, buff uptime) still
+        // ends at the last hit.
         if (runningEnd > end && end > start && _targetInfos.Count > 0)
             encounterTime = runningEnd - start;
         var hasMaterializedActivity = combat.EventSpan.Length > 0 || mechanics.Events.Count > 0 || resources.Events.Count > 0;
@@ -220,10 +221,11 @@ public sealed class SceneCombatSnapshotAdapter(EntityStore entities, EntityVital
         var mechanicEventCount = 0;
         var resourceEventCount = 0;
         var revision = 0L;
-        // The headers first: the same test the TryCreate*DetailEventCached start with, without loading the record.
+        // The headers first: the same test the TryCreate*DetailEventCached start with, without loading the record. Given a
+        // start (a boss fight's skill rows), from the first storage segment that reaches it: none before holds a later event.
         var records = combat.EventSpan;
         var headers = _combatHeaders.Of(combat.Events, records, static (in CombatEventRecord record) => (record.SourceId, record.TargetId));
-        for (var i = 0; i < headers.Length; i++)
+        for (var i = fromMilliseconds > long.MinValue ? combat.FirstEventIndexReaching(fromMilliseconds) : 0; i < headers.Length; i++)
         {
             if (!IsCombatantEvent(headers[i], combatantId) ||
                 records[i].ObservedAtMilliseconds < fromMilliseconds || records[i].ObservedAtMilliseconds > toMilliseconds ||

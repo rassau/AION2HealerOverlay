@@ -2,7 +2,7 @@ using Cloris.Aion2Flow.SceneRuntime.Combat;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-public sealed class SkillDetailRowViewModel(UiFrameBatchService frameBatchService) : FrameBatchedObservableObject(frameBatchService)
+public class SkillDetailRowViewModel(UiFrameBatchService frameBatchService) : FrameBatchedObservableObject(frameBatchService)
 {
     private SkillTip? _tip;
 
