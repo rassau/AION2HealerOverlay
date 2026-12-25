@@ -873,6 +873,10 @@ public sealed class DomainEventApplier
         {
             var isActive = state.Value0 != 0 && CanNpcBattleActivate(state.EntityId);
             _entities.ApplyBattleToggle(state.EntityId, isActive);
+            if (isActive)
+                _bossFights.ObserveBattleStart(state.EntityId, state.Value1, entry.ObservedAtMilliseconds - state.DetailRaw, entry.ObservedAtMilliseconds);
+            else
+                _bossFights.ObserveBattleEnd(state.EntityId, entry.ObservedAtMilliseconds);
             if (TrackBossFocus && CombatantStatisticsScope == CombatantStatisticsScope.All)
                 _bossFocus.ApplyBattle(
                     state.EntityId,

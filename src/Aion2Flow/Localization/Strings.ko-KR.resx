@@ -87,7 +87,7 @@
   <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>회복 시간 (UHS ÷ UHS를 세는 동안 받은 피해) 열</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>자동: 내 캐릭터가 치유성일 때 표시됩니다. 클릭하면 자동, 표시, 숨김 순으로 바뀝니다.</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>보스 제한 시간</value></data>
-  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>제한 시간을 정하면 각 보스전에 보스를 제때 잡는 데 필요한 DPS(남은 체력 ÷ 남은 시간)를 그룹의 보스 DPS와 비교해 보여 줍니다. 앞서면 녹색, 뒤지면 빨강이며 아래쪽 표시줄에도 나옵니다. 기본값은 끔.</value></data>
+  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>제한 시간을 정하면 각 보스전에 보스를 제때 잡는 데 필요한 DPS(남은 체력 ÷ 남은 시간)를 그룹의 보스 DPS와 비교해 보여 줍니다. 앞서면 녹색, 뒤지면 빨강이며 아래쪽 표시줄에도 나옵니다. 게임이 직접 제한 시간을 주는 보스는 그 시간을 따릅니다. 보스 체력 바의 페이스 선도 나머지 보스에는 이 제한 시간을 씁니다. 기본값은 끔.</value></data>
   <data name="Settings_BossTimeLimit_Off" xml:space="preserve"><value>끔</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecond" xml:space="preserve"><value>하단 총 DPS</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecondTip" xml:space="preserve"><value>미터에 있는 모두의 초당 피해량 합계를 아래쪽 표시줄에 표시합니다. 기본값은 표시.</value></data>
@@ -105,6 +105,8 @@
   <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>켜기(기본값): 미터 위쪽에 전투 중인 보스마다 이름, 체력, 그로기 게이지가 있는 바를 표시하고, 그 아래에 진행 중인 보스전 구역을 표시합니다. 끄기: 둘 다 없으며, 전투는 표 아래의 보스전 목록에 들어갑니다. 던전 개요를 숨기면 바를 꺼도 구역에 진행 중인 전투나 마지막 풀이 표시됩니다.</value></data>
   <data name="Settings_FocusStatusBar_On" xml:space="preserve"><value>켬</value></data>
   <data name="Settings_FocusStatusBar_Off" xml:space="preserve"><value>끔</value></data>
+  <data name="Settings_PaceLine" xml:space="preserve"><value>페이스 선</value></data>
+  <data name="Settings_PaceLineTip" xml:space="preserve"><value>보스 체력 바(대상 상태 바) 위의 세로선입니다. 보스가 받는 피해가 일정하고 제한 시간이 끝나는 순간에 쓰러진다면 지금 남아 있을 체력의 위치입니다. 체력이 선 왼쪽이면 충분히 빠르며, 지금까지의 속도로 보스가 언제 쓰러질지 바에 표시합니다. 오른쪽이면 너무 느리며, 그 속도로 보스가 얼마나 오래 광폭화 상태일지 바에 표시합니다. 게임이 제한 시간을 주는 보스는 그 시간을, 나머지는 일반 탭의 보스 제한 시간을 따릅니다. 제한 시간이 없으면 선 없이 보스가 쓰러질 때까지 남은 시간만 표시합니다. 기본값은 표시.</value></data>
   <data name="Settings_ShowPlayerNames" xml:space="preserve"><value>이름 표시</value></data>
   <data name="Settings_ShowPlayerNamesTip" xml:space="preserve"><value>표시(기본값): 캐릭터 이름. 숨김: 대신 각 플레이어의 직업과 번호(치유성 1).</value></data>
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>표시</value></data>
@@ -228,6 +230,8 @@
   <data name="Settings_Map_PetRingWidthTip" xml:space="preserve"><value>지도에서 펫 몬스터를 두르는 금색 고리의 굵기입니다. 1~10 px. 고리는 바깥쪽으로 굵어지므로 미니맵의 점은 고리 안에 그대로 보입니다. 기본값은 2.</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>숨겨진 큐브</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>서버가 알려 준 숨겨진 큐브(약 110 m 이내)마다 작은 금색 마름모를 표시합니다. 큐브가 나보다 3 m 넘게 위에 있으면 옆에 초록색 위쪽 화살표를, 3 m 넘게 아래에 있으면 빨간색 아래쪽 화살표를 표시합니다. 큐브가 범위 밖(약 120 m)으로 벗어나면 흐리게 표시합니다. 그때부터는 누군가 가져갔는지 게임이 알려 주지 않기 때문입니다. 기본값은 표시.</value></data>
+  <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>루드라의 안전한 칸</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>영겁의 루드라가 HP 약 50 %와 약 24 %에서 시전하는 루드라의 시련에서는 바닥이 36칸으로 나뉘고, 안전한 칸에 서 있는 플레이어만 19초 뒤의 공격에서 살아남습니다. 칸이 나타나는 순간부터 안전한 칸을 실제 위치와 크기 그대로 초록색으로 표시하고, 나에게서 그 칸으로 향하는 화살표와 나머지 칸의 얇은 테두리도 표시합니다. 모두 플레이어 아이콘 위에 그립니다. 기본값은 표시.</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>적 플레이어</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>시야 안의 적 플레이어마다 작고 어두운 원 위에 직업 아이콘을 빨간색으로 표시합니다. 나보다 3 m 넘게 위에 서 있으면 옆에 초록색 위쪽 화살표를, 3 m 넘게 아래에 서 있으면 빨간색 아래쪽 화살표를 큐브처럼 표시합니다. 적인지는 '시야 안의 플레이어'와 같이 정합니다. 어비스 같은 PvP 지역에서는 게임이 보내 주는 편을 따르고, 그 밖의 곳에서는 다른 종족인 플레이어와, 나나 내 그룹과 싸운 플레이어를 적으로 봅니다(전장에서는 두 팀에 두 종족이 섞일 수 있어, 내 종족인 적은 싸우기 전까지 아군으로, 다른 종족인 같은 팀원은 적으로 봅니다). '레기온 고리'를 표시하면 그중 내 레기온의 플레이어(팀이 섞일 수 있는 전장에서 가능)는 같은 레기온의 아군처럼 아이콘 둘레에 초록색 고리가 표시됩니다. 마지막으로 겨눈 스킬이 나를 향한 적은 늘 표시되며 다른 모든 플레이어 위에 그립니다. 나머지는 '표시할 플레이어 수'에 듭니다. 은신 중인 플레이어는 표시하지 않습니다. 기본값은 표시.</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>아군 플레이어</value></data>
@@ -899,6 +903,9 @@
   <data name="BossFight_Staggers" xml:space="preserve"><value>그로기 {0}회</value></data>
   <data name="BossFocus_Stagger" xml:space="preserve"><value>그로기 {0:N0} / {1:N0}</value></data>
   <data name="BossFocus_StaggerTip" xml:space="preserve"><value>그로기 게이지: 그로기 스킬로 줄어들며, 0이 되면 보스가 약 5초간 그로기 상태가 된 뒤 다시 채워집니다.</value></data>
+  <data name="BossFocus_PaceTip" xml:space="preserve"><value>선: 보스가 받는 피해가 일정하고 제한 시간({0})이 끝나는 순간에 쓰러진다면 지금 남아 있을 체력의 위치입니다. 체력이 선 왼쪽이면 충분히 빠르며, '처치까지'는 지금까지의 속도로 보스가 쓰러질 때까지 남은 시간입니다. 오른쪽이면 너무 느리며, '광폭화'는 그 속도로 보스가 얼마나 오래 광폭화 상태일지 나타냅니다.</value></data>
+  <data name="BossFocus_DiesIn" xml:space="preserve"><value>처치까지 {0}</value></data>
+  <data name="BossFocus_Enrage" xml:space="preserve"><value>광폭화 {0}</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeaders" xml:space="preserve"><value>열 제목</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeadersTip" xml:space="preserve"><value>미터 열 위의 제목입니다. 마우스를 올리면 설명이 나오고, 클릭하면 그 열로 정렬합니다(다시 클릭하면 반대로). 기본값은 표시.</value></data>
   <data name="ColumnHeader_Dps" xml:space="preserve"><value>DPS</value></data>

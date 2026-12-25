@@ -30,6 +30,8 @@ public static class StateCodes
 
     public const int LocalizedNpcName = -99;
     public const int NpcKind = -100;
+    // An NPC enters (Value0 1) or leaves battle (0x218d). Value1: how long the boss's time limit is (ms; 0 without one, and in
+    // journals before b151), DetailRaw how much of it was over already (a scene's seed; else 0).
     public const int NpcBattle = -101;
     public const int NpcBattleToggle = -102;
     public const int PlayerGroupMembership = -103;

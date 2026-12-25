@@ -43,6 +43,11 @@ internal ref struct PacketParseContext(
 
     public readonly int LocalPlayerId => playerGroupState.LocalPlayerId;
 
+    public readonly void SetServerClock(long serverUnixMilliseconds) => playerGroupState.ServerClockLeadMilliseconds = serverUnixMilliseconds - TimestampMilliseconds;
+
+    // This moment by the server's clock (Unix ms); by this PC's until the connection's first round trip echo.
+    public readonly long ServerNowMilliseconds => TimestampMilliseconds + playerGroupState.ServerClockLeadMilliseconds;
+
     public readonly void RememberCast(int sourceId, uint skill) => playerGroupState.RememberCast(sourceId, skill, TimestampMilliseconds);
 
     public readonly int MatchOwnSkill(uint skill) => playerGroupState.MatchOwnSkill(skill, TimestampMilliseconds);

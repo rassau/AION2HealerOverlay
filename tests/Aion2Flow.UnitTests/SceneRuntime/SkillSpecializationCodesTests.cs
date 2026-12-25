@@ -94,11 +94,11 @@ public sealed class SkillSpecializationCodesTests
         Assert.Equal(new Dictionary<int, SeenLevelRange> { [17410000] = new(10, 14) },
             SkillSpecializations.StigmaLevelRanges([new(17410000, [2], 5, [[3]]), new(17070000, [3, 4], 9, []), new(17160000, [], 3, [])]));
 
-    // The bundled table: every active skill and stigma of the eight classes, five specializations each.
+    // The bundled table: every active skill and stigma of the nine classes, five specializations each.
     [Fact]
     public void Table_Has_Every_Skill_With_Specializations()
     {
-        Assert.Equal(200, SkillSpecializations.Count);
+        Assert.Equal(225, SkillSpecializations.Count);
         var chain = SkillSpecializations.Get(17070000)!;
         Assert.False(chain.IsStigma);
         Assert.Equal(new SkillSpecializations.Specialization(12, "+10% PvE Damage Tolerance reduction and +5% PvP Damage Tolerance reduction"), chain.Specializations[3]);
@@ -106,5 +106,6 @@ public sealed class SkillSpecializationCodesTests
         Assert.True(light.IsStigma);
         Assert.Equal([5, 10, 15, 20, null], light.Specializations.Select(static s => s.SkillLevel));
         Assert.False(SkillSpecializations.Has(11800000));
+        Assert.Equal("+3% Critical Damage Boost for 10s on hit [Up to 5 stacks]", SkillSpecializations.Get(19010000)!.Specializations[4].Effect);
     }
 }

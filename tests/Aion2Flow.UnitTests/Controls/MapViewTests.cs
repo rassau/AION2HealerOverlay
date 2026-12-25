@@ -13,7 +13,8 @@ namespace Cloris.Aion2Flow.Tests.Controls;
 // 100 m, a cube in the middle has its 12 px wide arrow centred 14 px right of it (the 12 px diamond's half, 2 px and the
 // arrow's half). And the players in sight as their class icons, with the same arrows, their ranks in short and the rings of
 // your legion, party and force; the sizes (the pets' creatures' rings' width and the players' rings' too) and the ranks'
-// place as Settings → Map sets them (made-up marks; the icons are the game data's, the ranks' text the system's bold font).
+// place as Settings → Map sets them (made-up marks; the icons are the game data's, the ranks' text the system's bold font);
+// and the squares of Ludra's Trial.
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MapViewTests
 {
@@ -21,7 +22,7 @@ public sealed class MapViewTests
     // The players' rings: your legion's in the allies' green, your party's and force's blue, a party member's low on HP in
     // the frames' low-HP red, their edges in the map's dark (#C0101418).
     private static readonly SKColor LegionGreen = new(0x6F, 0xD3, 0x8A), GroupBlue = new(0x4D, 0xA3, 0xFF), LowRed = new(0xF0, 0x7C, 0x82),
-        MapDark = new(0x10, 0x14, 0x18, 0xC0);
+        MapDark = new(0x10, 0x14, 0x18, 0xC0), SafeGreen = new(0x39, 0xE0, 0x7A);
     // As at first (AppSettings): 22 px icons, 12 px diamonds and arrows, ranks below the icons, the pets' creatures' rings
     // and the players' rings 2 px wide.
     private static readonly MapLook Look = new(PlayerIconSize: 22, CubeIconSize: 12, ArrowSize: 12, RankPlacement: MapRankPlacement.Below, PetRingWidth: 2, RingWidth: 2);
@@ -75,6 +76,52 @@ public sealed class MapViewTests
             using (var faded = Render(new MapMark(MapMarkKind.LargeCube, 0, 0, Faded: true)))
                 Assert.InRange(faded.GetPixel(55, 50).Alpha, 105, 125);
         });
+    }
+
+    // A square of Ludra's Trial is as large as on the ground, 6 m: 12 px on a map spanning 50 m (2 px a metre). The safe one
+    // 15 m east lies from (74, 44) to (86, 56): its green line 2 px wide on its sides, tinted inside, nothing past its dark
+    // edge (from x 88); its arrow from 4 px off the middle to 3 px off its side (x 54-71, the head from 63). Another 15 m
+    // west (x 14-26) is a thin see-through outline, clear inside, without an arrow.
+    [Fact]
+    public void A_Square_Of_Ludras_Trial_Has_Its_True_Size_And_The_Safe_One_An_Arrow_To_It()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using (var safe = Squares(MapMarkKind.SafeSquare, 15, 0))
+            {
+                Assert.All([(73, 50), (74, 50), (85, 50), (86, 50), (80, 43), (80, 44), (80, 55), (80, 56), (58, 50), (65, 50)],
+                    (at) => Assert.Equal(SafeGreen, safe.GetPixel(at.Item1, at.Item2)));
+                Assert.InRange(safe.GetPixel(80, 50).Alpha, 108, 116);
+                Assert.Equal((0, 0, 0), (safe.GetPixel(88, 50).Alpha, safe.GetPixel(51, 50).Alpha, safe.GetPixel(58, 54).Alpha));
+            }
+
+            using (var other = Squares(MapMarkKind.Square, -15, 0))
+            {
+                Assert.InRange(other.GetPixel(14, 50).Alpha, 40, 72);
+                Assert.Equal((0, 0), (other.GetPixel(20, 50).Alpha, other.GetPixel(42, 50).Alpha));
+            }
+
+            // Turned towards it: 15 m west and north, the head lies on the diagonal (32, 32), nothing on the other one.
+            using (var turned = Squares(MapMarkKind.SafeSquare, -15, -15))
+                Assert.Equal((SafeGreen, 0), (turned.GetPixel(32, 32), turned.GetPixel(67, 32).Alpha));
+
+            // Beyond the map's edge (40 m east) it ends 3 px inside the edge, its head from x 89 to 97.
+            using (var beyond = Squares(MapMarkKind.SafeSquare, 40, 0))
+                Assert.Equal((SafeGreen, 0), (beyond.GetPixel(91, 50), beyond.GetPixel(99, 50).Alpha));
+
+            // No room for one 9 m east (the square's edge from x 60 on), nor right on it (its edge up to x 58).
+            using (var near = Squares(MapMarkKind.SafeSquare, 9, 0))
+                Assert.Equal((SafeGreen, 0), (near.GetPixel(62, 50), near.GetPixel(57, 50).Alpha));
+            using (var on = Squares(MapMarkKind.SafeSquare, 0, 0))
+                Assert.Equal((SafeGreen, 0), (on.GetPixel(56, 50), on.GetPixel(60, 50).Alpha));
+        });
+
+        static SKBitmap Squares(MapMarkKind kind, float east, float south)
+        {
+            var view = View();
+            view.Show([new MapMark(kind, east, south)], new MapScale(50, 100, 100), faded: false, calibrating: false, Look);
+            return Snapshot(view);
+        }
     }
 
     // Cube icon size: a diamond as wide corner to corner as set. At 20 px (its edge where |x| + |y| = 10 from the middle) the

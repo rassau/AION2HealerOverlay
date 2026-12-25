@@ -87,7 +87,7 @@
   <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>恢復時間 (UHS ÷ 計入 UHS 期間承受的傷害) 列</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>自動：你的角色是治癒星時顯示。點擊依序切換自動、顯示、隱藏。</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>首領時限</value></data>
-  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>設定時限後，每場首領戰會顯示在時限內擊殺首領還需要的 DPS（剩餘生命 ÷ 剩餘時間），並與隊伍對首領的 DPS 比較：領先綠、落後紅，底部列也會顯示。預設關閉。</value></data>
+  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>設定時限後，每場首領戰會顯示在時限內擊殺首領還需要的 DPS（剩餘生命 ÷ 剩餘時間），並與隊伍對首領的 DPS 比較：領先綠、落後紅，底部列也會顯示。遊戲本身有給時限的首領以該時限為準；其他首領的生命條進度線也使用此時限。預設關閉。</value></data>
   <data name="Settings_BossTimeLimit_Off" xml:space="preserve"><value>關閉</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecond" xml:space="preserve"><value>底部總秒傷</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecondTip" xml:space="preserve"><value>統計表中所有人的每秒傷害總和，顯示在底部列。預設顯示。</value></data>
@@ -105,6 +105,8 @@
   <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>開啟（預設）：統計表上方為戰鬥中的每個首領顯示一條含名稱、生命與失衡量表的狀態條，下方顯示進行中的首領戰區塊。關閉：兩者都不顯示，戰鬥會列在表格下方的首領戰清單中。隱藏副本總覽時，即使關閉狀態條，區塊仍會顯示進行中的首領戰或上一次開怪。</value></data>
   <data name="Settings_FocusStatusBar_On" xml:space="preserve"><value>開啟</value></data>
   <data name="Settings_FocusStatusBar_Off" xml:space="preserve"><value>關閉</value></data>
+  <data name="Settings_PaceLine" xml:space="preserve"><value>進度線</value></data>
+  <data name="Settings_PaceLineTip" xml:space="preserve"><value>首領生命條（目標狀態條）上的直線：若首領受到的傷害平均，並剛好在時限結束時被擊殺，此刻應剩下的生命位置。生命在線的左側：夠快，狀態條會顯示依目前速度首領何時會被擊殺。在右側：太慢，狀態條會顯示依此速度首領將狂暴多久。遊戲有給時限的首領以該時限為準，其他首領則依「一般」分頁的首領時限；沒有時限時不顯示直線，只顯示擊殺首領還需的時間。預設顯示。</value></data>
   <data name="Settings_ShowPlayerNames" xml:space="preserve"><value>名稱顯示</value></data>
   <data name="Settings_ShowPlayerNamesTip" xml:space="preserve"><value>顯示（預設）：角色名稱。隱藏：改以每位玩家的職業加編號顯示（治癒星 1）。</value></data>
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>顯示</value></data>
@@ -228,6 +230,8 @@
   <data name="Settings_Map_PetRingWidthTip" xml:space="preserve"><value>地圖上圍繞寵物怪物的金色圓圈的粗細：1 至 10 px。圓圈向外變粗，因此小地圖本身的點仍會在圓圈內看得到。預設 2。</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。方塊超出你的範圍（約 120 m）後會變淡，因為從那時起遊戲不再告知是否有人拿走了它。預設顯示。</value></data>
+  <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>Ludra 的安全格</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>Eternal Ludra 在 HP 約 50 % 與約 24 % 時施放 Ludra's Trial，地面會分成 36 格，只有站在安全格上的玩家能撐過 19 秒後的攻擊。從格子出現的那一刻起，地圖會以綠色在實際位置、依實際大小顯示安全格，並顯示從你指向它的箭頭以及其他格子的細外框；全部顯示在玩家圖示之上。預設顯示。</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>敵方玩家</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>以紅色的職業圖示在小小的深色圓盤上顯示視野內的每位敵方玩家；比你高超過 3 m 時，旁邊顯示綠色向上箭頭，比你低超過 3 m 時顯示紅色向下箭頭，與方塊相同。誰是敵人與「視野內玩家」相同：在深淵等 PvP 區域依遊戲傳送的所屬方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。顯示「軍團圓圈」時，其中與你同軍團的玩家（在兩隊可能混合的戰場上可能出現）會像同軍團的友方一樣，圖示周圍有綠色圓圈。最後一個指定目標的技能是對你施放的敵人一定會顯示，並畫在其他所有人上面；其餘的計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>友方玩家</value></data>
@@ -899,6 +903,9 @@
   <data name="BossFight_Staggers" xml:space="preserve"><value>失衡 {0} 次</value></data>
   <data name="BossFocus_Stagger" xml:space="preserve"><value>失衡 {0:N0} / {1:N0}</value></data>
   <data name="BossFocus_StaggerTip" xml:space="preserve"><value>失衡量表：失衡技能會使其下降，歸零時首領失衡約 5 秒，之後重新充滿。</value></data>
+  <data name="BossFocus_PaceTip" xml:space="preserve"><value>直線：若首領受到的傷害平均，並剛好在時限（{0}）結束時被擊殺，此刻應剩下的生命位置。生命在線的左側：夠快，「擊殺還需」表示依目前速度還要多久才能擊殺首領。在右側：太慢，「狂暴」表示依此速度首領將狂暴多久。</value></data>
+  <data name="BossFocus_DiesIn" xml:space="preserve"><value>擊殺還需 {0}</value></data>
+  <data name="BossFocus_Enrage" xml:space="preserve"><value>狂暴 {0}</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeaders" xml:space="preserve"><value>欄位標題</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeadersTip" xml:space="preserve"><value>統計表各欄上方的標題：滑鼠移上去可看說明，點一下依該欄排序（再點一次反轉）。預設顯示。</value></data>
   <data name="ColumnHeader_Dps" xml:space="preserve"><value>DPS</value></data>

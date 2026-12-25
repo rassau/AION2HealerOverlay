@@ -199,6 +199,11 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
                     MaxHp = state.MaxHp
                 });
         }
+
+        // A time limit that began before the scene did (in 22 of 52 pulls its message came up to 3.6 s before the first hit,
+        // which starts a boss scene).
+        if (cached?.TimeLimit is { } limit)
+            AppendNpcBattle(in packet, instanceId, isActive: true, limit.Milliseconds, packet.CaptureTimestampMilliseconds - limit.StartedAt);
     }
 
     public int ResolveNpcObservationSource() =>
@@ -843,14 +848,21 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
         collectionPolicy?.OnBossMetadataChanged();
     }
 
-    public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive)
+    public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive, long timeLimitMilliseconds = 0)
     {
         instanceId = ResolveLifecycleId(instanceId);
         var state = GetOrAddNpcState(instanceId);
         state.BattleToggledOn = isActive && state.Hp != 0;
+        state.TimeLimit = isActive && timeLimitMilliseconds > 0 ? (timeLimitMilliseconds, packet.CaptureTimestampMilliseconds) : null;
         AddKnownEntity(instanceId);
         if (collectionPolicy is not null && !collectionPolicy.ShouldAppendExtendedObservation())
             return;
+        AppendNpcBattle(in packet, instanceId, isActive, timeLimitMilliseconds, 0);
+        collectionPolicy?.OnBossMetadataChanged();
+    }
+
+    private void AppendNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive, long timeLimitMilliseconds, long elapsedMilliseconds)
+    {
         var stamp = CreateStamp(in packet);
         journal.Append(
             CreateHeader(in stamp, instanceId, 0, packet.Raw),
@@ -859,10 +871,9 @@ public sealed class JournalingRuntimeObservationSink : IRuntimeObservationSink
                 EntityId = instanceId,
                 StateCode = StateCodes.NpcBattle,
                 Value0 = isActive ? 1 : 0,
-                Value1 = 0,
-                DetailRaw = 0
+                Value1 = timeLimitMilliseconds,
+                DetailRaw = elapsedMilliseconds
             });
-        collectionPolicy?.OnBossMetadataChanged();
     }
 
     public void ToggleNpcBattle(in PacketObservationSource packet, int instanceId)

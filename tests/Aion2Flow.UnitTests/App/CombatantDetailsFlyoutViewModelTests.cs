@@ -46,11 +46,11 @@ public sealed class CombatantDetailsFlyoutViewModelTests
         Assert.NotEqual("17410031", name);
 
         // Hovering it says what it does; at the caster's level when their digital twin tells it.
-        Assert.Contains("by 10.5–22.5%", viewModel.BuffsOnPlayer[0].Effect);
+        Assert.Contains("by 5.5–17.5%", viewModel.BuffsOnPlayer[0].Effect);
         viewModel.ShowBuffUptime(new(0, 10_000, [new(aura, 1, 0.5)], []), combatantId: 1, (caster, skill) => caster == 1 && skill == 17410031 ? (21, "Healy") : null);
         var row = Assert.Single(viewModel.BuffsOnPlayer);
         Assert.Equal(17410031, row.SkillCode);
-        Assert.Contains("by 20.5% and", row.Effect);
+        Assert.Contains("by 15.5% and", row.Effect);
         Assert.Contains("Healy", row.EffectNote);
 
         // The parts of one buff (Light of Protection: the caster's 17410030, the party's 17410031) are one row, with the

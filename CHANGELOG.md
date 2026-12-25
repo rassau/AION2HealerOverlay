@@ -5,6 +5,107 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 25 Dec 2026 · build 152
+
+### In short
+
+- The boss's HP bar also shows when the boss will die at the pace so far, such as "Dies in 1m 30s".
+
+### In detail
+
+**DPS meter**
+- The boss's HP bar tells how long the boss has left to live if his HP keeps going down as fast as it has since the pull, in green: "Dies in 45s", or "Dies in 1m 30s" from a minute on. It shows from 10 seconds into the fight on and is worked out anew every second; early in a fight it's a rough guess. [152]
+- It shows while your damage is enough to kill him before his timer runs out. When it isn't, the bar tells instead how long he'll be enraged, such as "Enrage 24s". A boss with no timer, neither the game's nor your **Boss time limit**, always shows how long he has left. [152]
+- Where the game gives the boss no timer and others had already hurt him before your fight with him began, the time and the pace line go by the HP he had then. [152]
+- The setting **Pace line** under **Settings → DPS meter** shows or hides it together with the line. [152]
+
+## 25 Dec 2026 · build 151
+
+### In short
+
+- A boss's HP bar has a pace line now: while his HP is left of it, your group's damage is enough to kill him before he enrages.
+- When you're too slow, the bar tells how long the boss will be enraged.
+
+### In detail
+
+**DPS meter**
+- New **pace line**: an upright light blue line on the boss's HP bar that moves from full HP to none while the boss's timer runs. It stands where his HP would be right now if the damage on him went in evenly and killed him exactly when the timer runs out. HP left of the line: you're on pace. Right of it: you're too slow. [151]
+- When you're too slow, the bar also tells how long the boss will be enraged if you keep up the pace you've had so far, such as "Enrage 24s". It shows from 10 seconds into the fight on and is worked out anew every second. Once the timer has run out, the line is gone and the time stays: it's the whole time from the enrage to the kill. [151]
+- The timer is the one the game gives the boss, such as 4 minutes for Vakron, 5 for Atiel or 10 for Eternal Ludra. A boss without one goes by your **Boss time limit** (Settings → General), counted from the first hit; while that's off, he has no line. [151]
+- The DPS check of a boss fight, which you turn on with the Boss time limit, goes by the game's timer too where the boss has one. [151]
+- New setting **Pace line** under **Settings → DPS meter**, right below **Target status bar**: shows or hides the line and the time; shown at first. [151]
+- Only the fight going on has the line; history entries and training dummies don't. [151]
+
+## 25 Dec 2026 · build 150
+
+### In short
+
+- A boss who goes after someone running past him is no longer counted as pulled: his fight starts, with the right time and DPS, when your group hits him.
+
+### In detail
+
+**Boss fights**
+- When someone runs past a boss, such as a mate running ahead while the rest of you fight the first one, the boss goes after them for a few seconds, casts at them and walks back. His fight used to start right there and ran on until he died: Manager Nasium in Dying Dramata's Nest showed 364 seconds instead of 157, with less than half the real DPS. His fight now starts when your group hits him, or with his own casts right before that. [150]
+- A boss fight is only listed once someone has hit the boss. A boss who only went after a runner, or who cast at you once after a wipe, no longer shows as a fight without any damage. [150]
+- That also corrects what goes by the boss fights: the time and DPS in the bottom bar, the workflows that react to the start or end of a boss fight, the boss participation for the loot, and the count of bosses in the player history. [150]
+- Hits that still land right after a wipe, such as a ground effect ticking on or a summon's last blow, no longer start a try of their own, so the wait until your next try doesn't count into it either. [150]
+- Fights already saved in your history keep the time they were saved with. [150]
+
+## 23 Dec 2026 · build 149
+
+### In short
+
+- When Eternal Ludra casts Ludra's Trial and the floor splits into 36 squares, the map frame shows the one safe square in green, with an arrow to it.
+
+### In detail
+
+**Map**
+- Eternal Ludra casts Ludra's Trial at about 50% and again at about 24% of his HP: the floor splits into 36 squares, and 19 seconds later a hit kills everyone who isn't standing on the one safe square, which is at a random place each time. The map frame shows that square from the moment the squares appear: in green, in its true size and place, with an arrow from you to it unless it's right beside you. [149]
+- The other 35 squares show as thin outlines, so you can count from the edge which one it is. All of them are drawn over the players' icons, which would hide the floor once your force stands on it; they disappear when the squares in the game do. [149]
+- New setting **Ludra's safe square** under **Settings → Map**, right after **Hidden Cubes**: shows or hides the squares; shown at first. [149]
+- As with everything on the map, the squares need your own position: they're faded while it's more than 2 seconds old and gone once it's more than 10. [149]
+- All this was read from raids before Season 2. If the game has changed the squares since, the map doesn't show them. [149]
+
+## 23 Dec 2026 · build 148
+
+### In short
+
+- The hover texts that tell what a skill does are up to date with Season 2 for every class: new numbers, effects and specializations.
+- The Brawler's skills have hover texts now too.
+- Where the game's update of 23 Dec changed a skill once more, its hover text says so.
+
+### In detail
+
+**Skills**
+- The hover texts of the class skills and their specializations are those of Season 2, checked against the official patch notes of 16 Dec; they were from early November. Light of Protection, for one, gives 5.5–17.5% PvE Damage Boost and Tolerance, no longer 10.5–22.5%. They show wherever hovering a skill or a buff tells what it does: in the group frame, the DPS meter's rows of your own skills, a fight's details, the Digital twin library, the skill monitor's settings, the PvP death recap and the Rotation explorer. [148]
+- The Brawler's 35 skills have hover texts for the first time, the active skills and stigmas with their specializations. A Brawler's details now also list the specializations seen in the fight, on the **Digital twin** tab, as for the other classes. [148]
+- Skills that the game's update of 23 Dec changed once more have that in their text too. Where the update only names a percentage, it's a last line, such as "Update of 23 Dec: +50% PvE damage, not yet in the numbers above" for Noble Aura. [148]
+- Changes to PvP alone aren't in the texts, such as the update's general cut of PvP damage by about 50%. [148]
+- There's one text for each skill, so fights from before Season 2 show the new ones too. [148]
+- The ranges of Survival Stance, Corrode and Empyrean Lord's Grace no longer have a stray comma, as in "by 20,–800". [148]
+
+**Rotation explorer**
+- Its hover texts are the new ones as well, but it still calculates with the skills as they were before Season 2, numbers and specializations alike. [148]
+
+## 23 Dec 2026 · build 147
+
+### In short
+
+- The Chanter's **Tempest's Call**, which took Sprint Mantra's place in Season 2, has its own name, picture and hover text.
+- Skills that showed as a bare number since Season 2 now show under their skill's name and picture.
+- The skill monitor no longer loses a buff on you when it's cast again.
+
+### In detail
+
+**Skills**
+- **Tempest's Call** (German Sturmzauber, Korean 폭풍의 주문) is the Chanter's stigma that took Sprint Mantra's place in Season 2. Wherever the overlay shows skills it has its name, its picture and its own hover text with its specializations. The text leaves out the lower Heal Boost, which the game's update of 23 Dec removed. [147]
+- The game gave it Sprint Mantra's numbers, so your fights from before Season 2 show the new name too. [147]
+- A hit, heal or buff of a class skill that the game sends under a number the overlay's skill data doesn't have yet counts as that skill: in its row, with its name and picture, instead of a row with a bare number. Hits of Upward Strike and Burst Arrow came like that, and buffs of Benevolence, Radiant Benediction and a few other skills. The totals stay the same; older fights show it too. [147]
+
+**Skill monitor**
+- A buff on you stays in the monitor when it's cast again while it's still on. Before, many left it with the second cast, as the game then sends them under a number the overlay's skill data doesn't have, and Light of Protection moved to the slot of Undefeated Mantra, the Chanter's skill with the same effect. [147]
+- Buffs on you, debuffs on your target and cooldowns that come under such a new number show in their skill's slot, such as the buff of Radiant Benediction since Season 2. [147]
+
 ## 21 Dec 2026 · build 146
 
 ### In short

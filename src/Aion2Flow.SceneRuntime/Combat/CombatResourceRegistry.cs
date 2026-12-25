@@ -8,14 +8,13 @@ namespace Cloris.Aion2Flow.SceneRuntime.Combat;
 public static class CombatResourceRegistry
 {
     private static SkillDisplayCatalog _skillMap = [];
-    private static IReadOnlyDictionary<int, SkillBaseProjection> _skillBaseProjections = new Dictionary<int, SkillBaseProjection>();
+    private static ResourceSharedCatalog? _shared;
     private static IReadOnlyDictionary<uint, int> _effectSkillIds = new Dictionary<uint, int>();
     private static SkillSemanticRuntimeIndex _skillSemanticIndex = SkillSemanticRuntimeIndex.Empty;
 
     public static SkillDisplayCatalog SkillMap => _skillMap;
 
     public static SkillDisplayCatalog SkillDisplayMap { get; private set; } = [];
-    public static IReadOnlyDictionary<int, SkillBaseProjection> SkillBaseProjections => _skillBaseProjections;
     public static long SkillMapRevision { get; private set; }
     public static IReadOnlyDictionary<int, NpcDisplayEntry> NpcCatalog { get; private set; } = new Dictionary<int, NpcDisplayEntry>();
 
@@ -37,7 +36,7 @@ public static class CombatResourceRegistry
         ArgumentNullException.ThrowIfNull(snapshot);
 
         _skillMap = snapshot.Skills;
-        _skillBaseProjections = snapshot.SkillBaseProjections;
+        _shared = snapshot.Shared;
         _effectSkillIds = snapshot.EffectSkillIds;
         _skillSemanticIndex = snapshot.SkillSemanticRuntimeIndex;
         SkillDisplayMap = snapshot.Skills;
@@ -126,17 +125,7 @@ public static class CombatResourceRegistry
         return _skillSemanticIndex.TryResolveAuraResourceReference(resourceEffectRef.RawId, out resolution);
     }
 
-    public static int ResolveBaseSkillIdForCode(int skillCode)
-    {
-        if (skillCode <= 0)
-        {
-            return 0;
-        }
-
-        return _skillBaseProjections.TryGetValue(skillCode, out var projection) && projection.BaseSkillId > 0
-            ? projection.BaseSkillId
-            : skillCode;
-    }
+    public static int ResolveBaseSkillIdForCode(int skillCode) => _shared?.ResolveBaseSkillId(skillCode) ?? Math.Max(skillCode, 0);
 
     private static int ResolveSemanticSkillId(in CombatWireObservation observation)
     {
@@ -155,8 +144,11 @@ public static class CombatResourceRegistry
             return skillId;
         }
 
-        var baseSkillId = ResolveBaseSkillIdForCode(skillId);
-        return _skillSemanticIndex.ContainsSkill(baseSkillId) ? baseSkillId : 0;
+        // By the data's own base skill only: a family's skill (ResourceSharedCatalog.ResolveBaseSkillId) names a code the data
+        // doesn't know, it doesn't decide whether its hits are damage or healing.
+        return _shared?.SkillBaseProjections.TryGetValue(skillId, out var projection) == true && _skillSemanticIndex.ContainsSkill(projection.BaseSkillId)
+            ? projection.BaseSkillId
+            : 0;
     }
 
     public static bool TryResolveBaseSkillIdForEffectRef(ResourceEffectRef effectRef, out int baseSkillId)

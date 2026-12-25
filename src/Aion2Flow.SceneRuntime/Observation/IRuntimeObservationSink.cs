@@ -91,7 +91,8 @@ public interface IRuntimeObservationSink
 
     void AppendNpcHp(in PacketObservationSource packet, int instanceId, long hp, long maxHp);
 
-    void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive);
+    // timeLimitMilliseconds: how long the boss's time limit runs from now, 0 without one.
+    void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive, long timeLimitMilliseconds = 0);
 
     void ToggleNpcBattle(in PacketObservationSource packet, int instanceId);
 

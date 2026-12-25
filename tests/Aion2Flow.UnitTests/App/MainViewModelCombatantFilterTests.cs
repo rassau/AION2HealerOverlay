@@ -493,7 +493,7 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.True(section.IsVisible);
         Assert.Equal(string.Format(localization["BossFight_FailedAttempt"], 1, 1), section.Title);
 
-        fixture.AppendSceneDamage(300, 900_002, 11000010, 2_000, 12_000, 6);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 2_000, 15_000, 6);
         fixture.ViewModel.RefreshCombatStatsForTesting();
 
         Assert.Equal(string.Format(localization["BossFight_Title"], 1), section.Title);
@@ -2386,7 +2386,7 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.AppendSceneHealing(100, 200, 17000010, 600, 3_150, 3); // no HP update follows: it restores nothing
         fixture.AppendSceneHp(900_002, 46_000, 3_200, 4);
         fixture.AppendSceneHp(900_002, 50_000, 9_000, 5);
-        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 12_000, 6);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 15_000, 6);
         fixture.ViewModel.RefreshCombatStatsForTesting();
         var wipe = Assert.Single(fixture.ViewModel.BossFights);
         Assert.Equal([100], wipe.Rows.Select(static row => row.Id));
@@ -2441,7 +2441,7 @@ public sealed class MainViewModelCombatantFilterTests
         fixture.AppendSceneDamage(200, 900_002, 11000010, 3_000, 3_100, 2);
         fixture.AppendSceneHp(900_002, 46_000, 3_200, 3);
         fixture.AppendSceneHp(900_002, 50_000, 9_000, 4);
-        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 12_000, 5);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 15_000, 5);
         fixture.ViewModel.RefreshCombatStatsForTesting();
         fixture.FlushFrame();
         var wipe = Assert.Single(fixture.ViewModel.BossFights);
@@ -2449,7 +2449,7 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.StartsWith("首領 #", wipe.Title);
 
         fixture.Settings.SelectedLanguage = fixture.Settings.Languages.First(static language => language.Code == LanguageService.English);
-        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 12_500, 6);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 15_500, 6);
         fixture.ViewModel.RefreshCombatStatsForTesting();
         fixture.FlushFrame();
 
@@ -2460,7 +2460,7 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Same(fixture.ViewModel.DisplayContext, fixture.ViewModel.CombatantDetails.DisplayContext);
 
         context = fixture.ViewModel.DisplayContext;
-        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 13_000, 7);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 16_000, 7);
         fixture.ViewModel.RefreshCombatStatsForTesting();
         fixture.Settings.SelectedLanguage = fixture.Settings.Languages.First(static language => language.Code == LanguageService.TraditionalChinese);
         fixture.FlushFrame();

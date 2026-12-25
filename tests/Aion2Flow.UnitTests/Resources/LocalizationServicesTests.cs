@@ -184,6 +184,14 @@ public sealed partial class LocalizationServicesTests
     [InlineData(1227265, "Wraith Surge", "ICON_TE_SKILL_001.webp")]
     [InlineData(1607415, "Attack", "ICON_TE_SKILL_001.webp")]
     [InlineData(1607400, "Attack", "ICON_TE_SKILL_001.webp")]
+    [InlineData(18160000, "Tempest's Call", "ICON_CH_SKILL_026.webp")]
+    [InlineData(18160040, "Tempest's Call", "ICON_CH_SKILL_026.webp")]
+    [InlineData(181600401, "Tempest's Call", "ICON_CH_SKILL_026.webp")]
+    [InlineData(18160041, "Tempest's Call", "ICON_CH_SKILL_026.webp")]
+    // Variants the game data doesn't know: their family's skill.
+    [InlineData(11440038, "Upward Strike", "ICON_TE_SKILL_016.webp")]
+    [InlineData(14080147, "Burst Arrow", "ICON_RA_SKILL_008.webp")]
+    [InlineData(17800011, "Radiant Benediction", "ICON_CL_SKILL_Passive_007.webp")]
     public void GameResourceService_Resolves_Display_Names_And_Icons(int skillCode, string expectedName, string expectedIcon)
     {
         try
@@ -202,6 +210,23 @@ public sealed partial class LocalizationServicesTests
         }
     }
 
+    // Of a basic attack family, of a family with no skill, and effects' numbers, also two of monsters' skills (1803013, and
+    // 1980410, which the data doesn't know) that read like codes of Bolt Crush and Lightweight: no skill to name them after.
+    [Theory]
+    [InlineData(11000038)]
+    [InlineData(12396505)]
+    [InlineData(114400381)]
+    [InlineData(18030131)]
+    [InlineData(19804103)]
+    public void GameResourceService_Keeps_The_Number_Of_A_Code_Of_No_Known_Skill(int skillCode)
+    {
+        using var resources = new GameResourceService(new LanguageService());
+
+        Assert.Equal(skillCode.ToString(CultureInfo.InvariantCulture), resources.ResolveSkillName(skillCode));
+        Assert.Null(resources.ResolveSkillIconAssetName(skillCode));
+        Assert.False(resources.IsPlayerProfessionSkill(skillCode));
+    }
+
     [Fact]
     public void GameResourceService_Resolves_RowBase_For_SameFamily_Skill()
     {
@@ -216,6 +241,7 @@ public sealed partial class LocalizationServicesTests
     [Theory]
     [InlineData(11_250_000, true)]
     [InlineData(11_250_010, true)]
+    [InlineData(17_800_011, true)]
     [InlineData(2_210_103, false)]
     [InlineData(3_001_110, false)]
     public void GameResourceService_Identifies_Player_Profession_Skills(int skillCode, bool expected)

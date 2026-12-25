@@ -241,7 +241,7 @@ public sealed class PartyRowsMeterTests
         var fixture = Meter(Force(yours: 1, others: 2));
         fixture.AppendSceneHp(900_002, 45_200, 3_500, 6);
         fixture.AppendSceneHp(900_002, 50_000, 9_000, 7);
-        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 12_000, 8);
+        fixture.AppendSceneDamage(100, 900_002, 11000010, 500, 15_000, 8);
         var (meter, settings) = (fixture.ViewModel, fixture.Settings);
         meter.RefreshCombatStatsForTesting();
         var wipe = Assert.Single(meter.BossFights);

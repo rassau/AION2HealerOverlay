@@ -120,7 +120,7 @@ public partial class SettingsFlyoutView : UserControl
         Menu[] menus =
         [
             ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
-            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterFooterMenu, MeterOverviewMenu, MeterSoloMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
+            MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterFooterMenu, MeterOverviewMenu, MeterSoloMenu, MeterPaceLineMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
@@ -422,6 +422,8 @@ public partial class SettingsFlyoutView : UserControl
             soloRows.Refresh();
         });
         solo.OnOff("Settings_SoloMeterAlways", () => vm.AlwaysShowSoloMeter, on => vm.AlwaysShowSoloMeter = on);
+        // On the target status bar, right below its switch, shown at first (the user's wish, 25 Dec 2026).
+        Rows(MeterPaceLineMenu).ShowHide("Settings_PaceLine", () => vm.ShowPaceLine, on => vm.ShowPaceLine = on);
         // Each player's deaths beside their name, as the group frame has them, shown at first (the user's wish, 7 Dec 2026);
         // then the Sum row of the whole table under it, whatever the party rows below (the user's wish, 19 Dec 2026), and the
         // one under each boss fight's players, both off at first.
@@ -515,6 +517,7 @@ public partial class SettingsFlyoutView : UserControl
         map.ShowHide("Settings_Map_ShowPets", () => vm.MapShowPets, on => vm.MapShowPets = on);
         map.Slider("Settings_Map_PetRingWidth", () => vm.MapPetRingWidth, width => vm.MapPetRingWidth = width, min: 1, max: 10, step: 1, unit: " px");
         map.ShowHide("Settings_Map_ShowCubes", () => vm.MapShowCubes, on => vm.MapShowCubes = on);
+        map.ShowHide("Settings_Map_ShowSafeSquare", () => vm.MapShowSafeSquare, on => vm.MapShowSafeSquare = on);
         // The players Players in sight lists (never one in stealth) as their class icons, enemy and allied ones and your
         // party and force each shown or not, your legion's green rings shown or not and how wide those and the blue ones are
         // (one slider for both: the user's wish, 3 Dec 2026), how many players at most (Players shown, the user's wish of the

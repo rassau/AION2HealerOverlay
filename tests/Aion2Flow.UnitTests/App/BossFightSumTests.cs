@@ -213,8 +213,8 @@ public sealed class BossFightSumTests
         fixture.AppendSceneDamage(301, 900_002, 11000010, 3_000, 3_100, 2);
         fixture.AppendSceneHp(900_002, 46_000, 3_200, 3);
         fixture.AppendSceneHp(900_002, 50_000, 9_000, 4);
-        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 12_000, 5);
-        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_500, 12_100, 6);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 15_000, 5);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_500, 15_100, 6);
         viewModel.RefreshCombatStatsForTesting();
         var (current, wipe) = (viewModel.CurrentBossFight, Assert.Single(viewModel.BossFights));
         wipe.IsExpanded = true;
@@ -248,14 +248,14 @@ public sealed class BossFightSumTests
         fixture.AppendSceneDamage(301, 900_100, 11000010, 1_000, 3_400, 9);
         fixture.AppendSceneHp(900_100, 0, 3_400, 10);
         fixture.AppendSceneHp(900_002, 50_000, 9_000, 4);
-        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 12_000, 5);
-        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_500, 12_100, 6);
+        fixture.AppendSceneDamage(300, 900_002, 11000010, 500, 15_000, 5);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_500, 15_100, 6);
         viewModel.RefreshCombatStatsForTesting();
 
         AssertSum(Assert.Single(viewModel.BossFights), damage: 4_000, bossShare: 0.08, kills: 1);
         AssertSum(viewModel.CurrentBossFight, damage: 2_000, bossShare: 0.04, kills: 0);
 
-        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_000, 13_000, 7);
+        fixture.AppendSceneDamage(301, 900_002, 11000010, 1_000, 16_000, 7);
         viewModel.RefreshCombatStatsForTesting();
         AssertSum(viewModel.CurrentBossFight, damage: 3_000, bossShare: 0.06, kills: 0);
 

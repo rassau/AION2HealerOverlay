@@ -101,9 +101,11 @@ public sealed class BossFightSceneTests
         Cast(sink, 300, 100, flag: 2, 1_400);
         sink.AppendNpcHp(Source(1_500), 300, 9_995_000, 10_000_000);
 
-        // The group wipes and the boss heals back to full; a damage-over-time tick right after doesn't pull it again.
+        // The group wipes and the boss heals back to full; hits that land right after don't pull it again (a ground effect
+        // ticking on, a summon's blow 3.3 s later).
         sink.AppendNpcHp(Source(30_000), 300, 10_000_000, 10_000_000);
         AppendDamage(sink, 101, 300, 10, 30_500);
+        AppendDamage(sink, 101, 300, 10, 33_300);
 
         var wipe = Assert.Single(scene.CreateFrame().BossFights);
         Assert.Equal((1, 1, BossFightOutcome.Reset, 9_995_000L), (wipe.BossNumber, wipe.Attempt, wipe.Outcome, wipe.BossHp));
@@ -171,6 +173,127 @@ public sealed class BossFightSceneTests
 
         Assert.Equal(
             [(300, 1, 1, BossFightOutcome.Reset), (310, 1, 2, BossFightOutcome.Ongoing), (320, 2, 1, BossFightOutcome.Ongoing)],
+            scene.CreateFrame().BossFights.Select(static f => (f.BossId, f.BossNumber, f.Attempt, f.Outcome)));
+    }
+
+    // This soon after a wipe hits are no try, but the boss's own aimed cast is the next one, and hits count in it as ever.
+    [Fact]
+    public void Right_After_A_Wipe_Only_The_Boss_Itself_Starts_The_Next_Try()
+    {
+        var (scene, sink) = CreateBossFight();
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.AppendNpcHp(Source(1_500), 300, 9_995_000, 10_000_000);
+        sink.AppendNpcHp(Source(30_000), 300, 10_000_000, 10_000_000);
+        AppendDamage(sink, 100, 300, 10, 32_000);
+        Cast(sink, 300, 100, flag: 2, 32_500);
+        AppendDamage(sink, 100, 300, 3_000, 33_000);
+
+        var fights = scene.CreateFrame().BossFights;
+
+        Assert.Equal([(1, BossFightOutcome.Reset), (2, BossFightOutcome.Ongoing)], fights.Select(static f => (f.Attempt, f.Outcome)));
+        Assert.Equal((33_000L, 3_000L), (fights[1].Snapshot.EncounterStartTime, fights[1].Snapshot.Combatants[100].DamageAmount));
+    }
+
+    // The game says the boss is in battle again at the next pull, 1 s after a wipe at the earliest (6 real ones): from then on
+    // hits count at once. Right after the wipe it's an effect still ticking on the boss (Devouring Klawfly).
+    [Theory]
+    [InlineData(50, 1)]
+    [InlineData(1_040, 2)]
+    [InlineData(2_550, 2)]
+    public void A_Boss_In_Battle_Again_After_A_Wipe_Is_The_Next_Try(long after, int tries)
+    {
+        var (scene, sink) = CreateBossFight();
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.AppendNpcHp(Source(1_500), 300, 9_995_000, 10_000_000);
+        sink.AppendNpcHp(Source(30_000), 300, 10_000_000, 10_000_000);
+        sink.SetNpcBattle(Source(30_000), 300, false);
+        sink.SetNpcBattle(Source(30_000 + after), 300, true);
+        AppendDamage(sink, 100, 300, 3_000, 32_600);
+
+        var fights = scene.CreateFrame().BossFights;
+
+        Assert.Equal(tries, fights.Count);
+        if (tries > 1)
+            Assert.Equal((2, 32_600L), (fights[1].Attempt, fights[1].Snapshot.EncounterStartTime));
+    }
+
+    // A boss's time limit comes with its battle message, mostly just after the pull's first hit, in 22 of 52 pulls up to 3.6 s
+    // before it. Every try has its own; a boss in battle without one has none, nor does one the message was missed for.
+    [Theory]
+    [InlineData(-2_000)]
+    [InlineData(50)]
+    public async Task A_Boss_Fight_Has_The_Time_Limit_Of_Its_Boss(long after)
+    {
+        var (scene, sink) = CreateBossFight();
+        void Pull(long at, long? limit)
+        {
+            if (after < 0 && limit is { } early)
+                sink.SetNpcBattle(Source(at + after), 300, true, early);
+            AppendDamage(sink, 100, 300, 5_000, at);
+            if (after > 0 && limit is { } late)
+                sink.SetNpcBattle(Source(at + after), 300, true, late);
+            sink.AppendNpcHp(Source(at + 100), 300, 9_995_000, 10_000_000);
+            sink.AppendNpcHp(Source(at + 10_000), 300, 10_000_000, 10_000_000);
+            sink.SetNpcBattle(Source(at + 10_000), 300, false);
+        }
+
+        Pull(10_000, 240_000);
+        Pull(40_000, 300_000);
+        Pull(70_000, 0);
+        Pull(100_000, 240_000);
+        Pull(130_000, null);
+
+        var fights = scene.CreateFrame().BossFights;
+        Assert.Equal([(240_000, 250_000 + after), (300_000, 340_000 + after), (0, 0), (240_000, 340_000 + after), (0, 0)], fights.Select(static f => (f.LengthMilliseconds, f.LimitEndsAt)));
+
+        // A history entry keeps how long it was, for the DPS check.
+        using var file = new MemoryStream();
+        await SceneArchiveFile.WriteAsync(file, [new ArchivedEncounterRecord { ScenePayload = scene.CreateArchivePayload() }], TestContext.Current.CancellationToken);
+        var imported = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(file.ToArray()), TestContext.Current.CancellationToken));
+        Assert.Equal([240_000, 300_000, 0, 240_000, 0], imported.ScenePayload.BossFights.AsSpan().ToArray().Select(static f => f.LengthMilliseconds));
+    }
+
+    // The meter reset in the middle of a pull, by hand or by the switch from Boss battles only to All fights: the fight starts
+    // over with the next hit, the boss's time limit runs on.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_Reset_In_The_Middle_Of_A_Pull_Keeps_The_Bosss_Time_Limit(bool bySwitch)
+    {
+        var (scene, sink) = CreateBossFight();
+        if (bySwitch)
+            scene.ChangeKind(SceneKind.Boss, Started, archiveCurrent: false);
+        sink.SetNpcBattle(Source(1_000), 300, true, 240_000);
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.AppendNpcHp(Source(1_100), 300, 9_995_000, 10_000_000);
+
+        if (bySwitch)
+            scene.ChangeKind(SceneKind.Standard, Started.AddSeconds(60), archiveCurrent: false);
+        else
+            scene.Reset(Started.AddSeconds(60));
+        AppendDamage(sink, 100, 300, 5_000, 63_000);
+
+        var fight = Assert.Single(scene.CreateFrame().BossFights);
+        Assert.Equal((3_000L, 240_000L, 181_000L), (fight.Snapshot.EncounterStartTime, fight.LengthMilliseconds, fight.LimitEndsAt));
+    }
+
+    // A copy of the boss that only cast at someone before the game sent the next one (Eternal Ludra, Devouring Klawfly) takes
+    // no attempt, and the next one still goes on with the boss's number.
+    [Fact]
+    public void A_Boss_Sent_Anew_Goes_On_Past_A_Copy_Nobody_Hit()
+    {
+        var (scene, sink) = CreateBossFight();
+        sink.AppendNpcCode(Source(21), 300, 2_301_038);
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.AppendNpcCode(Source(4_000), 310, 2_301_038);
+        sink.AppendNpcKind(Source(4_000), 310, NpcKind.Boss);
+        Cast(sink, 310, 100, flag: 2, 8_000);
+        sink.SetNpcBattle(Source(11_000), 310, false);
+        sink.AppendNpcCode(Source(20_000), 311, 2_301_038);
+        sink.AppendNpcKind(Source(20_000), 311, NpcKind.Boss);
+        AppendDamage(sink, 100, 311, 7_000, 30_000);
+
+        Assert.Equal([(300, 1, 1, BossFightOutcome.Reset), (311, 1, 2, BossFightOutcome.Ongoing)],
             scene.CreateFrame().BossFights.Select(static f => (f.BossId, f.BossNumber, f.Attempt, f.Outcome)));
     }
 
@@ -321,18 +444,135 @@ public sealed class BossFightSceneTests
         Assert.Equal((BossFightOutcome.Reset, 1_000L, 1_050L), (fight.Outcome, fight.Snapshot.EncounterStartTime, fight.Snapshot.EncounterEndTime));
     }
 
-    // The left boss's own aimed cast is a new pull too, not the old one going on.
+    // The left boss's own aimed cast is a new pull too, not the old one going on. It is listed once somebody hits the boss,
+    // and holds all since that cast: the boss's blow on the tank before the first hit.
     [Fact]
     public void A_Left_Boss_Casting_Again_Is_A_New_Attempt()
     {
         var (scene, sink) = CreateBossFight();
         AppendDamage(sink, 100, 300, 5_000, 1_000);
         Cast(sink, 300, 100, flag: 2, 400_000);
+        AppendDamage(sink, 300, 100, 2_000, 400_500);
 
-        Assert.Equal([(1, BossFightOutcome.Reset), (2, BossFightOutcome.Ongoing)], scene.CreateFrame().BossFights.Select(static f => (f.Attempt, f.Outcome)));
+        Assert.Equal((1, BossFightOutcome.Reset), Assert.Single(scene.CreateFrame().BossFights.Select(static f => (f.Attempt, f.Outcome))));
+
+        AppendDamage(sink, 100, 300, 3_000, 403_000);
+        var fights = scene.CreateFrame().BossFights;
+        Assert.Equal([(1, BossFightOutcome.Reset), (2, BossFightOutcome.Ongoing)], fights.Select(static f => (f.Attempt, f.Outcome)));
+        var tank = fights[1].Snapshot.Combatants[100];
+        Assert.Equal((400_500L, 3_000L, 2_000L), (fights[1].Snapshot.EncounterStartTime, tank.DamageAmount, tank.DamageTakenAmount));
     }
 
-    // A boss pulled along with another can wait its turn (seen: 228 s without a hit or an aimed cast): its pull goes on.
+    // Somebody runs past a dungeon's second boss while the others fight the first (Manager Nasium, 25 Dec 2026): it casts at
+    // them for some seconds, nobody hits it, it leaves battle and walks back. That isn't its pull, which starts with the
+    // group's own, however soon after; out of sight its leaving goes unseen, and a quiet minute says so too.
+    [Theory]
+    [InlineData(true, 222_000)]
+    [InlineData(true, 30_000)]
+    [InlineData(false, 222_000)]
+    public void A_Boss_Somebody_Ran_Past_Is_Pulled_When_The_Group_Hits_It(bool seenLeaving, long pulledAt)
+    {
+        var (scene, sink) = CreateBossFight();
+        sink.AppendNpcKind(Source(20), 301, NpcKind.Boss);
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.SetNpcBattle(Source(12_000), 301, true);
+        Cast(sink, 301, 100, flag: 2, 15_000);
+        Cast(sink, 301, 101, flag: 2, 20_000);
+        if (seenLeaving)
+            sink.SetNpcBattle(Source(23_000), 301, false);
+        AppendDamage(sink, 100, 300, 5_000, pulledAt - 5_000);
+        sink.AppendNpcHp(Source(pulledAt - 4_990), 300, 0, 10_000_000);
+
+        Assert.Equal((300, 1, BossFightOutcome.Killed), Assert.Single(scene.CreateFrame().BossFights.Select(static f => (f.BossId, f.Attempt, f.Outcome))));
+
+        AppendDamage(sink, 100, 301, 4_000, pulledAt);
+        sink.SetNpcBattle(Source(pulledAt + 50), 301, true);
+        AppendDamage(sink, 100, 301, 1_000, pulledAt + 9_000);
+        sink.AppendNpcHp(Source(pulledAt + 9_010), 301, 0, 5_000_000);
+
+        var fights = scene.CreateFrame().BossFights;
+        Assert.Equal([(300, 1, 1, BossFightOutcome.Killed), (301, 2, 1, BossFightOutcome.Killed)], fights.Select(static f => (f.BossId, f.BossNumber, f.Attempt, f.Outcome)));
+        Assert.Equal((pulledAt, 9_000L, 5_000L), (fights[1].Snapshot.EncounterStartTime, fights[1].Snapshot.EncounterTime, fights[1].Snapshot.Combatants[100].DamageAmount));
+    }
+
+    // What a boss began its pull with is the most HP the messages since tell (the time until it dies goes by that). The HP known
+    // before may be old and only stands in until the first of them: others had taken a million off the first boss by then. The
+    // second's wasn't known before the first hit; the first heals in the fight.
+    [Fact]
+    public void A_Fight_Knows_The_HP_Its_Boss_Began_With()
+    {
+        var (scene, sink) = CreateBossFight();
+        sink.AppendNpcKind(Source(20), 301, NpcKind.Boss);
+        sink.AppendNpcHp(Source(500), 300, 5_000_000, 10_000_000);
+        AppendDamage(sink, 100, 300, 1_000, 30_000);
+        Assert.Equal(5_000_000, Assert.Single(scene.CreateFrame().BossFights).BossTopHp);
+        sink.AppendNpcHp(Source(30_100), 300, 4_000_000, 10_000_000);
+        AppendDamage(sink, 100, 301, 1_000, 33_000);
+        Assert.Equal([4_000_000, 0], scene.CreateFrame().BossFights.Select(static f => f.BossTopHp));
+
+        sink.AppendNpcHp(Source(33_100), 301, 3_900_000, 4_000_000);
+        sink.AppendNpcHp(Source(34_000), 301, 1_000_000, 4_000_000);
+        sink.AppendNpcHp(Source(35_000), 300, 6_000_000, 10_000_000);
+
+        Assert.Equal([(6_000_000, 6_000_000), (3_900_000, 1_000_000)], scene.CreateFrame().BossFights.Select(static f => (f.BossTopHp, f.BossHp)));
+
+        // The meter reset, and the boss's aimed cast begins the next pull: the first hit brings along the HP known before.
+        scene.Reset(Started.AddSeconds(60));
+        Cast(sink, 300, 100, flag: 2, 61_000);
+        AppendDamage(sink, 100, 300, 1_000, 62_000);
+        sink.AppendNpcHp(Source(62_100), 300, 5_000_000, 10_000_000);
+        Assert.Equal(5_000_000, Assert.Single(scene.CreateFrame().BossFights).BossTopHp);
+    }
+
+    // The app goes by the places in the list of fights (the one whose graphs or details are open): a pull that began with the
+    // boss's casts, before a fight listed since, comes after it, by its first hit.
+    [Fact]
+    public void A_Fight_Listed_Late_Changes_No_Others_Place()
+    {
+        var (scene, sink) = CreateBossFight();
+        sink.AppendNpcKind(Source(20), 301, NpcKind.Boss);
+        Cast(sink, 301, 101, flag: 2, 1_000);
+        AppendDamage(sink, 100, 300, 5_000, 2_000);
+        Assert.Equal((300, 1), Assert.Single(scene.CreateFrame().BossFights.Select(static f => (f.BossId, f.BossNumber))));
+
+        AppendDamage(sink, 100, 301, 5_000, 3_000);
+
+        Assert.Equal([(300, 1), (301, 2)], scene.CreateFrame().BossFights.Select(static f => (f.BossId, f.BossNumber)));
+    }
+
+    // A boss that cast first and dies to one blow, which reaches the journal after its 0 HP and its leaving battle: a kill.
+    [Fact]
+    public void A_Boss_That_Cast_First_And_Dies_To_One_Late_Blow_Is_Killed()
+    {
+        var (scene, sink) = CreateBossFight();
+        Cast(sink, 300, 100, flag: 2, 1_000);
+        sink.AppendNpcHp(Source(2_000), 300, 0, 10_000_000);
+        sink.SetNpcBattle(Source(2_000), 300, false);
+        AppendDamage(sink, 100, 300, 9_000, 2_150);
+
+        var fight = Assert.Single(scene.CreateFrame().BossFights);
+        Assert.Equal((BossFightOutcome.Killed, 9_000L), (fight.Outcome, fight.Snapshot.Combatants[100].DamageAmount));
+    }
+
+    // A boss somebody hit that leaves battle and is hit on right away is still in its fight; one quiet for a minute then isn't.
+    [Fact]
+    public void A_Boss_That_Left_Battle_Is_Pulled_Anew_After_A_Quiet_Minute()
+    {
+        var (scene, sink) = CreateBossFight();
+        AppendDamage(sink, 100, 300, 5_000, 1_000);
+        sink.SetNpcBattle(Source(2_000), 300, false);
+        AppendDamage(sink, 100, 300, 5_000, 40_000);
+        Assert.Equal(10_000, Assert.Single(scene.CreateFrame().BossFights).Snapshot.Combatants[100].DamageAmount);
+
+        AppendDamage(sink, 100, 300, 7_000, 200_000);
+
+        var fights = scene.CreateFrame().BossFights;
+        Assert.Equal([(1, BossFightOutcome.Reset), (2, BossFightOutcome.Ongoing)], fights.Select(static f => (f.Attempt, f.Outcome)));
+        Assert.Equal((39_000L, 200_000L), (fights[0].Snapshot.EncounterTime, fights[1].Snapshot.EncounterStartTime));
+    }
+
+    // A boss pulled along with another can wait its turn: in battle, its pull goes on for minutes without a hit or an aimed
+    // cast.
     [Fact]
     public void A_Boss_Waiting_Its_Turn_Keeps_Its_Pull()
     {
@@ -353,13 +593,15 @@ public sealed class BossFightSceneTests
     }
 
     // A boss beating on another boss-sized NPC (seen: a boss hitting a 28 M HP NPC of its own fight) isn't the group
-    // pulling that NPC: no fight for it, before the pull or during it, and so no failed attempt in the history.
+    // pulling that NPC: no fight for it, before the pull or during it, and so no failed attempt in the history; nor does it
+    // list a pull that NPC's own cast began.
     [Fact]
     public void A_Boss_Hitting_Another_Boss_Sized_Npc_Is_No_Pull()
     {
         var (scene, sink) = CreateBossFight();
         sink.AppendNpcKind(Source(20), 301, NpcKind.Boss);
         sink.AppendNpcHp(Source(30), 301, 28_000_000, 28_000_000);
+        Cast(sink, 301, 100, flag: 2, 400);
         AppendDamage(sink, 300, 301, 13_000, 500);
         AppendDamage(sink, 100, 300, 5_000, 1_000);
         AppendDamage(sink, 300, 301, 13_000, 2_000);

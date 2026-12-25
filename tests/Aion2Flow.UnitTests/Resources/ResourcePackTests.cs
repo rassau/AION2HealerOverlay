@@ -275,6 +275,19 @@ public sealed class ResourcePackTests
         Assert.NotEqual(projection.SkillCode, projection.BaseSkillId);
     }
 
+    // Season 2's name under Sprint Mantra's codes, for the skill, its picks and its parts.
+    [Theory]
+    [InlineData(ResourceLanguage.English, "Tempest's Call")]
+    [InlineData(ResourceLanguage.German, "Sturmzauber")]
+    [InlineData(ResourceLanguage.Korean, "폭풍의 주문")]
+    public void Sprint_Mantra_Is_Called_Tempests_Call(string language, string name)
+    {
+        var skills = ResourceCatalog.Load(language).Skills.Where(static skill => skill.SkillId / 10_000 == 1816).ToArray();
+
+        Assert.Equal(14, skills.Length);
+        Assert.All(skills, skill => Assert.Equal(name, skill.Name));
+    }
+
     [Theory]
     [InlineData(1227237)]
     [InlineData(16257000)]
@@ -313,6 +326,7 @@ public sealed class ResourcePackTests
     [InlineData(16001316, "ICON_EL_SKILL_024.webp")]
     [InlineData(3001110, "Icon_Item_Usable_Godstone_WP_r_004.webp")]
     [InlineData(30011101, "Icon_Item_Usable_Godstone_WP_r_004.webp")]
+    [InlineData(18160000, "ICON_CH_SKILL_026.webp")]
     public void Generated_SkillIconCatalog_Resolves_Asset_Outside_Pack(int skillCode, string expectedAssetName)
     {
         var assetName = SkillIconCatalog.ResolveAssetName(skillCode);

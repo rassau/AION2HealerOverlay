@@ -652,6 +652,8 @@ public sealed class GroupPresenceTests
     // You (Abcd) and four other players of your server, none of your group yet; All fights, or the kind asked for.
     private static (SceneLiveReadModel Scene, IRuntimeObservationSink Sink, ManualTimeProvider Clock) CreateScene(SceneKind kind = SceneKind.Standard)
     {
+        // The real game data: with the made-up ones of a test before, the mob's attack is a Gladiator's and the mob a player.
+        CombatResourceRegistry.LoadSkillMap("en-US");
         var clock = new ManualTimeProvider(Started);
         var scene = new SceneLiveReadModel(Started, clock);
         if (kind != SceneKind.Standard)

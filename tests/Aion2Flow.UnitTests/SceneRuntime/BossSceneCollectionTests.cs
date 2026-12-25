@@ -63,6 +63,23 @@ public sealed class BossSceneCollectionTests
         Assert.Equal(2_100_003, code);
     }
 
+    // Its scene starts with the first hit, the boss's time limit up to 3.6 s before that.
+    [Fact]
+    public void ABossSceneTakesOnTheTimeLimitThatBeganBeforeIt()
+    {
+        var scene = CreateBossScene();
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        AppendPlayer(sink, 100, "Player", 10);
+        AppendNpc(sink, 300, 2_100_002, NpcKind.Boss, 20);
+        sink.AppendNpcHp(Source(30), 300, 100_000, 100_000);
+        sink.SetNpcBattle(Source(1_000), 300, true, 240_000);
+
+        AppendDamage(sink, 100, 300, 500, 4_600, 1);
+
+        var fight = Assert.Single(scene.CreateFrame().BossFights);
+        Assert.Equal((0L, 240_000L, 236_400L), (fight.Snapshot.EncounterStartTime, fight.LengthMilliseconds, fight.LimitEndsAt));
+    }
+
     [Fact]
     public void FirstBossCombatStartsNewSceneAndPreservesCatalog()
     {

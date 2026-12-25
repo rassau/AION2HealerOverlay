@@ -14,30 +14,41 @@ public readonly record struct TrainingDummyRules(long LengthMilliseconds, long C
 }
 
 // Splits the scene into boss fights, one per pull: from the first hit on a boss or the boss's first aimed cast until the
-// boss dies or heals back to full (a wipe or leash), the game sends it anew (a wipe), or it is left alone for five minutes. A fight keeps its own CombatStore,
-// fed the scene's events while it runs, so its snapshot has every column of the scene's, counted over the fight. Its
-// damage is what hit its boss.
+// boss dies or heals back to full (a wipe or leash), the game sends it anew (a wipe), or it is left alone for five minutes
+// (sooner once it left battle). A pull is listed from the first hit on its boss: aimed casts alone are no fight
+// (ObserveBattleEnd). A fight keeps its own CombatStore, fed the scene's events while it runs, so its snapshot has every
+// column of the scene's, counted over the fight. Its damage is what hit its boss.
 // A training dummy can't die (it stops at 1 HP and is full again a moment later), so its pulls go by the user's own hits
 // (their summons' too): from the first until they pause for the cut-off, or until the pull's length is up. Other players'
 // hits neither start nor extend one.
 internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore entityVitals, SceneBoundaryStore boundary, RuntimeMetadataRegistry metadataRegistry,
     SameCharacterIds? sameCharacters = null, GroupPresence? presence = null)
 {
-    // The killing blow can reach the journal after the boss's 0 HP update (~170 ms seen); a damage-over-time tick can
-    // land just after a reset. Neither starts a fight of its own.
+    // The killing blow can reach the journal after the boss's 0 HP update (~170 ms seen), what the boss still did just after a
+    // reset. Neither starts a fight of its own.
     private const long LateHitMilliseconds = 1_000;
+    // Hits land for a while after a wipe: a ground effect ticked on for 3 s, a summon's blow came 3.2 s after it. Each was a try
+    // of its own, and the wait until the group's next one went into it. So this soon after a reset a hit is no new pull unless
+    // the boss is in battle again (ObserveBattleStart); its own aimed cast is.
+    private const long StrayHitMilliseconds = 5_000;
     // A pull starts the death count over unless another fight saw action this recently: a boss-kind add pulled mid-fight
-    // keeps it, and those adds, some of which never end, stop counting once they've been quiet this long.
+    // keeps it, and those adds, some of which never end, stop counting once they've been quiet this long. A pull is over
+    // after this long when its boss left battle, or when nobody has hit the boss yet.
     private const long QuietMilliseconds = 60_000;
     // A boss without a hit or an aimed cast this long was left (the group walked on, out of sight in the open world): it
     // never dies or heals back to full where the overlay sees it. Its pull ends as a wipe at its last action.
-    // ponytail: fixed 5 min, above the longest quiet seen in a pull that went on (228 s, a boss pulled along with another
-    // waiting its turn); a boss quiet longer within one fight would split it into a failed attempt and the next. End on
-    // the boss leaving sight instead (0x4736, not journaled) if that ever shows.
+    // ponytail: fixed 5 min, far above the longest quiet seen in a pull that went on (25 s, in 109 fights of 79 recordings);
+    // a boss quiet longer within one fight would split it into a failed attempt and the next. End on the boss leaving sight
+    // instead (0x4736, not journaled) if that ever shows.
     private const long AbandonedMilliseconds = 300_000;
 
     private readonly List<Fight> _fights = [];
-    private readonly List<int> _bossOrder = [];
+    // The pulls somebody hit the boss in, by that first hit: what the meter lists. It only grows at its end, as the app goes
+    // by the places in it.
+    private readonly List<Fight> _listed = [];
+    private int _bosses;
+    // The time limit of each boss in battle that has one (0x218d), and when it runs out.
+    private readonly Dictionary<int, (long Milliseconds, long EndsAt)> _limits = [];
     private readonly MechanicStore _noMechanics = new();
     // Who died how often (DomainEventApplier.Died) while a fight was on, since the pull that started the current run of
     // fights.
@@ -64,7 +75,7 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         if (isDamage && !IsBoss(sourceId))
         {
             if (!IsDummy(targetId))
-                Engage(targetId, observedAtMilliseconds);
+                Engage(targetId, observedAtMilliseconds, StrayHitMilliseconds);
             else if (IsMine(sourceId))
                 HitDummy(targetId, observedAtMilliseconds);
         }
@@ -87,6 +98,8 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
             // A dummy pull's activity is the user's hits alone (HitDummy).
             if (fight.Outcome == BossFightOutcome.Ongoing && !fight.IsDummy && (sourceId == fight.BossId || targetId == fight.BossId))
                 fight.LastActiveAt = Math.Max(fight.LastActiveAt, observedAtMilliseconds);
+            if (hitsBoss && fight.BossNumber == 0 && !IsBoss(sourceId))
+                ListPull(fight);
             var fightEventIndex = fight.Combat.ApplyCombat(sourceId, targetId, in observation, in contribution, observedAtMilliseconds, sourceObservationOrdinal, raw);
             if (contribution.Metric == CombatMetricKind.Healing)
                 fight.HealingEvents[eventIndex] = fightEventIndex;
@@ -99,7 +112,7 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
     // Some bosses the game sends anew after a wipe instead of healing them: Eternal Ludra in the version of his raid that came
     // with the 18 Nov 2026 update comes back as a new entity with his code 2.2-3.2 s after the pull's last action (8 wipes in
     // a recording of 24 Nov 2026). So another entity taking the code of a boss whose pull is on ends that pull as a wipe at
-    // its last action, and the newcomer's pulls go on with that boss's number as its next attempts (Start; once the game sent
+    // its last action, and the newcomer's pulls go on with that boss's number as its next attempts (ListPull; once the game sent
     // him twice, the first never pulled). Not while the boss was fought in the last 1.5 s: its code also comes with a twin
     // seen again (every spawn packet is a code state), a boss scene's seed of a twin at its first hit, or a copy it summons.
     // ponytail: a same-code NPC showing up after the boss was quiet 1.5 s (a phase) still ends its pull, as does the group
@@ -121,14 +134,54 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
                 continue;
             }
 
-            (fight.Outcome, fight.EndedAt, fight.SentAnewAt) = (BossFightOutcome.Reset, fight.LastActiveAt, observedAtMilliseconds);
-            TrimAfterEnd(fight);
-            fight.Version++;
+            fight.SentAnewAt = observedAtMilliseconds;
+            EndAtLastAction(fight);
             ended = true;
         }
 
         if (ended)
             CreditBossTargetAtFightEnd(observedAtMilliseconds);
+    }
+
+    // The boss went into battle (0x218d), with its time limit if it has one: mostly just after the pull's first hit, up to 3.6 s
+    // before it in 22 of 52 pulls. Once the last pull was over for a moment that's the next one, and hits count at once: after a
+    // wipe the game sent it 1.04 s to 4.7 s after the boss was back at full HP; a ground effect still ticking (Devouring
+    // Klawfly) brought one 0.05 s after it.
+    public void ObserveBattleStart(int bossId, long limitMilliseconds, long limitStartedAt, long observedAtMilliseconds)
+    {
+        var limit = limitMilliseconds > 0 ? (limitMilliseconds, limitStartedAt + limitMilliseconds) : default;
+        _limits[bossId] = limit;
+        if (FindLatest(bossId) is not { IsDummy: false } fight)
+            return;
+
+        if (fight.Outcome == BossFightOutcome.Ongoing)
+        {
+            fight.Limit = limit;
+            fight.Version++;
+        }
+        else if (observedAtMilliseconds - Math.Max(fight.EndedAt, fight.SentAnewAt) > LateHitMilliseconds)
+        {
+            fight.PulledAgain = true;
+        }
+    }
+
+    // The boss left battle (0x218d). If nobody hit it, that was no pull: somebody ran past the boss while the others fought
+    // another; it followed them some 20 m, cast at them and walked back (seen twice, in battle for 10 and 11 s; the group's
+    // pull came over three minutes later and was timed from those casts). A pull somebody hit it in may go on, so that one
+    // ends only once the boss was quiet for a minute (EndAbandonedPulls), should an effect tick on after a wipe for longer
+    // than StrayHitMilliseconds. None of the 107 fights went on after it.
+    public void ObserveBattleEnd(int bossId, long observedAtMilliseconds)
+    {
+        _limits.Remove(bossId);
+        if (FindLatest(bossId) is not { Outcome: BossFightOutcome.Ongoing } fight)
+            return;
+
+        fight.LeftBattle = true;
+        if (fight.BossNumber > 0)
+            return;
+
+        CreditBossTargetAtFightEnd(observedAtMilliseconds);
+        EndAtLastAction(fight);
     }
 
     private void SetBossTarget(int targetId, long observedAtMilliseconds, bool byCast)
@@ -173,7 +226,7 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
     public void ObserveAggroCast(int sourceId, int targetId, long observedAtMilliseconds)
     {
         EndAbandonedPulls(observedAtMilliseconds);
-        Engage(sourceId, observedAtMilliseconds);
+        Engage(sourceId, observedAtMilliseconds, LateHitMilliseconds);
         if (FindLatest(sourceId) is { Outcome: BossFightOutcome.Ongoing } fight)
         {
             fight.LastActiveAt = Math.Max(fight.LastActiveAt, observedAtMilliseconds);
@@ -251,6 +304,10 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         }
 
         fight.BossHp = vital.CurrentHp;
+        // From its first hit on: a new scene is told the boss's last known HP, however old, just before the first blow, and his
+        // aimed cast can have begun the pull by then.
+        if (fight.BossNumber > 0)
+            fight.BossTopHp = Math.Max(fight.BossTopHp, vital.CurrentHp);
         if (vital.CurrentHp == 0)
         {
             CreditBossTargetAtFightEnd(vital.ObservedAtMilliseconds);
@@ -299,15 +356,15 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         // a name coming late or a leave, a join or a member's place known late does, a finished fight too.
         sameCharacters?.Refresh();
         var counting = presence?.VersionWith(sameCharacters) ?? (0, 0, sameCharacters?.Version ?? 0);
-        var result = new SceneBossFight[_fights.Count];
+        var result = new SceneBossFight[_listed.Count];
         for (var i = 0; i < result.Length; i++)
         {
-            var fight = _fights[i];
+            var fight = _listed[i];
             if (fight.Snapshot is null || fight.SnapshotVersion != fight.Version || fight.CountingVersion != counting)
             {
                 fight.Adapter ??= new SceneCombatSnapshotAdapter(entities, entityVitals, fight.Combat, _noMechanics, _noResources, boundary, sameCharacters: sameCharacters, presence: presence);
                 fight.Snapshot = new SceneBossFight(fight.BossId, fight.BossNumber, fight.Attempt, fight.Outcome, fight.BossHp, fight.BossMaxHp, CountBossDamageOnly(fight, fight.Adapter), fight.StaggerCount,
-                    fight.IsDummy, fight.LengthMilliseconds);
+                    fight.IsDummy, fight.IsDummy ? fight.LengthMilliseconds : fight.Limit.Milliseconds, fight.Limit.EndsAt, Math.Max(fight.BossTopHp, fight.BossHp));
                 fight.SnapshotVersion = fight.Version;
                 fight.CountingVersion = counting;
             }
@@ -356,9 +413,9 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
 
     private static double PerSecond(long amount, long milliseconds) => milliseconds > 0 ? (double)amount / milliseconds * 1000 : 0;
 
-    // A pull starts with the first hit or aimed cast after the last pull ended. A killed boss stays dead: hits that land
-    // after its 0 HP go to the fight that killed it.
-    private void Engage(int bossId, long observedAtMilliseconds)
+    // A pull starts with the first hit or aimed cast after the last pull ended, one within lateMilliseconds after a reset
+    // aside. A killed boss stays dead: hits that land after its 0 HP go to the fight that killed it.
+    private void Engage(int bossId, long observedAtMilliseconds, long lateMilliseconds)
     {
         if (!IsBoss(bossId) || IsDummy(bossId))
             return;
@@ -366,13 +423,14 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         // A boss sent anew is gone: what reaches the journal late about it, from before then, pulls it no more.
         var latest = FindLatest(bossId);
         if (latest is { Outcome: BossFightOutcome.Ongoing or BossFightOutcome.Killed } ||
-            latest is { Outcome: BossFightOutcome.Reset } && observedAtMilliseconds - Math.Max(latest.EndedAt, latest.SentAnewAt) <= LateHitMilliseconds)
+            latest is { Outcome: BossFightOutcome.Reset } &&
+            observedAtMilliseconds - Math.Max(latest.EndedAt, latest.SentAnewAt) <= (latest.PulledAgain ? LateHitMilliseconds : lateMilliseconds))
         {
             return;
         }
 
         entityVitals.TryGet(bossId, out var vital);
-        Start(bossId, latest, observedAtMilliseconds, vital.CurrentHp, vital.MaxHp ?? 0);
+        Start(bossId, observedAtMilliseconds, vital.CurrentHp, vital.MaxHp ?? 0);
     }
 
     // The user's hit on a training dummy: it goes on their pull of it, or starts one. Hits after a pull's length was up
@@ -398,7 +456,7 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
             return;
         }
 
-        Start(dummyId, latest, observedAtMilliseconds, 0, 0, isDummy: true);
+        Start(dummyId, observedAtMilliseconds, 0, 0, isDummy: true);
     }
 
     // The scene's clock (or an event's time) says the dummy pulls whose cut-off or length has passed are over; it waits a
@@ -434,13 +492,17 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
     {
         foreach (var fight in _fights)
         {
-            if (fight.Outcome == BossFightOutcome.Ongoing && !fight.IsDummy && nowMilliseconds - fight.LastActiveAt > AbandonedMilliseconds)
-            {
-                (fight.Outcome, fight.EndedAt) = (BossFightOutcome.Reset, fight.LastActiveAt);
-                TrimAfterEnd(fight);
-                fight.Version++;
-            }
+            if (fight.Outcome == BossFightOutcome.Ongoing && !fight.IsDummy &&
+                nowMilliseconds - fight.LastActiveAt > (fight.LeftBattle || fight.BossNumber == 0 ? QuietMilliseconds : AbandonedMilliseconds))
+                EndAtLastAction(fight);
         }
+    }
+
+    private static void EndAtLastAction(Fight fight)
+    {
+        (fight.Outcome, fight.EndedAt) = (BossFightOutcome.Reset, fight.LastActiveAt);
+        TrimAfterEnd(fight);
+        fight.Version++;
     }
 
     // What reached a pull after its end (a dummy's while it waited for the cut-off: others' hits on the dummy, the user's
@@ -496,46 +558,41 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         fight.Adapter = null;
     }
 
-    private void Start(int bossId, Fight? latest, long observedAtMilliseconds, long bossHp, long bossMaxHp, bool isDummy = false)
+    private void Start(int bossId, long observedAtMilliseconds, long bossHp, long bossMaxHp, bool isDummy = false)
     {
-        // A boss sent anew goes on with its last copy's number and attempts; attempts count on from that number's latest, also
-        // when a copy comes on an id an earlier copy had.
-        latest ??= FindSentAnewCopy(bossId);
-        var number = latest?.BossNumber ?? _bossOrder.IndexOf(bossId) + 1;
-        if (number == 0)
-        {
-            _bossOrder.Add(bossId);
-            number = _bossOrder.Count;
-        }
-
         if (!AnyFightActive(observedAtMilliseconds))
             _deaths.Clear();
-        var attempt = 1;
-        foreach (var fight in _fights)
-        {
-            if (fight.BossNumber == number)
-                attempt = Math.Max(attempt, fight.Attempt + 1);
-        }
-
-        _fights.Add(new Fight(bossId, number, attempt, observedAtMilliseconds)
+        _fights.Add(new Fight(bossId, observedAtMilliseconds)
         {
             BossHp = bossHp,
             BossMaxHp = bossMaxHp,
             IsDummy = isDummy,
             LengthMilliseconds = isDummy ? DummyRules.LengthMilliseconds : 0,
+            Limit = isDummy ? default : _limits.GetValueOrDefault(bossId),
         });
     }
 
-    // The latest pull of another entity with the boss's code, if it ended with the game sending the boss anew (ObserveNpcCode):
-    // the boss as it was before. Another of its code after a wipe that healed it, or left alone, is a boss of its own.
+    // A pull's first hit on its boss: it's a fight now, with the boss's number and its next attempt. A boss sent anew goes on
+    // with its last copy's; attempts count on from that number's latest, also when a copy comes on an id an earlier copy had.
+    private void ListPull(Fight fight)
+    {
+        var earlier = _listed.FindLast(other => other.BossId == fight.BossId) ?? FindSentAnewCopy(fight.BossId);
+        fight.BossNumber = earlier?.BossNumber ?? ++_bosses;
+        fight.Attempt = 1 + _listed.Count(other => other.BossNumber == fight.BossNumber);
+        _listed.Add(fight);
+    }
+
+    // The latest listed pull of another entity with the boss's code, if it ended with the game sending the boss anew
+    // (ObserveNpcCode): the boss as it was before. Another of its code after a wipe that healed it, or left alone, is a boss
+    // of its own.
     private Fight? FindSentAnewCopy(int bossId)
     {
         if (!entities.TryGet(bossId, out var boss) || boss.NpcCode is not int code)
             return null;
 
-        for (var i = _fights.Count - 1; i >= 0; i--)
+        for (var i = _listed.Count - 1; i >= 0; i--)
         {
-            var fight = _fights[i];
+            var fight = _listed[i];
             if (fight.BossId != bossId && !fight.IsDummy && entities.TryGet(fight.BossId, out var other) && other.NpcCode == code)
                 return fight.Outcome == BossFightOutcome.Reset && fight.SentAnewAt > 0 ? fight : null;
         }
@@ -568,11 +625,12 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         return me > 0 && (sourceId == me || entities.TryGet(sourceId, out var source) && source.OwnerEntityId == me);
     }
 
-    private sealed class Fight(int bossId, int bossNumber, int attempt, long startedAt)
+    private sealed class Fight(int bossId, long startedAt)
     {
         public int BossId { get; } = bossId;
-        public int BossNumber { get; } = bossNumber;
-        public int Attempt { get; } = attempt;
+        // 0 until somebody hits the boss (ListPull).
+        public int BossNumber { get; set; }
+        public int Attempt { get; set; }
         public long StartedAt { get; } = startedAt;
         // The last hit on the boss, by it, or its aimed cast; on a dummy the user's last hit (also after its length).
         public long LastActiveAt { get; set; } = startedAt;
@@ -580,11 +638,20 @@ internal sealed class BossFightTracker(EntityStore entities, EntityVitalStore en
         // A dummy pull's length (0: until the user stops), and when it's up.
         public long LengthMilliseconds { get; init; }
         public long LengthEnd => LengthMilliseconds > 0 ? StartedAt + LengthMilliseconds : long.MaxValue;
+        // Its boss's time limit and when that runs out (0: none).
+        public (long Milliseconds, long EndsAt) Limit { get; set; }
         public BossFightOutcome Outcome { get; set; }
         public long EndedAt { get; set; }
+        // Its boss left battle at some time in it (ObserveBattleEnd).
+        public bool LeftBattle { get; set; }
         // When the game sent its boss anew (ObserveNpcCode), 0 if it didn't.
         public long SentAnewAt { get; set; }
+        // Its boss went into battle again after it ended (ObserveBattleStart).
+        public bool PulledAgain { get; set; }
         public long BossHp { get; set; }
+        // The most HP its boss had by the messages since the pull's first hit. The HP known before can be old (in a recording
+        // others took 11 % off the boss in 22 s without a message), so it only stands in until the first of them.
+        public long BossTopHp { get; set; }
         public long BossMaxHp { get; set; }
         public int StaggerCount { get; set; }
         public CombatStore Combat { get; set; } = new(trackChanges: false);

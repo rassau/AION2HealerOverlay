@@ -586,10 +586,6 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         long startOrdinal,
         SceneArchivePayload? playbackPayload = null)
     {
-        var shouldHydrateBossSceneRuntimeState =
-            _kind == SceneKind.Standard &&
-            kind == SceneKind.Standard;
-
         FinalizePlaybackStateCore(playbackPayload);
         SessionId = Guid.NewGuid();
         SessionStarted = sessionStarted;
@@ -597,7 +593,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         Clock.Reset(sessionStarted);
         _kind = kind;
         _bossState = BossSceneState.Waiting;
-        _hydrateBossSceneRuntimeStateOnCombat = shouldHydrateBossSceneRuntimeState;
+        _hydrateBossSceneRuntimeStateOnCombat = kind == SceneKind.Standard;
         _frozenEndObservationOrdinalExclusive = -1;
         _frozenArchive = null;
         _frozenBossIdentities = null;

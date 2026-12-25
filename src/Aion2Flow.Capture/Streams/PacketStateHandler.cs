@@ -566,7 +566,10 @@ internal sealed class PacketStateHandler
 
         if (parsed.IsActive is bool isActive)
         {
-            context.Sink.SetNpcBattle(context.CreateObservationSource(0x218D, packet.Length), parsed.NpcId, isActive);
+            // How long the boss's time limit is: whole seconds (240 to 600 seen, 52 times, each within 50 ms by the server's
+            // clock); by a PC's clock that is off, before the first echo, off by as much.
+            var limit = parsed.EndsAtUnixMilliseconds > 0 ? (parsed.EndsAtUnixMilliseconds - context.ServerNowMilliseconds + 500) / 1_000 * 1_000 : 0;
+            context.Sink.SetNpcBattle(context.CreateObservationSource(0x218D, packet.Length), parsed.NpcId, isActive, limit is > 0 and <= 3_600_000 ? limit : 0);
         }
         else
         {

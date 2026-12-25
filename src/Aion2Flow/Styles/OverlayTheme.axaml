@@ -191,6 +191,17 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
+    <!-- When the boss dies, in the healing columns' light green; too slow: how long it will be enraged. -->
+    <Style Selector="TextBlock.BossFocusPace">
+        <Setter Property="Foreground" Value="{StaticResource OverlayBrush.RowHealingText}" />
+        <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="TextBlock.BossFocusPace.tooSlow">
+        <Setter Property="Foreground" Value="#F3C969" />
+    </Style>
+
     <Style Selector="controls|NumericBlock.BossFocusHp">
         <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Primary}" />

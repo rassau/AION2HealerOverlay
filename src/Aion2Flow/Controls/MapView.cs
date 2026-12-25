@@ -23,10 +23,11 @@ internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, in
 // round the minimap's own dot, a Hidden Cube a gold diamond, a Large Hidden Cube's 1.4 times as large (an arrow beside it
 // when it lies above or below you, both faded while the cube is out of your range), a player their class's icon in red (an
 // enemy) or green on a dark disc (with the same arrow, their rank in short if set, and a green ring round the disc for
-// your legion, a blue one for your party and force, a red one breathing for a party member low on HP); while calibrating
-// a white ring round each monster with a minimap dot, a cross where you stand and the map's edge. While the cursor is on a
-// player's icon (MapWindow looks where it is, PlayerAt), their name over it, over every mark (Hover). All of it faded while
-// your position is a guess. Drawn anew only when something changed (Show, Hover).
+// your legion, a blue one for your party and force, a red one breathing for a party member low on HP); at Ludra's Trial the
+// floor's squares in their true size, the safe one in green with an arrow from you to it; while calibrating a white ring
+// round each monster with a minimap dot, a cross where you stand and the map's edge. While the cursor is on a player's icon
+// (MapWindow looks where it is, PlayerAt), their name over it, over every mark (Hover). All of it faded while your position
+// is a guess. Drawn anew only when something changed (Show, Hover).
 public sealed class MapView : Control
 {
     private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
@@ -44,6 +45,12 @@ public sealed class MapView : Control
     private static readonly IImmutableBrush GroupBlue = new ImmutableSolidColorBrush(Color.Parse("#4DA3FF"));
     private static readonly IPen WhiteLine = new ImmutablePen(White, 1.5), WhiteEdge = new ImmutablePen(Dark, 3.5);
     private static readonly IPen CubeRim = new ImmutablePen(Dark, 1.5);
+    // Ludra's Trial (Square): the side of a square; the others' thin see-through outline; the safe one's line and arrow in a
+    // brighter green than the allies' icons it lies on, and its tint.
+    private const float SquareMeters = 6;
+    private static readonly IPen SquareLine = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#70FFFFFF")), 1);
+    private static readonly IImmutableBrush SafeGreen = new ImmutableSolidColorBrush(Color.Parse("#39E07A")), SafeTint = new ImmutableSolidColorBrush(Color.Parse("#7039E07A"));
+    private static readonly IPen SafeLine = new ImmutablePen(SafeGreen, 2), SafeEdge = new ImmutablePen(Dark, 4);
     // A player's rank: bold, white or gold on a dark edge so it reads on any ground (round at the corners: a mitred star
     // would spike).
     private static readonly Typeface RankFace = new(FontFamily.Default, weight: FontWeight.Bold);
@@ -163,6 +170,9 @@ public sealed class MapView : Control
                     break;
                 case MapMarkKind.EnemyPlayer or MapMarkKind.AllyPlayer:
                     Player(context, mark, at, size);
+                    break;
+                case MapMarkKind.Square or MapMarkKind.SafeSquare:
+                    Square(context, mark, size);
                     break;
                 default:
                     // A Large Hidden Cube's diamond 1.4 times as large (the user's wish, 2 Dec 2026): a square turned 45°,
@@ -299,6 +309,41 @@ public sealed class MapView : Control
 
         if (mark.Level != 0)
             Arrow(context, mark.Level, at, right, left, size.Width);
+    }
+
+    // A square of Ludra's Trial, as large as it is on the ground. The safe one with an arrow from you in the middle, from 4 px
+    // out to 3 px off the square's side, or off the map's edge while the square lies beyond it; none where you stand on the
+    // square or too near it for one (its middle within 12 m or so in a dungeon, at the map's first size).
+    private void Square(DrawingContext context, MapMark mark, Size size)
+    {
+        const float half = SquareMeters / 2;
+        var square = new Rect(ToScreen(mark.East - half, mark.South - half, _scale, size), ToScreen(mark.East + half, mark.South + half, _scale, size));
+        if (mark.Kind == MapMarkKind.Square)
+        {
+            context.DrawRectangle(null, SquareLine, square);
+            return;
+        }
+
+        context.DrawRectangle(SafeTint, SafeEdge, square);
+        context.DrawRectangle(null, SafeLine, square);
+        var middle = new Point(size.Width / 2, size.Height / 2);
+        Vector way = square.Center - middle;
+        var tip = way.Length * Math.Min(1 - Crossed(square.Width / 2, square.Height / 2), Crossed(middle.X, middle.Y)) - 3;
+        var neck = tip - 8;
+        // Not a number exactly in the square's middle.
+        if (!(neck >= 4))
+            return;
+
+        // Drawn upwards, then turned towards the square.
+        var arrow = new PolylineGeometry([new(0, -tip), new(5, -neck), new(1.5, -neck), new(1.5, -4), new(-1.5, -4), new(-1.5, -neck), new(-5, -neck)], isFilled: true);
+        using (context.PushTransform(Matrix.CreateRotation(Math.Atan2(way.X, -way.Y)) * Matrix.CreateTranslation(middle.X, middle.Y)))
+        {
+            context.DrawGeometry(null, RankEdge, arrow);
+            context.DrawGeometry(SafeGreen, null, arrow);
+        }
+
+        // The share of the way at which it has gone x px sideways or y px up or down.
+        double Crossed(double x, double y) => Math.Min(x / Math.Abs(way.X), y / Math.Abs(way.Y));
     }
 
     // A cube's or a player's arrow, up in green while it lies above you, down in red below (MapMark.Level), as wide as set

@@ -1,5 +1,5 @@
 {
-"source":"Specialization effects as the AION 2 global client words them, read from metabot.gg skill pages (4 Nov 2026 patch), checked against bloxodes.com; ids are the overlay's skill ids.",
+"source":"Specialization effects as the AION 2 global client words them, read from metabot.gg skill pages on 23 Dec 2026 (for the patch of 2026-12-16); ids are the overlay's skill ids. Updated with tools/update-skill-specializations.py.",
 "skills":{
 "11020000":{
 "stigma":false,
@@ -14,11 +14,11 @@
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
-"-1s [Ruinous Blow] cooldown on hit"
+"-1s [Aerial Snare] cooldown on hit"
 ],
 [
 16,
@@ -47,7 +47,7 @@
 ],
 [
 16,
-"Restores 50 MP on landing a Critical Hit"
+"-1s [Ruinous Blow] cooldown on hit"
 ]
 ]
 },
@@ -56,7 +56,7 @@
 "specs":[
 [
 8,
-"Prepare for Battle effect on the caster for 3s"
+"-20% Impact-type Resist for 5s"
 ],
 [
 8,
@@ -68,7 +68,7 @@
 ],
 [
 12,
-"+20% PvE Damage Tolerance and +10 PvP Damage Tolerance for 3s"
+"+20% PvE Damage Tolerance and +10% PvP Damage Tolerance for 3s"
 ],
 [
 16,
@@ -110,7 +110,7 @@
 ],
 [
 8,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ],
 [
 8,
@@ -118,11 +118,11 @@
 ],
 [
 12,
-"Critical Hit on hit"
+"+30% skill Critical Hit"
 ],
 [
 16,
-"Remove cooldown"
+"Extra damage on 2 stacks of Furor"
 ]
 ]
 },
@@ -147,7 +147,7 @@
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -256,7 +256,7 @@
 "specs":[
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 8,
@@ -264,7 +264,7 @@
 ],
 [
 8,
-"+30% Skill Critical Hit"
+"+1 consecutive use"
 ],
 [
 12,
@@ -301,31 +301,6 @@
 ]
 ]
 },
-"11080000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+20% [Blade Toss] Incoming Heal reduction"
-],
-[
-10,
-"[Blade Toss] inflicts Slow for 5s"
-],
-[
-15,
-"[Blade Toss] breaks Protective Shields"
-],
-[
-20,
-"[Blade Dance] has 30% chance to inflict Knockdown for 3s"
-],
-[
-null,
-"Max 2 Chain Attacks"
-]
-]
-},
 "11430000":{
 "stigma":true,
 "specs":[
@@ -348,6 +323,31 @@ null,
 [
 null,
 "Ignores Block and Evasion"
+]
+]
+},
+"11080000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+25% [Blade Toss] Incoming Heal and HP Potion Recovery reduction, +12.5% [Blade Toss] HP absorption reduction"
+],
+[
+10,
+"[Blade Toss] inflicts Slow for 5s"
+],
+[
+15,
+"[Blade Toss] breaks Protective Shields"
+],
+[
+20,
+"[Blade Dance] has 30% chance to inflict Knockdown for 3s"
+],
+[
+null,
+"Max 2 Chain Attacks"
 ]
 ]
 },
@@ -376,28 +376,28 @@ null,
 ]
 ]
 },
-"11700000":{
+"11400000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+20% Attack for 5s on hit"
+"+5% Double Chance for the duration"
 ],
 [
 10,
-"500 MP damage on hit"
+"Increases Move Speed by 20% for the duration"
 ],
 [
 15,
-"+10m range"
+"x1.5 [Identify Weakness] effect for the duration"
 ],
 [
 20,
-"+20% Knockdown Chance"
+"50% chance to -1s [Lunge Stance] cooldown on Critical Hit for the duration"
 ],
 [
 null,
-"-1min cooldown"
+"50% chance to deal extra damage on Critical Hit for the duration"
 ]
 ]
 },
@@ -426,53 +426,28 @@ null,
 ]
 ]
 },
-"11400000":{
+"11700000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+5% Double Chance for the duration"
+"+20% Attack for 5s on hit"
 ],
 [
 10,
-"Increases Move Speed by 20% for the duration"
+"500 MP damage on hit"
 ],
 [
 15,
-"x1.5 [Identify Weakness] effect for the duration"
+"+10m range"
 ],
 [
 20,
-"50% chance to reduce all skill cooldowns by 1s on Critical Hit for the duration"
+"+20% Knockdown Chance"
 ],
 [
 null,
-"50% chance to deal extra damage on Critical Hit for the duration"
-]
-]
-},
-"11340000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Up to +20% damage when more targets hit"
-],
-[
-10,
-"Predation effect on party members for 20s"
-],
-[
-15,
-"-30s cooldown"
-],
-[
-20,
-"+5% HP absorbed"
-],
-[
-null,
-"Predation extra damage lands as a Critical Hit"
+"-1min cooldown"
 ]
 ]
 },
@@ -506,7 +481,7 @@ null,
 "specs":[
 [
 5,
-"+2 max targets hit"
+"Absorbs 1% HP proportional to targets hit"
 ],
 [
 10,
@@ -523,6 +498,56 @@ null,
 [
 null,
 "50% chance to inflict Airborne for 3s"
+]
+]
+},
+"11340000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Up to +20% damage when more targets hit"
+],
+[
+10,
+"Predation effect on party members for 30s"
+],
+[
+15,
+"-30s cooldown"
+],
+[
+20,
+"+5% HP absorbed"
+],
+[
+null,
+"Predation extra damage lands as a Critical Hit"
+]
+]
+},
+"11110000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+1 consecutive use"
+],
+[
+10,
+"Changes to mobile skill"
+],
+[
+15,
+"Furor for 10s on Parry"
+],
+[
+20,
+"Restores 10% HP once on Parry"
+],
+[
+null,
+"+1 consecutive use"
 ]
 ]
 },
@@ -543,61 +568,11 @@ null,
 ],
 [
 20,
-"+10% PvE Damage Boost increase and +5% PvP Damage Boost increase"
+"Adds 10% PvE Damage Tolerance reduction and 5% PvP Damage Tolerance reduction to Wounded"
 ],
 [
 null,
 "Ignores Block and Evasion"
-]
-]
-},
-"11110000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+1 consecutive use"
-],
-[
-10,
-"Changes to mobile skill"
-],
-[
-15,
-"+20% Move Speed for 3s on Parry"
-],
-[
-20,
-"Restores 10% HP once on Parry"
-],
-[
-null,
-"+1s Block duration"
-]
-]
-},
-"11130000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+20% Ailment-type and Mental-type Resist"
-],
-[
-10,
-"x1.5 [Blood Absorption] effect for the duration"
-],
-[
-15,
-"x1.5 [Protection Armor] effect for the duration"
-],
-[
-20,
-"+50% additional Impact-type Resist"
-],
-[
-null,
-"+30% Status Effect Resist"
 ]
 ]
 },
@@ -626,6 +601,31 @@ null,
 ]
 ]
 },
+"11130000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% Ailment-type and Mental-type Resist"
+],
+[
+10,
+"x1.5 [Blood Absorption] effect for the duration"
+],
+[
+15,
+"x1.5 [Protection Armor] effect for the duration"
+],
+[
+20,
+"+50% additional Impact-type Resist"
+],
+[
+null,
+"+30% Status Effect Resist"
+]
+]
+},
 "12010000":{
 "stigma":false,
 "specs":[
@@ -639,11 +639,11 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
-"-2s [Warding Strike] cooldown on hit"
+"-1s [Warding Strike] cooldown on hit"
 ],
 [
 16,
@@ -672,7 +672,7 @@ null,
 ],
 [
 16,
-"[Punishing Strike] grants extra damage on hit"
+"Extra damage on landing [Punishing Strike]"
 ]
 ]
 },
@@ -718,7 +718,7 @@ null,
 ],
 [
 12,
-"-2s cooldown"
+"+20% Stun Chance"
 ],
 [
 16,
@@ -739,15 +739,15 @@ null,
 ],
 [
 8,
-"Extra damage on hit"
+"Deals extra damage on consecutive use"
 ],
 [
 12,
-"Critical Hit on hit"
+"+30% skill Critical Hit"
 ],
 [
 16,
-"Remove cooldown"
+"+2 consecutive use and grants Power of Judgment effect for 10s on 3 consecutive uses"
 ]
 ]
 },
@@ -772,7 +772,7 @@ null,
 ],
 [
 16,
-"-1s to all skill cooldowns on hit"
+"-0.5s Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -789,7 +789,7 @@ null,
 ],
 [
 8,
-"-60% Incoming Heal during Debilitate"
+"-75% Incoming Heal and HP Potion Recovery and -37.5% HP absorption during Debilitate"
 ],
 [
 12,
@@ -856,7 +856,7 @@ null,
 "specs":[
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -872,7 +872,7 @@ null,
 ],
 [
 16,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ]
 ]
 },
@@ -889,7 +889,7 @@ null,
 ],
 [
 8,
-"+30% Skill Speed"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
@@ -997,7 +997,7 @@ null,
 ],
 [
 null,
-"+2 Hit Target Count"
+"+2 targets hit"
 ]
 ]
 },
@@ -1026,31 +1026,6 @@ null,
 ]
 ]
 },
-"12070000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Resets [Annihilate] cooldown on hit"
-],
-[
-10,
-"+200 Block for 5s on hit"
-],
-[
-15,
-"Resets cooldown on defeating an enemy"
-],
-[
-20,
-"+25% Knockdown Chance"
-],
-[
-null,
-"Ignores Block and Evasion"
-]
-]
-},
 "12320000":{
 "stigma":true,
 "specs":[
@@ -1076,28 +1051,53 @@ null,
 ]
 ]
 },
-"12230000":{
+"12070000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+5% Defense for the duration"
+"Resets [Annihilate] cooldown on hit"
 ],
 [
 10,
-"x1.5 [Insulting Roar] effect for the duration"
+"+200 Block for 5s on hit"
 ],
 [
 15,
-"x1.5 [Fury] effect for the duration"
+"Resets cooldown on defeating an enemy"
 ],
 [
 20,
-"+10% Incoming Heal for the duration"
+"+25% Knockdown Chance"
 ],
 [
 null,
-"+10% PvE Damage Tolerance and +5% PvP Damage Tolerance for the duration"
+"Ignores Block and Evasion"
+]
+]
+},
+"12110000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+1 consecutive use"
+],
+[
+10,
+"Changes to mobile skill"
+],
+[
+15,
+"Triggers [Judgment] for 5s and resets [Judgment] cooldown on Block"
+],
+[
+20,
+"+1 consecutive use"
+],
+[
+null,
+"Restores 10% HP once on Block"
 ]
 ]
 },
@@ -1126,28 +1126,28 @@ null,
 ]
 ]
 },
-"12110000":{
+"12230000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+1 consecutive use"
+"+5% Defense for the duration"
 ],
 [
 10,
-"Changes to mobile skill"
+"x1.5 [Insulting Roar] effect for the duration"
 ],
 [
 15,
-"+20% Move Speed for 3s on Block"
+"x1.5 [Fury] effect for the duration"
 ],
 [
 20,
-"Restores 10% HP once on Block"
+"+10% Incoming Heal for the duration"
 ],
 [
 null,
-"+1 consecutive use"
+"+10% PvE Damage Tolerance and +5% PvP Damage Tolerance for the duration"
 ]
 ]
 },
@@ -1168,7 +1168,7 @@ null,
 ],
 [
 20,
-"+30% damage on attacking a target inflicted with Impact-type status"
+"+30% damage on attacking a target afflicted with Impact-type status"
 ],
 [
 null,
@@ -1201,31 +1201,6 @@ null,
 ]
 ]
 },
-"12200000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+20% Ailment-type, Mental-type Resist for the duration"
-],
-[
-10,
-"+20% Move Speed for the duration"
-],
-[
-15,
-"x1.5 [Warding Shield] effect for the duration"
-],
-[
-20,
-"+50% additional Impact-type Resist"
-],
-[
-null,
-"+30% Status Effect Resist for the duration"
-]
-]
-},
 "12250000":{
 "stigma":true,
 "specs":[
@@ -1251,6 +1226,31 @@ null,
 ]
 ]
 },
+"12200000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% Ailment-type, Mental-type Resist for the duration"
+],
+[
+10,
+"+20% Move Speed for the duration"
+],
+[
+15,
+"x1.5 [Warding Shield] effect for the duration"
+],
+[
+20,
+"+50% additional Impact-type Resist"
+],
+[
+null,
+"+30% Status Effect Resist for the duration"
+]
+]
+},
 "13010000":{
 "stigma":false,
 "specs":[
@@ -1264,15 +1264,15 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
-"-1s [Insignia Explosion] cooldown on hit"
+"+30% skill Critical Hit"
 ],
 [
 16,
-"Ignores Block and Evasion and lands as a Critical Hit"
+"Ignores Block and Evasion"
 ]
 ]
 },
@@ -1285,11 +1285,11 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 8,
-"Deals up to 12% more damage when less targets are hit"
+"Obtains 1 extra insignia if [Savage Back Kick] target is a player"
 ],
 [
 12,
@@ -1297,7 +1297,7 @@ null,
 ],
 [
 16,
-"Pulls nearby targets on using [Savage Smash]"
+"Increases skill Accuracy by 300 and skill Critical Hit by 30%"
 ]
 ]
 },
@@ -1322,7 +1322,7 @@ null,
 ],
 [
 16,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ]
 ]
 },
@@ -1331,7 +1331,7 @@ null,
 "specs":[
 [
 8,
-"Engraves 2 Insignias for 10s on landing as a Back attack"
+"+20% additional Back Attack damage increase"
 ],
 [
 8,
@@ -1360,11 +1360,11 @@ null,
 ],
 [
 8,
-"Engraves 1 Insignia for 10s on hit"
+"+30% damage on landing a Back Attack"
 ],
 [
 8,
-"Up to +20% Critical Hit when less targets hit"
+"Critical Hit on targets inflicted with Impact-type status"
 ],
 [
 12,
@@ -1372,7 +1372,7 @@ null,
 ],
 [
 16,
-"Resets [Heart Gore] cooldown on landing a Critical Hit"
+"+2 consecutive uses"
 ]
 ]
 },
@@ -1397,7 +1397,7 @@ null,
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s all Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -1406,7 +1406,7 @@ null,
 "specs":[
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -1439,7 +1439,7 @@ null,
 ],
 [
 8,
-"Up to +20% damage when more targets hit"
+"Up to +20% damage when more targets are hit"
 ],
 [
 12,
@@ -1485,7 +1485,7 @@ null,
 ],
 [
 8,
-"Engraves 3 Insignias for 10s on hit"
+"+10m range"
 ],
 [
 8,
@@ -1510,11 +1510,11 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
-"Keep 2 stacks of Insignias after [Insignia Explosion]"
+"Keeps 2 stacks of Insignias after [Insignia Explosion]"
 ],
 [
 12,
@@ -1522,7 +1522,7 @@ null,
 ],
 [
 16,
-"-3s cooldown"
+"-2s cooldown"
 ]
 ]
 },
@@ -1564,11 +1564,11 @@ null,
 ],
 [
 15,
-"50% chance to reduce all skill cooldowns by 1s on Evasion for the duration"
+"50% chance to -1s [Evasion Contract] cooldown on Evasion for the duration"
 ],
 [
 20,
-"+100 Evasion increase"
+"+100 Critical Hit Resist and +100 Evasion increase"
 ],
 [
 null,
@@ -1581,7 +1581,7 @@ null,
 "specs":[
 [
 5,
-"Up to +20% damage when more targets hit"
+"Grants Bloodlust for 7s on use"
 ],
 [
 10,
@@ -1651,12 +1651,37 @@ null,
 ]
 ]
 },
+"13020000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Adds [Shadowblade Pursuit] Chain Skill"
+],
+[
+10,
+"Resets cooldown on defeating an enemy"
+],
+[
+15,
+"Critical Hit on hit"
+],
+[
+20,
+"Changes to AoE skill"
+],
+[
+null,
+"+30% Skill Speed"
+]
+]
+},
 "13390000":{
 "stigma":true,
 "specs":[
 [
 5,
-"-20% MP Cost for the duration"
+"+10% Weapon Damage Boost for the duration"
 ],
 [
 10,
@@ -1676,56 +1701,6 @@ null,
 ]
 ]
 },
-"13020000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Adds [Shadowblade Pursuit] Chain Skill"
-],
-[
-10,
-"Resets cooldown on defeating an enemy"
-],
-[
-15,
-"Critical Hit on hit"
-],
-[
-20,
-"Changes to AoE Skill"
-],
-[
-null,
-"+30% Skill Speed"
-]
-]
-},
-"13140000":{
-"stigma":true,
-"specs":[
-[
-5,
-"40% chance to rotate and inflict Stun for 3s on hit"
-],
-[
-10,
-"Engraves 5 Insignias for 10s on hit"
-],
-[
-15,
-"+200 Evasion for 10s on use"
-],
-[
-20,
-"-15s cooldown"
-],
-[
-null,
-"+2s Stealth duration"
-]
-]
-},
 "13300000":{
 "stigma":true,
 "specs":[
@@ -1735,11 +1710,11 @@ null,
 ],
 [
 10,
-"-10% all skill cooldowns on hit"
+"+20% additional Back Attack damage increase"
 ],
 [
 15,
-"Resets cooldown on defeating an enemy with [Triniel's Dagger]"
+"-15s cooldown"
 ],
 [
 20,
@@ -1760,7 +1735,7 @@ null,
 ],
 [
 10,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ],
 [
 15,
@@ -1773,6 +1748,56 @@ null,
 [
 null,
 "Inflict Exposed for 5s on hit"
+]
+]
+},
+"13140000":{
+"stigma":true,
+"specs":[
+[
+5,
+"40% chance to rotate and inflict Stun for 3s on hit"
+],
+[
+10,
+"Obtains 1 Insignia for 15s on skill use"
+],
+[
+15,
+"+200 Evasion for 3s on use"
+],
+[
+20,
+"-15s cooldown"
+],
+[
+null,
+"+2s Stealth duration"
+]
+]
+},
+"13080000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+1 consecutive use"
+],
+[
+10,
+"Changes to mobile skill"
+],
+[
+15,
+"+10% Back Attack Damage Boost for 5s on Evasion"
+],
+[
+20,
+"Restores 5% HP once on Evasion"
+],
+[
+null,
+"+1 consecutive use"
 ]
 ]
 },
@@ -1790,56 +1815,6 @@ null,
 [
 15,
 "x1.5 [Ambush Stance] effect for 10s on first strike of [Aerial Bind]"
-],
-[
-20,
-"-30s cooldown"
-],
-[
-null,
-"Ignores Block and Evasion"
-]
-]
-},
-"13080000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+1 consecutive use"
-],
-[
-10,
-"Changes to mobile skill"
-],
-[
-15,
-"+20% Move Speed for 3s on Evasion"
-],
-[
-20,
-"Restore 10% HP once after successfully evading"
-],
-[
-null,
-"+1s duration"
-]
-]
-},
-"13280000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Removes up to 2 buffs"
-],
-[
-10,
-"Rotates and inflicts Stun for 3s when removing 2 or more buffs"
-],
-[
-15,
-"Removes up to 3 buffs"
 ],
 [
 20,
@@ -1872,7 +1847,32 @@ null,
 ],
 [
 null,
-"-1s [Illusive Clone] cooldown on Back Critical for the duration"
+"-30s cooldown"
+]
+]
+},
+"13280000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Removes up to 2 buffs"
+],
+[
+10,
+"Rotates and inflicts Stun for 3s when removing 2 or more buffs"
+],
+[
+15,
+"Removes up to 3 buffs"
+],
+[
+20,
+"-30s cooldown"
+],
+[
+null,
+"Ignores Block and Evasion"
 ]
 ]
 },
@@ -1889,7 +1889,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
@@ -1922,7 +1922,7 @@ null,
 ],
 [
 16,
-"+20% Skill Speed"
+"+20% skill speed"
 ]
 ]
 },
@@ -1935,7 +1935,7 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 8,
@@ -1956,7 +1956,7 @@ null,
 "specs":[
 [
 8,
-"+5% Perfect Chance for the duration"
+"+10% Perfect Chance for the duration"
 ],
 [
 8,
@@ -1989,7 +1989,7 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 12,
@@ -2006,7 +2006,7 @@ null,
 "specs":[
 [
 8,
-"Absorbs 5% HP"
+"Absorbs 1.5% HP"
 ],
 [
 8,
@@ -2022,7 +2022,7 @@ null,
 ],
 [
 16,
-"-1s all cooldowns on hit"
+"-0.5s Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -2064,7 +2064,7 @@ null,
 ],
 [
 8,
-"Extra damage after 3s on hit"
+"Breaks Protective Shields on hit"
 ],
 [
 12,
@@ -2085,7 +2085,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -2093,11 +2093,11 @@ null,
 ],
 [
 12,
-"Up to +20% damage when less targets hit"
+"Extra damage on hit"
 ],
 [
 16,
-"25% chance to reset cooldown on hit"
+"+2s Inspiration duration"
 ]
 ]
 },
@@ -2106,7 +2106,7 @@ null,
 "specs":[
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -2114,7 +2114,7 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 12,
@@ -2147,7 +2147,7 @@ null,
 ],
 [
 16,
-"[Deadshot] grants extra damage on hit"
+"Extra damage on landing [Deadshot]"
 ]
 ]
 },
@@ -2176,31 +2176,6 @@ null,
 ]
 ]
 },
-"14360000":{
-"stigma":true,
-"specs":[
-[
-5,
-"-15s cooldown"
-],
-[
-10,
-"+10% additional damage to targets afflicted with Slow or Root"
-],
-[
-15,
-"Critical Hit on hit"
-],
-[
-20,
-"+20% additional damage to targets afflicted with Slow or Root"
-],
-[
-null,
-"-50% cooldown for [Explosive Arrow] when hitting targets afflicted with Slow or Root"
-]
-]
-},
 "14270000":{
 "stigma":true,
 "specs":[
@@ -2226,6 +2201,31 @@ null,
 ]
 ]
 },
+"14360000":{
+"stigma":true,
+"specs":[
+[
+5,
+"-20s cooldown"
+],
+[
+10,
+"+50% additional damage while Inspiration is active"
+],
+[
+15,
+"Critical Hit on hit"
+],
+[
+20,
+"-50% [Explosive Arrow] cooldown on hit while Inspiration is active"
+],
+[
+null,
+"+125% additional damage while Inspiration is active"
+]
+]
+},
 "14150000":{
 "stigma":true,
 "specs":[
@@ -2235,7 +2235,7 @@ null,
 ],
 [
 10,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ],
 [
 15,
@@ -2248,6 +2248,31 @@ null,
 [
 null,
 "Inflict Exposed for 5s on hit"
+]
+]
+},
+"14310000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+10% Perfect Chance for the duration"
+],
+[
+10,
+"x1.5 [Focused Eye] effect for the duration"
+],
+[
+15,
+"Multiplies [Hunter's Resolve] skill effects by 1.5 for the duration"
+],
+[
+20,
+"50% chance to reduce cooldown by 1s on Critical Hit for the duration"
+],
+[
+null,
+"+10% Weapon Damage Boost for duration"
 ]
 ]
 },
@@ -2276,31 +2301,6 @@ null,
 ]
 ]
 },
-"14310000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+10% Perfect Chance for the duration"
-],
-[
-10,
-"x1.5 [Focused Eye] effect for the duration"
-],
-[
-15,
-"x1.5 [Hunter's Soul] effect for the duration"
-],
-[
-20,
-"50% chance to reduce all skill cooldowns by 1s on Critical Hit for the duration"
-],
-[
-null,
-"+10% Weapon Damage Boost for duration"
-]
-]
-},
 "14190000":{
 "stigma":true,
 "specs":[
@@ -2323,6 +2323,31 @@ null,
 [
 null,
 "Grants [On the Hunt] which increases Critical Hit by 1,000 for 5s when attacking during Stealth"
+]
+]
+},
+"14220000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+50% Multi-Hit Chance for duration"
+],
+[
+10,
+"Increases Attack proportional to Critical Hit for the duration"
+],
+[
+15,
+"+20% Critical Damage Boost for the duration"
+],
+[
+20,
+"+7% Double Chance for the duration"
+],
+[
+null,
+"+5s duration"
 ]
 ]
 },
@@ -2376,31 +2401,6 @@ null,
 ]
 ]
 },
-"14220000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+50% Multi-Hit Chance for duration"
-],
-[
-10,
-"Increases Attack proportional to Critical Hit for the duration"
-],
-[
-15,
-"+20% Critical Damage Boost for the duration"
-],
-[
-20,
-"+7% Double Chance for the duration"
-],
-[
-null,
-"+5s duration"
-]
-]
-},
 "14120000":{
 "stigma":true,
 "specs":[
@@ -2410,7 +2410,7 @@ null,
 ],
 [
 10,
-"10% Max HP Protective Shield for 5s on hit"
+"Enter Stealth for 1s on use"
 ],
 [
 15,
@@ -2422,7 +2422,7 @@ null,
 ],
 [
 null,
-"Increases Protective Shield generated to 20% of Max HP"
+"+1s Stealth duration"
 ]
 ]
 },
@@ -2447,7 +2447,7 @@ null,
 ],
 [
 null,
-"+25% activation chance for Mother Nature's Embrace"
+"Mother Nature's Embrace effect always activates"
 ]
 ]
 },
@@ -2485,7 +2485,7 @@ null,
 ],
 [
 10,
-"+5s Damage over Time duration"
+"+10s Damage over Time duration"
 ],
 [
 15,
@@ -2514,7 +2514,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
@@ -2535,7 +2535,7 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 8,
@@ -2560,11 +2560,11 @@ null,
 ],
 [
 8,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 8,
-"-60% Incoming Heal for 5s on hit"
+"-75% Incoming Heal and HP Potion Recovery, -37.5% HP absorption for 5s on hit"
 ],
 [
 12,
@@ -2581,7 +2581,7 @@ null,
 "specs":[
 [
 8,
-"+1s [Bittercold Wind] summon duration"
+"Up to +20% damage when less targets are hit"
 ],
 [
 8,
@@ -2597,7 +2597,7 @@ null,
 ],
 [
 16,
-"-1s [Frost] cooldown on hit"
+"-20s [Frost] cooldown on use"
 ]
 ]
 },
@@ -2647,7 +2647,7 @@ null,
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -2668,7 +2668,7 @@ null,
 ],
 [
 12,
-"+25% PC target Frost Chance"
+"+25% Frost Chance on player targets"
 ],
 [
 16,
@@ -2689,7 +2689,7 @@ null,
 ],
 [
 8,
-"+20% PvE Damage Boost and +10% PvP Damage Boost for 5s on landing [Winter's Shackles]"
+"Grants Winter's Fragments to the caster for 10s on landing [Winter's Shackles]"
 ],
 [
 12,
@@ -2731,7 +2731,7 @@ null,
 "specs":[
 [
 8,
-"Reduces MP Cost by 10%"
+"-10% MP Cost"
 ],
 [
 8,
@@ -2801,12 +2801,37 @@ null,
 ]
 ]
 },
+"15120000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Up to +20% damage when more targets are hit"
+],
+[
+10,
+"-30s cooldown"
+],
+[
+15,
+"50% chance to inflict Frost for 3s"
+],
+[
+20,
+"Ignores Block and Evasion and lands as Multi-Hit"
+],
+[
+null,
+"+25% Frost Chance"
+]
+]
+},
 "15360000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 10,
@@ -2848,56 +2873,6 @@ null,
 [
 null,
 "Ignores Block and Evasion"
-]
-]
-},
-"15120000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Up to +20% damage when more targets are hit"
-],
-[
-10,
-"-30s cooldown"
-],
-[
-15,
-"50% chance to inflict Frost for 3s"
-],
-[
-20,
-"Ignores Block and Evasion and lands as Multi-Hit"
-],
-[
-null,
-"+25% Frost Chance"
-]
-]
-},
-"15200000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Enhanced Frostbite - Grants extra damage when landing an attack"
-],
-[
-10,
-"30% chance to inflict Root for 2s"
-],
-[
-15,
-"+3s [Cold Storm] summoning duration"
-],
-[
-20,
-"+10s Frostbite duration"
-],
-[
-null,
-"Has a 5% chance to inflict Frost for 3s on attacking target with Frostbite"
 ]
 ]
 },
@@ -2951,28 +2926,53 @@ null,
 ]
 ]
 },
-"15410000":{
+"15200000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+100% Incoming Heal"
+"Enhanced Frostbite - Grants extra damage when landing an attack"
 ],
 [
 10,
-"Restores 5% Max HP every 1s for the duration"
+"30% chance to inflict Root for 2s"
 ],
 [
 15,
-"+2s duration"
+"+3s [Cold Storm] summoning duration"
 ],
 [
 20,
-"Triggers when afflicted with Impact-type status"
+"+10s Frostbite duration"
 ],
 [
 null,
-"Has a 75% chance to inflict Frost on up to 4 enemies within 4m of the caster for 3s when using [Remove Hibernation]"
+"Has a 5% chance to inflict Frost for 3s on attacking target with Frostbite"
+]
+]
+},
+"15400000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+200 Accuracy"
+],
+[
+10,
+"x1.5 [Robe of Flame] effect"
+],
+[
+15,
+"x1.5 [Grace of Enhancement] effect"
+],
+[
+20,
+"+10% additional Fire and Water Boost"
+],
+[
+null,
+"+7% Double Chance"
 ]
 ]
 },
@@ -2997,32 +2997,32 @@ null,
 ],
 [
 null,
-"+10% extra damage on attacking targets inflicted with Embers"
+"+10% extra damage on attacking targets afflicted with Embers"
 ]
 ]
 },
-"15400000":{
+"15410000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+200 Accuracy"
+"+100% Incoming Heal"
 ],
 [
 10,
-"x1.5 [Robe of Flame] effect"
+"Restores 5% Max HP every 1s for the duration"
 ],
 [
 15,
-"x1.5 [Grace of Enhancement] effect"
+"+2s duration"
 ],
 [
 20,
-"+10% additional Fire and Water Attack"
+"Triggers when afflicted with Impact-type status"
 ],
 [
 null,
-"+7% Double Chance"
+"Has a 75% chance to inflict Frost on up to 4 enemies within 4m of the caster for 3s when using [Remove Hibernation]"
 ]
 ]
 },
@@ -3076,31 +3076,6 @@ null,
 ]
 ]
 },
-"15320000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Restores 200 MP"
-],
-[
-10,
-"-10s [Delayed Explosion] cooldown"
-],
-[
-15,
-"Changes to AoE Skill"
-],
-[
-20,
-"+10% additional Damage Taken"
-],
-[
-null,
-"Ignores Block and Evasion and lands as a Critical Hit"
-]
-]
-},
 "15230000":{
 "stigma":true,
 "specs":[
@@ -3122,7 +3097,32 @@ null,
 ],
 [
 null,
-"Changes Magic Displacement effect to -40% HP and -8% MP"
+"Changes Magic Displacement effect to -30% HP and -5% MP"
+]
+]
+},
+"15320000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Restores 200 MP"
+],
+[
+10,
+"-10s [Delayed Explosion] cooldown"
+],
+[
+15,
+"Changes to AoE skill"
+],
+[
+20,
+"+10% additional damage taken"
+],
+[
+null,
+"Ignores Block and Evasion and lands as a Critical Hit"
 ]
 ]
 },
@@ -3139,11 +3139,11 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 12,
-"+2% Attack on landing [Earth Tremor] (Up to 5 stacks)"
+"+10% Attack on landing [Earth Tremor]"
 ],
 [
 16,
@@ -3168,7 +3168,7 @@ null,
 ],
 [
 12,
-"+20% Skill Speed"
+"+20% skill speed"
 ],
 [
 16,
@@ -3235,7 +3235,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -3272,7 +3272,7 @@ null,
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s all Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -3310,11 +3310,11 @@ null,
 ],
 [
 8,
-"Extra damage after 3s on hit"
+"+2s Spirit Combat Speed increase duration"
 ],
 [
 8,
-"+50% Multi-Hit chance on hit"
+"+300 skill Accuracy"
 ],
 [
 12,
@@ -3322,7 +3322,7 @@ null,
 ],
 [
 16,
-"30% chance to inflict Root for 3s on hit"
+"30% chance to inflict Seal for 3s on hit"
 ]
 ]
 },
@@ -3356,7 +3356,7 @@ null,
 "specs":[
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance on hit"
 ],
 [
 8,
@@ -3381,7 +3381,7 @@ null,
 "specs":[
 [
 8,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ],
 [
 8,
@@ -3526,6 +3526,31 @@ null,
 ]
 ]
 },
+"16060000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% skill speed"
+],
+[
+10,
+"+5% HP absorbed"
+],
+[
+15,
+"30% of Max HP as Protective Shield for 30s on use"
+],
+[
+20,
+"Stun for 3s on hit"
+],
+[
+null,
+"+30% Protective Shield effect increase"
+]
+]
+},
 "16190000":{
 "stigma":true,
 "specs":[
@@ -3548,31 +3573,6 @@ null,
 [
 null,
 "+3s [Enhance: Spirit's Benediction] duration"
-]
-]
-},
-"16060000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+20% Skill Speed"
-],
-[
-10,
-"+5% HP absorbed"
-],
-[
-15,
-"30% of Max HP as Protective Shield for 30s on use"
-],
-[
-20,
-"Stun for 3s on hit"
-],
-[
-null,
-"+30% Protective Shield effect increase"
 ]
 ]
 },
@@ -3660,7 +3660,7 @@ null,
 ],
 [
 10,
-"x1.5 [Spirit's Descent] activation chance and damage for 30s"
+"-30s cooldown"
 ],
 [
 15,
@@ -3668,7 +3668,7 @@ null,
 ],
 [
 20,
-"+20% Ancient Spirit Stats"
+"+20% Ancient Spirit stats"
 ],
 [
 null,
@@ -3701,6 +3701,31 @@ null,
 ]
 ]
 },
+"16150000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+15% extra damage taken from Spirit during Corrode"
+],
+[
+10,
+"-20% Combat Speed on hit for 10s"
+],
+[
+15,
+"-20% Status Effect Resist during Corrosion"
+],
+[
+20,
+"+10s Corrode effect duration"
+],
+[
+null,
+"+30% extra damage taken from Spiritmaster during Corrode"
+]
+]
+},
 "16230000":{
 "stigma":true,
 "specs":[
@@ -3726,31 +3751,6 @@ null,
 ]
 ]
 },
-"16150000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+15% extra damage taken from Spirit during Corrode"
-],
-[
-10,
-"-20% Combat Speed on hit for 10s"
-],
-[
-15,
-"-70% Incoming Heal during Corrode"
-],
-[
-20,
-"+10s Corrode effect duration"
-],
-[
-null,
-"+30% extra damage taken from Spiritmaster during Corrode"
-]
-]
-},
 "17010000":{
 "stigma":false,
 "specs":[
@@ -3764,7 +3764,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance"
 ],
 [
 12,
@@ -3835,7 +3835,7 @@ null,
 ],
 [
 8,
-"Changes to AoE Skill"
+"Changes to AoE skill"
 ],
 [
 8,
@@ -3893,11 +3893,11 @@ null,
 ],
 [
 12,
-"Multi-Hit on hit"
+"Lands as a Multi-Hit"
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s all Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -3943,11 +3943,11 @@ null,
 ],
 [
 12,
-"Resets cooldown on landing a Critical Hit with [Condemnation]"
+"+300 skill Critical Hit"
 ],
 [
 16,
-"Multi-Hit on hit"
+"Remove cooldown"
 ]
 ]
 },
@@ -3989,7 +3989,7 @@ null,
 ],
 [
 8,
-"-3s cooldown"
+"-4s cooldown"
 ],
 [
 12,
@@ -4022,7 +4022,7 @@ null,
 ],
 [
 16,
-"Critical Hit on hit"
+"Lands as a Critical Hit"
 ]
 ]
 },
@@ -4051,6 +4051,56 @@ null,
 ]
 ]
 },
+"17280000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% skill speed"
+],
+[
+10,
+"Lands as a Critical Hit"
+],
+[
+15,
+"75% chance to inflict Knock Back"
+],
+[
+20,
+"75% chance to inflict Stun for 3s"
+],
+[
+null,
+"+200% damage to targets with Incapacitated Immunity"
+]
+]
+},
+"17400000":{
+"stigma":true,
+"specs":[
+[
+5,
+"-50% Damage over Time intervals"
+],
+[
+10,
+"+10% Double Chance to caster and +5% to party members from [Earth's Blessing]"
+],
+[
+15,
+"+10% Attack and Defense to caster and +5% to party members from [Earth's Blessing]"
+],
+[
+20,
+"+10s [Earth Punishment] and [Earth's Blessing] duration"
+],
+[
+null,
+"[Earth's Blessing] grants extra damage on landing attack"
+]
+]
+},
 "17300000":{
 "stigma":true,
 "specs":[
@@ -4076,53 +4126,28 @@ null,
 ]
 ]
 },
-"17280000":{
+"17700000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+20% Skill Speed"
+"+20% Attack for 5s on hit"
 ],
 [
 10,
-"Critical Hit on hit"
+"500 MP damage on hit"
 ],
 [
 15,
-"75% chance to inflict Knock Back"
+"+10m range"
 ],
 [
 20,
-"75% chance to inflict Stun for 3s"
+"+20% Root Chance"
 ],
 [
 null,
-"+200% damage to targets with Incapacitated Immunity"
-]
-]
-},
-"17400000":{
-"stigma":true,
-"specs":[
-[
-5,
-"[Condemnation] lands as a Critical Hit on targets afflicted with [Earth Punishment]"
-],
-[
-10,
-"+10% Double Chance to caster and +5% to party members from [Earth's Blessing]"
-],
-[
-15,
-"+10% Attack and Defense to caster and +5% to party members from [Earth's Blessing]"
-],
-[
-20,
-"+10s [Earth Punishment] and [Earth's Blessing] duration"
-],
-[
-null,
-"[Earth's Blessing] grants extra damage on landing attack"
+"-1min cooldown"
 ]
 ]
 },
@@ -4131,7 +4156,7 @@ null,
 "specs":[
 [
 5,
-"+100% Incoming Heal"
+"+20% Incoming Heal"
 ],
 [
 10,
@@ -4176,31 +4201,6 @@ null,
 ]
 ]
 },
-"17700000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+20% Attack for 5s on hit"
-],
-[
-10,
-"500 MP damage on hit"
-],
-[
-15,
-"+10m range"
-],
-[
-20,
-"+20% Root Chance"
-],
-[
-null,
-"-1min cooldown"
-]
-]
-},
 "17190000":{
 "stigma":true,
 "specs":[
@@ -4223,31 +4223,6 @@ null,
 [
 null,
 "Ignores Block and Evasion"
-]
-]
-},
-"17440000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+200 Aura Critical Hit"
-],
-[
-10,
-"+20% damage to targets afflicted with Debilitating Mark"
-],
-[
-15,
-"+30% damage to targets with Incapacitated Immunity"
-],
-[
-20,
-"-1s Aura attack cooldown"
-],
-[
-null,
-"+30% additional damage to targets with Incapacitated Immunity"
 ]
 ]
 },
@@ -4276,28 +4251,28 @@ null,
 ]
 ]
 },
-"17430000":{
+"17440000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+20% PvE Damage Boost and +10% PvP Damage Boost"
+"+200 Aura Critical Hit"
 ],
 [
 10,
-"x1.5 [Empyrean Lord's Grace] effect for the duration"
+"+20% damage to targets afflicted with Debilitating Mark"
 ],
 [
 15,
-"x1.5 [Earth's Grace] effect for the duration"
+"+30% damage to targets with Incapacitated Immunity"
 ],
 [
 20,
-"+15% additional Attack"
+"-1s Aura attack cooldown"
 ],
 [
 null,
-"+10% all Element Damage Boost"
+"+50% additional damage to targets with Incapacitated Immunity"
 ]
 ]
 },
@@ -4326,6 +4301,31 @@ null,
 ]
 ]
 },
+"17430000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% PvE Damage Boost and +10% PvP Damage Boost"
+],
+[
+10,
+"x1.5 [Empyrean Lord's Grace] effect for the duration"
+],
+[
+15,
+"x1.5 [Earth's Grace] effect for the duration"
+],
+[
+20,
+"+15% additional Attack"
+],
+[
+null,
+"+10% all Element Damage Boost"
+]
+]
+},
 "17390000":{
 "stigma":true,
 "specs":[
@@ -4347,7 +4347,7 @@ null,
 ],
 [
 null,
-"Grants Resurrection in place effect to the caster for 60s"
+"Grants Resurrect in Place effect to the caster for 60s"
 ]
 ]
 },
@@ -4389,7 +4389,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance"
 ],
 [
 12,
@@ -4410,7 +4410,7 @@ null,
 ],
 [
 8,
-"+200 Block while using skill"
+"+200 Accuracy while using skill"
 ],
 [
 8,
@@ -4422,7 +4422,7 @@ null,
 ],
 [
 16,
-"Ignores Block and Evasion and lands as Multi-Hit"
+"Multi-Hit on hit"
 ]
 ]
 },
@@ -4489,7 +4489,7 @@ null,
 ],
 [
 8,
-"Critical Hit on hit"
+"+200 skill Critical Hit"
 ],
 [
 12,
@@ -4522,7 +4522,7 @@ null,
 ],
 [
 16,
-"-1s all skill cooldowns on hit"
+"-0.5s Mastery skill cooldowns on hit"
 ]
 ]
 },
@@ -4543,7 +4543,7 @@ null,
 ],
 [
 12,
-"Ignores Block and Evasion and lands as Multi-Hit"
+"Ignores Block and Evasion and lands as a Multi-Hit"
 ],
 [
 16,
@@ -4560,7 +4560,7 @@ null,
 ],
 [
 8,
-"Removes up to 2, 2 debuffs"
+"Removes up to 2 debuffs"
 ],
 [
 8,
@@ -4572,7 +4572,7 @@ null,
 ],
 [
 16,
-"-3s cooldown"
+"-4s cooldown"
 ]
 ]
 },
@@ -4589,7 +4589,7 @@ null,
 ],
 [
 8,
-"+50% Multi-Hit on hit"
+"+50% Multi-Hit Chance"
 ],
 [
 12,
@@ -4647,7 +4647,7 @@ null,
 ],
 [
 16,
-"Ignores Block and Evasion and lands as a Critical Hit"
+"Critical Hit on hit"
 ]
 ]
 },
@@ -4676,56 +4676,6 @@ null,
 ]
 ]
 },
-"18330000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Up to +20% damage when less targets hit"
-],
-[
-10,
-"50% chance to inflict Stun for 3s"
-],
-[
-15,
-"-70% Incoming Heal and Potion Recovery"
-],
-[
-20,
-"+25% additional Stun Chance"
-],
-[
-null,
-"Ignores Block and Evasion"
-]
-]
-},
-"18220000":{
-"stigma":true,
-"specs":[
-[
-5,
-"Up to +20% damage when more targets hit"
-],
-[
-10,
-"+20% Skill Speed"
-],
-[
-15,
-"Critical Hit on hit"
-],
-[
-20,
-"+25% Knockdown Chance"
-],
-[
-null,
-"+200% damage to targets with Incapacitated Immunity"
-]
-]
-},
 "18420000":{
 "stigma":true,
 "specs":[
@@ -4748,6 +4698,81 @@ null,
 [
 null,
 "+10% PvE Damage Tolerance, +5% PvP Damage Tolerance"
+]
+]
+},
+"18220000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Up to +20% damage when more targets hit"
+],
+[
+10,
+"+20% skill speed"
+],
+[
+15,
+"Critical Hit on hit"
+],
+[
+20,
+"+25% Knockdown Chance"
+],
+[
+null,
+"+200% damage to targets with Incapacitated Immunity"
+]
+]
+},
+"18330000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Up to +20% damage when less targets hit"
+],
+[
+10,
+"50% chance to inflict Stun for 3s"
+],
+[
+15,
+"-100% Incoming Heal and HP Potion Recovery, -50% HP absorption"
+],
+[
+20,
+"+25% additional Stun Chance"
+],
+[
+null,
+"Ignores Block and Evasion"
+]
+]
+},
+"18190000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+100 Critical Hit"
+],
+[
+10,
+"+5% Critical Damage Boost"
+],
+[
+15,
+"+15% Move Speed"
+],
+[
+20,
+"+10% Perfect Chance"
+],
+[
+null,
+"+5% Double Chance"
 ]
 ]
 },
@@ -4801,53 +4826,28 @@ null,
 ]
 ]
 },
-"18190000":{
+"18440000":{
 "stigma":true,
 "specs":[
 [
 5,
-"+100 Critical Hit"
+"Restores 10% HP when effect expires naturally"
 ],
 [
 10,
-"+100 Accuracy"
+"+10% PvE Damage Tolerance and +5% PvP Damage Tolerance for 10s when effect expires naturally"
 ],
 [
 15,
-"+5% Critical Damage Boost"
+"+10% HP limit"
 ],
 [
 20,
-"+5% Double Chance"
+"+1s effect duration"
 ],
 [
 null,
-"+10% Perfect Chance"
-]
-]
-},
-"18140000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+1 consecutive use"
-],
-[
-10,
-"Changes to mobile skill"
-],
-[
-15,
-"+20% Move Speed for 3s on Block"
-],
-[
-20,
-"Restores 5% HP once on Parry"
-],
-[
-null,
-"+1s Parry duration"
+"Removes all debuffs when effect expires naturally"
 ]
 ]
 },
@@ -4876,53 +4876,28 @@ null,
 ]
 ]
 },
-"18440000":{
+"18140000":{
 "stigma":true,
 "specs":[
 [
 5,
-"Restores 10% HP when effect expires naturally"
+"+1 consecutive use"
 ],
 [
 10,
-"+10% PvE Damage Tolerance and +5% PvP Damage Tolerance for 10s when effect expires naturally"
+"Changes to mobile skill"
 ],
 [
 15,
-"+10% HP limit"
+"+20% Move Speed for 3s on Block"
 ],
 [
 20,
-"+1s effect duration"
+"Restores 5% HP once on Block"
 ],
 [
 null,
-"Removes all debuffs when effect expires naturally"
-]
-]
-},
-"18160000":{
-"stigma":true,
-"specs":[
-[
-5,
-"+10% Incoming Heal"
-],
-[
-10,
-"+30% Natural Stamina Regen"
-],
-[
-15,
-"+50% amount restored when HP is 50% or less"
-],
-[
-20,
-"+10% Restoration"
-],
-[
-null,
-"+5% Endurance"
+"+1s Block duration"
 ]
 ]
 },
@@ -4939,7 +4914,7 @@ null,
 ],
 [
 15,
-"Removes 5, 5 debuff(s)"
+"Removes 5 debuff(s)"
 ],
 [
 20,
@@ -4948,6 +4923,56 @@ null,
 [
 null,
 "-5s cooldown"
+]
+]
+},
+"18160000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+100 Accuracy"
+],
+[
+10,
+"+10% Perfect Chance"
+],
+[
+15,
+"+10% Weapon Damage Boost"
+],
+[
+20,
+"+10% additional Attack"
+],
+[
+null,
+"+5% Double Chance"
+]
+]
+},
+"18130000":{
+"stigma":true,
+"specs":[
+[
+5,
+"-15s cooldown"
+],
+[
+10,
+"Inflict Exposed for 5s on hit"
+],
+[
+15,
+"Lands as a Critical Hit"
+],
+[
+20,
+"+30% additional Impact-type Status target damage"
+],
+[
+null,
+"+3% target's skill cooldowns"
 ]
 ]
 },
@@ -4976,16 +5001,366 @@ null,
 ]
 ]
 },
-"18130000":{
+"19010000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+20% Rage restored"
+],
+[
+8,
+"Absorbs 0.7% HP"
+],
+[
+8,
+"+50% Multi-Hit Chance on hit"
+],
+[
+12,
+"+30% skill Critical Hit"
+],
+[
+16,
+"+3% Critical Damage Boost for 10s on hit [Up to 5 stacks]"
+]
+]
+},
+"19040000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+200 Block while using skill"
+],
+[
+8,
+"Up to +12% damage when less targets hit"
+],
+[
+8,
+"+10% skill Critical Hit"
+],
+[
+12,
+"+20% Skill Speed"
+],
+[
+16,
+"-1s [Chain Fist] cooldown on hit while in [Rampage]"
+]
+]
+},
+"19130000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+5% PvE Damage Boost and +2.5% PvP Damage Boost increase"
+],
+[
+8,
+"+20% Status Effect Resist"
+],
+[
+8,
+"+5% Double Chance"
+],
+[
+12,
+"-50% Rage consumed while Incapacitated"
+],
+[
+16,
+"Grants Martial Spirit for 3s on use"
+]
+]
+},
+"19070000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Restores 100 Rage on hit"
+],
+[
+8,
+"-20% target Status Effect Resist for 5s on landing [Whirlwind]"
+],
+[
+8,
+"Changes [Whirlwind][Rampage] to a single-target skill, +20% damage per hit [Up to +100%]"
+],
+[
+12,
+"Rushes to front of target"
+],
+[
+16,
+"Ignores Block and Evasion"
+]
+]
+},
+"19420000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+1% HP absorbed"
+],
+[
+8,
+"Restores 10 Rage on hit while [Normal]"
+],
+[
+8,
+"+20% damage on landing Front Attack"
+],
+[
+12,
+"+20% Skill Speed"
+],
+[
+16,
+"Critical Hit on hit while in [Rampage]"
+]
+]
+},
+"19250000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Absorbs 5% HP"
+],
+[
+8,
+"Restores 16 Rage on hit"
+],
+[
+8,
+"Changes to mobile skill"
+],
+[
+12,
+"Multi-Hit on hit"
+],
+[
+16,
+"-0.5s all Mastery skill cooldowns on hit"
+]
+]
+},
+"19170000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+25% Stun Chance"
+],
+[
+8,
+"+50% damage to targets with Incapacitated Immunity"
+],
+[
+8,
+"Changes to AoE skill"
+],
+[
+12,
+"Multi-Hit on hit"
+],
+[
+16,
+"10% chance to reset cooldown on Block, 100% chance to reset cooldown on Block from [Focused Block]"
+]
+]
+},
+"19090000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Up to +20% damage when more targets hit"
+],
+[
+8,
+"+30% skill speed"
+],
+[
+8,
+"Pulls nearby enemies toward the target"
+],
+[
+12,
+"+25% Stun Chance while in [Normal]"
+],
+[
+16,
+"+1 consecutive use"
+]
+]
+},
+"19230000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Restores 300 Stamina on hit"
+],
+[
+8,
+"+10m range"
+],
+[
+8,
+"Breaks target's Protective Shield"
+],
+[
+12,
+"-10s cooldown"
+],
+[
+16,
+"+25% Stun Chance"
+]
+]
+},
+"19200000":{
+"stigma":false,
+"specs":[
+[
+8,
+"+20% Rage restored"
+],
+[
+8,
+"+10% Front Attack Damage Boost for 10s on landing [Exploding Fist]"
+],
+[
+8,
+"Absorbs 3% HP"
+],
+[
+12,
+"Ignores Block and Evasion"
+],
+[
+16,
+"+50% damage to targets with Incapacitated Immunity"
+]
+]
+},
+"19160000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Changes to rush skill and +16m range"
+],
+[
+8,
+"+20% skill Critical Hit"
+],
+[
+8,
+"+30% Skill Accuracy"
+],
+[
+12,
+"Up to +20% damage when less targets hit"
+],
+[
+16,
+"+50% damage to targets with Incapacitated Immunity"
+]
+]
+},
+"19450000":{
+"stigma":false,
+"specs":[
+[
+8,
+"Adds [Relentless Kick] Chain Skill"
+],
+[
+8,
+"Restores 1,000 Stamina on using [Defiance]"
+],
+[
+8,
+"Restores 20% HP on using [Defiance]"
+],
+[
+12,
+"+2s Tenacity duration"
+],
+[
+16,
+"+50% PvE Damage Tolerance and +25% PvP Damage Tolerance for Tenacity duration"
+]
+]
+},
+"19290000":{
 "stigma":true,
 "specs":[
 [
 5,
-"-15s cooldown"
+"+100 Accuracy for 10s on skill use"
 ],
 [
 10,
-"Inflict Exposed for 5s on hit"
+"+50 Stagger Gauge Damage"
+],
+[
+15,
+"+10% PvE Damage Boost, +5% PvP Damage Boost"
+],
+[
+20,
+"Critical Hit on hit"
+],
+[
+null,
+"+100% damage to targets with Incapacitated Immunity"
+]
+]
+},
+"19280000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+10% Move Speed"
+],
+[
+10,
+"+100 Critical Hit"
+],
+[
+15,
+"x1.5 [Rampage Boost] effect for the duration"
+],
+[
+20,
+"-30s cooldown"
+],
+[
+null,
+"+10% Critical Damage Boost for the duration"
+]
+]
+},
+"19390000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Adds Chain Skill [Shadowslicer]"
+],
+[
+10,
+"Resets cooldown on defeating an enemy"
 ],
 [
 15,
@@ -4993,11 +5368,261 @@ null,
 ],
 [
 20,
-"+30% additional Impact-type Status target damage"
+"Deals AoE damage"
 ],
 [
 null,
-"+3% target skill cooldown"
+"[Discharge Energy] inflicts Stun on target for 3s"
+]
+]
+},
+"19350000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+1 consecutive use"
+],
+[
+10,
+"Changes to mobile skill"
+],
+[
+15,
+"Resets [Exploding Fist] and [Ascending Blow] cooldown on Block"
+],
+[
+20,
+"+1 consecutive use"
+],
+[
+null,
+"Restores 5% Max HP on Block"
+]
+]
+},
+"19380000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% Attack for 5s on hit"
+],
+[
+10,
+"Deals 500 MP damage on hit"
+],
+[
+15,
+"+10m range"
+],
+[
+20,
+"+20% Stun Chance"
+],
+[
+null,
+"-1min cooldown"
+]
+]
+},
+"19330000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+10% clone summon chance"
+],
+[
+10,
+"+7% Double Chance"
+],
+[
+15,
+"x1.5 [Dominance] effect for the duration"
+],
+[
+20,
+"-30s cooldown"
+],
+[
+null,
+"Critical Hit on hit"
+]
+]
+},
+"19400000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+1s Stun duration on hit"
+],
+[
+10,
+"+10s Time Bomb duration"
+],
+[
+15,
+"Deals explosion damage at the caster's location and does not return if [Rewind] is not used"
+],
+[
+20,
+"Removes Incapacitated on using [Rewind]"
+],
+[
+null,
+"Restores 20% HP on using [Rewind]"
+]
+]
+},
+"19460000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Changes to AoE skill"
+],
+[
+10,
+"[Hurricane Kick] inflicts Root for 3s"
+],
+[
+15,
+"Critical Hit on hit"
+],
+[
+20,
+"+10m [Hurricane Kick] Knock Back on hit"
+],
+[
+null,
+"Ignores Block and Evasion"
+]
+]
+},
+"19370000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Changes to mobile skill"
+],
+[
+10,
+"Lands as a Critical Hit while in [Rampage]"
+],
+[
+15,
+"-30s cooldown"
+],
+[
+20,
+"Resets cooldown on defeating an enemy with [Full Force]"
+],
+[
+null,
+"Ignores Block and Evasion"
+]
+]
+},
+"19300000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+10m range"
+],
+[
+10,
+"+2s Slow and Lethargy duration"
+],
+[
+15,
+"Has a 30% chance to inflict Knockdown for 2s"
+],
+[
+20,
+"+1 consecutive use"
+],
+[
+null,
+"Inflicts Exposed for 5s on hit"
+]
+]
+},
+"19320000":{
+"stigma":true,
+"specs":[
+[
+5,
+"Removes 2 buffs"
+],
+[
+10,
+"Breaks Protective Shields"
+],
+[
+15,
+"+20% damage when target's HP is 40% or less"
+],
+[
+20,
+"Deals 10% Max HP damage if target is a player"
+],
+[
+null,
+"Ignores Block and Evasion"
+]
+]
+},
+"19360000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+20% Status Effect Resist"
+],
+[
+10,
+"Restores 10% HP when effect expires naturally"
+],
+[
+15,
+"+10% HP limit"
+],
+[
+20,
+"Status Effect Immunity"
+],
+[
+null,
+"+1s effect duration"
+]
+]
+},
+"19310000":{
+"stigma":true,
+"specs":[
+[
+5,
+"+5s duration"
+],
+[
+10,
+"Activates every 5 hits"
+],
+[
+15,
+"x1.5 [Shatter Frontline] effect for the duration"
+],
+[
+20,
+"+20% Pulverize damage"
+],
+[
+null,
+"50% chance to deal extra damage on hit for the duration"
 ]
 ]
 }

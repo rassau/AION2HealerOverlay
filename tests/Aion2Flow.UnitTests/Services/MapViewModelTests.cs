@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.Resources.Catalog;
+using Cloris.Aion2Flow.SceneRuntime;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.Services;
@@ -13,6 +14,7 @@ using Cloris.Aion2Flow.Tests.Support;
 using Cloris.Aion2Flow.ViewModels;
 
 using static Cloris.Aion2Flow.Tests.Capture.PetProgressTests;
+using static Cloris.Aion2Flow.Tests.Capture.TransportTestData;
 
 namespace Cloris.Aion2Flow.Tests.Services;
 
@@ -96,6 +98,48 @@ public sealed class MapViewModelTests
         HiddenCubes.LeftRange(60_001, 1_500);
         frame.ViewModel.UpdateMarks(Me, false, 2_000);
         Assert.Equal([new(MapMarkKind.Cube, -10, 0), new(MapMarkKind.LargeCube, 10, 0, Faded: true)], Sorted(frame.ViewModel));
+    }
+
+    // Ludra's Trial (the user's wish, 23 Dec 2026): each of the floor's squares is an NPC of its own (0x4136, laid out as on
+    // 24 Nov 2026; here three, at made-up places), the safe one with a code only it has. They're marked over the player
+    // standing there, the safe one last; it goes as it leaves sight (0x4236), all go with Ludra's safe square hidden (kept).
+    [Fact]
+    public void The_Safe_Square_At_Ludras_Trial_Is_Marked_Over_Everything()
+    {
+        using var frame = new MapFrame();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, new PacketPlayerGroupState());
+        var map = frame.ViewModel;
+        Spawn(101, 2_920_771, Me + new Vector3(900, -300, 0));
+        Spawn(102, 2_920_772, Me + new Vector3(300, -300, 0));
+        Spawn(103, 2_920_772, Me + new Vector3(-300, -300, 0));
+        PlayerPositions.Seen[] seen = [new(11, Me + new Vector3(1_000, -300, 0), 0)];
+        SightPlayer[] players = [new(11, Known: true, "Abcd", CharacterClass.Cleric, InYourGroup: true)];
+        var player = new MapMark(MapMarkKind.AllyPlayer, 10, -3, Class: CharacterClass.Cleric, Ring: MapRing.Group, EntityId: 11);
+
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal((4, player, new MapMark(MapMarkKind.SafeSquare, 9, -3)), (map.Marks.Count, map.Marks[0], map.Marks[^1]));
+        Assert.Equal([new(MapMarkKind.Square, -3, -3), new(MapMarkKind.Square, 3, -3)], map.Marks[1..^1].OrderBy(static mark => mark.East));
+
+        frame.Settings.MapShowSafeSquare = false;
+        map.UpdateMarks(Me, false, 2_000, seen, players);
+        Assert.Equal([player], map.Marks);
+        Assert.False(new SettingsService(frame.SettingsService.FilePath).Current.MapShowSafeSquare);
+        using (var next = new MapFrame(static saved => saved.MapShowSafeSquare = false))
+            Assert.False(next.Settings.MapShowSafeSquare);
+
+        frame.Settings.MapShowSafeSquare = true;
+        Spawn(101, 2_920_771, Me + new Vector3(900, -300, 0));
+        map.UpdateMarks(Me, false, 2_000);
+        Assert.Equal([new MapMark(MapMarkKind.SafeSquare, 9, -3)], map.Marks);
+        Parse(0x42, [101, 0x00, 0x03]);
+        map.UpdateMarks(Me, false, 2_000);
+        Assert.Empty(map.Marks);
+
+        // Modes, code, flags, 02, where it stands, no heading, then its 4,655 HP of 4,655.
+        void Spawn(byte id, int code, Vector3 at) => Assert.True(Parse(0x41, [id, 0x04, 0x20, 0x00, .. BitConverter.GetBytes(code), 0x00, 0x02, .. BitConverter.GetBytes(at.X),
+            .. BitConverter.GetBytes(at.Y), .. BitConverter.GetBytes(at.Z), .. new byte[6], 0x01, 0xAF, 0x24, 0xAF, 0x24, 0x64, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00, .. new byte[16]]));
+        bool Parse(byte opcode, byte[] body) =>
+            parser.ParsePacketEntry(BuildFrame(opcode, 0x36, body), new TcpConnection(1, 2, 3, 4), new PacketProcessingTimestamp(1_796_036_000_000, 0), 1);
     }
 
     // A gold ring for each living creature in sight whose loot feeds a pet the pet farming frame lists: not its dead, not

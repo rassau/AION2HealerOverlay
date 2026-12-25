@@ -5,9 +5,10 @@ using System.Text.RegularExpressions;
 namespace Cloris.Aion2Flow.Services;
 
 // What each class skill does, as the game client's tooltip words it (English only): Assets/skill-effects.json, read from
-// metabot.gg's skill pages (update with tools/update-skill-specializations.py, outside the repository). The numbers that
+// metabot.gg's skill pages (update with tools/update-skill-specializations.py, outside the repository). What an official
+// update changed after those pages is a last line of the text ("Update of 23 Dec: +50% PvE damage, …"). The numbers that
 // change with the skill level come as {0}, {1}, … with their values for each level; Text has them as "level 1–max" ranges
-// ("by 10.5–22.5%"), At(level) at one level. Skills whose wording changes between levels only have the ranges. Keyed by
+// ("by 5.5–17.5%"), At(level) at one level. Skills whose wording changes between levels only have the ranges. Keyed by
 // base skill id; any id of a skill (with specializations or parts in its last digits) finds it.
 public static partial class SkillEffects
 {
@@ -20,7 +21,14 @@ public static partial class SkillEffects
 
     private static readonly Lazy<Dictionary<int, Effect>> s_effects = new(Load);
 
-    public static Effect? Get(int skillCode) => skillCode > 0 ? s_effects.Value.GetValueOrDefault(skillCode / 10_000 * 10_000) : null;
+    // The game data counts every code of the Brawler's Ascending Blow and Exploding Fist under their [Rampage] versions
+    // (19150000, 19190000), so their rows ask for those; the texts tell both.
+    public static Effect? Get(int skillCode) => skillCode <= 0 ? null : s_effects.Value.GetValueOrDefault((skillCode / 10_000) switch
+    {
+        1915 => 19_160_000,
+        1919 => 19_200_000,
+        var family => family * 10_000,
+    });
 
     public static int Count => s_effects.Value.Count;
 

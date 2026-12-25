@@ -160,7 +160,7 @@ public sealed class SkillMonitorSettingsViewModelTests
             var other = skills.First(static skill => skill.SkillId != light && SkillEffects.Get(skill.SkillId) is not null);
 
             Assert.Equal(buff.DisplayName, buff.Tip.Name);
-            Assert.Contains("by 10.5–22.5%", buff.Tip.Effect);
+            Assert.Contains("by 5.5–17.5%", buff.Tip.Effect);
             Assert.Equal("Numbers for skill level 1 to 25.", buff.Tip.EffectNote);
 
             var tipChanged = false;
@@ -169,7 +169,7 @@ public sealed class SkillMonitorSettingsViewModelTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.True(tipChanged);
-            Assert.Contains("by 20.5% and", buff.Tip.Effect);
+            Assert.Contains("by 15.5% and", buff.Tip.Effect);
             Assert.Equal("Numbers for skill level 21, Healer A's level on the official website.", buff.Tip.EffectNote);
             Assert.Equal($"Numbers for skill level 1 to {SkillEffects.Get(other.SkillId)!.MaxLevel}.", other.Tip.EffectNote);
         });

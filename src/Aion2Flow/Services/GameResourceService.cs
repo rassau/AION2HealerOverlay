@@ -182,16 +182,7 @@ public sealed class GameResourceService : IDisposable
     }
 
     private static int ResolveBaseSkillIdForCode(ResourceCatalogSnapshot snapshot, int skillCode)
-    {
-        if (skillCode <= 0)
-        {
-            return 0;
-        }
-
-        return snapshot.SkillBaseProjections.TryGetValue(skillCode, out var projection) && projection.BaseSkillId > 0
-            ? projection.BaseSkillId
-            : skillCode;
-    }
+        => snapshot.Shared.ResolveBaseSkillId(skillCode);
 
     private static bool TryResolveMaxAvailableCount(ResourceCatalogSnapshot snapshot, int skillCode, out int maxAvailableCount)
     {

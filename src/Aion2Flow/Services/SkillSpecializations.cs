@@ -4,8 +4,8 @@ using Cloris.Aion2Flow.SceneRuntime.Twins;
 namespace Cloris.Aion2Flow.Services;
 
 // What each skill's five specializations do, as the game client words them (English only), with the skill level each
-// needs (none given for the stigmas' fifth): Assets/skill-specializations.json, read from metabot.gg's skill pages for
-// the 4 Nov 2026 patch and checked against bloxodes.com. Keyed by the skill id the overlay sees.
+// needs (none given for the stigmas' fifth): Assets/skill-specializations.json, read from metabot.gg's skill pages (which
+// patch they were for is in its "source") together with the texts of SkillEffects. Keyed by the skill id the overlay sees.
 public static class SkillSpecializations
 {
     public readonly record struct Specialization(int? SkillLevel, string Effect);

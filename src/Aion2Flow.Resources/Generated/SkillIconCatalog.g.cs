@@ -1337,7 +1337,7 @@ public static class SkillIconCatalog
         "ICON_AS_SKILL_Passive_007.webp", "ICON_AS_SKILL_Passive_008.webp", "ICON_AS_SKILL_Passive_009.webp", "ICON_AS_SKILL_Passive_010.webp",
         "ICON_AS_SKILL_Passive_011.webp", "ICON_CH_SKILL_001.webp", "ICON_CH_SKILL_002.webp", "ICON_CH_SKILL_003.webp", "ICON_CH_SKILL_004.webp",
         "ICON_CH_SKILL_005.webp", "ICON_CH_SKILL_006.webp", "ICON_CH_SKILL_007.webp", "ICON_CH_SKILL_008.webp", "ICON_CH_SKILL_009.webp",
-        "ICON_CH_SKILL_010.webp", "ICON_CH_SKILL_013.webp", "ICON_CH_SKILL_014.webp", "ICON_CH_SKILL_015.webp", "ICON_CH_SKILL_016.webp",
+        "ICON_CH_SKILL_010.webp", "ICON_CH_SKILL_013.webp", "ICON_CH_SKILL_014.webp", "ICON_CH_SKILL_015.webp", "ICON_CH_SKILL_026.webp",
         "ICON_CH_SKILL_017.webp", "ICON_CH_SKILL_019.webp", "ICON_CH_SKILL_021.webp", "ICON_CH_SKILL_022.webp", "ICON_CH_SKILL_023.webp",
         "ICON_CH_SKILL_024.webp", "ICON_CH_SKILL_025.webp", "ICON_CH_SKILL_029.webp", "ICON_CH_SKILL_030.webp", "ICON_CH_SKILL_033.webp",
         "ICON_CH_SKILL_037.webp", "ICON_CH_SKILL_039.webp", "ICON_CH_SKILL_040.webp", "ICON_CH_SKILL_041.webp", "ICON_CH_SKILL_042.webp",

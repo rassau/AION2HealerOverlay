@@ -523,6 +523,9 @@ public enum BossFightOutcome : byte
 
 // One pull of a boss: its number in the scene (Boss #1, #2, ...), the attempt on that boss, and a snapshot with every
 // column the scene has, counted over the fight only. Its damage is the damage on the boss; BossHp is the boss's HP when
-// the fight ended (or now), not after a reset. StaggerCount: how often its stagger gauge broke. A training dummy's pull
-// has the length it was set to run (0: until the user stops); its HP means nothing.
-public sealed record SceneBossFight(int BossId, int BossNumber, int Attempt, BossFightOutcome Outcome, long BossHp, long BossMaxHp, SceneCombatSnapshot Snapshot, int StaggerCount = 0, bool IsTrainingDummy = false, long LengthMilliseconds = 0);
+// the fight ended (or now), not after a reset. StaggerCount: how often its stagger gauge broke. LengthMilliseconds: a
+// boss's time limit, where the game gives one (0: none, and in entries before b151); a training dummy's pull has the length it
+// was set to run (0: until the user stops), and its HP means nothing. LimitEndsAt: when the boss's limit runs out (the scene's
+// ms, as EncounterStartTime). BossTopHp: the most HP the boss had in the pull, so what it began with; less than full where
+// others had hurt it before. Both live only, an archive doesn't keep them.
+public sealed record SceneBossFight(int BossId, int BossNumber, int Attempt, BossFightOutcome Outcome, long BossHp, long BossMaxHp, SceneCombatSnapshot Snapshot, int StaggerCount = 0, bool IsTrainingDummy = false, long LengthMilliseconds = 0, long LimitEndsAt = 0, long BossTopHp = 0);

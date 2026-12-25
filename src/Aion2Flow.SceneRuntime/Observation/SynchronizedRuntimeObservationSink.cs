@@ -211,9 +211,9 @@ public sealed class SynchronizedRuntimeObservationSink(IRuntimeObservationSink i
         lock (gate) inner.AppendNpcHp(in packet, instanceId, hp, maxHp);
     }
 
-    public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive)
+    public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive, long timeLimitMilliseconds = 0)
     {
-        lock (gate) inner.SetNpcBattle(in packet, instanceId, isActive);
+        lock (gate) inner.SetNpcBattle(in packet, instanceId, isActive, timeLimitMilliseconds);
     }
 
     public void ToggleNpcBattle(in PacketObservationSource packet, int instanceId)

@@ -22,6 +22,9 @@ internal enum MapMarkKind
     // A player in sight of your side (your party and force too) as their class icon in green; an enemy one in red.
     AllyPlayer,
     EnemyPlayer,
+    // The floor's squares at Ludra's Trial (MapViewModel.Squares): the 35 others, and the one that saves you.
+    Square,
+    SafeSquare,
 }
 
 // The ring round a player's icon (the user's wish, 3 Dec 2026): green for one of your legion (with Legion rings shown), blue
@@ -61,17 +64,23 @@ internal readonly record struct MapMark(MapMarkKind Kind, float East, float Sout
 // has them (enemies, allies and your party and force each if set, with their ranks if set, your legion's in a green ring
 // if set and your party's and force's in a blue one, not one who left them, who shows as anyone else (GroupLeaves); a party
 // member low on HP in a red one, by the group frame's HP; never anyone in stealth: PlayerPositions.CopyInSight never has
-// them; as many as Players shown, the more important drawn over the others: Order) and, while calibrating, every living
-// monster in sight that the minimap shows a dot for (not level 1), to line the frame up with the minimap's own dots. The
-// capture keeps all of them (PetProgress, NpcSight, HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open;
-// the players' speeds only while this or Players in sight is (PlayerPositions.ShowsSight) and Smooth player movement is
-// on. A drawn player's name, for the cursor on their icon, as Players in sight names them (NameOf; names and resources,
-// none in tests that need no names).
+// them; as many as Players shown, the more important drawn over the others: Order), the floor's squares at Ludra's Trial
+// if set (Squares), over all of them, and, while calibrating, every living monster in sight that the minimap shows a dot for
+// (not level 1), to line the frame up with the minimap's own dots. The capture keeps all of them (PetProgress, NpcSight,
+// HiddenCubes, PlayerPositions, GroupLeaves), whatever frames are open; the players' speeds only while this or Players in
+// sight is (PlayerPositions.ShowsSight) and Smooth player movement is on. A drawn player's name, for the cursor on their
+// icon, as Players in sight names them (NameOf; names and resources, none in tests that need no names).
 public sealed partial class MapViewModel(WinDivertCaptureService captureService, SettingsFlyoutViewModel settings, PlayerNameDisplayService? names = null,
     GameResourceService? resources = null) : ObservableObject
 {
     // The ranks in short of grades 5-18 (RankLabel), the same in every language.
     private static readonly string[] ShortRanks = ["5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    // Ludra's Trial (the user's wish, 23 Dec 2026): Eternal Ludra casts it at about 50 % and again at about 24 % of his HP; the
+    // floor splits into 6 x 6 squares, 36 NPCs that spawn at once and leave sight 19 s later with a hit that kills everyone not
+    // on the safe one. That one has a code of its own and a random place. So at all 23 of three raid evenings (24 Nov
+    // to 6 Dec 2026); neither code comes anywhere else in 78 recordings.
+    // ponytail: read before Season 2; should the squares have got new codes there, nothing shows.
+    private static readonly HashSet<int> Squares = [2_920_772], SafeSquare = [2_920_771];
     private readonly OwnHeading _heading = new();
     private readonly HashSet<int> _codes = [];
     private readonly List<NpcSight.Npc> _npcs = [];
@@ -97,7 +106,7 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     private int _self;
 
     // As of the last frame, in the order they're drawn: the monsters under the pets' creatures (those are monsters too),
-    // the players last (Order).
+    // then the players (Order), the squares of Ludra's Trial over everything, the safe one last.
     internal List<MapMark> Marks { get; } = [];
 
     // Your position is 2-10 s old: all of it a guess (faded).
@@ -237,9 +246,7 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         if (settings.MapShowPets)
         {
             PetProgress.CopyListed(now, null, _codes, settings.PetFarmingTrackedPets);
-            NpcSight.CopyAlive(_codes, _npcs);
-            foreach (var npc in _npcs)
-                Add(MapMarkKind.PetCreature, npc.Position);
+            AddAlive(MapMarkKind.PetCreature, _codes);
         }
 
         if (settings.MapShowCubes)
@@ -279,6 +286,20 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
             if (low)
                 Pulse = PulseAt(Frame(now));
+        }
+
+        // Over the players: their icons cover the whole floor once your force stands on it.
+        if (settings.MapShowSafeSquare)
+        {
+            AddAlive(MapMarkKind.Square, Squares);
+            AddAlive(MapMarkKind.SafeSquare, SafeSquare);
+        }
+
+        void AddAlive(MapMarkKind kind, HashSet<int> codes)
+        {
+            NpcSight.CopyAlive(codes, _npcs);
+            foreach (var npc in _npcs)
+                Add(kind, npc.Position);
         }
 
         // From cm: x points east, y south (PlayerPositions).

@@ -191,7 +191,7 @@ public sealed class SceneTestHarness : IDisposable
         public void AppendNpcKind(in PacketObservationSource packet, int instanceId, NpcKind kind) => inner.AppendNpcKind(in packet, instanceId, kind);
         public void AppendNpcHp(in PacketObservationSource packet, int instanceId, long hp) => inner.AppendNpcHp(in packet, instanceId, hp);
         public void AppendNpcHp(in PacketObservationSource packet, int instanceId, long hp, long maxHp) => inner.AppendNpcHp(in packet, instanceId, hp, maxHp);
-        public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive) => inner.SetNpcBattle(in packet, instanceId, isActive);
+        public void SetNpcBattle(in PacketObservationSource packet, int instanceId, bool isActive, long timeLimitMilliseconds = 0) => inner.SetNpcBattle(in packet, instanceId, isActive, timeLimitMilliseconds);
         public void ToggleNpcBattle(in PacketObservationSource packet, int instanceId) => inner.ToggleNpcBattle(in packet, instanceId);
         public void AppendStaggerGauge(in PacketObservationSource packet, int instanceId, long current, long max) => inner.AppendStaggerGauge(in packet, instanceId, current, max);
         public void AppendBossTarget(in PacketObservationSource packet, int targetId) => inner.AppendBossTarget(in packet, targetId);

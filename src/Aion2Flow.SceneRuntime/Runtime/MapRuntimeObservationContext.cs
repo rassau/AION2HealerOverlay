@@ -217,6 +217,9 @@ internal sealed class RuntimeNpcState
     public (long Hp, RawPacketReference Raw)? CountedHp { get; set; }
     public long? DirectHpCapturedAtMilliseconds;
     public bool? BattleToggledOn { get; set; }
+    // The boss's time limit and the capture time it began at (0x218d), while in battle: for a scene that starts later
+    // (SeedNpcRuntimeState).
+    public (long Milliseconds, long StartedAt)? TimeLimit { get; set; }
     public NpcKind? Kind { get; set; }
     public long? Value2136 { get; set; }
     public long? Sequence2136 { get; set; }

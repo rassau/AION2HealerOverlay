@@ -730,7 +730,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _captureService.Scene.SetCombatantStatisticsScope(SettingsFlyout.CombatantStatisticsScope);
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         }
-        else if (e.PropertyName is nameof(SettingsFlyoutViewModel.ShowFocusStatusBar) or nameof(SettingsFlyoutViewModel.BossTimeLimitMinutes))
+        else if (e.PropertyName is nameof(SettingsFlyoutViewModel.ShowFocusStatusBar) or nameof(SettingsFlyoutViewModel.ShowPaceLine) or
+                 nameof(SettingsFlyoutViewModel.BossTimeLimitMinutes))
             Dispatcher.UIThread.Post(() => RefreshDisplayedSnapshot());
         else if (e.PropertyName is nameof(SettingsFlyoutViewModel.DummyPullSeconds) or nameof(SettingsFlyoutViewModel.DummyCutoffSeconds))
             _captureService.Scene.SetTrainingDummyRules(SettingsFlyout.TrainingDummyRules);
@@ -1033,6 +1034,11 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             _skillsDueAt = long.MaxValue;
             RefreshDisplayedSnapshot();
         }
+
+        // The pace lines go by the clock, not by what changed.
+        var now = BossFocuses.Count > 0 ? _captureService.CaptureNow.ToUnixTimeMilliseconds() : 0;
+        for (var i = 0; i < BossFocuses.Count; i++)
+            BossFocuses[i].RefreshPace(now);
     }
 
     // polled: the live poll's refresh (RefreshCombatStats), which counts a skill table at most every 500 ms (FillSkills).
@@ -1559,8 +1565,44 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         }
         if (!TryRefreshKilledBossShares(snapshot.EncounterId))
             RefreshCombatantBossShares(_bossFocusDisplayGroups, damageContributions);
-        RefreshBossFights(liveFrame?.BossFights ?? [], snapshot.EncounterId, archived: false);
+        var fights = liveFrame?.BossFights ?? [];
+        RefreshBossFights(fights, snapshot.EncounterId, archived: false);
+        // A paused boss scene's bar stands still.
+        SetPulls(useFrozenBossProjection ? [] : fights);
     }
+
+    // Each bar's pace line and the time beside it go by its boss's fight going on: from the pull on, with the HP the boss had
+    // then and the setting's time limit, or, where the game gives it a limit, from that one's start, with full HP.
+    private void SetPulls(IReadOnlyList<SceneBossFight> fights)
+    {
+        for (var row = 0; row < BossFocuses.Count; row++)
+        {
+            var (startedAt, hpThen, limit) = (0L, 1d, 0L);
+            for (var i = fights.Count - 1; i >= 0 && SettingsFlyout.ShowPaceLine; i--)
+            {
+                if (fights[i].BossId != BossFocuses[row].InstanceId)
+                    continue;
+
+                var fight = fights[i];
+                if (fight is { Outcome: BossFightOutcome.Ongoing, IsTrainingDummy: false })
+                {
+                    var byGame = fight.LengthMilliseconds > 0;
+                    limit = TimeLimitOf(fight);
+                    startedAt = _captureService.Scene.SessionStarted.ToUnixTimeMilliseconds() + (byGame ? fight.LimitEndsAt - limit : fight.Snapshot.EncounterStartTime);
+                    if (!byGame && fight.BossTopHp > 0)
+                        hpThen = Math.Min(1, fight.BossTopHp / (double)fight.BossMaxHp);
+                }
+
+                break;
+            }
+
+            BossFocuses[row].SetPull(startedAt, hpThen, limit, Localization["BossFocus_PaceTip"], Localization["BossFocus_DiesIn"], Localization["BossFocus_Enrage"]);
+        }
+    }
+
+    // A boss fight's time limit: the game's where it gives the boss one, else the Boss time limit setting (0: off).
+    private long TimeLimitOf(SceneBossFight fight) =>
+        fight.LengthMilliseconds > 0 ? fight.LengthMilliseconds : SettingsFlyout.BossTimeLimitMinutes * 60_000L;
 
     // A killed boss leaves the bar once it's out of sight, but its share column stays, as in the history, until another
     // boss comes up or the scene ends. A boss that is merely out of sight still takes the column with it.
@@ -1715,7 +1757,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         // Needed = HP left / time left, against the group's DPS on the boss; a fight that ended shows where it stood. A
         // training dummy has none.
         var remainingHp = fight.Outcome == BossFightOutcome.Killed || fight.IsTrainingDummy ? 0 : fight.BossHp;
-        var limitMilliseconds = SettingsFlyout.BossTimeLimitMinutes * 60_000L;
+        var limitMilliseconds = SettingsFlyout.BossTimeLimitMinutes > 0 ? TimeLimitOf(fight) : 0;
         view.HasDpsCheck = limitMilliseconds > 0 && remainingHp > 0;
         if (!view.HasDpsCheck)
             return;

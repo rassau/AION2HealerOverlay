@@ -904,7 +904,7 @@ public readonly record struct SceneReadModelFrame
     public CombatDetailUpdateResult DetailUpdate { get; init; }
     public SnapshotList<SceneBossFocusSnapshot> BossFocuses { get; init; }
     public IReadOnlyList<BossDamageContribution> BossDamageContributions { get; init; }
-    // Every pull of the scene so far, in the order they started.
+    // The scene's pulls somebody hit the boss in, by that first hit; it only grows at its end (BossFightTracker).
     public IReadOnlyList<SceneBossFight> BossFights { get; init; }
     // One character's other ids and the row each counts under (SameCharacterIds), for the meter's Time alive and the MVP
     // frame; never changed after.

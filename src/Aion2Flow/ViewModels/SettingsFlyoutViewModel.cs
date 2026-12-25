@@ -163,6 +163,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             OdylePerReward = persisted.OdylePerReward;
             EncounterTimeDisplayFormat = persisted.EncounterTimeDisplayFormat;
             ShowFocusStatusBar = persisted.ShowFocusStatusBar;
+            ShowPaceLine = persisted.ShowPaceLine;
             ShowPlayerNames = persisted.ShowPlayerNames;
             PlayerSelfMarkerDisplayMode = persisted.PlayerSelfMarkerDisplayMode;
             ShowPlayerShortServerName = persisted.ShowPlayerShortServerName;
@@ -254,6 +255,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             MapShowPets = persisted.MapShowPets;
             MapPetRingWidth = persisted.MapPetRingWidth;
             MapShowCubes = persisted.MapShowCubes;
+            MapShowSafeSquare = persisted.MapShowSafeSquare;
             MapShowEnemies = persisted.MapShowEnemies;
             MapShowAllies = persisted.MapShowAllies;
             MapShowGroup = persisted.MapShowGroup;
@@ -805,6 +807,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFocusStatusBarDisplay))]
     public partial bool ShowFocusStatusBar { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowPaceLine { get; set; } = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlayerNamesDisplay))]
@@ -1432,12 +1437,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int PetFarmingListedMinutes { get; set; } = 5;
 
-    // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists (their rings' width) and
-    // the Hidden Cubes, each shown at first, the enemy players in sight and your party and force (shown) and the allied ones
-    // (hidden) as their class icons, your legion's green rings (shown) and how wide those and the blue ones are, how many
-    // players at most (50), those icons' size, the cubes' diamonds' and the arrows' (each size, the rings' width and the
-    // players' number saved once its slider is let go), the players' ranks on their icons (hidden) and where (below), and its
-    // opacity. Its window keeps its place, size and zoom itself (AppSettings).
+    // The map frame over the game's minimap: the creatures of the pets the pet farming frame lists (their rings' width), the
+    // Hidden Cubes and the squares of Ludra's Trial, each shown at first, the enemy players in sight and your party and force
+    // (shown) and the allied ones (hidden) as their class icons, your legion's green rings (shown) and how wide those and the
+    // blue ones are, how many players at most (50), those icons' size, the cubes' diamonds' and the arrows' (each size, the
+    // rings' width and the players' number saved once its slider is let go), the players' ranks on their icons (hidden) and
+    // where (below), and its opacity. Its window keeps its place, size and zoom itself (AppSettings).
     [ObservableProperty]
     public partial bool MapEnabled { get; set; }
 
@@ -1449,6 +1454,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool MapShowCubes { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool MapShowSafeSquare { get; set; } = true;
 
     [ObservableProperty]
     public partial bool MapShowEnemies { get; set; } = true;
@@ -2141,6 +2149,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnShowFocusStatusBarChanged(bool value) => PersistSettings();
 
+    partial void OnShowPaceLineChanged(bool value) => PersistSettings();
+
     partial void OnShowPlayerNamesChanged(bool value)
     {
         _playerNameDisplay.ShowPlayerNames = value;
@@ -2245,6 +2255,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnMapShowPetsChanged(bool value) => PersistSettings();
 
     partial void OnMapShowCubesChanged(bool value) => PersistSettings();
+
+    partial void OnMapShowSafeSquareChanged(bool value) => PersistSettings();
 
     partial void OnMapShowEnemiesChanged(bool value) => PersistSettings();
 
@@ -2573,6 +2585,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.OdylePerReward = OdylePerReward;
             s.EncounterTimeDisplayFormat = EncounterTimeDisplayFormat;
             s.ShowFocusStatusBar = ShowFocusStatusBar;
+            s.ShowPaceLine = ShowPaceLine;
             s.ShowPlayerNames = ShowPlayerNames;
             s.PlayerSelfMarkerDisplayMode = PlayerSelfMarkerDisplayMode;
             s.ShowPlayerShortServerName = ShowPlayerShortServerName;
@@ -2679,6 +2692,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.MapShowPets = MapShowPets;
             s.MapPetRingWidth = MapPetRingWidth;
             s.MapShowCubes = MapShowCubes;
+            s.MapShowSafeSquare = MapShowSafeSquare;
             s.MapShowEnemies = MapShowEnemies;
             s.MapShowAllies = MapShowAllies;
             s.MapShowGroup = MapShowGroup;

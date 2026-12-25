@@ -96,6 +96,20 @@ public sealed class SkillDetailBaseAggregatorTests
         Assert.Equal(expectedBaseSkillCode, key.SkillCode);
     }
 
+    // Codes the game data doesn't know: their family's skill, or that one's base (Whirlwind [Rampage] is Whirlwind's).
+    [Theory]
+    [InlineData(11440038, 11440000)]
+    [InlineData(14080147, 14080000)]
+    [InlineData(19080038, 19070000)]
+    public void FromEventKey_Takes_A_New_Variant_To_Its_Familys_Skill(int skillCode, int expectedBaseSkillCode)
+    {
+        SetSkillBaseProjections();
+
+        var key = SkillBaseKey.FromEventKey(new CombatEventKey(skillCode, default, default));
+
+        Assert.Equal(expectedBaseSkillCode, key.SkillCode);
+    }
+
     [Theory]
     [InlineData(1218810)]
     [InlineData(11000001)]

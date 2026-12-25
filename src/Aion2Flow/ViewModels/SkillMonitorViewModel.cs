@@ -311,7 +311,7 @@ public sealed class SkillMonitorViewModel : ObservableObject
         for (var index = 0; index < auras.Length; index++)
         {
             var aura = auras[index];
-            if (!TryResolveAuraSkillId(aura.ResourceEffectRef, out var rowBaseSkillId))
+            if (!TryResolveBuffSkillId(in aura, out var rowBaseSkillId))
                 continue;
             if (!IsBuffMonitored(rowBaseSkillId))
                 continue;
@@ -439,6 +439,17 @@ public sealed class SkillMonitorViewModel : ObservableObject
             : $"{name}\n{_localization["SkillMonitor_Buffs"]}: {buffs}\n{_localization["SkillMonitor_Cooldowns"]}: {cooldowns}\n{_localization["SkillMonitor_Debuffs"]}: {debuffRemainingText}";
     }
 
+    // The skill a buff on you is of: its latest effect's, as some open under the skill that set them off and only a renewal
+    // names their own (Spirit's Descent under the spirit's summon). What opened it where the game data doesn't know that
+    // effect, as after many recasts, or gives it to another class: Light of Protection's recasts have Undefeated Mantra's.
+    private bool TryResolveBuffSkillId(in AuraInstanceState aura, out int skillId)
+    {
+        var known = TryResolveAuraSkillId(aura.ResourceEffectRef, out skillId);
+        if (TryResolveAuraSkillId(aura.OpenerEffectRef, out var openerSkillId) && (!known || skillId / 1_000_000 != openerSkillId / 1_000_000))
+            (known, skillId) = (true, openerSkillId);
+        return known;
+    }
+
     private bool TryResolveAuraSkillId(ResourceEffectRef effectRef, out int normalizedSkillId)
     {
         normalizedSkillId = 0;
@@ -466,10 +477,16 @@ public sealed class SkillMonitorViewModel : ObservableObject
             }
         }
 
-        if (effectRef.RawId <= int.MaxValue && _resources.ContainsSkill((int)effectRef.RawId))
+        // The skill's own code, as most class buffs open with: one the game data knows, or a new one of a skill it knows.
+        if (effectRef.RawId <= int.MaxValue)
         {
-            normalizedSkillId = _resources.ResolveBaseSkillIdForCode((int)effectRef.RawId);
-            return normalizedSkillId > 0;
+            var skillId = (int)effectRef.RawId;
+            var baseSkillId = _resources.ResolveBaseSkillIdForCode(skillId);
+            if (baseSkillId != skillId || _resources.ContainsSkill(skillId))
+            {
+                normalizedSkillId = baseSkillId;
+                return true;
+            }
         }
 
         normalizedSkillId = 0;

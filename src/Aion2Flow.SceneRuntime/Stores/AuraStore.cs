@@ -30,7 +30,7 @@ public readonly record struct AuraInstanceState(
     long OpenObservationOrdinal,
     long LastObservationOrdinal,
     // As the open (0x2A38) had them: a renewal (0x2B38) overwrites OriginEntityId with an id that is no entity and
-    // ResourceEffectRef often with a generic effect. The skill monitor's debuffs go by these.
+    // ResourceEffectRef often with a generic effect. The skill monitor's debuffs go by these, its buffs on you in part.
     int OpenerEntityId,
     ResourceEffectRef OpenerEffectRef)
 {

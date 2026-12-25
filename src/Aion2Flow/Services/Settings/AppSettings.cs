@@ -177,6 +177,9 @@ public sealed class AppSettings
 
     public bool ShowFocusStatusBar { get; set; } = true;
 
+    // The pace line on the target status bar and the time beside it (b151, b152).
+    public bool ShowPaceLine { get; set; } = true;
+
     public bool ShowPlayerNames { get; set; } = true;
 
     public PlayerSelfMarkerDisplayMode PlayerSelfMarkerDisplayMode { get; set; } = PlayerSelfMarkerDisplayMode.WhenNamesHidden;
@@ -560,6 +563,9 @@ public sealed class AppSettings
     public int MapPetRingWidth { get; set => field = Math.Clamp(value, 1, 10); } = 2;
 
     public bool MapShowCubes { get; set; } = true;
+
+    // The floor's squares at Ludra's Trial, the safe one in green (MapViewModel.Squares).
+    public bool MapShowSafeSquare { get; set; } = true;
 
     // The players in sight as their class icons (Players in sight's): enemies and your party and force shown, allies hidden
     // at first; your legion's green rings shown, and the green and blue rings 1-8 px wide, 2 at first (as before build 111's

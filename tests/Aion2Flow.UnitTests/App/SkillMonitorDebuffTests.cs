@@ -299,6 +299,45 @@ public sealed class SkillMonitorDebuffTests
         });
     }
 
+    // A buff on you under a code the game data doesn't know yet (Radiant Benediction's since Season 2) shows in its skill's
+    // slot, also once a recast renewed it under an effect's number. A monster's debuff renewed under one that reads like such
+    // a code (18030131: effect 1 of the monsters' skill 1803013, not a Bolt Crush) stays out.
+    [Fact]
+    public void A_New_Code_Of_A_Skill_Shows_In_The_Skills_Slot_Through_Recasts()
+    {
+        WithMonitor((sink, _, clock, show) =>
+        {
+            sink.AppendNickname(Source(0, 0x3336), Me, "Abcd", isLocalPlayer: true);
+            OpenAura(sink, 1, Me, Me, 7, durationMilliseconds: 10_000, 17_800_011);
+            OpenAura(sink, 1, Me, Boss, 8, durationMilliseconds: 10_000, 1_803_013);
+            clock.Now = Started.AddSeconds(5);
+            Assert.Equal(["17800000 6.0s/"], show());
+
+            sink.RegisterObservation2B38(Source(4, 0x2B38), Me, 161, 19, 7, ResourceEffectRef.FromRaw(178_000_111), 0, 0, 0, 0);
+            sink.RegisterObservation2B38(Source(4, 0x2B38), Me, 161, 19, 8, ResourceEffectRef.FromRaw(18_030_131), 0, 0, 0, 0);
+            Assert.Equal(["17800000 9.0s/"], show());
+        });
+    }
+
+    // Recast, a buff on you goes by its new effect where that's of the class that opened it, as Spirit's Descent opens under
+    // the summon of a spirit; Light of Protection stays, though the game renews it under its Chanter twin's effect.
+    [Fact]
+    public void A_Recast_Buff_Moves_To_Its_Own_Skill_But_To_No_Other_Class()
+    {
+        WithMonitor((sink, _, clock, show) =>
+        {
+            sink.AppendNickname(Source(0, 0x3336), Me, "Abcd", isLocalPlayer: true);
+            OpenAura(sink, 1, Me, Me, 7, durationMilliseconds: 10_000, 16_120_230);
+            OpenAura(sink, 1, Me, Me, 8, durationMilliseconds: 10_000, 17_410_041);
+            clock.Now = Started.AddSeconds(5);
+            Assert.Equal(["16120000 6.0s/", "Protection 6.0s/"], show());
+
+            sink.RegisterObservation2B38(Source(4, 0x2B38), Me, 161, 19, 7, ResourceEffectRef.FromRaw(167_300_011), 0, 0, 0, 0);
+            sink.RegisterObservation2B38(Source(4, 0x2B38), Me, 161, 19, 8, ResourceEffectRef.FromRaw(181_900_411), 0, 0, 0, 0);
+            Assert.Equal(["16730000 9.0s/", "Protection 9.0s/"], show());
+        });
+    }
+
     // A skill monitor on a scene of its own, in English. show() lets it read two frames (an aimed cast names the target a
     // frame later) and gives its slots as "skill buff/debuff".
     private static void WithMonitor(Action<IRuntimeObservationSink, SettingsService, SettableTimeProvider, Func<string[]>> test)

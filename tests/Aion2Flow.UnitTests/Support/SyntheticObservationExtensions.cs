@@ -74,10 +74,10 @@ internal static class SyntheticObservationExtensions
         sink.AppendNpcHp(in source, instanceId, hp, maxHp);
     }
 
-    public static void SetNpcBattle(this IRuntimeObservationSink sink, int instanceId, bool isActive, long observedAtMilliseconds)
+    public static void SetNpcBattle(this IRuntimeObservationSink sink, int instanceId, bool isActive, long observedAtMilliseconds, long timeLimitMilliseconds = 0)
     {
         var source = Source(observedAtMilliseconds, 0x218D);
-        sink.SetNpcBattle(in source, instanceId, isActive);
+        sink.SetNpcBattle(in source, instanceId, isActive, timeLimitMilliseconds);
     }
 
     public static void ToggleNpcBattle(this IRuntimeObservationSink sink, int instanceId)

@@ -89,8 +89,10 @@ Turned on under Settings → **Group frame**:
   aggro column shows by itself while you play a Gladiator or a Templar, the recovery time column while you play a Cleric.
 - Every boss pull is its own fight: boss DPS, aggro (how long the boss targeted each player), a stagger gauge, an
   optional DPS check against a time limit and an optional **Sum** row that adds up its players, with the UHS, damage
-  taken and recovery time of you and your party (Settings → **DPS meter**). Like the table, it lists no more rows
-  than **Visible rows** and scrolls the rest.
+  taken and recovery time of you and your party (Settings → **DPS meter**). A **pace line** on the boss's HP bar shows
+  where his HP should be right now for him to die before his timer runs out and he enrages (the game's own timer, or
+  your Boss time limit). The bar also tells when he'll die at the pace so far or, when you're too slow, how long he'll
+  be enraged. Like the table, a fight lists no more rows than **Visible rows** and scrolls the rest.
 - Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the meter shows the boss fight going
   on, or the last one until the next pull, instead of the table of the whole map; a history entry shows its boss
   fight there too, and the bottom bar counts that boss fight (nothing before the map's first pull). The list of the
@@ -309,6 +311,8 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   top, over the rest of your force; a party member below the **Low HP ring** share of their HP (50 % at first) has a
   red ring that pulses instead of the blue one. With **Boss battles only** both go by HP during boss fights only, as
   HP is recorded only then.
+  At Ludra's Trial, when Eternal Ludra splits the floor into 36 squares, the map shows the one safe square in green in
+  its true size, with an arrow from you to it, and thin outlines of the others (read from raids before Season 2).
   Point at a player's icon to see their name, as Players in sight names them.
   **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as the
   Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and

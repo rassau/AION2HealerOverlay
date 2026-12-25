@@ -17,6 +17,10 @@ internal sealed class PacketPlayerGroupState
     // When each member's position last went into the journal.
     private readonly Dictionary<int, long> _positionJournaledAt = [];
 
+    // How far the server's clock is ahead of the capture's (ms), as the last round trip echo gave it (0x0336, every 10 s); 0
+    // until the first one. Not cleared by Reset.
+    public long ServerClockLeadMilliseconds { get; set; }
+
     // While the player is unknown: who last cast each skill (0x0238), and whom the own-skill packets (0x0138) pointed at.
     private readonly Dictionary<uint, (int SourceId, long At)> _lastCasters = [];
     private (int Id, int Matches) _ownSkillCaster;

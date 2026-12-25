@@ -761,6 +761,9 @@
                                   Loaded="FocusStatusBarMenuItemLoaded"
                                   Click="FocusStatusBarMenuItemClicked"
                                   ToolTip.Tip="{markups:Translate Settings_FocusStatusBarTip}" />
+                    </Menu>
+                    <Menu x:Name="MeterPaceLineMenu" Classes="SettingsMenu" />
+                    <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="PlayerNameSettingsMenuItem"
                                   Classes="FlyoutMenuItem FlyoutPanelRow SettingsRowItem"
                                   Loaded="PlayerNameSettingsMenuItemLoaded"

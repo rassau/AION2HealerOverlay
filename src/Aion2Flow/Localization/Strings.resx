@@ -87,7 +87,7 @@
   <data name="Settings_MainMetricVisibility_RecoveryTime" xml:space="preserve"><value>Recovery time (UHS ÷ damage taken while it counted) column</value></data>
   <data name="Settings_MainMetricVisibility_RecoveryTimeTip" xml:space="preserve"><value>Auto: shown while your character is a Cleric. A click goes through Auto, Show and Hide.</value></data>
   <data name="Settings_BossTimeLimit" xml:space="preserve"><value>Boss time limit</value></data>
-  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>With a limit, each boss fight shows the DPS still needed to kill the boss in time (its HP left ÷ the time left) against the group's DPS on it: green ahead, red behind, also in the bottom bar. Off at first.</value></data>
+  <data name="Settings_BossTimeLimitTip" xml:space="preserve"><value>With a limit, each boss fight shows the DPS still needed to kill the boss in time (its HP left ÷ the time left) against the group's DPS on it: green ahead, red behind, also in the bottom bar. A boss the game itself gives a time limit goes by that one. The pace line on the boss's HP bar uses this limit too, for the other bosses. Off at first.</value></data>
   <data name="Settings_BossTimeLimit_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecond" xml:space="preserve"><value>Bottom total DPS</value></data>
   <data name="Settings_MainMetricVisibility_TotalDamagePerSecondTip" xml:space="preserve"><value>The damage per second of everyone in the meter, added up, in its bottom bar. Shown at first.</value></data>
@@ -105,6 +105,8 @@
   <data name="Settings_FocusStatusBarTip" xml:space="preserve"><value>On (at first): at the top of the meter a bar for each boss in the fight, with its name, HP and stagger gauge, and under it the section of the boss fight going on. Off: neither; the fight waits in the list of boss fights below the table. With the Dungeon overview hidden, the section shows the fight going on, or the latest pull, even with the bar off.</value></data>
   <data name="Settings_FocusStatusBar_On" xml:space="preserve"><value>On</value></data>
   <data name="Settings_FocusStatusBar_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Settings_PaceLine" xml:space="preserve"><value>Pace line</value></data>
+  <data name="Settings_PaceLineTip" xml:space="preserve"><value>An upright line on a boss's HP bar (the Target status bar): where its HP would be now if the damage on it went in evenly and killed it just as its time limit runs out. HP left of the line: fast enough, and the bar says when the boss dies at the pace so far. Right of it: too slow, and the bar says how long the boss will be enraged at that pace. A boss the game gives a time limit goes by that one, every other by the Boss time limit under General; without one there's no line, only the time until the boss dies. Shown at first.</value></data>
   <data name="Settings_ShowPlayerNames" xml:space="preserve"><value>Name visibility</value></data>
   <data name="Settings_ShowPlayerNamesTip" xml:space="preserve"><value>Show (at first): character names. Hide: each player's class and a number instead (Cleric 1).</value></data>
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>Show</value></data>
@@ -228,6 +230,8 @@
   <data name="Settings_Map_PetRingWidthTip" xml:space="preserve"><value>How wide the gold rings round the pets' creatures are on the map, from 1 to 10 px. They grow outward, so the minimap's dot stays visible inside. 2 at first.</value></data>
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>Hidden Cubes</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>A small gold diamond on each Hidden Cube the server announced (within about 110 m of you), with a green arrow up beside it when the cube lies more than 3 m above you and a red one down when it lies more than 3 m below. Faded once the cube is out of your range (about 120 m away), as from then on the game doesn't say whether someone took it. Shown at first.</value></data>
+  <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>Ludra's safe square</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>At Ludra's Trial, which Eternal Ludra casts at about 50 % and again at about 24 % of his HP, the floor splits into 36 squares, and only those who stand on the safe one live through the hit 19 seconds later. The map shows that square in green from the moment the squares appear, in its true size and place, with an arrow from you to it, and thin outlines of the others; all of it over the players' icons. Shown at first.</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>Enemy players</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>Each enemy player in sight as their class's icon in red on a small dark disc, with a green arrow up beside it when they stand more than 3 m above you and a red one down when they stand more than 3 m below, as the cubes have. Who's an enemy goes as in Players in sight: in PvP areas such as the Abyss by the side the game sends; elsewhere by their faction or once they fought you or your group (battlefield teams can mix factions, so there an enemy of your faction counts as an ally until they fight, and a teammate of the other faction as an enemy). With Legion rings shown, a player of your legion among them (possible in battlefields, where teams can mix) has the same green ring round the icon as an ally of your legion. One whose last aimed skill went at you always shows and is drawn over everyone else; the others count towards Players shown. Players in stealth never show. Shown at first.</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>Allied players</value></data>
@@ -899,6 +903,9 @@
   <data name="BossFight_Staggers" xml:space="preserve"><value>staggered {0}×</value></data>
   <data name="BossFocus_Stagger" xml:space="preserve"><value>Stagger {0:N0} / {1:N0}</value></data>
   <data name="BossFocus_StaggerTip" xml:space="preserve"><value>Stagger gauge: stagger skills wear it down; at 0 the boss is staggered for about 5 s, then it refills.</value></data>
+  <data name="BossFocus_PaceTip" xml:space="preserve"><value>The line: where the boss's HP would be now if the damage on it went in evenly and killed it just as its time limit ({0}) runs out. HP left of it: fast enough, and "Dies in" says how long the boss has left at the pace so far. Right of it: too slow, and "Enrage" says how long the boss will be enraged at that pace.</value></data>
+  <data name="BossFocus_DiesIn" xml:space="preserve"><value>Dies in {0}</value></data>
+  <data name="BossFocus_Enrage" xml:space="preserve"><value>Enrage {0}</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeaders" xml:space="preserve"><value>Column headings</value></data>
   <data name="Settings_MainMetricVisibility_ColumnHeadersTip" xml:space="preserve"><value>The headings above the meter's columns: hover one for what it shows, click one to sort by it (again: the other way round). Shown at first.</value></data>
   <data name="ColumnHeader_Dps" xml:space="preserve"><value>DPS</value></data>

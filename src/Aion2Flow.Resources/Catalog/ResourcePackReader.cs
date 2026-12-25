@@ -41,10 +41,12 @@ internal static partial class ResourcePackReader
         var entry = ResourcePackManifest.GetLocale(language);
         var payload = LoadPackPayload(entry.ResourceName, ResourcePackDecoder.LocalePackKind, entry.UncompressedLength, entry.Checksum);
         var sections = ReadSections(payload);
+        var skillNames = ReadIntStringMap(RequireSection(sections, SectionId.SkillNames));
+        SkillRenames.Apply(language, skillNames);
 
         return new ResourceLocaleCatalog(
             language,
-            ReadIntStringMap(RequireSection(sections, SectionId.SkillNames)),
+            skillNames,
             ReadIntStringMap(RequireSection(sections, SectionId.NpcCatalogNames)),
             ReadUIntStringMap(RequireSection(sections, SectionId.MapNames)),
             ReadServerNames(RequireSection(sections, SectionId.ServerNames)));

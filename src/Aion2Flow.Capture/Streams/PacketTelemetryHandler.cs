@@ -12,6 +12,7 @@ internal static class PacketTelemetryHandler
             return false;
         }
 
+        context.SetServerClock(parsed.ServerUnixMilliseconds);
         if (context.ObserveProtocolRoundTrip(parsed.ClientSentMonotonicMilliseconds) is { } roundTripMilliseconds)
             context.Sink.AppendPing(context.CreateObservationSource(0x0336, packet.Length), roundTripMilliseconds);
         return context.MarkParsed();

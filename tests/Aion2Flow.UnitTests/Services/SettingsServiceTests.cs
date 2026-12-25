@@ -261,6 +261,30 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The pace line (build 151) is shown at first, also in a settings file from before it; hidden, it stays hidden through the
+    // other saves (each copies the settings first) and the next start.
+    [Fact]
+    public void The_Pace_Line_Is_Shown_At_First_And_Kept()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.True(new SettingsService(path).Current.ShowPaceLine);
+
+            var settings = new SettingsService(path);
+            settings.Update(static s => s.ShowPaceLine = false);
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.False(new SettingsService(path).Current.ShowPaceLine);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // The meter's Dungeon overview (build 135) is shown at first, also in a settings file from before it; hidden, it stays
     // hidden through the other saves (each copies the settings first) and the next start, by its own name.
     [Fact]
@@ -767,9 +791,9 @@ public sealed class SettingsServiceTests
     }
 
     // The map frame: off, its body the small minimap's map area (350 × 233), 299 m across its width (200 m in dungeons, a
-    // zoom of their own) and unstretched (100 % each way), the pets' creatures and the Hidden Cubes shown and at full
-    // opacity at first, also in a settings file from before it; as set, through the other saves (each copies the settings
-    // first) and the next start; its size, zooms and stretch within their bounds.
+    // zoom of their own) and unstretched (100 % each way), the pets' creatures, the Hidden Cubes and Ludra's safe square shown
+    // and at full opacity at first, also in a settings file from before it; as set, through the other saves (each copies the
+    // settings first) and the next start; its size, zooms and stretch within their bounds.
     [Fact]
     public void Map_Frame_Settings_Survive_Other_Saves()
     {
@@ -778,21 +802,21 @@ public sealed class SettingsServiceTests
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            static (bool, System.Drawing.Point?, int, int, int, int, int, int, bool, bool, int) Map(AppSettings s) =>
+            static (bool, System.Drawing.Point?, int, int, int, int, int, int, bool, bool, bool, int) Map(AppSettings s) =>
                 (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent, s.MapShowPets,
-                    s.MapShowCubes, s.MapOpacityPercent);
+                    s.MapShowCubes, s.MapShowSafeSquare, s.MapOpacityPercent);
             File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
-            Assert.Equal((false, (System.Drawing.Point?)null, 350, 233, 299, 200, 100, 100, true, true, 100), Map(new SettingsService(path).Current));
+            Assert.Equal((false, (System.Drawing.Point?)null, 350, 233, 299, 200, 100, 100, true, true, true, 100), Map(new SettingsService(path).Current));
 
             var settings = new SettingsService(path);
             settings.Update(static s =>
             {
                 (s.MapEnabled, s.MapPosition, s.MapWidth, s.MapHeight) = (true, new System.Drawing.Point(120, 80), 582, 388);
                 (s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (450, 120, 104, 97);
-                (s.MapShowPets, s.MapShowCubes, s.MapOpacityPercent) = (false, false, 60);
+                (s.MapShowPets, s.MapShowCubes, s.MapShowSafeSquare, s.MapOpacityPercent) = (false, false, false, 60);
             });
             settings.Update(static s => s.MaxVisibleCombatantRows = 8);
-            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 582, 388, 450, 120, 104, 97, false, false, 60), Map(new SettingsService(path).Current));
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 582, 388, 450, 120, 104, 97, false, false, false, 60), Map(new SettingsService(path).Current));
 
             settings.Update(static s => (s.MapWidth, s.MapHeight, s.MapMetersAcross, s.MapDungeonMetersAcross, s.MapStretchXPercent, s.MapStretchYPercent) = (10, 5_000, 20, 5_000, 10, 900));
             Assert.Equal((80, 2_000, 50, 1_500, 50, 150),
