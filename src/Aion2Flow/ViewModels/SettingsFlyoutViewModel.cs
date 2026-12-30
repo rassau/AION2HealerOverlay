@@ -35,6 +35,8 @@ public enum SettingsTab
     PvpRecap,
     PlayerList,
     Mvp,
+    LudraTrial,
+    NextMechanic,
     TwinLibrary,
     PlayerHistory,
     RotationExplorer,
@@ -307,6 +309,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PlayerRecapShowsForceMembers = persisted.PlayerRecapShowsForceMembers;
             PlayerRecapShowsJoinRequests = persisted.PlayerRecapShowsJoinRequests;
             CenterLineShown = persisted.CenterLineShown;
+            LudraTrialEnabled = persisted.LudraTrialEnabled;
+            LudraTrialSize = persisted.LudraTrialSize;
+            LudraTrialOpacityPercent = persisted.LudraTrialOpacityPercent;
+            NextMechanicEnabled = persisted.NextMechanicEnabled;
+            NextMechanicForecast = persisted.NextMechanicForecast;
+            NextMechanicToDoOnly = persisted.NextMechanicToDoOnly;
+            NextMechanicScalePercent = persisted.NextMechanicScalePercent;
+            NextMechanicOpacityPercent = persisted.NextMechanicOpacityPercent;
             PlayerHistoryScalePercent = persisted.PlayerHistoryScalePercent;
             PlayerHistoryOpacityPercent = persisted.PlayerHistoryOpacityPercent;
             DisabledFeatures = [.. persisted.DisabledFeatures];
@@ -931,6 +941,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string MvpKey = "Mvp";
     public const string RotationExplorerKey = "RotationExplorer";
     public const string PlayerRecapKey = "PlayerRecap";
+    public const string LudraTrialKey = "LudraTrial";
+    public const string NextMechanicKey = "NextMechanic";
     public const string PlayerHistoryKey = "PlayerHistory";
     public static readonly string[] ClickableFrames =
         [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, TwinLibraryKey,
@@ -994,7 +1006,13 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
     public static readonly string[] Frames =
-        [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, TwinLibraryKey, PlayerHistoryKey, RotationExplorerKey];
+        [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, LudraTrialKey, NextMechanicKey, TwinLibraryKey, PlayerHistoryKey,
+            RotationExplorerKey];
+
+    // Those a scene has: all but Ludra's Trial and Next mechanic, which come up by themselves once turned on. A scene saved
+    // before a frame came has it closed (SceneViewModel), so a workflow would switch them off as you enter the raid they're
+    // for.
+    public static readonly string[] SceneFrames = [.. Frames.Where(static frame => frame is not (LudraTrialKey or NextMechanicKey))];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -1038,7 +1056,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // nowhere (not by its title-bar button, a scene, a workflow or the tour) and does no work in the background; its own on
     // and off (GroupFrameEnabled and the like), fold and place stay for when it's on again.
     public static readonly string[] Features =
-        [GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, TwinLibraryKey, PlayerHistoryKey, RotationExplorerKey];
+        [GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, LudraTrialKey, NextMechanicKey, TwinLibraryKey, PlayerHistoryKey,
+            RotationExplorerKey];
 
     // Those switched off; the map's switch is MapFeature instead: Auto (a new install's) is on while AutoClass is a Cleric or
     // a Chanter.
@@ -1098,6 +1117,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool PlayerListFeatureEnabled { get => IsFeatureEnabled(PlayerListKey); set => SetFeatureEnabled(PlayerListKey, value); }
 
     public bool MvpFeatureEnabled { get => IsFeatureEnabled(MvpKey); set => SetFeatureEnabled(MvpKey, value); }
+
+    public bool LudraTrialFeatureEnabled { get => IsFeatureEnabled(LudraTrialKey); set => SetFeatureEnabled(LudraTrialKey, value); }
+
+    public bool NextMechanicFeatureEnabled { get => IsFeatureEnabled(NextMechanicKey); set => SetFeatureEnabled(NextMechanicKey, value); }
 
     public bool TwinLibraryFeatureEnabled { get => IsFeatureEnabled(TwinLibraryKey); set => SetFeatureEnabled(TwinLibraryKey, value); }
 
@@ -1218,7 +1241,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
         nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsMvpTab), nameof(IsScenesTab), nameof(IsWorkflowsTab),
-        nameof(IsRotationExplorerTab), nameof(IsPlayerHistoryTab))]
+        nameof(IsRotationExplorerTab), nameof(IsPlayerHistoryTab), nameof(IsLudraTrialTab), nameof(IsNextMechanicTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -1257,6 +1280,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public bool IsMvpTab { get => Tab == SettingsTab.Mvp; set => ShowTab(SettingsTab.Mvp, value); }
 
+    public bool IsLudraTrialTab { get => Tab == SettingsTab.LudraTrial; set => ShowTab(SettingsTab.LudraTrial, value); }
+
+    public bool IsNextMechanicTab { get => Tab == SettingsTab.NextMechanic; set => ShowTab(SettingsTab.NextMechanic, value); }
+
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
     public bool IsPlayerHistoryTab { get => Tab == SettingsTab.PlayerHistory; set => ShowTab(SettingsTab.PlayerHistory, value); }
@@ -1268,13 +1295,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         set => _settingsService.Update(s => s.SettingsWindowPosition = value);
     }
 
-    // Clicking the tab shown again leaves it shown.
-    private void ShowTab(SettingsTab tab, bool show, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    private void ShowTab(SettingsTab tab, bool show)
     {
         if (show)
             Tab = tab;
-        else if (Tab == tab)
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 
     partial void OnFightGraphsBestMetricChanged(Cloris.Aion2Flow.SceneRuntime.Stores.FightMetric value) => PersistSettings();
@@ -1646,6 +1670,35 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     // The centre line (build 146, CenterLineWindow): shown or hidden by its button in the meter's title line, kept as left.
     [ObservableProperty]
     public partial bool CenterLineShown { get; set; }
+
+    // The frame for Ludra's Trial (build 153, LudraTrialWindow): on or off, the size of its floor in px (its slider and the
+    // frame's corner grip) and its opacity, both saved once let go. Its window keeps its place itself.
+    [ObservableProperty]
+    public partial bool LudraTrialEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int LudraTrialSize { get; set; } = 300;
+
+    [ObservableProperty]
+    public partial int LudraTrialOpacityPercent { get; set; } = 100;
+
+    // The frame "Next mechanic" (build 154, NextMechanicWindow): on or off, whether it tells what comes next too or only what
+    // the server tells (build 155), whether it shows of an attack only what to do about it (build 157; both count at its next
+    // step), its size and its opacity. Its window keeps its place itself.
+    [ObservableProperty]
+    public partial bool NextMechanicEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool NextMechanicForecast { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool NextMechanicToDoOnly { get; set; }
+
+    [ObservableProperty]
+    public partial int NextMechanicScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int NextMechanicOpacityPercent { get; set; } = 100;
 
     [ObservableProperty]
     public partial int PlayerHistoryScalePercent { get; set; } = 100;
@@ -2324,6 +2377,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnCenterLineShownChanged(bool value) => PersistSettings();
 
+    partial void OnLudraTrialEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnNextMechanicEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnNextMechanicForecastChanged(bool value) => PersistSettings();
+
+    partial void OnNextMechanicToDoOnlyChanged(bool value) => PersistSettings();
+
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
     partial void OnGroupFrameArrowSideChanged(GroupFrameSide value) => PersistSettings();
@@ -2744,6 +2805,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.PlayerRecapShowsForceMembers = PlayerRecapShowsForceMembers;
             s.PlayerRecapShowsJoinRequests = PlayerRecapShowsJoinRequests;
             s.CenterLineShown = CenterLineShown;
+            s.LudraTrialEnabled = LudraTrialEnabled;
+            s.LudraTrialSize = LudraTrialSize;
+            s.LudraTrialOpacityPercent = LudraTrialOpacityPercent;
+            s.NextMechanicEnabled = NextMechanicEnabled;
+            s.NextMechanicForecast = NextMechanicForecast;
+            s.NextMechanicToDoOnly = NextMechanicToDoOnly;
+            s.NextMechanicScalePercent = NextMechanicScalePercent;
+            s.NextMechanicOpacityPercent = NextMechanicOpacityPercent;
             s.PlayerHistoryScalePercent = PlayerHistoryScalePercent;
             s.PlayerHistoryOpacityPercent = PlayerHistoryOpacityPercent;
             s.DisabledFeatures = [.. DisabledFeatures];

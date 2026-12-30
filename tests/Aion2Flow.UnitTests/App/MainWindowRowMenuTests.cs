@@ -8,7 +8,7 @@ using Cloris.Aion2Flow.Views;
 
 namespace Cloris.Aion2Flow.Tests.App;
 
-// A meter row's menu (MainWindow.OfferRowMenu) and its column heads dragged (MeterGeometry.AttachColumnDrag), on a row and
+// A meter row's menu (MainWindow.OfferRowMenu), a boss fight's (OfferReviewMenu) and its column heads dragged (MeterGeometry.AttachColumnDrag), on a row and
 // heads laid out as the meter's templates have them (the meter itself isn't built in tests).
 [Collection(AvaloniaTestCollection.Name)]
 public sealed class MainWindowRowMenuTests
@@ -137,6 +137,54 @@ public sealed class MainWindowRowMenuTests
                 Assert.Equal(300, Assert.Single(fixture.ViewModel.DetailsPopOuts).CombatantId);
                 Assert.Null(fixture.ViewModel.SelectedCombatant);
                 Assert.Equal(0, fixture.ViewModel.CombatantDetails.SelectedCombatantId);
+            }
+            finally
+            {
+                menu?.Hide();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // A right-click on a boss fight's title bar offers the review of this pull and that of all of them, by how many there
+    // are; each opens its own.
+    [Fact]
+    public void Right_Click_On_A_Boss_Fights_Title_Bar_Offers_Its_Reviews()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var title = new TextBlock { Text = "Boss" };
+            var bar = new Button { Content = title, Width = 200, Height = 22 };
+            MenuFlyout? menu = null;
+            var opened = new List<bool>();
+            bar.ContextRequested += (_, e) => menu = MainWindow.OfferReviewMenu(bar, e, localization, 3, opened.Add);
+            var window = new Window
+            {
+                Content = bar,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = new PixelPoint(100, 100),
+            };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var request = new ContextRequestedEventArgs();
+                title.RaiseEvent(request);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(request.Handled);
+                MenuItem[] items = [.. menu!.Items.Cast<MenuItem>()];
+                Assert.Equal([localization["BossReview_Pull"], string.Format(localization["BossReview_AllPulls"], 3)], items.Select(static item => item.Header));
+
+                foreach (var item in items)
+                    item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal([false, true], opened);
             }
             finally
             {

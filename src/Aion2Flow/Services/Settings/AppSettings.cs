@@ -732,6 +732,51 @@ public sealed class AppSettings
     // from before it.
     public bool CenterLineShown { get; set; }
 
+    // The frame for Ludra's Trial (build 153, the user's wish of 28 Dec 2026; LudraTrialWindow), off at first, also in a
+    // settings file from before it: its top left corner, the size of its floor (as wide as tall) and its opacity.
+    public bool LudraTrialEnabled { get; set; }
+
+    public Point? LudraTrialPosition { get; set; }
+
+    public int LudraTrialSize { get; set => field = Math.Clamp(value, 100, 1000); } = 300;
+
+    public int LudraTrialOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The frame "Next mechanic" (build 154, the user's wish of 28 Dec 2026; NextMechanicWindow), off at first, also in a
+    // settings file from before it: its top left corner, its size and its opacity.
+    public bool NextMechanicEnabled { get; set; }
+
+    // Whether it also tells what comes next, worked out from the fights it knows, or only what the server tells (build 155,
+    // the user's wish of 28 Dec 2026); on at first, also in a settings file from before it.
+    public bool NextMechanicForecast { get; set; } = true;
+
+    // Whether it shows of an attack only what to do about it, not its name (build 157, the user's wish of 28 Dec 2026); off at
+    // first.
+    public bool NextMechanicToDoOnly { get; set; }
+
+    public Point? NextMechanicPosition { get; set; }
+
+    public int NextMechanicScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int NextMechanicOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    // The bosses' attacks in that frame (build 156, the user's wish of 28 Dec 2026), changed by BossMechanics only: names of
+    // the player's own and their ticks, whether the frame shows an attack, each by its number; one without goes by what the
+    // overlay comes with. And the attacks met that it doesn't come with, by boss, in the order met.
+    public Dictionary<int, string> BossAttackNames { get; set => field = value ?? []; } = [];
+
+    public Dictionary<int, bool> BossAttacksShown { get; set => field = value ?? []; } = [];
+
+    public List<BossMet> BossesMet { get; set => field = value?.OfType<BossMet>().ToList() ?? []; } = [];
+
+    // A boss's review (build 158, the user's wish of 29 Dec 2026), as the last choice made in one: the players down the side
+    // instead of the attacks, how its cells are coloured, and by the damage instead of the deaths.
+    public bool BossReviewPlayersDown { get; set; }
+
+    public BossReviewColours BossReviewColours { get; set => field = Enum.IsDefined(value) ? value : BossReviewColours.MaxPerPlayer; }
+
+    public bool BossReviewByDamage { get; set; }
+
     // The rotation explorer's window: its top left corner, its body's size (the corner grip), its scale and opacity.
     public Point? RotationExplorerPosition { get; set; }
 

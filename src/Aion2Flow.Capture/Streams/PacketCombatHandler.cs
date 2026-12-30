@@ -11,6 +11,7 @@ internal static class PacketCombatHandler
 {
     public static bool Parse0438ValuePacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
     {
+        FixBySquare(packet, ref context);
         if (Packet0438DamageParser.TryParse(packet, out var parsed))
         {
             var observation = new CombatWireObservation
@@ -35,6 +36,8 @@ internal static class PacketCombatHandler
             };
 
             context.Sink.AppendCombatWireObservation(context.CreateObservationSource(0x0438, packet.Length), parsed.SourceId, parsed.TargetId, in observation);
+            if (parsed.TargetId == context.LocalPlayerId && parsed.Damage > 0)
+                context.TellBossCast(BossCasts.Step.HitsYou, parsed.SourceId, parsed.BodySkillVariantRaw, parsed.Damage);
 
             return context.MarkParsed();
         }
@@ -58,6 +61,28 @@ internal static class PacketCombatHandler
 
         context.Sink.RegisterCompactValue0438(context.CreateObservationSource(0x0438, packet.Length), compactSignal.TargetId, compactSignal.SourceId, compactSignal.BodySkillVariantRaw, compactSignal.Marker, compactSignal.LayoutTag, compactSignal.Type);
         return context.MarkParsed();
+    }
+
+    // A square of Ludra's Trial that strikes you says you stand on it (NpcSight.StruckYou), which your auras often don't
+    // while you run there. In it already (3 m from its middle each way) you stay where you are, as of now; else it's the
+    // spot in it nearest to your last one, a metre in from its sides, at your height. While a dash of yours shows where it
+    // lands, still ahead (PlayerPositions.Dashed), the square you leave says nothing.
+    private static void FixBySquare(ReadOnlySpan<byte> packet, ref PacketParseContext context)
+    {
+        // Every layout of a 0x0438 begins alike: who's struck, two fields, who strikes.
+        var reader = new PacketSpanReader(packet);
+        if (!reader.TryReadVarInt(out _) || !reader.TryAdvance(2) || !reader.TryReadVarInt(out var struck) || struck != context.LocalPlayerId || struck <= 0 ||
+            !reader.TryReadVarInt(out _) || !reader.TryReadVarInt(out _) || !reader.TryReadVarInt(out var by) ||
+            !PacketStateHandler.IsStreamFrame(context.CurrentStructurePath) || NpcSight.StruckYou(by, context.TimestampMilliseconds) is not { } middle)
+            return;
+
+        if (!PlayerPositions.TryGet(struck, out var last))
+            last = new(middle, 0);
+        if (last.AtMilliseconds > context.TimestampMilliseconds)
+            return;
+
+        var (off, reach) = (Vector3.Abs(last.Position - middle), new Vector3(200, 200, float.PositiveInfinity));
+        context.FixOwnPosition(0x0438, packet.Length, off.X < 300 && off.Y < 300 ? last.Position : Vector3.Clamp(last.Position, middle - reach, middle + reach));
     }
 
     public static bool ParsePeriodicValuePacket(ReadOnlySpan<byte> packet, ref PacketParseContext context)
@@ -143,6 +168,7 @@ internal static class PacketCombatHandler
         }
 
         context.RememberCast(parsed.SourceId, parsed.BodyCodeRaw);
+        context.TellBossCast(BossCasts.Step.GoesOff, parsed.SourceId, unchecked((int)parsed.BodyCodeRaw));
         context.Sink.RegisterCompactControl0238(
             context.CreateObservationSource(0x0238, packet.Length),
             parsed.SourceId,

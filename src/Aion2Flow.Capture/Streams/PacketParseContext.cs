@@ -1,4 +1,5 @@
 using Cloris.Aion2Flow.Protocol.Packets;
+using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
 
 namespace Cloris.Aion2Flow.Capture.Streams;
@@ -74,15 +75,27 @@ internal ref struct PacketParseContext(
     // as PlayerPositions.UpdateEntity keeps it (a loose fix only while no exact one is under 2 s old), then, if kept,
     // into the journal (buff ranges, the history) and the cube check, as your auras' are. Only frames as the stream
     // brings them: a slice the parser tries out could hold anything. Where the server stops you (0x1638, 0x3E37, 0x3F37)
-    // is a halt: your position never runs on past it.
+    // or a square of Ludra's Trial strikes you (0x0438) is a halt: your position never runs on past it.
     public readonly void FixOwnPosition(ushort opcode, int payloadLength, System.Numerics.Vector3 position, bool loose = false)
     {
         if (LocalPlayerId <= 0 || !MapPosition.IsOnMap(position) || !PacketStateHandler.IsStreamFrame(CurrentStructurePath) ||
-            !PlayerPositions.UpdateEntity(LocalPlayerId, position, TimestampMilliseconds, loose, halt: opcode is 0x1638 or 0x3E37 or 0x3F37))
+            !PlayerPositions.UpdateEntity(LocalPlayerId, position, TimestampMilliseconds, loose, halt: opcode is 0x0438 or 0x1638 or 0x3E37 or 0x3F37))
             return;
 
         JournalPosition(opcode, payloadLength, LocalPlayerId, position);
         HiddenCubes.Approached(position, TimestampMilliseconds);
+    }
+
+    // A step of an NPC's cast, or its hit on you (value: the cast's length in ms, the damage), with what's known of the NPC,
+    // for the frame "Next mechanic" (BossCasts). Only frames as the stream brings them, as for your position.
+    public readonly void TellBossCast(BossCasts.Step step, int entityId, int skill, int value = 0)
+    {
+        if (!BossCasts.Wants(skill) || !PacketStateHandler.IsStreamFrame(CurrentStructurePath))
+            return;
+
+        Sink.TryGetNpcRuntimeState(entityId, out var npc);
+        BossCasts.Add(new BossCasts.Cast(step, entityId, npc.NpcCode ?? 0, npc.Kind == NpcKind.Boss, skill, TimestampMilliseconds, value,
+            npc is { Hp: long hp, MaxHp: > 0 and long max } ? 100d * hp / max : 100));
     }
 
     public readonly void JournalCharacterPosition(ushort opcode, int payloadLength, long characterId, System.Numerics.Vector3 position)

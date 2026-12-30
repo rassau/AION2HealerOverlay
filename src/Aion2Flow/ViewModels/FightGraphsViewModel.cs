@@ -40,7 +40,9 @@ internal sealed record FightGraphSource(
     // One character's other ids and the row each counts under (SameCharacterIds), for whom the sum line adds up.
     IReadOnlyDictionary<int, int> SamePlayers,
     // The tutorial's demo fight: shown like any, never stored.
-    bool IsTutorial = false);
+    bool IsTutorial = false,
+    // One run of the map, 0 outside instances: the boss review looks for its other entries by it.
+    uint MapInstanceId = 0);
 
 // A legend entry: a curve (or in the overview a metric) to show or hide.
 public sealed partial class FightGraphLegendItem(string key, Color color, bool isArea, bool isShown, Action<FightGraphLegendItem> changed, bool isDotted = false) : ObservableObject
@@ -316,13 +318,10 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string? StoreStatus { get; set; }
 
-    // Clicking a checked tab again leaves it checked.
-    private void ShowTab(FightGraphsTab tab, bool show, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    private void ShowTab(FightGraphsTab tab, bool show)
     {
         if (show)
             Tab = tab;
-        else if (Tab == tab)
-            Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 
     partial void OnTabChanged(FightGraphsTab value)

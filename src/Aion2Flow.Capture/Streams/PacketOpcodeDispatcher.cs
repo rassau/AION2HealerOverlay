@@ -101,8 +101,9 @@ internal static class PacketOpcodeDispatcher
             (0x00, 0x8d) => PacketStateHandler.ParseRemainHpPacket(packet, ref context),
             (0x21, 0x8d) => PacketStateHandler.ParseBattleTogglePacket(packet, ref context),
             (0x05, 0xe0) => PacketStateHandler.ParseStaggerGauge05E0Packet(packet, ref context),
-            // Frames that may say where you stand, read for that (ParseOwnPositionPacket); they go on to the arrival's backup.
-            (0x03 or 0x09 or 0x0e or 0x16 or 0x1c, 0x38) or (0x3e or 0x3f, 0x37) => PacketIdentityHandler.ParseOwnPositionPacket(packet, reader.Offset, ref context),
+            // Frames that may say where you stand or that a cast begins or is broken off, read for that
+            // (ParseOwnPositionPacket); they go on to the arrival's backup.
+            (0x03 or 0x09 or 0x0c or 0x0e or 0x16 or 0x1c, 0x38) or (0x3e or 0x3f, 0x37) => PacketIdentityHandler.ParseOwnPositionPacket(packet, reader.Offset, ref context),
             // A force member's position: only GroupLeaves reads it, on the way above (whose it is); it can hold where a member
             // lands, so it's kept from the arrival's backup below.
             (0x2c, 0x96) => false,

@@ -19,7 +19,8 @@ internal static class CardFlyout
         var chosen = -1;
         var asked = new TaskCompletionSource<int>();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        var card = new StackPanel { Spacing = 8, MaxWidth = 320, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, buttons } };
+        // As wide as its buttons need: three German ones are wider than the text may be.
+        var card = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Left }, buttons } };
         var flyout = Create(card);
         for (var i = 0; i < answers.Length; i++)
         {
@@ -63,7 +64,7 @@ internal static class CardFlyout
     }
 
     // Enter, or clicking elsewhere, keeps the text (keep gets it when it changed); only Escape drops it.
-    public static void EditText(Control anchor, string? text, int maxLength, Action<string?> keep, double minWidth = 228,
+    public static Flyout EditText(Control anchor, string? text, int maxLength, Action<string?> keep, double minWidth = 228,
         PlacementMode placement = PlacementMode.BottomEdgeAlignedLeft)
     {
         var textBox = new TextBox
@@ -94,5 +95,6 @@ internal static class CardFlyout
                 keep(textBox.Text);
         };
         flyout.ShowAt(anchor);
+        return flyout;
     }
 }

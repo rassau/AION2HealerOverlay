@@ -68,16 +68,16 @@
                         Classes="DetailDirectionTabs"
                         Orientation="Horizontal"
                         Spacing="2">
-                <ToggleButton Classes="DetailDirectionTab"
+                <controls:Tab Classes="DetailDirectionTab"
                               IsChecked="{Binding IsOutgoingSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Outgoing}" />
-                <ToggleButton Classes="DetailDirectionTab"
+                <controls:Tab Classes="DetailDirectionTab"
                               IsChecked="{Binding IsIncomingSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Incoming}" />
-                <ToggleButton Classes="DetailDirectionTab"
+                <controls:Tab Classes="DetailDirectionTab"
                               IsChecked="{Binding IsBuffsSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Buffs}" />
-                <ToggleButton Classes="DetailDirectionTab"
+                <controls:Tab Classes="DetailDirectionTab"
                               IsVisible="{Binding ShowsTwinTab}"
                               IsChecked="{Binding IsTwinSelected, Mode=TwoWay}"
                               Content="{markups:Translate Direction_Twin}" />

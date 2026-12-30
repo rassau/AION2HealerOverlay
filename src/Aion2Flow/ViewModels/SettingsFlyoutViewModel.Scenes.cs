@@ -66,6 +66,8 @@ public sealed partial class SettingsFlyoutViewModel
         PlayerListKey => "PlayerList_Title",
         MvpKey => "Mvp_Title",
         PlayerRecapKey => "PlayerRecap_Title",
+        LudraTrialKey => "LudraTrial_Title",
+        NextMechanicKey => "NextMechanic_Title",
         TwinLibraryKey => "TwinLibrary_Title",
         PlayerHistoryKey => "PlayerHistory_Title",
         RotationExplorerKey => "RotationExplorer_Title",
@@ -91,7 +93,7 @@ public sealed partial class SettingsFlyoutViewModel
     {
         var saved = _settingsService.Current;
         var scene = new FrameScene();
-        foreach (var frame in Frames)
+        foreach (var frame in SceneFrames)
         {
             var position = _framePlacements.TryGetValue(frame, out var placement) ? placement.Corner() : StoredPosition(saved, frame);
             scene.Frames[frame] = new SceneFrame
@@ -308,7 +310,7 @@ public sealed partial class SettingsFlyoutViewModel
     private SceneViewModel? FindScene(int id) => Scenes.FirstOrDefault(scene => scene.Id == id);
 
     // A frame whose feature is switched off counts as off, whatever its own switch says.
-    private bool IsFrameOn(string frame) => IsFeatureEnabled(frame) && frame switch
+    internal bool IsFrameOn(string frame) => IsFeatureEnabled(frame) && frame switch
     {
         MeterKey => MeterShown,
         GroupFrameKey => GroupFrameEnabled,
@@ -321,6 +323,8 @@ public sealed partial class SettingsFlyoutViewModel
         PlayerListKey => PlayerListEnabled,
         MvpKey => MvpEnabled,
         PlayerRecapKey => PlayerRecapEnabled,
+        LudraTrialKey => LudraTrialEnabled,
+        NextMechanicKey => NextMechanicEnabled,
         TwinLibraryKey => _framePlacements.ContainsKey(TwinLibraryKey),
         PlayerHistoryKey => _framePlacements.ContainsKey(PlayerHistoryKey),
         RotationExplorerKey => _framePlacements.ContainsKey(RotationExplorerKey),

@@ -36,12 +36,12 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 
 Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map), the PvP death recap's
 (a tombstone), Players in sight's (radio waves: a dot between two pairs of arcs), the MVP frame's (a trophy), the
-player recap's (a person with a tick) and the centre line's (a vertical line between two arrows: it shows a thin vertical
-line through the middle of the game's screen, on top of the game, the mouse going through it) follow 6; the player
-history's button (a book with a person) and the rotation explorer's (a small tree) follow 7. The gear (the settings) and
-the hand, which the picture shows at the bottom bar's left and right ends, now sit between 9 and 10, the gear first, as
-on every frame; the hand's old place holds the grip that sets how wide the meter is and how tall it may grow (see
-"Meter" below).
+player recap's (a person with a tick), the centre line's (a vertical line between two arrows: it shows a thin vertical
+line through the middle of the game's screen, on top of the game, the mouse going through it), Ludra's Trial's (a square
+cut into nine) and Next mechanic's (a numbered list) follow 6; the player history's button (a book with a person) and the
+rotation explorer's (a small tree) follow 7. The gear (the settings) and the hand, which the picture shows at the bottom
+bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's old place holds the
+grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -93,6 +93,13 @@ Turned on under Settings → **Group frame**:
   where his HP should be right now for him to die before his timer runs out and he enrages (the game's own timer, or
   your Boss time limit). The bar also tells when he'll die at the pace so far or, when you're too slow, how long he'll
   be enraged. Like the table, a fight lists no more rows than **Visible rows** and scrolls the rest.
+- A right-click on a boss fight's title bar opens its **review**, for this pull or for all of that boss's pulls in the
+  run (also those in other history entries): a table with the attacks of the boss and his adds down the side and the
+  players across the top, each cell with the damage the player took from the attack and, in brackets, how often it killed
+  them. So you see who needs help with what. The first rows are each player's DPS, DPS alive and time alive. **Switch
+  sides** puts the players down the side instead. The cells are coloured by deaths or by damage: the redder, the closer to
+  the player's highest value, or as a colour map from green over yellow to red, per player, per attack or over the whole
+  table. The attacks have the names from the Next mechanic frame's list, your own included.
 - Turn off **Dungeon overview** (Settings → **DPS meter**, shown at first) and the meter shows the boss fight going
   on, or the last one until the next pull, instead of the table of the whole map; a history entry shows its boss
   fight there too, and the bottom bar counts that boss fight (nothing before the map's first pull). The list of the
@@ -256,8 +263,9 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 ### Frames and navigation
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
-  Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame and the player recap
-  on or off, and opens the digital twin library, the player history and the rotation explorer.
+  Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame, the player recap,
+  Ludra's Trial and Next mechanic on or off, and opens the digital twin library, the player history and the rotation
+  explorer.
 - Each of those features has a switch at the top of its settings tab, **Enabled** or **Disabled** (the player
   history's covers the player recap too; the meter has none). Disabled, its button leaves the title bar and it closes,
   it does no work in the background, scenes, workflows and the tutorial leave it alone, and its tab shows only the
@@ -269,9 +277,10 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
   that opens its tab of the settings (the player recap's and the player history's open the one tab they share); the
   meter has its gear and hand there too. With **Title line always clickable** (on for the meter at first) a frame's
-  title line takes clicks then anyway, to give the overlay focus. A click on the title line minimizes the frame while
-  the overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it brings
-  them all back (Settings → **Hotkeys**).
+  title line takes clicks then anyway, to give the overlay focus. Ludra's Trial and Next mechanic have no hand and
+  neither of these two settings: they never take clicks while the game has focus. A click on the title line minimizes the
+  frame while the overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it
+  brings them all back (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
   scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**),
@@ -279,7 +288,8 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   battlefield (Settings → **Scenes** and **Workflows**). A scene can close the meter too, which hides it while the
   overlay runs on (as Settings → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen and
   another, by its shortcut or a workflow, bring everything back. The meter shows again whenever the overlay starts,
-  and when you start the overlay again while it runs.
+  and when you start the overlay again while it runs. Scenes leave Ludra's Trial and Next mechanic as they are, so that
+  none turns them off as you enter a raid.
 - The skill monitor frames a skill in violet while its debuff is on your target, with the time it has left; in its
   settings, hovering a skill shows what it does.
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →
@@ -312,7 +322,7 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   red ring that pulses instead of the blue one. With **Boss battles only** both go by HP during boss fights only, as
   HP is recorded only then.
   At Ludra's Trial, when Eternal Ludra splits the floor into 36 squares, the map shows the one safe square in green in
-  its true size, with an arrow from you to it, and thin outlines of the others (read from raids before Season 2).
+  its true size, with an arrow from you to it, and thin outlines of the others.
   Point at a player's icon to see their name, as Players in sight names them.
   **Calibrate** rings every monster in sight that the minimap shows a dot for (not the level-1 critters such as the
   Shadow Spiders), to line the frame up with the minimap's white dots, and shows a zoom and a stretch left-right and
@@ -352,6 +362,29 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   large and the next two below, each with their character picture from the game's official website (their class icon
   without one). The damage is the meter's for that fight; the distance comes from the positions the game sends, so it
   reads short for classes with few auras.
+- A frame for **Ludra's Trial** (the square cut into nine in the meter's title bar), off at first: once on, it comes up
+  by itself when Eternal Ludra splits the floor into 36 squares and shows them from above, north up like the minimap: the
+  safe one in green, you as a white dot and a line from you to it (dot and line faded while your position is a few
+  seconds old, left out while it isn't known). The safe square is filled in while it protects you, which it does only
+  once one of the trial's waves (about 4, 8, 11 and 15 seconds in) has hit it with someone standing on it. The frame goes
+  when the squares do and works without the map frame. Between the trials nothing of it shows while the game has focus;
+  while the overlay has focus it shows an empty floor to drag into place and to size by its bottom right corner or with
+  **Size** (Settings → **Ludra's Trial**, its opacity too). Folded with its eye it still comes up.
+- A **Next mechanic** frame (the numbered list in the meter's title bar), off at first: in a boss fight it tells what the
+  boss is casting, in gold and with the time until it lands (the server announces the cast, so that's certain), and
+  between his casts what comes next, worked out from recorded fights, as most bosses go by a script: in white it's
+  usually right, dimmed and with a question mark it's only a guess. The rows below tell what follows, or what else it
+  may be, and what landed last, with the damage its hits did to you. A boss the overlay has no recorded fight of shows
+  what he casts, and what comes next from your second pull on, until you close the overlay. The game calls most of its
+  bosses' attacks just "Attack", so most names are ours: the attack, then, after a colon, what to do about it, such as
+  "Stomp: jump twice". One without a name goes by its number, such as "Attack 1606140", the same in every run until a game
+  update changes it. Between the fights, and in them while it's folded, nothing of the frame shows while the game has
+  focus; while the overlay has focus it shows an empty body to drag into place. Settings → **Next mechanic** has its scale
+  and opacity; with **Show what comes next** off there, the frame tells only what's certain: what the boss is casting and
+  what landed last; with **Show only what to do** on, it shows just "jump twice" of a name, except for what landed last.
+  The list below, by kind of dungeon (Expedition, Transcendence, Sanctuary), dungeon and kill order, picks for each boss
+  which attacks the frame shows and counts down to, and lets you rename them. New bosses and attacks join it as you meet
+  them, and **Export** and **Import** pass your names and ticks on to others.
 
 ### Game data and languages
 
@@ -420,17 +453,17 @@ from 1.0.75 on with a short version first.
 - Use the reset button or your configured global shortcut to end the current encounter and start a fresh one.
 - Select a combatant to open detailed outgoing/incoming statistics and skill breakdowns.
 - Open **Settings** (the gear in the meter's title bar) for a window with tabs down the left for general settings, the
-  hotkeys, scenes, workflows, every frame's scale and opacity (the map frame has no scale) and where it takes clicks
-  while the game has focus, sounds and the system (packet recording, updates, patch notes), and beside them the
-  **Frames** column with a tab for each frame and window: the meter, the group frame, the skill monitor, the fight
-  graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame,
-  the digital twin library, the player history (with the player recap) and the rotation explorer. A frame's own gear
-  opens its tab, and every setting explains itself on hover.
+  hotkeys, scenes, workflows, every frame's scale and opacity (the map frame has no scale, Ludra's Trial a size
+  instead) and where it takes clicks while the game has focus, sounds and the system (packet recording, updates, patch
+  notes), and beside them the **Frames** column with a tab for each frame and window: the meter, the group frame, the
+  skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap, Players
+  in sight, the MVP frame, Ludra's Trial, Next mechanic, the digital twin library, the player history (with the player
+  recap) and the rotation explorer. A frame's own gear opens its tab, and every setting explains itself on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;
   Settings → **Visuals** or **DPS meter**): a click there gives the overlay focus. A shortcut switches the hand's
-  setting too (Settings → **Hotkeys**), and Settings → **General** has it for every frame.
+  setting too (Settings → **Hotkeys**), and Settings → **General** has it for every frame with a hand.
 - Open **History** to inspect, export or import an encounter. Its play button opens the experimental timeline playback.
 
 Encounter history is kept in memory while the overlay runs; export an entry to keep it (a `.aion2heal` file; exports

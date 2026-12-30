@@ -41,6 +41,12 @@ internal sealed class DetailsPanel(CombatantDetailsFlyoutViewModel view)
     public (int ServerId, string Name)? TwinShown { get; set; }
 }
 
+// What a frame of its own holds (DetailsPopOutWindow), a player's details or a boss's review: its title line.
+public interface IFrameContent
+{
+    string? FrameTitle { get; }
+}
+
 // What a frame shows (MainViewModel.DetailsTargetOf): the history entry (null: live), its encounter, the boss fight (-1: the
 // whole entry) and the player.
 internal readonly record struct DetailsTarget(ArchivedEncounterRecord? Record, Guid EncounterId, int FightIndex, int CombatantId);

@@ -146,7 +146,7 @@ public sealed class SettingsWindowTests
     }
 
     // A feature's switch on top of its tab (build 138, the user's wish of 18 Dec 2026), above the scrolling page, on each of
-    // the 12 features' tabs: named as the tab, Enabled and ticked at first, with its hover text. A click disables the
+    // the 14 features' tabs: named as the tab, Enabled and ticked at first, with its hover text. A click disables the
     // feature, kept (not while the tour runs); its tab then shows only the switch, its name greys in the Frames column
     // (still a tab to click), and its rows elsewhere hide: General's loot bag and its Clickable without focus row, its
     // Visuals and Audio sections; a scene's row of it greys. Enabled again, all is back. The skill monitor disabled makes
@@ -2035,7 +2035,7 @@ public sealed class SettingsWindowTests
                 var shortcut = view.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("SettingsHotkeyRow") && border.DataContext == scene && border.IsEffectivelyVisible);
                 Assert.Equal(localization["Scenes_ShortcutTip"], ToolTip.GetTip(shortcut));
                 var states = view.GetVisualDescendants().OfType<ToggleButton>().Where(static toggle => toggle.Parent is StackPanel panel && panel.Classes.Contains("SceneStates")).ToArray();
-                Assert.Equal(3 * SettingsFlyoutViewModel.Frames.Length, states.Length);
+                Assert.Equal(3 * SettingsFlyoutViewModel.SceneFrames.Length, states.Length);
                 Assert.All(states, toggle => Assert.Equal(localization["Scenes_StateTip"], ToolTip.GetTip(toggle)));
 
                 var (overwrite, positions, delete) = (row[1], row[2], row[4]);

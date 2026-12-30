@@ -19,9 +19,9 @@ internal sealed class OwnHeading
     // Also the map frame's rule for a cube's arrow up or down (MapViewModel).
     internal const double SameLevelMeters = 3;
     // Ours comes from the auras we cast and, now and then, from what the game says as it aims a skill at us, stops or moves
-    // us, or puts us on a map (PacketParseContext.FixOwnPosition). Up to 2 s old it's where we are; on the move (7-25 m/s)
-    // an older one is soon 15 m and more off, so up to 10 s it's a guess (arrow and distance faded), then nothing: no
-    // arrow, no range.
+    // us, puts us on a map or strikes us at Ludra's Trial (PacketParseContext.FixOwnPosition). Up to 2 s old it's where we
+    // are; on the move (7-25 m/s) an older one is soon 15 m and more off, so up to 10 s it's a guess (arrow and distance
+    // faded), then nothing: no arrow, no range.
     private const long OwnPositionFreshMilliseconds = 2_000;
     private const long OwnPositionGuessMilliseconds = 10_000;
     // While you move the server sends your position about once a second, so the map and every distance jumped by your
@@ -111,10 +111,10 @@ internal sealed class OwnHeading
     }
 
     // How far you went on since your newest fix: at the speed from the fix before it (0.3-2 s older), at full speed,
-    // then slowing to a stop (RunOnSeconds), on the map plane (the height held). None between looser fixes, past where
-    // the server stopped you (a halt; the next fix runs on from it), under 3 or over 60 m/s, or from a fix taken before
-    // your last dash landed (its predicted landing shows as it is). Only for showing: the capture never sees it, and
-    // the freshness stays the fix's.
+    // then slowing to a stop (RunOnSeconds), on the map plane (the height held). None between looser fixes, past a halt
+    // (PlayerPositions.Fix; the next fix runs on from it), under 3 or over 60 m/s, or from a fix taken before your last
+    // dash landed (its predicted landing shows as it is). Only for showing: the capture never sees it, and the freshness
+    // stays the fix's.
     // ponytail: no guard of its own for a map change, where your id mostly stays (129 of 135): of the 52 arrivals with a
     // fix of yours in the 2 s before, 48 came after a respawn aura on the new spot (0 m apart) and 4 faster than 60 m/s,
     // so none ran on. Hold a pair whose older fix came before the arrival if one ever does.

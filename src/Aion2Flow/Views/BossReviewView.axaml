@@ -1,0 +1,166 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+             xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
+             xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             x:Class="Cloris.Aion2Flow.Views.BossReviewView"
+             x:DataType="vm:BossReviewViewModel">
+    <!-- A boss's review (BossReviewViewModel): the attacks down, the players across, or the other way round. Styled by its
+         window's OverlayTheme, whose brushes it finds by DynamicResource alone, as it's made before it's in the window; the
+         widths and heights are BossReviewView.SizeFor's too. -->
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:BossReviewLabel">
+            <TextBlock Classes="OverlayPrimaryText ReviewLabel" Text="{Binding Text}" ToolTip.Tip="{Binding Tip}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:BossReviewPlayer">
+            <controls:PcDisplay Margin="4,0,0,0"
+                                IconSize="16"
+                                controls:DisplayContextProvider.DisplayContext="{Binding Context}"
+                                EntityId="{Binding Id}" />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <UserControl.Styles>
+        <Style Selector="Border.ReviewRow">
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.ReviewRow:pointerover">
+            <Setter Property="Background" Value="{DynamicResource OverlayBrush.RowHover}" />
+        </Style>
+
+        <!-- What the rows are about: an attack's name needs more room than a player's. -->
+        <Style Selector="ContentControl.ReviewHead">
+            <Setter Property="Width" Value="250" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.playersDown ContentControl.ReviewHead">
+            <Setter Property="Width" Value="150" />
+        </Style>
+        <Style Selector="ContentControl.ReviewHead TextBlock.ReviewLabel">
+            <Setter Property="Padding" Value="2,0,8,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <!-- And the columns: a long name in up to four lines. -->
+        <Style Selector="ItemsControl.ReviewHeads">
+            <Setter Property="Margin" Value="250,0,0,2" />
+        </Style>
+        <Style Selector="Grid.playersDown ItemsControl.ReviewHeads">
+            <Setter Property="Margin" Value="150,0,0,2" />
+        </Style>
+        <Style Selector="ItemsControl.ReviewHeads > ContentPresenter">
+            <Setter Property="Width" Value="84" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="ItemsControl.ReviewHeads TextBlock.ReviewLabel">
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="MaxLines" Value="4" />
+        </Style>
+
+        <Style Selector="TextBlock.ReviewBeside">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.DpsCheckBehindText}" />
+        </Style>
+        <Style Selector="Grid.map TextBlock.ReviewBeside">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.Text}" />
+        </Style>
+        <Style Selector="TextBlock.ReviewBeside.share">
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.TextMuted}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="Across">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="ReviewRow" x:DataType="vm:BossReviewRow">
+            <Border Classes="ReviewRow">
+                <StackPanel Orientation="Horizontal">
+                    <ContentControl Classes="ReviewHead" Content="{Binding Head}" RenderTransform="{Binding $parent[views:BossReviewView].HeadShift}" />
+                    <ItemsControl ItemsSource="{Binding Cells}" ItemsPanel="{StaticResource Across}" Clip="{Binding $parent[views:BossReviewView].CellClip}">
+                        <ItemsControl.ItemTemplate>
+                            <!-- The value right-aligned and what's beside it left-aligned, so both stand below each other. -->
+                            <DataTemplate x:DataType="vm:BossReviewCell">
+                                <Panel Width="84" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                                    <Border Margin="1" CornerRadius="2" Background="{Binding Colour}" />
+                                    <Grid ColumnDefinitions="*,37" ColumnSpacing="3" VerticalAlignment="Center">
+                                        <TextBlock Classes="OverlayPrimaryText" HorizontalAlignment="Right" Text="{Binding Value}" />
+                                        <TextBlock Grid.Column="1" Classes="ReviewBeside" Classes.share="{Binding IsShare}" Text="{Binding Beside}" />
+                                    </Grid>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="10,2,10,10" Classes.playersDown="{Binding PlayersDown}" Classes.map="{Binding IsMap}">
+        <WrapPanel ItemSpacing="8" LineSpacing="4" Margin="0,2,0,6">
+            <Button Classes="SettingsUpdateButton"
+                    Content="{markups:Translate BossReview_SwitchSides}"
+                    Command="{Binding SwitchSidesCommand}"
+                    ToolTip.Tip="{markups:Translate BossReview_SwitchSidesTip}" />
+            <ComboBox ItemsSource="{x:Static views:BossReviewView.Colours}"
+                      SelectedIndex="{Binding ColourIndex}"
+                      Width="250"
+                      FontSize="12"
+                      ToolTip.Tip="{markups:Translate BossReview_ColoursTip}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="markups:LocalizedString">
+                        <TextBlock Text="{Binding Value}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Classes="DetailDirectionTabs" Orientation="Horizontal" Spacing="2">
+                <controls:Tab Classes="DetailDirectionTab"
+                              IsChecked="{Binding !ByDamage, Mode=TwoWay}"
+                              Content="{markups:Translate BossReview_ByDeaths}"
+                              ToolTip.Tip="{markups:Translate BossReview_ByDeathsTip}" />
+                <controls:Tab Classes="DetailDirectionTab"
+                              IsChecked="{Binding ByDamage, Mode=TwoWay}"
+                              Content="{markups:Translate BossReview_ByDamage}"
+                              ToolTip.Tip="{markups:Translate BossReview_ByDamageTip}" />
+            </StackPanel>
+        </WrapPanel>
+        <TextBlock Grid.Row="1" Classes="OverlayMutedText" Text="{markups:Translate BossReview_Legend}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="2"
+                   Classes="OverlayMutedText"
+                   Text="{Binding PlayersShown}"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding PlayersShown, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Grid.Row="3"
+                   Classes="OverlayEmptyStateText"
+                   Margin="0,8,0,0"
+                   Text="{markups:Translate BossReview_Empty}"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding IsNobodyHit}" />
+
+        <!-- The first rows stay as the others scroll; scrolled sideways, what the rows are about stays (OnScrolled). -->
+        <ScrollViewer Grid.Row="4"
+                      Classes="AppScrollViewer"
+                      Margin="0,8,0,0"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      ScrollChanged="OnScrolled">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <ItemsControl Classes="ReviewHeads" ItemsSource="{Binding Columns}" ItemsPanel="{StaticResource Across}" Clip="{Binding $parent[views:BossReviewView].CellClip}" />
+                <Border Grid.Row="1" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="0,1" Margin="0,0,0,2">
+                    <ItemsControl ItemsSource="{Binding Top}" ItemTemplate="{StaticResource ReviewRow}" />
+                </Border>
+                <ScrollViewer Grid.Row="2" Classes="AppScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource ReviewRow}" />
+                </ScrollViewer>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

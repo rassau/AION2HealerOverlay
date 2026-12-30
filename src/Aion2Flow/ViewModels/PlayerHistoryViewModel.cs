@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Controls;
@@ -234,13 +233,10 @@ public sealed partial class PlayerHistoryViewModel : ObservableObject, IDisposab
         EmptyText = ShownPlayers.Count > 0 ? null : _localization[_rows.Count == 0 ? "PlayerHistory_Empty" : "PlayerHistory_NoMatch"];
     }
 
-    // A tab's button unticked by clicking it again: ticked again, as the tab stays open.
-    private void ShowTab(int tab, bool show, [CallerMemberName] string? property = null)
+    private void ShowTab(int tab, bool show)
     {
         if (show)
             SelectedTab = tab;
-        else if (SelectedTab == tab)
-            Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 
     // A reload posted but not begun yet covers the changes after it too.

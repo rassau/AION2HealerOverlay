@@ -231,7 +231,7 @@
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>Hidden Cubes</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>A small gold diamond on each Hidden Cube the server announced (within about 110 m of you), with a green arrow up beside it when the cube lies more than 3 m above you and a red one down when it lies more than 3 m below. Faded once the cube is out of your range (about 120 m away), as from then on the game doesn't say whether someone took it. Shown at first.</value></data>
   <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>Ludra's safe square</value></data>
-  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>At Ludra's Trial, which Eternal Ludra casts at about 50 % and again at about 24 % of his HP, the floor splits into 36 squares, and only those who stand on the safe one live through the hit 19 seconds later. The map shows that square in green from the moment the squares appear, in its true size and place, with an arrow from you to it, and thin outlines of the others; all of it over the players' icons. Shown at first.</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>At Ludra's Trial, which Eternal Ludra casts at about 50 % and again at about 24 % of his HP, the floor splits into 36 squares, and only those who stand on the safe one live through the hit 19 seconds later. It only protects once a wave (about 4, 8, 11 and 15 seconds in) has hit it with someone standing on it. The map shows that square in green from the moment the squares appear, in its true size and place, with an arrow from you to it, and thin outlines of the others; all of it over the players' icons. Shown at first.</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>Enemy players</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>Each enemy player in sight as their class's icon in red on a small dark disc, with a green arrow up beside it when they stand more than 3 m above you and a red one down when they stand more than 3 m below, as the cubes have. Who's an enemy goes as in Players in sight: in PvP areas such as the Abyss by the side the game sends; elsewhere by their faction or once they fought you or your group (battlefield teams can mix factions, so there an enemy of your faction counts as an ally until they fight, and a teammate of the other faction as an enemy). With Legion rings shown, a player of your legion among them (possible in battlefields, where teams can mix) has the same green ring round the icon as an ally of your legion. One whose last aimed skill went at you always shows and is drawn over everyone else; the others count towards Players shown. Players in stealth never show. Shown at first.</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>Allied players</value></data>
@@ -422,12 +422,12 @@
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>The overlay's language. Names from the game (skills, bosses, maps) follow it in English, Korean and German; with Chinese they stay English. At first the Windows language (English when the overlay doesn't have it).</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>UI scale</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>The size of the DPS meter and its details, the settings and the playback; each frame but the map has a Scale of its own. 100 % at first; it changes once you let go of the slider.</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>The size of the DPS meter and its details, the settings and the playback; each frame but the map has a Scale of its own, Ludra's Trial a Size instead. 100 % at first; it changes once you let go of the slider.</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>Opacity</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>The look of the meter: at 60 % (at first) a see-through panel with text at full strength; above, the panel fills in until it's solid at 100 %; below, the whole meter fades, down to barely visible at 20 %.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>How see-through the whole frame is: 100 % (at first) is its own look, lower fades it, down to 20 %.</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>Detailed view opacity</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Like Opacity, for the player details (a click on a player's row) and their own frames (Open details in own frame). 60 % at first.</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Like Opacity, for the player details (a click on a player's row), their own frames (Open details in own frame) and the boss reviews. 60 % at first.</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>Battle reset hotkey</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>Like the meter's reset button: the current fight goes into the history and the meter starts empty.</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>Minimize all frames</value></data>
@@ -944,7 +944,33 @@
   <data name="ColumnHeader_GearScoreTip" xml:space="preserve"><value>Gear score: a group member's as their group data last sent it, anyone else's as they came into sight, yours with each map change; –: not known</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Share of the boss's HP this player took off</value></data>
-  <data name="BossSection_Toggle" xml:space="preserve"><value>Show or hide the players' stats in this fight</value></data>
+  <data name="BossSection_Toggle" xml:space="preserve"><value>Click: show or hide the players' stats in this fight. Right-click: who took how much from which attack, and who died to it.</value></data>
+  <data name="BossReview_Pull" xml:space="preserve"><value>Review this pull</value></data>
+  <data name="BossReview_AllPulls" xml:space="preserve"><value>Review all pulls ({0})</value></data>
+  <data name="BossReview_AllPullsTitle" xml:space="preserve"><value>{0} · all pulls ({1})</value></data>
+  <data name="BossReview_Legend" xml:space="preserve"><value>Damage each player took from each attack, in brackets how often it killed them.</value></data>
+  <data name="BossReview_PlayersShown" xml:space="preserve"><value>{0} of {1} players: your group first, then the others by deaths and damage taken.</value></data>
+  <data name="BossReview_Empty" xml:space="preserve"><value>Nobody was hit or died here.</value></data>
+  <data name="BossReview_NoHit" xml:space="preserve"><value>No hit seen</value></data>
+  <data name="BossReview_NoHitTip" xml:space="preserve"><value>Died without a hit just before: the player fell, gave up, or was too far away for the overlay to see it.</value></data>
+  <data name="BossReview_Unknown" xml:space="preserve"><value>Unknown attack</value></data>
+  <data name="BossReview_By" xml:space="preserve"><value>From: {0}</value></data>
+  <data name="BossReview_HitsTip" xml:space="preserve"><value>{0} damage · hits: {1} · hardest: {2}</value></data>
+  <data name="BossReview_DeathsTip" xml:space="preserve"><value>Deaths: {0}</value></data>
+  <data name="BossReview_SwitchSides" xml:space="preserve"><value>Switch sides</value></data>
+  <data name="BossReview_SwitchSidesTip" xml:space="preserve"><value>The players down the side and the attacks across the top, or the other way round.</value></data>
+  <data name="BossReview_MaxPerPlayer" xml:space="preserve"><value>Max per player</value></data>
+  <data name="BossReview_MapPerPlayer" xml:space="preserve"><value>Colour map per player</value></data>
+  <data name="BossReview_MapPerAttack" xml:space="preserve"><value>Colour map per attack</value></data>
+  <data name="BossReview_MapOverAll" xml:space="preserve"><value>Colour map over players and attacks</value></data>
+  <data name="BossReview_ColoursTip" xml:space="preserve"><value>How the cells are coloured. Max per player: the redder, the closer to that player's highest value. The colour maps go from green, the lowest value, over yellow to red, the highest: of each player, of each attack, or of the whole table. Empty cells have no colour.</value></data>
+  <data name="BossReview_ByDeaths" xml:space="preserve"><value>By deaths</value></data>
+  <data name="BossReview_ByDeathsTip" xml:space="preserve"><value>The colours go by how often the attack killed the player.</value></data>
+  <data name="BossReview_ByDamage" xml:space="preserve"><value>By damage</value></data>
+  <data name="BossReview_ByDamageTip" xml:space="preserve"><value>The colours go by the damage the player took from the attack.</value></data>
+  <data name="BossReview_AllAttacks" xml:space="preserve"><value>All attacks</value></data>
+  <data name="BossReview_TimeAliveTip" xml:space="preserve"><value>Time alive: how long the player was alive, in seconds, and its share of the pull's time; –: no HP of theirs came</value></data>
+  <data name="BossReview_PullsTip" xml:space="preserve"><value>Over all the pulls the player was in.</value></data>
   <data name="BossSection_Required" xml:space="preserve"><value>{0} required</value></data>
   <data name="BossSection_Missing" xml:space="preserve"><value>({0} missing)</value></data>
   <data name="BossSection_Ahead" xml:space="preserve"><value>(+{0})</value></data>
@@ -1070,7 +1096,7 @@
   <data name="Settings_BarColors_Class" xml:space="preserve"><value>By class</value></data>
   <data name="Settings_BarColors_Player" xml:space="preserve"><value>By player</value></data>
   <data name="Settings_TabScenes" xml:space="preserve"><value>Scenes</value></data>
-  <data name="Scenes_Hint" xml:space="preserve"><value>A scene keeps which frames are open, folded or closed, where they are and where they take clicks. Apply it here, with its shortcut or by a workflow.</value></data>
+  <data name="Scenes_Hint" xml:space="preserve"><value>A scene keeps which frames are open, folded or closed, where they are and where they take clicks; it leaves Ludra's Trial and Next mechanic as they are. Apply it here, with its shortcut or by a workflow.</value></data>
   <data name="Scenes_Empty" xml:space="preserve"><value>No scenes yet: place the frames as you like them, then add the current scene.</value></data>
   <data name="Scenes_Add" xml:space="preserve"><value>Add current scene</value></data>
   <data name="Scenes_AddTip" xml:space="preserve"><value>Saves the frames as they are now as a new scene: which are open, folded or closed, where they are and where they take clicks. Type its name: Enter or a click elsewhere saves it, Esc cancels. A name you already have saves that scene anew.</value></data>
@@ -1156,9 +1182,9 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>Ping</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>Your ping, and in brackets what 99 % of the last two minutes stayed under. A click opens the last hour's graph; it stays open until you click again.</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Clickable without focus</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like every frame, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>The meter has a hand at the top right of its title bar, like most frames, shown while the overlay has focus. A hand: the frame takes clicks even while the game has focus. Crossed out: the mouse goes through the frame to the game then. A click on the hand switches it. A frame with "Title line always clickable" on (in its settings; at first only the meter) still takes clicks on its title line: a click on the meter's title bar gives the overlay focus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Frames</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame, the player recap, the centre line, the twin library and the player history. Gold means on. A feature disabled at the top of its settings tab has no button here.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>These buttons turn the frames on and off: the group frame, the skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map, the PvP death recap, Players in sight, the MVP frame, the player recap, the centre line, Ludra's Trial, Next mechanic, the twin library and the player history. Gold means on. A feature disabled at the top of its settings tab has no button here.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Group frame</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>Your group's HP and shields, a red frame around whom the boss targets, violet for a debuff, a cross for deaths, and your HoTs and buffs with their time left. Here the group at the end of the fight.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Loot bag</value></data>
@@ -1415,4 +1441,47 @@
   <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>Join requests</value></data>
   <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>Players asking to join your group finder listing whom you've been in a dungeon with before, listed under "Join requests" while their request is open. Hidden, the recap leaves them out; the player history stays as it is. Shown at first.</value></data>
   <data name="CenterLine_NavTip" xml:space="preserve"><value>Centre line: a thin vertical line through the middle of the game's screen, on top of the game and never in the mouse's way; a click shows or hides it</value></data>
+  <data name="LudraTrial_Title" xml:space="preserve"><value>Ludra's Trial</value></data>
+  <data name="LudraTrial_NavTip" xml:space="preserve"><value>Ludra's Trial: comes up by itself when Eternal Ludra splits the floor into 36 squares, with the safe one in green and where you stand; a click turns it on or off</value></data>
+  <data name="LudraTrial_Waiting" xml:space="preserve"><value>The squares show here by themselves during Ludra's Trial.</value></data>
+  <data name="Settings_LudraTrial_Hint" xml:space="preserve"><value>At Ludra's Trial, which Eternal Ludra casts at about 50 % and again at about 24 % of his HP, only those who stand on the one safe square of 36 live through the hit 19 seconds later. While it's on, this frame comes up by itself as the squares appear: the safe one in green, you as a white dot and a line from you to it, north up like the minimap. The safe square only protects once a wave (about 4, 8, 11 and 15 seconds in) has hit it with someone standing on it; while it protects you, it is filled in. The frame goes when the squares do. While the overlay has focus it shows an empty floor, so you can place and size it. Folded with its eye it still comes up, and scenes leave it as it is.</value></data>
+  <data name="Settings_LudraTrial_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Settings_LudraTrial_SizeTip" xml:space="preserve"><value>How wide and tall the frame's floor is, from 100 to 1000 px. 300 at first. Dragging the frame's bottom right corner sets it too.</value></data>
+  <data name="NextMechanic_Title" xml:space="preserve"><value>Next mechanic</value></data>
+  <data name="NextMechanic_NavTip" xml:space="preserve"><value>Next mechanic: what the boss is casting, what he casts next and what landed last; a click turns it on or off</value></data>
+  <data name="NextMechanic_Waiting" xml:space="preserve"><value>In a boss fight the boss's mechanics show here by themselves.</value></data>
+  <data name="NextMechanic_Then" xml:space="preserve"><value>then {0}</value></data>
+  <data name="NextMechanic_Or" xml:space="preserve"><value>or {0}</value></data>
+  <data name="NextMechanic_Last" xml:space="preserve"><value>last: {0}</value></data>
+  <data name="Settings_NextMechanic_Hint" xml:space="preserve"><value>In a boss fight the first row tells what the boss is casting, in gold and with the time until it lands: the server announces the cast, so that's certain. Between his casts it tells what comes next. Most bosses go by a script, so the overlay works that out from the fights it knows: in white it's usually right, dimmed and with a question mark it's only a guess. The rows below tell what follows, or what else it may be, and what landed last, with the damage its hits did to you in red. For a boss the overlay doesn't know, it tells at first only what he's casting, and what comes next from your second pull on, until you close the overlay. The game calls most of these attacks just "Attack", so most names are ours: first the attack, then, after a colon, what to do about it. Where there's no colon, there's nothing to do or nobody knows what. Below you can rename them and pick which ones show here. Between the fights nothing of the frame shows while the game has focus; while the overlay has focus it shows an empty body, so you can place it. Scenes leave it as it is.</value></data>
+  <data name="Settings_NextMechanic_Forecast" xml:space="preserve"><value>Show what comes next</value></data>
+  <data name="Settings_NextMechanic_ForecastTip" xml:space="preserve"><value>On: the frame also tells what the boss will probably cast next and what follows, worked out from the fights the overlay knows. Off: only what the server announces, so what's certain: what he's casting, with the time until it lands, and what landed last. On at first.</value></data>
+  <data name="Settings_NextMechanic_ToDoOnly" xml:space="preserve"><value>Show only what to do</value></data>
+  <data name="Settings_NextMechanic_ToDoOnlyTip" xml:space="preserve"><value>On: for each attack the frame shows only what to do, that is, what comes after the colon in its name: "jump twice" instead of "Stomp: jump twice". A name without a colon is shown in full, and so is what landed last. It works with names of your own too. Off at first.</value></data>
+  <data name="BossAttacks_Title" xml:space="preserve"><value>The bosses' attacks</value></data>
+  <data name="BossAttacks_Hint" xml:space="preserve"><value>Tick for each boss which attacks the frame shows and counts down to; it leaves the others out. The pencil gives an attack a name of your own. An attack without a name goes by its number, such as "Attack 1606140"; that number is the same in every run until a game update changes it. Bosses and attacks the overlay doesn't know yet join the list once you see them in a fight with this frame on.</value></data>
+  <data name="BossAttacks_Expedition" xml:space="preserve"><value>Expedition</value></data>
+  <data name="BossAttacks_Transcendence" xml:space="preserve"><value>Transcendence</value></data>
+  <data name="BossAttacks_Sanctuary" xml:space="preserve"><value>Sanctuary</value></data>
+  <data name="BossAttacks_Elsewhere" xml:space="preserve"><value>Other places</value></data>
+  <data name="BossAttacks_UnknownPlace" xml:space="preserve"><value>Unknown place</value></data>
+  <data name="BossAttacks_CountTip" xml:space="preserve"><value>How many of his attacks the frame shows, of all that are known.</value></data>
+  <data name="BossAttacks_SelectAllTip" xml:space="preserve"><value>Ticks all of this boss's attacks: the frame shows every one of them, his plain swings too. An attack he shares with another boss changes there too.</value></data>
+  <data name="BossAttacks_ClearAllTip" xml:space="preserve"><value>Unticks all of this boss's attacks: the frame shows none of them. An attack he shares with another boss changes there too.</value></data>
+  <data name="BossAttacks_Default" xml:space="preserve"><value>Default</value></data>
+  <data name="BossAttacks_DefaultTip" xml:space="preserve"><value>Ticks this boss's attacks as the overlay does at first: those you have to react to, not his plain swings. The names you gave stay. An attack he shares with another boss changes there too.</value></data>
+  <data name="BossAttacks_RenameTip" xml:space="preserve"><value>Renames this attack. Best written as "name: what to do", so that it works with "Show only what to do" too. Enter or a click elsewhere keeps the new name, Esc cancels. Left empty, it gets its original name back.</value></data>
+  <data name="BossAttacks_Id" xml:space="preserve"><value>Number: {0}</value></data>
+  <data name="BossAttacks_FirstName" xml:space="preserve"><value>Original name: {0}</value></data>
+  <data name="BossAttacks_AlsoOf" xml:space="preserve"><value>Also an attack of: {0}. The tick and the name count there too.</value></data>
+  <data name="BossAttacks_ExportTip" xml:space="preserve"><value>Saves the names you gave and which attacks are ticked to a file you can pass on, for every boss you changed something for.</value></data>
+  <data name="BossAttacks_ImportTip" xml:space="preserve"><value>Imports another player's file: only the names, or also which attacks are ticked. It asks you first.</value></data>
+  <data name="BossAttacks_FileType" xml:space="preserve"><value>Bosses' attacks (JSON)</value></data>
+  <data name="BossAttacks_ExportNothing" xml:space="preserve"><value>There's nothing to export yet: first rename an attack, or tick or untick one.</value></data>
+  <data name="BossAttacks_ImportAsk" xml:space="preserve"><value>This file has attacks of: {0}. Import only the names, or also which attacks are ticked? What the file has replaces your own names and ticks; everything else stays as it is.</value></data>
+  <data name="BossAttacks_ImportNames" xml:space="preserve"><value>Only the names</value></data>
+  <data name="BossAttacks_ImportAll" xml:space="preserve"><value>Names and ticks</value></data>
+  <data name="BossAttacks_Imported" xml:space="preserve"><value>The file has been imported.</value></data>
+  <data name="BossAttacks_ImportUndo" xml:space="preserve"><value>Undo</value></data>
+  <data name="BossAttacks_ImportRefused" xml:space="preserve"><value>This isn't a file with bosses' attacks that this version of the overlay can read.</value></data>
 </root>

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Services;
@@ -7,10 +8,10 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 
 namespace Cloris.Aion2Flow.Views;
 
-// For windows that otherwise take every click (the twin library, the playback): while the game has focus they let the
-// mouse through as their settings say (FrameClickThrough), like the overlay's frames; this tells them whether the overlay
-// has focus. The window has the "interactive" class while the overlay has focus, for the twin library's gear and hand
-// (shown only then).
+// For windows that otherwise take every click (the twin library, the playback, Ludra's Trial, Next mechanic): while the game
+// has focus they let the mouse through (FrameClickThrough), the first two as their settings say, like the overlay's frames,
+// the last two always; this tells them whether the overlay has focus. The window has the "interactive" class while the
+// overlay has focus, for the twin library's gear and hand and what the last two show only then.
 internal static class FocusClickThrough
 {
     public static void Attach(Window window, string frame)
@@ -30,8 +31,7 @@ internal static class FocusClickThrough
         if (settings is null || watcher is null)
             return;
 
-        // The twin library's came with its chrome (FrameChrome.Attach); the playback has none, so all of it lets the mouse
-        // through.
+        // The others' came with their chrome (FrameChrome.Attach); the playback has none, so all of it lets the mouse through.
         var clickThrough = FrameClickThrough.Of(window) ?? FrameClickThrough.Attach(window, settings, frame);
 
         void Apply()
@@ -63,5 +63,34 @@ internal static class FocusClickThrough
             watcher.ForegroundChanged -= ForegroundChanged;
         };
         Apply();
+    }
+
+    // For the frames that show nothing until there's something to show (Ludra's Trial, Next mechanic): open while the frame's
+    // switch is on and its feature isn't switched off, for as long as owner (the meter) is open.
+    public static void Follow(Window owner, SettingsFlyoutViewModel settings, string frame, Func<Window> open)
+    {
+        Window? window = null;
+
+        void Update()
+        {
+            if (!settings.IsFrameOn(frame))
+                window?.Close();
+            else if (window is null)
+            {
+                window = open();
+                window.Closed += (_, _) => window = null;
+                window.Show(owner);
+            }
+        }
+
+        void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == frame + "Enabled" || e.PropertyName == frame + "FeatureEnabled")
+                Update();
+        }
+
+        settings.PropertyChanged += OnSettingsChanged;
+        owner.Closed += (_, _) => settings.PropertyChanged -= OnSettingsChanged;
+        Update();
     }
 }

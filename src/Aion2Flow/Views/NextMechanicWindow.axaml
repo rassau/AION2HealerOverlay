@@ -1,0 +1,176 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.NextMechanicWindow"
+        x:DataType="vm:SettingsFlyoutViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- As the frame for Ludra's Trial: a panel to drag once the overlay has focus (the window's "interactive",
+             FocusClickThrough), see-through round the body while the game has it. -->
+        <Style Selector="Border.NextMechanicRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Window.interactive Border.NextMechanicRoot">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.NextMechanicTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The title, the gear, the eye and the cross only while the overlay has focus, as the frame lets clicks through
+             otherwise. -->
+        <Style Selector="Window:not(.interactive) .NextMechanicChrome" x:SetterTargetType="Control">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The body's dark panel, as an MVP card's: while the game has focus only during a boss fight (the window's "fight",
+             NextMechanicWindow). Its border is gold while the boss casts what the first row says. -->
+        <Style Selector="Border.NextMechanicBody">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <Style Selector="Border.NextMechanicBody.running">
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="Window:not(.interactive):not(.fight) Border.NextMechanicBody">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Window:not(.fight) StackPanel.NextMechanicRows">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Window.fight TextBlock.NextMechanicNote">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- The first row: in gold while it runs, in white while it's as good as certain, muted while it's only likely. -->
+        <Style Selector="TextBlock.NextMechanicFirst">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="Border.running TextBlock.NextMechanicFirst">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="Border.maybe TextBlock.NextMechanicFirst">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+        </Style>
+
+        <Style Selector="TextBlock.NextMechanicSmall">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="NextMechanicRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- As wide as the body, so the folded frame keeps its width. -->
+            <Grid x:Name="TitleLine"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  Width="320"
+                  Margin="0,0,0,3"
+                  Background="Transparent">
+                <TextBlock Classes="NextMechanicTitle NextMechanicChrome" Text="{markups:Translate NextMechanic_Title}" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn NextMechanicChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate NextMechanic_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="WindowBtn NextMechanicChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="3"
+                        Classes="WindowBtn CloseBtn NextMechanicChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <!-- What runs or comes next with its time and a bar that runs out; what follows it, or what it may be instead; what
+                 landed last, and what it did to you. The size never changes with the texts: a long name shrinks to fit, and
+                 stays that size while the time beside it runs (its column has room for "16.2s"). -->
+            <Border x:Name="Body"
+                    Classes="FrameBody NextMechanicBody"
+                    Width="320"
+                    HorizontalAlignment="Left">
+                <Panel>
+                    <StackPanel Classes="NextMechanicRows" Margin="8,4,8,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="26">
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                <TextBlock x:Name="NextName" Classes="NextMechanicFirst" />
+                            </Viewbox>
+                            <TextBlock x:Name="NextTime" Grid.Column="1" Classes="NextMechanicFirst" MinWidth="40" TextAlignment="Right" />
+                        </Grid>
+                        <controls:FractionalProgressBar x:Name="LeftBar"
+                                                        Height="4"
+                                                        Margin="0,1,0,4"
+                                                        CornerRadius="2"
+                                                        Background="{StaticResource OverlayBrush.RowTrack}"
+                                                        Fill="{StaticResource OverlayBrush.MainHudGold}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="17">
+                            <TextBlock x:Name="ThenName" Classes="NextMechanicSmall" />
+                            <TextBlock x:Name="ThenTime" Grid.Column="1" Classes="NextMechanicSmall" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="17">
+                            <TextBlock x:Name="LastName" Classes="NextMechanicSmall" />
+                            <TextBlock x:Name="LastDamage" Grid.Column="1" Classes="NextMechanicSmall" Foreground="{StaticResource OverlayBrush.RowDamageTakenText}" />
+                        </Grid>
+                    </StackPanel>
+                    <!-- In the empty body what the frame is for. -->
+                    <TextBlock x:Name="Note"
+                               Classes="NextMechanicSmall NextMechanicNote"
+                               Margin="8,4"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{markups:Translate NextMechanic_Waiting}" />
+                </Panel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

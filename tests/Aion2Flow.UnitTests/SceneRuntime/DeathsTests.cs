@@ -351,6 +351,10 @@ public sealed class DeathsTests
         var old = Assert.Single(await SceneArchiveFile.ReadAsync(new MemoryStream(Gzip(older)), token)).ScenePayload;
         Assert.Equal((0, 4_000L), (old.Snapshot.Combatants[Efgh].Deaths, old.Snapshot.Combatants[Efgh].DamageAmount));
         Assert.Equal(0, old.BossFights[0].Snapshot.Combatants[Efgh].Deaths);
+        // The boss review finds it in the entry's journal all the same (no hit was seen before it).
+        var review = BossReview.Of(old.BossFights[0], [Abcd, Efgh], (from, to) => new FightEvents(id => old.CreateMetricEventsWithin(id, from, to)),
+            new DeathReader().Read(old.TimelineSegment), old.SamePlayers);
+        Assert.Equal(new Dictionary<AttackKey, AttackSum> { [new(Efgh, 0, BossReview.NoHitSeen)] = new(0, 0, 0, 1) }, review);
     }
 
     private static string Gunzip(byte[] bytes)

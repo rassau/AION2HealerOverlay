@@ -354,11 +354,15 @@ internal static class PacketIdentityHandler
         return context.MarkParsed();
     }
 
-    // Frames that may say where you stand (PacketOwnPositionParser), read for that only: like every frame without a
-    // case they then go on to the arrival's backup and count as not parsed unless it takes them, so the parser still
-    // searches their bodies as before.
+    // Frames that may say where you stand (PacketOwnPositionParser) or that someone's cast begins or is broken off
+    // (PacketCastParser), read for that only: like every frame without a case they then go on to the arrival's backup and
+    // count as not parsed unless it takes them, so the parser still searches their bodies as before.
     public static bool ParseOwnPositionPacket(ReadOnlySpan<byte> packet, int opcodeOffset, ref PacketParseContext context)
     {
+        if (PacketCastParser.TryReadBegun(packet, out var caster, out var skill, out var milliseconds))
+            context.TellBossCast(BossCasts.Step.Begins, caster, skill, milliseconds);
+        else if (PacketCastParser.TryReadStopped(packet, out caster, out skill))
+            context.TellBossCast(BossCasts.Step.Stops, caster, skill);
         if (PacketOwnPositionParser.TryRead(packet, context.LocalPlayerId, out var position, out var loose))
             context.FixOwnPosition((ushort)(packet[opcodeOffset] << 8 | packet[opcodeOffset + 1]), packet.Length, position, loose);
         return PacketStateHandler.ParseMapArrivalByPosition(packet, opcodeOffset, ref context);

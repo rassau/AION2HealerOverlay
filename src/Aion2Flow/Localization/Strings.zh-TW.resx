@@ -231,7 +231,7 @@
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>隱藏方塊</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>在伺服器告知的每個隱藏方塊（約 110 m 內）上顯示一個小的金色菱形；方塊比你高出超過 3 m 時，旁邊顯示綠色向上箭頭，低於你超過 3 m 時顯示紅色向下箭頭。方塊超出你的範圍（約 120 m）後會變淡，因為從那時起遊戲不再告知是否有人拿走了它。預設顯示。</value></data>
   <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>Ludra 的安全格</value></data>
-  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>Eternal Ludra 在 HP 約 50 % 與約 24 % 時施放 Ludra's Trial，地面會分成 36 格，只有站在安全格上的玩家能撐過 19 秒後的攻擊。從格子出現的那一刻起，地圖會以綠色在實際位置、依實際大小顯示安全格，並顯示從你指向它的箭頭以及其他格子的細外框；全部顯示在玩家圖示之上。預設顯示。</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>Eternal Ludra 在 HP 約 50 % 與約 24 % 時施放 Ludra's Trial，地面會分成 36 格，只有站在安全格上的玩家能撐過 19 秒後的攻擊。安全格要在有人站在上面時被波動（開始後約 4、8、11 與 15 秒）擊中後，才會提供保護。從格子出現的那一刻起，地圖會以綠色在實際位置、依實際大小顯示安全格，並顯示從你指向它的箭頭以及其他格子的細外框；全部顯示在玩家圖示之上。預設顯示。</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>敵方玩家</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>以紅色的職業圖示在小小的深色圓盤上顯示視野內的每位敵方玩家；比你高超過 3 m 時，旁邊顯示綠色向上箭頭，比你低超過 3 m 時顯示紅色向下箭頭，與方塊相同。誰是敵人與「視野內玩家」相同：在深淵等 PvP 區域依遊戲傳送的所屬方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。顯示「軍團圓圈」時，其中與你同軍團的玩家（在兩隊可能混合的戰場上可能出現）會像同軍團的友方一樣，圖示周圍有綠色圓圈。最後一個指定目標的技能是對你施放的敵人一定會顯示，並畫在其他所有人上面；其餘的計入「顯示的玩家數」。隱身中的玩家永遠不會顯示。預設顯示。</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>友方玩家</value></data>
@@ -422,12 +422,12 @@
   <data name="Settings_Language" xml:space="preserve"><value>語言</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>覆蓋層的語言。遊戲中的名稱（技能、首領、地圖）在英文、韓文與德文時跟著切換，中文時維持英文。預設為 Windows 的語言（覆蓋層不支援該語言時為英文）。</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>介面縮放</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>DPS 統計表及其詳細資料、設定與回放的大小；除地圖外，各視窗另有自己的縮放。預設 100 %，放開滑桿時才會改變。</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>DPS 統計表及其詳細資料、設定與回放的大小；除地圖外，各視窗另有自己的縮放，Ludra's Trial 則以大小代替。預設 100 %，放開滑桿時才會改變。</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>不透明度</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>統計表的外觀：60 %（預設）時背景半透明、文字清晰；調高時背景逐漸填滿，100 % 時完全不透明；調低時整個統計表變淡，20 % 時幾乎看不見。</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>整個視窗的不透明度：100 %（預設）為原本的樣子，調低會變淡，最低 20 %。</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>詳細檢視不透明度</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>與不透明度相同，用於玩家詳細資料（點擊玩家列開啟）及其獨立視窗（在獨立視窗開啟詳細資料）。預設 60 %。</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>與不透明度相同，用於玩家詳細資料（點擊玩家列開啟）、其獨立視窗（在獨立視窗開啟詳細資料）與首領戰檢討視窗。預設 60 %。</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>戰鬥重置快捷鍵</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>與統計表的重置按鈕相同：目前的戰鬥存入歷史紀錄，統計表從空白重新開始。</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>最小化所有視窗</value></data>
@@ -944,7 +944,33 @@
   <data name="ColumnHeader_GearScoreTip" xml:space="preserve"><value>裝備分數：隊伍成員為其隊伍資料最後傳送的值，其他人為其進入視野時的值，你自己的在每次切換地圖時取得；–：未知</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>首領</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>該玩家削減的首領生命比例</value></data>
-  <data name="BossSection_Toggle" xml:space="preserve"><value>顯示或隱藏此戰鬥的玩家統計</value></data>
+  <data name="BossSection_Toggle" xml:space="preserve"><value>點擊：顯示或隱藏此戰鬥的玩家統計。右鍵點擊：查看誰被哪種攻擊造成多少傷害、死於哪種攻擊。</value></data>
+  <data name="BossReview_Pull" xml:space="preserve"><value>檢討這次開怪</value></data>
+  <data name="BossReview_AllPulls" xml:space="preserve"><value>檢討所有開怪（{0}）</value></data>
+  <data name="BossReview_AllPullsTitle" xml:space="preserve"><value>{0} · 所有開怪（{1}）</value></data>
+  <data name="BossReview_Legend" xml:space="preserve"><value>各玩家受到每種攻擊的傷害，括號內為死於該攻擊的次數。</value></data>
+  <data name="BossReview_PlayersShown" xml:space="preserve"><value>{1} 名玩家中的 {0} 名：先列你的隊伍，其餘依死亡次數與承受傷害排列。</value></data>
+  <data name="BossReview_Empty" xml:space="preserve"><value>這裡沒有人受到傷害或死亡。</value></data>
+  <data name="BossReview_NoHit" xml:space="preserve"><value>未見命中</value></data>
+  <data name="BossReview_NoHitTip" xml:space="preserve"><value>死亡前沒有看到任何命中：摔落、放棄，或距離太遠，覆蓋層看不到。</value></data>
+  <data name="BossReview_Unknown" xml:space="preserve"><value>未知攻擊</value></data>
+  <data name="BossReview_By" xml:space="preserve"><value>來自：{0}</value></data>
+  <data name="BossReview_HitsTip" xml:space="preserve"><value>傷害 {0} · 被擊中 {1} 次 · 最高 {2}</value></data>
+  <data name="BossReview_DeathsTip" xml:space="preserve"><value>死亡：{0} 次</value></data>
+  <data name="BossReview_SwitchSides" xml:space="preserve"><value>行列互換</value></data>
+  <data name="BossReview_SwitchSidesTip" xml:space="preserve"><value>玩家列在左側、攻擊列在上方，或反過來。</value></data>
+  <data name="BossReview_MaxPerPlayer" xml:space="preserve"><value>每位玩家的最高值</value></data>
+  <data name="BossReview_MapPerPlayer" xml:space="preserve"><value>每位玩家的色階</value></data>
+  <data name="BossReview_MapPerAttack" xml:space="preserve"><value>每種攻擊的色階</value></data>
+  <data name="BossReview_MapOverAll" xml:space="preserve"><value>所有玩家與攻擊的色階</value></data>
+  <data name="BossReview_ColoursTip" xml:space="preserve"><value>儲存格的上色方式。每位玩家的最高值：越紅代表越接近該玩家的最高值。色階由最低值的綠色，經黃色到最高值的紅色：依每位玩家、每種攻擊或整張表格。空白的儲存格不上色。</value></data>
+  <data name="BossReview_ByDeaths" xml:space="preserve"><value>依死亡</value></data>
+  <data name="BossReview_ByDeathsTip" xml:space="preserve"><value>顏色依玩家死於該攻擊的次數。</value></data>
+  <data name="BossReview_ByDamage" xml:space="preserve"><value>依傷害</value></data>
+  <data name="BossReview_ByDamageTip" xml:space="preserve"><value>顏色依玩家受到該攻擊的傷害。</value></data>
+  <data name="BossReview_AllAttacks" xml:space="preserve"><value>所有攻擊</value></data>
+  <data name="BossReview_TimeAliveTip" xml:space="preserve"><value>存活時間：玩家存活了多久（秒），以及佔該次開怪時間的比例；–：沒有收到此玩家的 HP</value></data>
+  <data name="BossReview_PullsTip" xml:space="preserve"><value>涵蓋該玩家參與的所有開怪。</value></data>
   <data name="BossSection_Required" xml:space="preserve"><value>需要 {0}</value></data>
   <data name="BossSection_Missing" xml:space="preserve"><value>(不足 {0})</value></data>
   <data name="BossSection_Ahead" xml:space="preserve"><value>(+{0})</value></data>
@@ -1069,7 +1095,7 @@
   <data name="Settings_BarColors_Class" xml:space="preserve"><value>依職業</value></data>
   <data name="Settings_BarColors_Player" xml:space="preserve"><value>依玩家</value></data>
   <data name="Settings_TabScenes" xml:space="preserve"><value>場景</value></data>
-  <data name="Scenes_Hint" xml:space="preserve"><value>場景會記住哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊。可在此處、用快捷鍵或由工作流程套用。</value></data>
+  <data name="Scenes_Hint" xml:space="preserve"><value>場景會記住哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊；「Ludra's Trial」與「下一個機制」這兩個視窗則保持不變。可在此處、用快捷鍵或由工作流程套用。</value></data>
   <data name="Scenes_Empty" xml:space="preserve"><value>尚無場景：先把視窗擺好，再新增目前場景。</value></data>
   <data name="Scenes_Add" xml:space="preserve"><value>新增目前場景</value></data>
   <data name="Scenes_AddTip" xml:space="preserve"><value>將目前的視窗儲存為新場景：哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊。輸入名稱後按 Enter 或點選別處即儲存，按 Esc 取消。已有的名稱會重新儲存該場景。</value></data>
@@ -1155,9 +1181,9 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>延遲</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>你的延遲，括號內是最近兩分鐘 99 % 低於的值。點一下打開最近一小時的圖表；它會保持開啟直到再點一次。</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和每個視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和大多數視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、中心線、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、中心線、Ludra's Trial、下一個機制、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>
@@ -1414,4 +1440,47 @@
   <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>加入申請</value></data>
   <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>申請加入你的招募、且曾與你一起打過副本的玩家，在其申請仍有效時列在「加入申請」下。隱藏時，玩家回顧不列出他們；玩家紀錄不受影響。預設顯示。</value></data>
   <data name="CenterLine_NavTip" xml:space="preserve"><value>中心線：一條由上到下穿過遊戲畫面正中央的細垂直線，顯示在遊戲上方，從不擋住滑鼠；點選可顯示或隱藏</value></data>
+  <data name="LudraTrial_Title" xml:space="preserve"><value>Ludra's Trial</value></data>
+  <data name="LudraTrial_NavTip" xml:space="preserve"><value>Ludra's Trial：Eternal Ludra 將地面分成 36 格時自動出現，以綠色顯示安全格，並顯示你的位置；點選可開啟或關閉</value></data>
+  <data name="LudraTrial_Waiting" xml:space="preserve"><value>施放 Ludra's Trial 時，格子會自動顯示在這裡。</value></data>
+  <data name="Settings_LudraTrial_Hint" xml:space="preserve"><value>Eternal Ludra 在 HP 約 50 % 與約 24 % 時施放 Ludra's Trial，只有站在 36 格中唯一安全格上的玩家能撐過 19 秒後的攻擊。開啟後，格子一出現，此視窗就會自動顯示：安全格為綠色，你為白點，並有一條線從你連到安全格，上方為北，與小地圖相同。安全格要在有人站在上面時被波動（開始後約 4、8、11 與 15 秒）擊中後，才會提供保護；它保護你時會填滿綠色。格子消失時此視窗也會消失。覆蓋層有焦點時，它會顯示空白的地面，方便你擺放位置與調整大小。用眼睛按鈕摺疊後仍會出現，場景也會讓它保持不變。</value></data>
+  <data name="Settings_LudraTrial_Size" xml:space="preserve"><value>大小</value></data>
+  <data name="Settings_LudraTrial_SizeTip" xml:space="preserve"><value>視窗中地面的寬與高：100 至 1000 px。預設 300。拖曳視窗右下角也能調整。</value></data>
+  <data name="NextMechanic_Title" xml:space="preserve"><value>下一個機制</value></data>
+  <data name="NextMechanic_NavTip" xml:space="preserve"><value>下一個機制：首領正在施放什麼、接下來施放什麼，以及最後發動的是什麼；點選可開啟或關閉</value></data>
+  <data name="NextMechanic_Waiting" xml:space="preserve"><value>首領戰中，首領的機制會自動顯示在這裡。</value></data>
+  <data name="NextMechanic_Then" xml:space="preserve"><value>接著 {0}</value></data>
+  <data name="NextMechanic_Or" xml:space="preserve"><value>或 {0}</value></data>
+  <data name="NextMechanic_Last" xml:space="preserve"><value>上一個：{0}</value></data>
+  <data name="Settings_NextMechanic_Hint" xml:space="preserve"><value>首領戰中，第一列以金色顯示首領正在施放的機制，以及距離發動的時間；施放什麼是由伺服器告知的，因此是確定的。沒有施放時，則顯示接下來的機制。大多數首領都依固定的順序行動，因此覆蓋層會根據已知的戰鬥推算：白色表示通常正確，變暗並帶問號則只是猜測。下方是再接下來的機制，或其他可能的機制，以及最後發動的機制，並以紅色顯示它擊中你所造成的傷害。遇到覆蓋層不認識的首領時，起初只會顯示他正在施放什麼，從第二次開怪起也會顯示接下來的機制，直到你關閉覆蓋層。這些攻擊在遊戲中大多只叫「Attack」，所以多數名稱是我們取的：冒號前是攻擊，冒號後是應對方式。沒有冒號，表示不需要應對，或還沒有人知道該怎麼做。你可以在下方重新命名，並選擇要在此顯示的攻擊。沒有戰鬥且遊戲有焦點時，不會顯示此視窗；覆蓋層有焦點時則顯示空白的視窗，方便你擺放位置。場景會讓它保持不變。</value></data>
+  <data name="Settings_NextMechanic_Forecast" xml:space="preserve"><value>顯示接下來的機制</value></data>
+  <data name="Settings_NextMechanic_ForecastTip" xml:space="preserve"><value>開啟：也會顯示首領接下來可能施放的機制，以及再接下來的機制，這是根據覆蓋層已知的戰鬥推算的。關閉：只顯示伺服器告知、因此確定的內容：首領正在施放的機制與距離發動的時間，以及最後發動的機制。預設開啟。</value></data>
+  <data name="Settings_NextMechanic_ToDoOnly" xml:space="preserve"><value>只顯示應對方式</value></data>
+  <data name="Settings_NextMechanic_ToDoOnlyTip" xml:space="preserve"><value>開啟：每個攻擊只顯示應對方式，也就是名稱中冒號後面的部分，例如顯示「跳兩次」，而不是「踩踏：跳兩次」。沒有冒號的名稱，以及最後發動的機制，會完整顯示。你自己取的名稱也適用。預設關閉。</value></data>
+  <data name="BossAttacks_Title" xml:space="preserve"><value>首領的攻擊</value></data>
+  <data name="BossAttacks_Hint" xml:space="preserve"><value>為每個首領勾選此視窗要顯示並倒數的攻擊，其他攻擊則不顯示。點選鉛筆可為攻擊取自己的名稱。沒有名稱的攻擊會以編號顯示，例如「Attack 1606140」；在遊戲更新改變之前，每次都是同一個編號。覆蓋層還不認識的首領和攻擊，只要你在開啟此視窗時於戰鬥中看到，就會加入清單。</value></data>
+  <data name="BossAttacks_Expedition" xml:space="preserve"><value>遠征</value></data>
+  <data name="BossAttacks_Transcendence" xml:space="preserve"><value>超越</value></data>
+  <data name="BossAttacks_Sanctuary" xml:space="preserve"><value>聖域</value></data>
+  <data name="BossAttacks_Elsewhere" xml:space="preserve"><value>其他地點</value></data>
+  <data name="BossAttacks_UnknownPlace" xml:space="preserve"><value>未知地點</value></data>
+  <data name="BossAttacks_CountTip" xml:space="preserve"><value>在已知的攻擊中，此視窗會顯示幾個。</value></data>
+  <data name="BossAttacks_SelectAllTip" xml:space="preserve"><value>勾選這個首領的所有攻擊：全部都會顯示，連普通攻擊也是。與其他首領共用的攻擊，在那裡也會一併變更。</value></data>
+  <data name="BossAttacks_ClearAllTip" xml:space="preserve"><value>取消勾選這個首領的所有攻擊：一個都不顯示。與其他首領共用的攻擊，在那裡也會一併變更。</value></data>
+  <data name="BossAttacks_Default" xml:space="preserve"><value>預設</value></data>
+  <data name="BossAttacks_DefaultTip" xml:space="preserve"><value>將這個首領的勾選恢復成最初的狀態：勾選需要你應對的攻擊，不含普通攻擊。你取的名稱會保留。與其他首領共用的攻擊，在那裡也會一併變更。</value></data>
+  <data name="BossAttacks_RenameTip" xml:space="preserve"><value>重新命名這個攻擊。最好寫成「名稱：應對方式」，這樣也適用於「只顯示應對方式」。按 Enter 或點選其他地方會保留新名稱，按 Esc 取消。留空則恢復原本的名稱。</value></data>
+  <data name="BossAttacks_Id" xml:space="preserve"><value>編號：{0}</value></data>
+  <data name="BossAttacks_FirstName" xml:space="preserve"><value>原本的名稱：{0}</value></data>
+  <data name="BossAttacks_AlsoOf" xml:space="preserve"><value>也是以下首領的攻擊：{0}。勾選和名稱在那裡同樣有效。</value></data>
+  <data name="BossAttacks_ExportTip" xml:space="preserve"><value>將你取的名稱和勾選的攻擊存成可以分享的檔案，包含每個你改過的首領。</value></data>
+  <data name="BossAttacks_ImportTip" xml:space="preserve"><value>匯入其他玩家的檔案：只匯入名稱，或連同勾選的攻擊一起匯入。會先詢問你。</value></data>
+  <data name="BossAttacks_FileType" xml:space="preserve"><value>首領的攻擊 (JSON)</value></data>
+  <data name="BossAttacks_ExportNothing" xml:space="preserve"><value>還沒有可以匯出的內容：請先重新命名一個攻擊，或變更一個勾選。</value></data>
+  <data name="BossAttacks_ImportAsk" xml:space="preserve"><value>這個檔案包含以下首領的攻擊：{0}。只匯入名稱，還是連同勾選的攻擊一起匯入？檔案中的名稱和勾選會取代你原有的；其他都保持不變。</value></data>
+  <data name="BossAttacks_ImportNames" xml:space="preserve"><value>只要名稱</value></data>
+  <data name="BossAttacks_ImportAll" xml:space="preserve"><value>名稱和勾選</value></data>
+  <data name="BossAttacks_Imported" xml:space="preserve"><value>檔案已匯入。</value></data>
+  <data name="BossAttacks_ImportUndo" xml:space="preserve"><value>復原</value></data>
+  <data name="BossAttacks_ImportRefused" xml:space="preserve"><value>這不是此版本覆蓋層能讀取的首領攻擊檔案。</value></data>
 </root>

@@ -1,0 +1,142 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.LudraTrialWindow"
+        x:DataType="vm:SettingsFlyoutViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- As the MVP frame: a panel to drag once the overlay has focus (the window's "interactive", FocusClickThrough),
+             see-through round the body while the game has it. -->
+        <Style Selector="Border.LudraTrialRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Window.interactive Border.LudraTrialRoot">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.LudraTrialTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The title, the gear, the eye, the cross and the corner grip only while the overlay has focus, as the frame lets
+             clicks through otherwise. -->
+        <Style Selector="Window:not(.interactive) .LudraTrialChrome" x:SetterTargetType="Control">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The floor's dark panel, as an MVP card's: while the game has focus only during a trial (the window's "trial",
+             LudraTrialWindow). -->
+        <Style Selector="Border.LudraTrialBody">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <Style Selector="Window:not(.interactive):not(.trial) Border.LudraTrialBody">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Window.trial Viewbox.LudraTrialNote">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="LudraTrialRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- At least as wide as the body, so the folded frame keeps its width. -->
+            <Grid x:Name="TitleLine"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  MinWidth="{Binding LudraTrialSize}"
+                  Margin="0,0,0,3"
+                  Background="Transparent">
+                <TextBlock Classes="LudraTrialTitle LudraTrialChrome" Text="{markups:Translate LudraTrial_Title}" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn LudraTrialChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate LudraTrial_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="WindowBtn LudraTrialChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="3"
+                        Classes="WindowBtn CloseBtn LudraTrialChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <!-- As large as set (Settings → Ludra's Trial, or the corner grip). -->
+            <Border x:Name="Body"
+                    Classes="FrameBody LudraTrialBody"
+                    Width="{Binding LudraTrialSize}"
+                    Height="{Binding LudraTrialSize}"
+                    HorizontalAlignment="Left">
+                <Panel>
+                    <controls:LudraTrialView x:Name="Floor" />
+                    <!-- In the empty floor what the frame is for; smaller in a small frame. -->
+                    <Viewbox x:Name="Note" Classes="LudraTrialNote" Margin="8" StretchDirection="DownOnly">
+                        <Border Background="#C0101418" CornerRadius="4" Padding="8,6">
+                            <TextBlock Width="120"
+                                       Foreground="{StaticResource OverlayBrush.TextMuted}"
+                                       FontSize="12"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Text="{markups:Translate LudraTrial_Waiting}" />
+                        </Border>
+                    </Viewbox>
+                    <!-- The corner grip: drags the body's size; its press is handled, so it never moves the window. -->
+                    <Border x:Name="Grip"
+                            Classes="LudraTrialChrome"
+                            Width="14"
+                            Height="14"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Background="Transparent"
+                            Cursor="BottomRightCorner"
+                            ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}"
+                            PointerPressed="GripPressed"
+                            PointerMoved="GripMoved"
+                            PointerReleased="GripReleased">
+                        <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                    </Border>
+                </Panel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

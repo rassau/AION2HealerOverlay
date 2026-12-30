@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Controls;
@@ -227,13 +226,10 @@ public sealed partial class DigitalTwinLibraryViewModel : ObservableObject, IDis
     [RelayCommand]
     private void ToggleAddManually() => IsAddingManually = !IsAddingManually;
 
-    // A tab's button unticked by clicking it again: ticked again, as the tab stays open.
-    private void ShowTab(int tab, bool show, [CallerMemberName] string? property = null)
+    private void ShowTab(int tab, bool show)
     {
         if (show)
             SelectedTab = tab;
-        else if (SelectedTab == tab)
-            Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 
     partial void OnSelectedTabChanged(int value)

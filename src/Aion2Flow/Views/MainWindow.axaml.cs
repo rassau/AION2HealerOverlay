@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Assets.Icons;
+using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
 using Cloris.Aion2Flow.Services;
@@ -113,7 +114,7 @@ public partial class MainWindow : Window
         _mvpWindowController = Ioc.Default.GetRequiredService<MvpWindowController>();
         _playerRecapWindowController = Ioc.Default.GetRequiredService<PlayerRecapWindowController>();
         _foregroundWatcher = Ioc.Default.GetRequiredService<ProcessForegroundWatcher>();
-        _detailsPopOuts = new DetailsPopOutWindowController(DataContext, _uiScale);
+        _detailsPopOuts = new DetailsPopOutWindowController(DataContext, _uiScale, Ioc.Default.GetRequiredService<BossMechanics>);
         DataContext.InitializeAsync().ConfigureAwait(false);
         InitializeComponent();
         ApplyGraphsScale();
@@ -213,6 +214,9 @@ public partial class MainWindow : Window
         _mvpWindowController.ShowOrActivate(this);
         _playerRecapWindowController.ShowOrActivate(this);
         CenterLineWindow.Follow(this, DataContext.SettingsFlyout, _foregroundWatcher);
+        LudraTrialWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WinDivertCaptureService>());
+        NextMechanicWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WinDivertCaptureService>(),
+            Ioc.Default.GetRequiredService<BossMechanics>);
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -744,6 +748,10 @@ public partial class MainWindow : Window
 
     private void NavPlayerRecapClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.PlayerRecapEnabled ^= true;
 
+    private void NavLudraTrialClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.LudraTrialEnabled ^= true;
+
+    private void NavNextMechanicClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.NextMechanicEnabled ^= true;
+
     // The centre line (CenterLineWindow), which has no tab of its own.
     private void NavCenterLineClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.CenterLineShown ^= true;
 
@@ -1252,14 +1260,33 @@ public partial class MainWindow : Window
     // party's Sum row, which has no player. The menu shown, for the tests.
     internal static MenuFlyout? OfferRowMenu(object? sender, ContextRequestedEventArgs e, LocalizationService localization, Action<CombatantRowViewModel> openInFrame)
     {
-        if (sender is not Control { DataContext: CombatantRowViewModel { IsPartySum: false } row } anchor)
-            return null;
+        return sender is Control { DataContext: CombatantRowViewModel { IsPartySum: false } row } anchor
+            ? OfferMenu(anchor, e, (localization["Detail_OpenInFrame"], () => openInFrame(row))) : null;
+    }
 
+    // A right-click on a boss fight's title bar: its review, or that of all this boss's pulls in the run (the user's wish,
+    // 29 Dec 2026), for what the meter shows at the right-click; nothing on a training dummy's.
+    private void BossFightContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is Control { DataContext: BossFightViewModel fight } anchor && DataContext.ReviewTargetOf(fight, allPulls: false) is { } pull
+            && DataContext.ReviewTargetOf(fight, allPulls: true) is { } all)
+            OfferReviewMenu(anchor, e, DataContext.Localization, DataContext.PullsOf(all).Count, allPulls => _detailsPopOuts.Open(allPulls ? all : pull, this));
+    }
+
+    internal static MenuFlyout OfferReviewMenu(Control anchor, ContextRequestedEventArgs e, LocalizationService localization, int pulls, Action<bool> open) =>
+        OfferMenu(anchor, e, (localization["BossReview_Pull"], () => open(false)), (string.Format(localization["BossReview_AllPulls"], pulls), () => open(true)));
+
+    private static MenuFlyout OfferMenu(Control anchor, ContextRequestedEventArgs e, params (string Text, Action Do)[] entries)
+    {
         e.Handled = true;
-        var item = new MenuItem { Header = localization["Detail_OpenInFrame"], Classes = { "FlyoutMenuItem", "FlyoutPanelRow" } };
-        item.Click += (_, _) => openInFrame(row);
         var menu = new MenuFlyout { FlyoutPresenterClasses = { "EncounterHistoryMenuFlyout" } };
-        menu.Items.Add(item);
+        foreach (var (text, act) in entries)
+        {
+            var item = new MenuItem { Header = text, Classes = { "FlyoutMenuItem", "FlyoutPanelRow" } };
+            item.Click += (_, _) => act();
+            menu.Items.Add(item);
+        }
+
         menu.ShowAt(anchor, showAtPointer: true);
         return menu;
     }

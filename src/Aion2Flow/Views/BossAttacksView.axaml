@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             x:Class="Cloris.Aion2Flow.Views.BossAttacksView"
+             x:DataType="vm:BossAttacksViewModel">
+    <!-- Styled by SettingsWindow's OverlayTheme and SettingsFlyoutView, on whose page it stands; the setters below find their
+         brushes there (DynamicResource). -->
+    <UserControl.Styles>
+        <!-- A dungeon and, in it, a boss: as the skill monitor's class groups. -->
+        <Style Selector="Expander.BossAttacksGroup">
+            <Setter Property="Background" Value="{DynamicResource OverlayBrush.DetailSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OverlayBrush.DetailHudLine}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,8,12,0">
+            <TextBlock Classes="SettingsSection" Text="{markups:Translate BossAttacks_Title}" />
+            <Button x:Name="ExportButton"
+                    Grid.Column="1"
+                    Classes="SettingsUpdateButton"
+                    VerticalAlignment="Center"
+                    Click="ExportClicked"
+                    Content="{markups:Translate History_Export}"
+                    ToolTip.Tip="{markups:Translate BossAttacks_ExportTip}" />
+            <Button x:Name="ImportButton"
+                    Grid.Column="2"
+                    Classes="SettingsUpdateButton"
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Click="ImportClicked"
+                    Content="{markups:Translate History_Import}"
+                    ToolTip.Tip="{markups:Translate BossAttacks_ImportTip}" />
+        </Grid>
+        <TextBlock Classes="SettingsHint" Text="{markups:Translate BossAttacks_Hint}" />
+        <!-- The kinds of dungeon, one below the other; in each its dungeons, in those their bosses, in those their attacks. -->
+        <ItemsControl ItemsSource="{Binding Kinds}" Margin="12,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BossAttacksKind">
+                    <StackPanel>
+                        <TextBlock Classes="SettingsRowLabel" Margin="0,8,0,6" Text="{Binding Name}" />
+                        <ItemsControl ItemsSource="{Binding Places}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BossAttacksPlace">
+                                    <Expander Classes="BossAttacksGroup" Header="{Binding Name}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                        <ItemsControl ItemsSource="{Binding Bosses}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BossAttacksBoss">
+                                                    <Expander Classes="BossAttacksGroup" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                                        <Expander.Header>
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <TextBlock Text="{Binding Name}" />
+                                                                <TextBlock Classes="OverlayCaptionText"
+                                                                           VerticalAlignment="Center"
+                                                                           Text="{Binding Count}"
+                                                                           ToolTip.Tip="{markups:Translate BossAttacks_CountTip}" />
+                                                            </StackPanel>
+                                                        </Expander.Header>
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+                                                                <Button Classes="SettingsUpdateButton"
+                                                                        Command="{Binding SelectAllCommand}"
+                                                                        Content="{markups:Translate Settings_SkillMonitor_SelectAll}"
+                                                                        ToolTip.Tip="{markups:Translate BossAttacks_SelectAllTip}" />
+                                                                <Button Classes="SettingsUpdateButton"
+                                                                        Command="{Binding ClearAllCommand}"
+                                                                        Content="{markups:Translate Settings_SkillMonitor_ClearAll}"
+                                                                        ToolTip.Tip="{markups:Translate BossAttacks_ClearAllTip}" />
+                                                                <Button Classes="SettingsUpdateButton"
+                                                                        Command="{Binding ResetCommand}"
+                                                                        Content="{markups:Translate BossAttacks_Default}"
+                                                                        ToolTip.Tip="{markups:Translate BossAttacks_DefaultTip}" />
+                                                            </StackPanel>
+                                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:BossAttackRow">
+                                                                        <!-- The hover text on the whole row, not only on its box. -->
+                                                                        <Grid ColumnDefinitions="*,Auto,Auto" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                                                                            <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}">
+                                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                            </CheckBox>
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Classes="OverlayCaptionText"
+                                                                                       Margin="8,0,0,0"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Text="{Binding Number}" />
+                                                                            <Button Grid.Column="2"
+                                                                                    Classes="FlyoutInlineButton"
+                                                                                    Click="RenameClicked"
+                                                                                    ToolTip.Tip="{markups:Translate BossAttacks_RenameTip}">
+                                                                                <Path Classes="Glyph GlyphSm" Data="{StaticResource pencil}" />
+                                                                            </Button>
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Expander>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

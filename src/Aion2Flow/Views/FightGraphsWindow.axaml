@@ -348,10 +348,10 @@
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding HasRuns}">
-                            <ToggleButton Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsFightTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
-                            <ToggleButton Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsBestTab, Mode=TwoWay}" Content="{markups:Translate FightGraphs_TabBest}" />
-                            <ToggleButton Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsStoredTab, Mode=TwoWay}" Content="{markups:Translate FightGraphs_TabStored}" />
-                            <ToggleButton Classes="DetailDirectionTab FightGraphsTab"
+                            <controls:Tab Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsFightTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
+                            <controls:Tab Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsBestTab, Mode=TwoWay}" Content="{markups:Translate FightGraphs_TabBest}" />
+                            <controls:Tab Classes="DetailDirectionTab FightGraphsTab" IsChecked="{Binding IsStoredTab, Mode=TwoWay}" Content="{markups:Translate FightGraphs_TabStored}" />
+                            <controls:Tab Classes="DetailDirectionTab FightGraphsTab"
                                           IsChecked="{Binding IsCompareTab, Mode=TwoWay}"
                                           IsEnabled="{Binding HasComparison}"
                                           Content="{markups:Translate TwinLibrary_CompareTab}"

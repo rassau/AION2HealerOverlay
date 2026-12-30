@@ -5,6 +5,133 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 29 Dec 2026 · build 158
+
+### In short
+
+- The **boss review** now shows each player's DPS, DPS alive and time alive too.
+- **Switch sides** turns the review's table: the players down the side and the attacks across the top, or the other way round.
+- You choose how the review's cells are coloured: by deaths or by damage, with each player's highest value in red or as a colour map from green over yellow to red.
+
+### In detail
+
+**Boss review**
+- The first rows are each player's **DPS**, **DPS alive** and **Time alive** (in seconds and percent), the same numbers as in the meter. In the review of all pulls they go over all the pulls the player was in. [158]
+- The new button **Switch sides** at the top turns the table: the players down the side and the attacks across the top, and back. [158]
+- The list beside it sets the colours. **Max per player**, chosen at first: the redder, the closer to that player's highest value. The three colour maps go from green, the lowest number, over yellow to red, the highest: **Colour map per player** and **Colour map per attack** have a scale for each player or each attack, **Colour map over players and attacks** has one for the whole table. Empty cells have no colour. [158]
+- **By deaths** and **By damage** set what the colours go by: how often the attack killed the player, or how much damage they took from it. At first it's the deaths, so nothing is red in a pull nobody died in. [158]
+- The next review opens the way you set the last one, also after a restart. [158]
+- If the table is wider than the screen, scroll it sideways: the names on the left stay in place. [158]
+
+**Tabs**
+- Clicking the tab that's open no longer takes its highlight away: in the settings, a player's details, the fight graphs, the player history and the digital twin library. [158]
+
+## 29 Dec 2026 · build 157
+
+### In short
+
+- New **boss review**: right-click a boss fight's title bar in the DPS meter to see how much damage each player took from which attack, and which attacks killed them. For one pull, or for all pulls of that boss in the run.
+- Nearly all the attacks you have to react to are named the same way now: first the attack, then, after a colon, what to do about it, such as "Stomp: jump twice".
+- New setting **Show only what to do**: the frame **Next mechanic** then shows just "jump twice".
+- The bosses' plain swings have names too now, so you can tell them apart in the list of their attacks.
+
+### In detail
+
+**Boss review**
+- A right-click on a boss fight's title bar, of the fight going on or of an earlier one in the list, live or in a history entry, offers **Review this pull** and **Review all pulls**. The review opens in a frame of its own beside the meter. That of a fight still going keeps updating. [157]
+- It's a table with the attacks of the boss and his adds down the side and the players across the top. Each cell has the damage the player took from the attack and, in brackets, how often it killed them. The sums are in the first column and, since build 158, in the row **All attacks**. [157]
+- What killed most often is at the top, then what did the most damage. Your group's columns come first, then everyone else's, whoever died most on the left of each. **Statistics scope** decides whose columns you see, as in the meter. [157]
+- The attacks have the names from **Settings → Next mechanic → The bosses' attacks**, your own included. One without a name goes by its number. Hover a cell for the full damage, the number of hits and the hardest one. [157]
+- **Review all pulls** adds up all of the boss's pulls in this run of the dungeon, those in other history entries too, for example after you reset the meter. [157]
+- The game no longer tells what killed a player, so the overlay goes by the last hit before the death, the hardest if several landed at once. About one death in 20 has no such hit, for example after a fall. Those are in the row **No hit seen**. [157]
+
+**Next mechanic**
+- An attack's name follows one rule, in all four languages: the attack in front, what to do about it after a colon, such as "Belly laser: get close behind him". That's so for 405 of the 407 attacks ticked at first. The other two have no colon, because nobody knows an answer to them. [157]
+- What to do was checked once more against the recorded fights, the shapes of the attacks in the game's data and public guides, and some of it changed. It's still our reading, so one may be wrong. [157]
+- New setting **Show only what to do** in **Settings → Next mechanic**, off at first. With it on, the frame shows only what comes after the colon, both for what the boss is casting and for what comes next. A name without a colon is shown in full, and so is what landed last. It goes for names of your own too, if you write them the same way. The list in the settings always has the whole names. [157]
+- Of the 69 attacks that had only a number in the list, 66 have a name now, mostly the bosses' plain swings, such as Eternal Ludra's "Cleave on the tank". Their number still stands beside it. They aren't ticked at first and stand at the end of their boss's list. [157]
+- The frame leaves out what else may come if that reads the same as the first row, such as "step aside" twice. [157]
+- Names and ticks of your own stay as they are. [157]
+
+## 28 Dec 2026 · build 156
+
+### In short
+
+- **Settings → Next mechanic** now lists the bosses' attacks: tick which ones the frame shows and counts down to, and give any of them a name of your own.
+- The list goes by kind of dungeon (Expedition, Transcendence, Sanctuary), then by dungeon, with the bosses in the order they're killed in.
+- An attack without a name shows its number, such as "Attack 1606140", so you can tell such attacks apart.
+- **Export** and **Import** pass your names and ticks on to others.
+
+### In detail
+
+**Next mechanic**
+- New list **The bosses' attacks** in **Settings → Next mechanic**, below the frame's other settings. A tick says whether the frame shows an attack; it leaves out the others in every row, also when it tells what comes next. At first the attacks you have to react to are ticked and the plain swings aren't; tick those too if you want them. **Select all**, **Clear all** and **Default** do it for a whole boss. [156]
+- It has 50 bosses at first, by kind of dungeon, dungeon and kill order. The normal and the hard version of a boss are one entry. Bosses outside those dungeons, such as the field bosses, stand under **Other places**. [156]
+- An attack without a name goes by its number, in the frame and in the list, instead of just "Attack". The list shows the number of every attack. It's the same in every run, for everyone, until a game update changes it. [156]
+- The pencil next to an attack renames it: Enter or a click elsewhere keeps the new name, Esc cancels. Left empty, the attack gets its original name back; hovering it shows that name. [156]
+- **Export** saves your names and ticks to a file you can pass on, for every boss you changed something for. **Import…** reads such a file from someone else and asks whether you want only the names or the ticks too. What the file has replaces yours, the rest stays as you have it. **Undo**, right after the import, takes all of it back. [156]
+- A boss or an attack the overlay doesn't know yet joins the list once you see it in a fight with the frame on, and stays there. [156]
+- A few attacks belong to more than one boss: their tick and their name count for all of these bosses. Hovering such an attack tells which ones. [156]
+- What comes next is told more carefully: only what comes within a minute, and in white only if the recorded fights agree on the time as well as on the attack. [156]
+
+## 28 Dec 2026 · build 155
+
+### In short
+
+- The frame **Next mechanic** can leave out what comes next. It then tells only what's certain: what the boss is casting and what landed last.
+
+### In detail
+
+**Next mechanic**
+- New setting **Show what comes next** in **Settings → Next mechanic**, on at first. With it off, the frame tells only what the boss is casting, with the time until it lands, and what landed last, with the damage its hits did to you. The second row then tells only what else is still on its way, such as a bomb you carry. While nothing is, the first row has just a dash; before the boss's first mechanic of a fight the frame doesn't come up yet. [155]
+- Switching it counts at once, also in the middle of a fight. The overlay follows the fights with it off too, so what comes next is there again as soon as you turn it back on. [155]
+
+## 28 Dec 2026 · build 154
+
+### In short
+
+- New frame **Next mechanic**: in a boss fight it tells what the boss is casting and when it lands, what comes next, and what landed last and how much damage it did to you.
+- The game calls most of its bosses' attacks just "Attack", so the overlay brings more than 400 names of its own, most of them with what to do, such as "Stomp: jump twice". Eternal Ludra's mechanics are in, on normal and on hard.
+- It's off at first: a new button in the meter's title bar turns it on.
+
+### In detail
+
+**Next mechanic**
+- While the boss casts something you have to react to, the first row tells in gold what it is, with the time until it lands and a bar that runs out. The game announces each cast as it begins, so there's no guessing there; only how long an attack takes to land after its cast, such as a bomb you carry, comes from the recorded fights. [154]
+- Between his casts the first row tells what comes next and when. The game doesn't announce that, but most bosses go by a script, so the overlay works it out from 375 recorded fights with 49 bosses. In white it was right more than 9 times in 10 when we tried it on those fights; dimmed and with a question mark it's only a guess, and the row below tells what else it may be. [154]
+- The second row tells what lands after that, and the third what landed last, with the damage its hits did to you in red (damage over time isn't counted). Plain swings at the tank are left out; since build 156 you can tick them in the settings. [154]
+- Where the game has a telling name for an attack, the frame mostly uses it, often with what to do added. The others are ours, in all four languages, and since build 157 nearly all of those ticked at first tell what to do after a colon. They're our reading of the recorded fights and of public guides, so one may be wrong. Where nobody knew more, our name just describes the attack's shape. [154]
+- At Ludra's Trial it counts down to every circle on you and to the deadly hit. [154]
+- For a boss the overlay has no recorded fight of, it tells at first only what he's casting, mostly just as "Attack" (since build 156 with its number), as the game has no other name for it. From your second pull on it tells what comes next too, at first only as a guess and as far as you got before, until you close the overlay. [154]
+- It goes by any boss within sight that's being fought, also one only others are fighting; of several at once by the one whose attack lands first. [154]
+- It's off at first. Its button (a numbered list) sits in the meter's title bar right after Ludra's Trial's; a click turns the frame on or off, and it's gold while the frame is on. It stays as you left it, also after a restart. [154]
+- Between the fights nothing of it shows while the game has focus. While the overlay has focus it shows an empty body, so you can drag it to where you want it. Folded with its eye or by **Minimize all frames**, it stays hidden during a fight too. [154]
+- The new tab **Settings → Next mechanic**, which the frame's gear opens, has its **Scale** and **Opacity**; both are under **Visuals** too. Like the other features it can be disabled at the top of its tab; its button leaves the meter's title bar then. [154]
+- The mouse always goes through it to the game while the game has focus, so it has no hand. Scenes and workflows leave it as it is, so none of them turns it off as you enter a raid. [154]
+- For the new button the meter is another 22 px wider at 100 % UI scale wherever its title bar sets the width. A meter whose columns make it wider keeps its width. [154]
+
+## 28 Dec 2026 · build 153
+
+### In short
+
+- New frame for Ludra's Trial: it comes up by itself and shows the 36 squares large, with the one safe square in green, where you stand and a line from you to it.
+- The safe square fills in once it really protects you: only after one of the trial's waves has hit it with someone standing on it.
+- It's off at first: a new button in the meter's title bar turns it on. Put it anywhere and size it by its corner or with a slider in the settings.
+
+### In detail
+
+**Ludra's Trial**
+- When Eternal Ludra casts Ludra's Trial and the floor splits into 36 squares, a frame of its own comes up by itself and goes again when the squares do; the game keeps the focus. It shows the floor from above, north up like the game's minimap: the one safe square in green, you as a white dot, and a green line from you to the middle of the safe square, unless you already stand on it. [153]
+- The safe square is filled in with solid green while it protects you. It only does that once one of the trial's waves, about 4, 8, 11 and 15 seconds after the squares appear, has hit it with someone standing on it. [153]
+- It's off at first. Its button (a square cut into nine) sits in the meter's title bar right after the centre line's; a click turns the frame on or off, and it's gold while the frame is on. It stays as you left it, also after a restart. [153]
+- Between the trials nothing of it shows while the game has focus. While the overlay has focus it shows an empty floor: drag it to where you want it, and drag the grip in its bottom right corner to size it. Its place and its size are kept. [153]
+- The new tab **Settings → Ludra's Trial**, which the frame's gear opens, has a **Size** slider for how wide and tall the floor is, from 100 to 1000 px (300 at first), and one for its **Opacity**; both are under **Visuals** too. Like the other features it can be disabled at the top of its tab; its button leaves the meter's title bar then. [153]
+- The mouse always goes through it to the game while the game has focus, so it never takes a click from you in the fight. That's why it has no hand. [153]
+- Folded with its eye or by **Minimize all frames**, it still comes up during a trial and folds again afterwards. Scenes and workflows leave it as it is, so none of them turns it off as you enter the raid. [153]
+- The game tells the overlay where you are only now and then. Dot and line are faded while your last known place is more than 2 seconds old, and they're left out once it's more than 10 seconds old. The squares and the safe one show all the same. [153]
+- During the trial the overlay now knows your place more often: each wave tells it, and so does the square you stand on once a wave has hit it. The map frame, which still marks the safe square as before (**Settings → Map → Ludra's safe square**), goes by that too. The new frame works without the map. [153]
+- For the new button the meter is 22 px wider at 100 % UI scale wherever its title bar sets the width. A meter whose columns make it wider keeps its width. [153]
+
 ## 25 Dec 2026 · build 152
 
 ### In short

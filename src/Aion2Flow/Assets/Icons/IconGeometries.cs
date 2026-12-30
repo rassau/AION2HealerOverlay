@@ -62,6 +62,10 @@ internal sealed class IconGeometries : ResourceDictionary
         Add("book-user", Geometry("M15 13a3 3 0 1 0-6 0M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20M14 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"));
         // The centre line (Lucide's separator-vertical), build 146.
         Add("separator-vertical", Geometry("M12 3v18M8 8l-4 4 4 4M16 16l4-4-4-4"));
+        // The frame for Ludra's Trial (Lucide's grid-3x3), build 153.
+        Add("grid-3x3", Geometry("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M3 15h18M9 3v18M15 3v18"));
+        // The frame "Next mechanic" (Lucide's list-ordered), build 154.
+        Add("list-ordered", Geometry("M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"));
         // The rotation explorer (the meter's navigation): a shared opener, a root and one cast, then two branches, read left
         // to right like its plane.
         Add("rotation-tree", Geometry("M1 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM8 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM5 12h3M12 12C15.5 12 15.5 5 19 5M12 12C15.5 12 15.5 19 19 19M19 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM19 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"));

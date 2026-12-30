@@ -25,7 +25,7 @@ public sealed partial class SceneViewModel : ObservableObject
             .ToDictionary(static pair => pair.Key, static pair => Place(pair.Value));
         // A frame the scene hasn't got (one that came after it was saved, the rotation explorer in build 86) is closed in it:
         // open, every scene from before would open it.
-        Frames = [.. SettingsFlyoutViewModel.Frames.Select(frame => new SceneFrameViewModel(this, frame,
+        Frames = [.. SettingsFlyoutViewModel.SceneFrames.Select(frame => new SceneFrameViewModel(this, frame,
             scene.Frames.GetValueOrDefault(frame) ?? new SceneFrame { State = SceneFrameState.Closed }))];
     }
 
@@ -152,7 +152,7 @@ public sealed partial class SceneFrameViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsClosed))]
     public partial SceneFrameState State { get; private set; }
 
-    // The three toggles: a click on the chosen one leaves it chosen (like the settings' tabs).
+    // The three toggles, one always chosen (Tab).
     public bool IsOpen { get => State == SceneFrameState.Open; set => Choose(SceneFrameState.Open, value); }
 
     public bool IsFolded { get => State == SceneFrameState.Folded; set => Choose(SceneFrameState.Folded, value); }
@@ -201,11 +201,9 @@ public sealed partial class SceneFrameViewModel : ObservableObject
         OnPropertyChanged(nameof(IsFeatureEnabled));
     }
 
-    private void Choose(SceneFrameState state, bool chosen, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    private void Choose(SceneFrameState state, bool chosen)
     {
         if (chosen)
             State = state;
-        else if (State == state)
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnPropertyChanged(property));
     }
 }

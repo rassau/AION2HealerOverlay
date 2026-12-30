@@ -231,7 +231,7 @@
   <data name="Settings_Map_ShowCubes" xml:space="preserve"><value>Versteckte Würfel</value></data>
   <data name="Settings_Map_ShowCubesTip" xml:space="preserve"><value>Eine kleine goldene Raute auf jedem versteckten Würfel, den der Server gemeldet hat (bis etwa 110 m von dir), daneben ein grüner Pfeil nach oben, wenn der Würfel mehr als 3 m über dir liegt, und ein roter nach unten, wenn er mehr als 3 m unter dir liegt. Blass, sobald der Würfel außer Reichweite ist (etwa 120 m entfernt), denn ab dann meldet das Spiel nicht mehr, ob ihn jemand genommen hat. Anfangs angezeigt.</value></data>
   <data name="Settings_Map_ShowSafeSquare" xml:space="preserve"><value>Ludras sicheres Feld</value></data>
-  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>Bei Ludras Prüfung, die Ludra der Ewigkeit bei etwa 50 % und noch einmal bei etwa 24 % seiner LP wirkt, teilt sich der Boden in 36 Felder, und nur wer auf dem sicheren steht, überlebt den Treffer 19 Sekunden später. Die Karte zeigt dieses Feld in Grün, sobald die Felder erscheinen, in seiner wahren Größe und an seinem Platz, mit einem Pfeil von dir dorthin und dünnen Umrissen der anderen; alles über den Symbolen der Spieler. Anfangs angezeigt.</value></data>
+  <data name="Settings_Map_ShowSafeSquareTip" xml:space="preserve"><value>Bei Ludras Prüfung, die Ludra der Ewigkeit bei etwa 50 % und noch einmal bei etwa 24 % seiner LP wirkt, teilt sich der Boden in 36 Felder, und nur wer auf dem sicheren steht, überlebt den Treffer 19 Sekunden später. Es schützt erst, wenn eine Welle (etwa 4, 8, 11 und 15 Sekunden nach Beginn) es getroffen hat, während jemand darauf stand. Die Karte zeigt dieses Feld in Grün, sobald die Felder erscheinen, in seiner wahren Größe und an seinem Platz, mit einem Pfeil von dir dorthin und dünnen Umrissen der anderen; alles über den Symbolen der Spieler. Anfangs angezeigt.</value></data>
   <data name="Settings_Map_ShowEnemies" xml:space="preserve"><value>Feindliche Spieler</value></data>
   <data name="Settings_Map_ShowEnemiesTip" xml:space="preserve"><value>Jeder feindliche Spieler in Sicht als Symbol seiner Klasse in Rot auf einer kleinen dunklen Scheibe, daneben ein grüner Pfeil nach oben, wenn er mehr als 3 m über dir steht, und ein roter nach unten, wenn er mehr als 3 m unter dir steht, wie bei den Würfeln. Wer Feind ist, gilt wie bei „Spieler in Sicht“: in PvP-Gebieten wie dem Abyss nach der Seite, die das Spiel schickt; anderswo nach seiner Fraktion oder sobald er gegen dich, deine Gruppe oder dein Korps gekämpft hat (auf Schlachtfeldern können beide Teams beide Fraktionen haben: Dort gilt ein Feind deiner Fraktion als Verbündeter, bis er kämpft, und ein Mitspieler der anderen Fraktion als Feind). Ist „Legionsringe“ angezeigt, hat ein Spieler deiner Legion unter ihnen (auf Schlachtfeldern möglich, wo die Teams gemischt sein können) denselben grünen Ring um das Symbol wie ein Verbündeter deiner Legion. Einer, dessen letzte gezielte Fähigkeit dir galt, erscheint immer und wird über allen anderen gezeichnet; die anderen zählen zu „Angezeigte Spieler“. Spieler in Tarnung erscheinen nie. Anfangs angezeigt.</value></data>
   <data name="Settings_Map_ShowAllies" xml:space="preserve"><value>Verbündete Spieler</value></data>
@@ -422,12 +422,12 @@
   <data name="Settings_Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>Die Sprache des Overlays. Namen aus dem Spiel (Fähigkeiten, Bosse, Karten) folgen ihr auf Englisch, Koreanisch und Deutsch; bei Chinesisch bleiben sie englisch. Anfangs die Sprache von Windows (Englisch, wenn das Overlay sie nicht hat).</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>Oberflächenskalierung</value></data>
-  <data name="Settings_UiScaleTip" xml:space="preserve"><value>Die Größe des DPS-Meters samt Details, der Einstellungen und der Wiedergabe; jedes Fenster außer der Karte hat eine eigene Skalierung. Anfangs 100 %; sie ändert sich, sobald du den Regler loslässt.</value></data>
+  <data name="Settings_UiScaleTip" xml:space="preserve"><value>Die Größe des DPS-Meters samt Details, der Einstellungen und der Wiedergabe; jedes Fenster außer der Karte hat eine eigene Skalierung, Ludras Prüfung stattdessen eine Größe. Anfangs 100 %; sie ändert sich, sobald du den Regler loslässt.</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>Deckkraft</value></data>
   <data name="Settings_OverlayOpacityTip" xml:space="preserve"><value>Das Aussehen des DPS-Meters: bei 60 % (anfangs) ein durchscheinendes Feld mit voll deckender Schrift; darüber füllt sich das Feld, bis es bei 100 % deckend ist; darunter verblasst das ganze DPS-Meter, bis es bei 20 % kaum noch zu sehen ist.</value></data>
   <data name="Settings_FrameOpacityTip" xml:space="preserve"><value>Wie durchscheinend das ganze Fenster ist: 100 % (anfangs) ist sein eigenes Aussehen, weniger lässt es verblassen, bis 20 %.</value></data>
   <data name="Settings_DetailOpacity" xml:space="preserve"><value>Deckkraft der Detailansicht</value></data>
-  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Wie Deckkraft, für die Spielerdetails (ein Klick auf die Zeile eines Spielers) und ihre eigenen Fenster (Details in eigenem Fenster öffnen). Anfangs 60 %.</value></data>
+  <data name="Settings_DetailOpacityTip" xml:space="preserve"><value>Wie Deckkraft, für die Spielerdetails (ein Klick auf die Zeile eines Spielers), ihre eigenen Fenster (Details in eigenem Fenster öffnen) und die Boss-Auswertungen. Anfangs 60 %.</value></data>
   <data name="Settings_Hotkey_BattleReset" xml:space="preserve"><value>Tastenkürzel zum Zurücksetzen</value></data>
   <data name="Settings_Hotkey_BattleResetTip" xml:space="preserve"><value>Wie der Reset-Knopf des DPS-Meters: Der laufende Kampf kommt in den Verlauf, und das DPS-Meter beginnt leer.</value></data>
   <data name="Settings_Hotkey_MinimizeAll" xml:space="preserve"><value>Alle Fenster minimieren</value></data>
@@ -944,7 +944,33 @@
   <data name="ColumnHeader_GearScoreTip" xml:space="preserve"><value>Ausrüstungswert: bei einem Gruppenmitglied, wie seine Gruppendaten ihn zuletzt schickten, bei jedem anderen, wie er in Sicht kam, deiner mit jedem Kartenwechsel; –: nicht bekannt</value></data>
   <data name="ColumnHeader_BossShare" xml:space="preserve"><value>Boss</value></data>
   <data name="ColumnHeader_BossShareTip" xml:space="preserve"><value>Anteil der LP des Bosses, den dieser Spieler abgezogen hat</value></data>
-  <data name="BossSection_Toggle" xml:space="preserve"><value>Werte der Spieler in diesem Kampf ein- oder ausblenden</value></data>
+  <data name="BossSection_Toggle" xml:space="preserve"><value>Klick: Werte der Spieler in diesem Kampf ein- oder ausblenden. Rechtsklick: wer durch welchen Angriff wie viel Schaden nahm und wer daran starb.</value></data>
+  <data name="BossReview_Pull" xml:space="preserve"><value>Diesen Pull auswerten</value></data>
+  <data name="BossReview_AllPulls" xml:space="preserve"><value>Alle Pulls auswerten ({0})</value></data>
+  <data name="BossReview_AllPullsTitle" xml:space="preserve"><value>{0} · alle Pulls ({1})</value></data>
+  <data name="BossReview_Legend" xml:space="preserve"><value>Schaden, den jeder Spieler durch jeden Angriff nahm, in Klammern, wie oft er daran starb.</value></data>
+  <data name="BossReview_PlayersShown" xml:space="preserve"><value>{0} von {1} Spielern: zuerst deine Gruppe, dann die anderen nach Toden und erlittenem Schaden.</value></data>
+  <data name="BossReview_Empty" xml:space="preserve"><value>Hier wurde niemand getroffen, und niemand starb.</value></data>
+  <data name="BossReview_NoHit" xml:space="preserve"><value>Kein Treffer gesehen</value></data>
+  <data name="BossReview_NoHitTip" xml:space="preserve"><value>Tode ohne Treffer kurz davor: in den Tod gestürzt, aufgegeben oder so weit weg, dass das Overlay den Treffer nicht sah.</value></data>
+  <data name="BossReview_Unknown" xml:space="preserve"><value>Unbekannter Angriff</value></data>
+  <data name="BossReview_By" xml:space="preserve"><value>Von: {0}</value></data>
+  <data name="BossReview_HitsTip" xml:space="preserve"><value>{0} Schaden · Treffer: {1} · härtester: {2}</value></data>
+  <data name="BossReview_DeathsTip" xml:space="preserve"><value>Tode: {0}</value></data>
+  <data name="BossReview_SwitchSides" xml:space="preserve"><value>Seiten tauschen</value></data>
+  <data name="BossReview_SwitchSidesTip" xml:space="preserve"><value>Die Spieler untereinander und die Angriffe nebeneinander, oder umgekehrt.</value></data>
+  <data name="BossReview_MaxPerPlayer" xml:space="preserve"><value>Maximum je Spieler</value></data>
+  <data name="BossReview_MapPerPlayer" xml:space="preserve"><value>Farbskala je Spieler</value></data>
+  <data name="BossReview_MapPerAttack" xml:space="preserve"><value>Farbskala je Angriff</value></data>
+  <data name="BossReview_MapOverAll" xml:space="preserve"><value>Farbskala über Spieler und Angriffe</value></data>
+  <data name="BossReview_ColoursTip" xml:space="preserve"><value>Wie die Felder gefärbt sind. Maximum je Spieler: je röter, desto näher am höchsten Wert dieses Spielers. Die Farbskalen gehen von Grün, dem niedrigsten Wert, über Gelb bis Rot, dem höchsten: je Spieler, je Angriff oder für die ganze Tabelle. Leere Felder haben keine Farbe.</value></data>
+  <data name="BossReview_ByDeaths" xml:space="preserve"><value>Nach Toden</value></data>
+  <data name="BossReview_ByDeathsTip" xml:space="preserve"><value>Die Farben gehen danach, wie oft der Spieler an dem Angriff starb.</value></data>
+  <data name="BossReview_ByDamage" xml:space="preserve"><value>Nach Schaden</value></data>
+  <data name="BossReview_ByDamageTip" xml:space="preserve"><value>Die Farben gehen nach dem Schaden, den der Spieler durch den Angriff nahm.</value></data>
+  <data name="BossReview_AllAttacks" xml:space="preserve"><value>Alle Angriffe</value></data>
+  <data name="BossReview_TimeAliveTip" xml:space="preserve"><value>Zeit am Leben: wie lange der Spieler am Leben war, in Sekunden, und der Anteil an der Zeit des Pulls; –: Für ihn kamen keine LP</value></data>
+  <data name="BossReview_PullsTip" xml:space="preserve"><value>Über alle Pulls, in denen der Spieler dabei war.</value></data>
   <data name="BossSection_Required" xml:space="preserve"><value>{0} benötigt</value></data>
   <data name="BossSection_Missing" xml:space="preserve"><value>({0} fehlen)</value></data>
   <data name="BossSection_Ahead" xml:space="preserve"><value>(+{0})</value></data>
@@ -1069,7 +1095,7 @@
   <data name="Settings_BarColors_Class" xml:space="preserve"><value>Nach Klasse</value></data>
   <data name="Settings_BarColors_Player" xml:space="preserve"><value>Nach Spieler</value></data>
   <data name="Settings_TabScenes" xml:space="preserve"><value>Szenen</value></data>
-  <data name="Scenes_Hint" xml:space="preserve"><value>Eine Szene merkt sich, welche Fenster offen, eingeklappt oder geschlossen sind, wo sie stehen und wo sie Klicks annehmen. Anwenden hier, mit ihrem Tastenkürzel oder per Workflow.</value></data>
+  <data name="Scenes_Hint" xml:space="preserve"><value>Eine Szene merkt sich, welche Fenster offen, eingeklappt oder geschlossen sind, wo sie stehen und wo sie Klicks annehmen; die Fenster Ludras Prüfung und Nächste Mechanik bleiben, wie sie sind. Anwenden hier, mit ihrem Tastenkürzel oder per Workflow.</value></data>
   <data name="Scenes_Empty" xml:space="preserve"><value>Noch keine Szenen: Fenster nach Wunsch anordnen, dann die aktuelle Szene hinzufügen.</value></data>
   <data name="Scenes_Add" xml:space="preserve"><value>Aktuelle Szene hinzufügen</value></data>
   <data name="Scenes_AddTip" xml:space="preserve"><value>Speichert die Fenster, wie sie gerade sind, als neue Szene: welche offen, eingeklappt oder geschlossen sind, wo sie stehen und wo sie Klicks annehmen. Gib ihren Namen ein: Enter oder ein Klick daneben speichert sie, Esc bricht ab. Ein vorhandener Name speichert diese Szene neu.</value></data>
@@ -1155,9 +1181,9 @@
   <data name="Tutorial_Ping_Title" xml:space="preserve"><value>Ping</value></data>
   <data name="Tutorial_Ping_Text" xml:space="preserve"><value>Dein Ping, und in Klammern, unter welchem Wert 99 % der letzten zwei Minuten blieben. Ein Klick öffnet den Graphen der letzten Stunde; er bleibt offen, bis du erneut klickst.</value></data>
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>Klickbar ohne Fokus</value></data>
-  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie jedes Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
+  <data name="Tutorial_Hand_Text" xml:space="preserve"><value>Das DPS-Meter hat wie die meisten Fenster oben rechts in seiner Titelleiste eine Hand; sie zeigt sich, während das Overlay den Fokus hat. Eine Hand: Das Fenster nimmt Klicks auch an, während das Spiel den Fokus hat. Durchgestrichen: Die Maus geht dann durch das Fenster zum Spiel. Ein Klick auf die Hand schaltet um. Ein Fenster mit „Titelzeile immer klickbar“ (in seinen Einstellungen; anfangs nur das DPS-Meter) nimmt auf seiner Titelzeile trotzdem Klicks an: Ein Klick auf die Titelleiste des DPS-Meters gibt dem Overlay den Fokus.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>Fenster</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht, MVP-Fenster, Spielerrückblick, Mittellinie, die Zwillingsbibliothek und den Spielerverlauf. Gold heißt an. Eine Funktion, die oben in ihrem Einstellungs-Tab deaktiviert ist, hat hier keinen Knopf.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>Diese Knöpfe schalten die Fenster ein und aus: Gruppenfenster, Fähigkeitsmonitor, Kampfdiagramme, Versteckte Würfel, Haustiere farmen, Karte, PvP-Todesrückblick, Spieler in Sicht, MVP-Fenster, Spielerrückblick, Mittellinie, Ludras Prüfung, Nächste Mechanik, die Zwillingsbibliothek und den Spielerverlauf. Gold heißt an. Eine Funktion, die oben in ihrem Einstellungs-Tab deaktiviert ist, hat hier keinen Knopf.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>Gruppenfenster</value></data>
   <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>HP und Schilde deiner Gruppe, ein roter Rahmen um den, den der Boss anvisiert, violett für einen Debuff, ein Kreuz für Tode, und deine HoTs und Buffs mit ihrer Restzeit. Hier die Gruppe am Ende des Kampfes.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>Beutebeutel</value></data>
@@ -1414,4 +1440,47 @@
   <data name="Settings_PlayerRecapJoinRequests" xml:space="preserve"><value>Beitrittsanfragen</value></data>
   <data name="Settings_PlayerRecapJoinRequestsTip" xml:space="preserve"><value>Spieler mit einer Beitrittsanfrage an deine Gruppensuche, mit denen du schon in einem Dungeon warst, unter „Beitrittsanfragen“ aufgelistet, solange ihre Anfrage offen ist. Ausgeblendet lässt der Spielerrückblick sie weg; der Spielerverlauf bleibt, wie er ist. Anfangs angezeigt.</value></data>
   <data name="CenterLine_NavTip" xml:space="preserve"><value>Mittellinie: eine dünne senkrechte Linie durch die Mitte des Spielbildschirms, über dem Spiel und nie der Maus im Weg; ein Klick zeigt sie an oder blendet sie aus</value></data>
+  <data name="LudraTrial_Title" xml:space="preserve"><value>Ludras Prüfung</value></data>
+  <data name="LudraTrial_NavTip" xml:space="preserve"><value>Ludras Prüfung: erscheint von selbst, wenn Ludra der Ewigkeit den Boden in 36 Felder teilt, mit dem sicheren in Grün und deinem Standort; ein Klick schaltet das Fenster ein oder aus</value></data>
+  <data name="LudraTrial_Waiting" xml:space="preserve"><value>Bei Ludras Prüfung erscheinen die Felder hier von selbst.</value></data>
+  <data name="Settings_LudraTrial_Hint" xml:space="preserve"><value>Bei Ludras Prüfung, die Ludra der Ewigkeit bei etwa 50 % und noch einmal bei etwa 24 % seiner LP wirkt, überlebt den Treffer 19 Sekunden später nur, wer auf dem einen sicheren der 36 Felder steht. Eingeschaltet erscheint dieses Fenster von selbst, sobald die Felder erscheinen: das sichere in Grün, du als weißer Punkt und eine Linie von dir dorthin, Norden oben wie auf der Minikarte. Das sichere Feld schützt erst, wenn eine Welle (etwa 4, 8, 11 und 15 Sekunden nach Beginn) es getroffen hat, während jemand darauf stand; solange es dich schützt, ist es ausgefüllt. Das Fenster verschwindet mit den Feldern. Während das Overlay den Fokus hat, zeigt es einen leeren Boden, damit du es platzieren und seine Größe einstellen kannst. Auch mit seinem Auge eingeklappt erscheint es, und Szenen lassen es, wie es ist.</value></data>
+  <data name="Settings_LudraTrial_Size" xml:space="preserve"><value>Größe</value></data>
+  <data name="Settings_LudraTrial_SizeTip" xml:space="preserve"><value>Wie breit und hoch der Boden im Fenster ist: 100 bis 1000 px. Anfangs 300. Ziehen an der rechten unteren Ecke des Fensters ändert die Größe auch.</value></data>
+  <data name="NextMechanic_Title" xml:space="preserve"><value>Nächste Mechanik</value></data>
+  <data name="NextMechanic_NavTip" xml:space="preserve"><value>Nächste Mechanik: was der Boss gerade wirkt, was er als Nächstes wirkt und was zuletzt getroffen hat; ein Klick schaltet das Fenster ein oder aus</value></data>
+  <data name="NextMechanic_Waiting" xml:space="preserve"><value>Im Bosskampf erscheinen die Mechaniken des Bosses hier von selbst.</value></data>
+  <data name="NextMechanic_Then" xml:space="preserve"><value>danach {0}</value></data>
+  <data name="NextMechanic_Or" xml:space="preserve"><value>oder {0}</value></data>
+  <data name="NextMechanic_Last" xml:space="preserve"><value>zuletzt: {0}</value></data>
+  <data name="Settings_NextMechanic_Hint" xml:space="preserve"><value>Im Bosskampf steht in der ersten Zeile, was der Boss gerade wirkt, in Gold und mit der Zeit, bis es trifft: Was er wirkt, kündigt der Server an, das ist also sicher. Wirkt er gerade nichts, steht dort, was als Nächstes kommt. Die meisten Bosse folgen einem festen Ablauf, deshalb leitet das Overlay das aus den Kämpfen ab, die es kennt: In Weiß stimmt es meistens, abgedunkelt und mit Fragezeichen ist es nur eine Vermutung. Darunter steht, was danach kommt oder was es sonst sein kann, und was zuletzt getroffen hat, mit dem Schaden, den dir seine Treffer zugefügt haben, in Rot. Bei einem Boss, den das Overlay nicht kennt, zeigt das Fenster zuerst nur, was er gerade wirkt, und ab deinem zweiten Pull auch, was als Nächstes kommt, bis du das Overlay schließt. Das Spiel nennt die meisten dieser Angriffe nur „Angriff“, deshalb sind die meisten Namen von uns: vorne der Angriff, hinter dem Doppelpunkt, was zu tun ist. Fehlt der Doppelpunkt, gibt es nichts zu tun oder niemand weiß, was. Weiter unten kannst du sie umbenennen und auswählen, welche hier erscheinen. Zwischen den Kämpfen ist vom Fenster nichts zu sehen, während das Spiel den Fokus hat; während das Overlay den Fokus hat, zeigt es ein leeres Feld, damit du es platzieren kannst. Szenen lassen es, wie es ist.</value></data>
+  <data name="Settings_NextMechanic_Forecast" xml:space="preserve"><value>Zeigen, was als Nächstes kommt</value></data>
+  <data name="Settings_NextMechanic_ForecastTip" xml:space="preserve"><value>Ein: Das Fenster zeigt auch, was der Boss vermutlich als Nächstes wirkt und was danach kommt, abgeleitet aus den Kämpfen, die das Overlay kennt. Aus: nur, was der Server ankündigt, also was sicher ist: was er gerade wirkt, mit der Zeit, bis es trifft, und was zuletzt getroffen hat. Anfangs ein.</value></data>
+  <data name="Settings_NextMechanic_ToDoOnly" xml:space="preserve"><value>Nur zeigen, was zu tun ist</value></data>
+  <data name="Settings_NextMechanic_ToDoOnlyTip" xml:space="preserve"><value>Ein: Das Fenster zeigt von jedem Angriff nur, was zu tun ist, also was in seinem Namen hinter dem Doppelpunkt steht: „zweimal springen“ statt „Stampfer: zweimal springen“. Ein Name ohne Doppelpunkt wird ganz angezeigt, ebenso das, was zuletzt getroffen hat. Das geht auch mit deinen eigenen Namen. Anfangs aus.</value></data>
+  <data name="BossAttacks_Title" xml:space="preserve"><value>Die Angriffe der Bosse</value></data>
+  <data name="BossAttacks_Hint" xml:space="preserve"><value>Kreuz bei jedem Boss an, welche Angriffe das Fenster zeigt, mit der Zeit, bis sie treffen; die anderen lässt es weg. Mit dem Stift gibst du einem Angriff einen eigenen Namen. Ein Angriff ohne Namen steht dort mit seiner Nummer, etwa „Angriff 1606140“; sie ist in jedem Lauf dieselbe, bis ein Update des Spiels sie ändert. Bosse und Angriffe, die das Overlay noch nicht kennt, kommen dazu, sobald du sie im Kampf siehst, während dieses Fenster eingeschaltet ist.</value></data>
+  <data name="BossAttacks_Expedition" xml:space="preserve"><value>Expedition</value></data>
+  <data name="BossAttacks_Transcendence" xml:space="preserve"><value>Transzendenz</value></data>
+  <data name="BossAttacks_Sanctuary" xml:space="preserve"><value>Weihestätte</value></data>
+  <data name="BossAttacks_Elsewhere" xml:space="preserve"><value>Andere Orte</value></data>
+  <data name="BossAttacks_UnknownPlace" xml:space="preserve"><value>Unbekannter Ort</value></data>
+  <data name="BossAttacks_CountTip" xml:space="preserve"><value>So viele seiner Angriffe zeigt das Fenster, von allen, die bekannt sind.</value></data>
+  <data name="BossAttacks_SelectAllTip" xml:space="preserve"><value>Kreuzt alle Angriffe dieses Bosses an: Das Fenster zeigt jeden davon, auch seine normalen Schläge. Angriffe, die er sich mit einem anderen Boss teilt, ändern sich dort mit.</value></data>
+  <data name="BossAttacks_ClearAllTip" xml:space="preserve"><value>Entfernt alle Kreuze bei diesem Boss: Das Fenster zeigt keinen seiner Angriffe. Angriffe, die er sich mit einem anderen Boss teilt, ändern sich dort mit.</value></data>
+  <data name="BossAttacks_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="BossAttacks_DefaultTip" xml:space="preserve"><value>Setzt die Kreuze dieses Bosses so, wie es das Overlay anfangs tut: bei den Angriffen, auf die du reagieren musst, nicht bei seinen normalen Schlägen. Deine Namen bleiben. Angriffe, die er sich mit einem anderen Boss teilt, ändern sich dort mit.</value></data>
+  <data name="BossAttacks_RenameTip" xml:space="preserve"><value>Benennt diesen Angriff um. Am besten schreibst du ihn als „Name: was zu tun ist“, dann passt er auch zu „Nur zeigen, was zu tun ist“. Enter oder ein Klick daneben übernimmt den neuen Namen, Esc bricht ab. Leer gelassen bekommt er seinen ursprünglichen Namen zurück.</value></data>
+  <data name="BossAttacks_Id" xml:space="preserve"><value>Nummer: {0}</value></data>
+  <data name="BossAttacks_FirstName" xml:space="preserve"><value>Ursprünglicher Name: {0}</value></data>
+  <data name="BossAttacks_AlsoOf" xml:space="preserve"><value>Auch ein Angriff von: {0}. Kreuz und Name gelten dort ebenfalls.</value></data>
+  <data name="BossAttacks_ExportTip" xml:space="preserve"><value>Speichert deine Namen und welche Angriffe angekreuzt sind, in einer Datei zum Weitergeben, für jeden Boss, bei dem du etwas geändert hast.</value></data>
+  <data name="BossAttacks_ImportTip" xml:space="preserve"><value>Übernimmt die Datei eines anderen Spielers: nur die Namen oder auch, welche Angriffe angekreuzt sind. Du wirst vorher gefragt.</value></data>
+  <data name="BossAttacks_FileType" xml:space="preserve"><value>Angriffe der Bosse (JSON)</value></data>
+  <data name="BossAttacks_ExportNothing" xml:space="preserve"><value>Es gibt noch nichts zu exportieren: Benenne zuerst einen Angriff um oder ändere ein Kreuz.</value></data>
+  <data name="BossAttacks_ImportAsk" xml:space="preserve"><value>Diese Datei enthält Angriffe von: {0}. Nur die Namen übernehmen oder auch, welche Angriffe angekreuzt sind? Was in der Datei steht, ersetzt deine eigenen Namen und Kreuze; alles andere bleibt, wie es ist.</value></data>
+  <data name="BossAttacks_ImportNames" xml:space="preserve"><value>Nur die Namen</value></data>
+  <data name="BossAttacks_ImportAll" xml:space="preserve"><value>Namen und Kreuze</value></data>
+  <data name="BossAttacks_Imported" xml:space="preserve"><value>Die Datei wurde übernommen.</value></data>
+  <data name="BossAttacks_ImportUndo" xml:space="preserve"><value>Rückgängig machen</value></data>
+  <data name="BossAttacks_ImportRefused" xml:space="preserve"><value>Das ist keine Datei mit Angriffen von Bossen, die diese Version des Overlays lesen kann.</value></data>
 </root>

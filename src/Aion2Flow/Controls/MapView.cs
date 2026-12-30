@@ -30,14 +30,16 @@ internal readonly record struct MapLook(int PlayerIconSize, int CubeIconSize, in
 // is a guess. Drawn anew only when something changed (Show, Hover).
 public sealed class MapView : Control
 {
-    private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6, FadedOpacity = 0.45;
+    private const double MonsterRadius = 9, PetRingInside = 6, LargeCubeTimes = 1.4, CrossArm = 6;
+    // Also the frame for Ludra's Trial's (LudraTrialView), as the brushes and pens marked internal below.
+    internal const double FadedOpacity = 0.45;
     // How far an arrow or a rank keeps off what it belongs to: a diamond's corner, a player's disc or its ring.
     private const double Gap = 2;
-    private static readonly IImmutableBrush Dark = new ImmutableSolidColorBrush(Color.Parse("#C0101418"));
+    internal static readonly IImmutableBrush Dark = new ImmutableSolidColorBrush(Color.Parse("#C0101418"));
     private static readonly IImmutableBrush Gold = HiddenCubesViewModel.CubeBrush.ToImmutable();
     // An enemy player's icon in the frames' red, an ally's in their green.
     private static readonly IImmutableBrush EnemyRed = new ImmutableSolidColorBrush(Color.Parse("#F07C82")), AllyGreen = new ImmutableSolidColorBrush(Color.Parse("#6FD38A"));
-    private static readonly IImmutableBrush White = new ImmutableSolidColorBrush(Colors.White);
+    internal static readonly IImmutableBrush White = new ImmutableSolidColorBrush(Colors.White);
     // Each line with a dark edge either side, so it reads on light and dark ground alike: the pets' creatures' gold rings
     // (PetRingPens), the calibration's white, and the players' rings (RingPens), your legion's in the allies' green,
     // your party's and force's in a clear blue (the overlay had no group colour; the group frame's aura blue is paler) and a
@@ -47,9 +49,9 @@ public sealed class MapView : Control
     private static readonly IPen CubeRim = new ImmutablePen(Dark, 1.5);
     // Ludra's Trial (Square): the side of a square; the others' thin see-through outline; the safe one's line and arrow in a
     // brighter green than the allies' icons it lies on, and its tint.
-    private const float SquareMeters = 6;
-    private static readonly IPen SquareLine = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#70FFFFFF")), 1);
-    private static readonly IImmutableBrush SafeGreen = new ImmutableSolidColorBrush(Color.Parse("#39E07A")), SafeTint = new ImmutableSolidColorBrush(Color.Parse("#7039E07A"));
+    internal const float SquareMeters = 6;
+    internal static readonly IPen SquareLine = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#70FFFFFF")), 1);
+    internal static readonly IImmutableBrush SafeGreen = new ImmutableSolidColorBrush(Color.Parse("#39E07A")), SafeTint = new ImmutableSolidColorBrush(Color.Parse("#7039E07A"));
     private static readonly IPen SafeLine = new ImmutablePen(SafeGreen, 2), SafeEdge = new ImmutablePen(Dark, 4);
     // A player's rank: bold, white or gold on a dark edge so it reads on any ground (round at the corners: a mitred star
     // would spike).

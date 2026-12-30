@@ -9,9 +9,10 @@ namespace Cloris.Aion2Flow.Protocol.Packets;
 // - aimed at them by someone else, where the target stands: an NPC's aimed skill 0x0938 [source][mode][skill u32]
 //   [marker][flag 2][target][bearing f32][x, y, z]... (94 % within 2 m) and a player's 0x1C38, the same head, then
 //   [4 bytes][x, y, z]...; a player's 0x0338 [source][0][target][skill u32][byte][instance][x, y, z][7 or 8 bytes], of
-//   an 8-digit skill only (89 %; an NPC's 7-digit one holds another spot, 17 m off in the median); a skill effect
-//   0x0E38 [source][mode][target][skill u32][byte][instance][x, y, z][6 bytes][x, y, z] (87 %, 93 % within 0.1 s of an
-//   aura; with 7 bytes between, a spot about 2 m off: loose);
+//   an 8-digit skill only (89 %; an NPC's 7-digit one holds another spot, 17 m off in the median, but for 1803012, the
+//   waves of Ludra's Trial, which aim at every player a second before they hit: 0.4 m off, 2.0 m at the 90th percentile
+//   of 92, 27 Dec 2026); a skill effect 0x0E38 [source][mode][target][skill u32][byte][instance][x, y, z][6 bytes]
+//   [x, y, z] (87 %, 93 % within 0.1 s of an aura; with 7 bytes between, a spot about 2 m off: loose);
 // - where the server stops them, their entity first: 0x1638 [entity][varint][u32][x, y, z][3 bytes] (Salvation
 //   breaking a knock-back, 96 %), 0x3E37 and 0x3F37 [entity][2 bytes][x, y, z][2 bytes] (100 % within 0.1 s of an aura).
 // False for any other frame, one about someone else and any other layout. packet: the frame, its length first.
@@ -40,7 +41,7 @@ internal static class PacketOwnPositionParser
             case (0x03, 0x38):
                 if (!reader.TryReadVarInt(out source) || !reader.TryReadVarInt(out _) || !reader.TryReadVarInt(out target) ||
                     !reader.TryReadUInt32Le(out skill) || !reader.TryAdvance(1) || !reader.TryReadVarInt(out _) ||
-                    target != self || source == self || skill < 10_000_000 || reader.Remaining is not (19 or 20))
+                    target != self || source == self || skill is < 10_000_000 and not 1_803_012 || reader.Remaining is not (19 or 20))
                     return false;
                 return TryReadAt(reader.RemainingSpan, out position);
             case (0x0e, 0x38):

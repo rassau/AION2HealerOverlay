@@ -29,14 +29,16 @@ public sealed class OwnPositionTests : IDisposable
     public void Dispose() => PlayerPositions.Momentum = false;
 
     // Each source's layout, read where it holds you (7801): an NPC's aimed skill (0x0938), a player's (0x1C38), a player's
-    // 8-digit skill effect (0x0338, its tail 8 or 7 bytes; ids of 3 bytes too), a skill effect (0x0E38: 6 bytes between
-    // its two places exact, 7 loose, the first place either way), a stop (0x1638, 0x3E37, 0x3F37).
+    // 8-digit skill effect (0x0338, its tail 8 or 7 bytes; ids of 3 bytes too), a wave of Ludra's Trial (0x0338 as well, of
+    // its own 7-digit skill), a skill effect (0x0E38: 6 bytes between its two places exact, 7 loose, the first place either
+    // way), a stop (0x1638, 0x3E37, 0x3F37).
     [Theory]
     [InlineData("0938", 7_801, false)]
     [InlineData("1c38", 7_801, false)]
     [InlineData("0338", 7_801, false)]
     [InlineData("0338 1-byte varint", 7_801, false)]
     [InlineData("0338 3-byte ids", 17_801, false)]
+    [InlineData("0338 trial wave", 7_801, false)]
     [InlineData("0e38", 7_801, false)]
     [InlineData("0e38 7 bytes", 7_801, true)]
     [InlineData("1638", 7_801, false)]
@@ -308,6 +310,60 @@ public sealed class OwnPositionTests : IDisposable
         Assert.Equal(new PlayerPositions.Fix(Q, At + 100), Fix(7_887));
     }
 
+    // A square of Ludra's Trial strikes whoever stands on it, so one that strikes you (7888) says you do. In it already,
+    // right at its side too, you stay where you are, as of now; else your position goes to the spot in it nearest to your
+    // last one, a metre in from its sides at your height, whatever an exact one just said, and to its middle without one.
+    // It's a halt: your position never runs on out of it. Not one that strikes someone else, nor another NPC, nor a slice.
+    // For a second it's the square under you. One that strikes you as you dash off leaves alone where you land.
+    [Fact]
+    public void A_Square_Of_Ludras_Trial_That_Strikes_You_Says_You_Stand_On_It()
+    {
+        NpcSight.Clear();
+        try
+        {
+            using var parser = Parser(Scene(), 7_888);
+            NpcSight.Saw(30_001, 2_920_771, P, At, dead: false);
+            NpcSight.Saw(30_002, 2_920_772, P + new Vector3(600, 0, 0), At, dead: false);
+            NpcSight.Saw(30_003, 2_301_014, P, At, dead: false);
+
+            Parse(parser, Strike(7_802, 30_001), At);
+            Parse(parser, Strike(7_888, 30_003), At);
+            Parse(parser, BuildFrame(0x2a, 0x38, Strike(7_888, 30_001)), At);
+            Assert.False(PlayerPositions.TryGet(7_888, out _));
+            Assert.Equal(0, NpcSight.SquareUnderYou(At));
+
+            AssertStruck(30_001, 100, P);
+            Assert.Equal((30_001, 0), (NpcSight.SquareUnderYou(At + 1_100), NpcSight.SquareUnderYou(At + 1_101)));
+            PlayerPositions.UpdateEntity(7_888, P + new Vector3(-150, 900, 40), At + 200);
+            AssertStruck(30_001, 300, P + new Vector3(-150, 200, 40));
+            PlayerPositions.UpdateEntity(7_888, P + new Vector3(-290, 299, 40), At + 400);
+            AssertStruck(30_001, 550, P + new Vector3(-290, 299, 40));
+            AssertStruck(30_002, 600, P + new Vector3(400, 200, 40));
+
+            Assert.True(Parse(parser, Dash(7_888, 17_000_100, new Vector3(100, 0, 0)), At + 1_700));
+            Assert.True(Parse(parser, Strike(7_888, 30_002), At + 1_730));
+            Assert.Equal(new PlayerPositions.Fix(P + new Vector3(1_100, 200, 40), At + 2_150), Fix(7_888));
+            Assert.Equal(30_002, NpcSight.SquareUnderYou(At + 1_730));
+            NpcSight.Clear();
+            Assert.Equal(0, NpcSight.SquareUnderYou(At + 1_730));
+
+            void AssertStruck(int square, long after, Vector3 spot)
+            {
+                Assert.True(Parse(parser, Strike(7_888, square), At + after));
+                Assert.Equal(new PlayerPositions.Fix(spot, At + after, Halt: true), Fix(7_888));
+                Assert.Equal(square, NpcSight.SquareUnderYou(At + after));
+            }
+        }
+        finally
+        {
+            NpcSight.Clear();
+        }
+    }
+
+    // A square's strike (0x0438) as the safe one's come, without damage: who's struck, 0, 0, the square, its skill and the rest.
+    private static byte[] Strike(int target, int square) =>
+        BuildFrame(0x04, 0x38, [.. Varint(target), 0, 0, .. Varint(square), .. BitConverter.GetBytes(1_803_013), 0x41, 2, 0xff, 0x2d, 0xbf, 0x0a, 1, 0, 0, 0, 0x90, 0x4e, 1, 0]);
+
     private static PacketFrameParser Parser(SceneLiveReadModel scene, int self) =>
         new(SceneSinkFactory.CreateForLive(scene)(), null, null, new PacketPlayerGroupState { LocalPlayerId = self });
 
@@ -391,6 +447,7 @@ public sealed class OwnPositionTests : IDisposable
             "0338" => BuildFrame(0x03, 0x38, [.. Varint(7_802), 0, .. you, .. BitConverter.GetBytes(14_342_350), 1, .. instance, .. Xyz(P), .. tail]),
             "0338 1-byte varint" => BuildFrame(0x03, 0x38, [.. Varint(7_802), 0, .. you, .. BitConverter.GetBytes(14_342_350), 1, .. instance, .. Xyz(P), .. tail[1..]]),
             "0338 3-byte ids" => BuildFrame(0x03, 0x38, [.. Varint(30_002), 0, .. Varint(17_801), .. BitConverter.GetBytes(14_342_350), 1, .. instance, .. Xyz(P), .. tail]),
+            "0338 trial wave" => BuildFrame(0x03, 0x38, [.. npc, 0, .. you, .. BitConverter.GetBytes(1_803_012), 1, .. instance, .. Xyz(P), .. tail]),
             "0338 7-digit skill" => BuildFrame(0x03, 0x38, [.. npc, 0, .. you, .. BitConverter.GetBytes(1_801_881), 1, .. instance, .. Xyz(P), .. tail]),
             "0338 21 bytes" => BuildFrame(0x03, 0x38, [.. Varint(7_802), 0, .. you, .. BitConverter.GetBytes(14_342_350), 1, .. instance, .. Xyz(P), .. tail, 0]),
             "0e38" => BuildFrame(0x0e, 0x38, [.. npc, 2, .. you, .. BitConverter.GetBytes(1_803_315), 1, .. instance, .. Xyz(P), .. new byte[6], .. Xyz(Q)]),

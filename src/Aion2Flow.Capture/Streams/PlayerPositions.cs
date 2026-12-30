@@ -15,8 +15,9 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 // about once a second on a steady run and every 100-150 ms in fast flight, with their speed in between (Moving), and
 // none while they stand still, until they leave sight (0x4736). Anyone who opens an aura (0x2A38) tells where they
 // stand, and its renewals (0x2B38) where they stood a moment to some seconds before. Where we are ourselves comes from
-// our auras and, now and then, from skills aimed at us, where the server stops or moves us and where a map change puts
-// us (PacketParseContext.FixOwnPosition); our own moves never put us in sight.
+// our auras and, now and then, from skills aimed at us, the square of Ludra's Trial that strikes us, where the server
+// stops or moves us and where a map change puts us (PacketParseContext.FixOwnPosition); our own moves never put us in
+// sight.
 // Stealth doesn't take a player out of what the server sends: their moves and their auras' positions keep coming (19 of
 // 22 enemy stealths in the Abyss recordings had moves), only the game hides them. So the overlay never shows a player in
 // stealth: what shows other players (the list, the map, their damage, whom they aim at) reads them only through
@@ -25,8 +26,8 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 internal static class PlayerPositions
 {
     // InSight: they're in sight, so they still stand there, however old the position. Loose: a looser fix of your own
-    // position (PacketParseContext.FixOwnPosition), a few metres off at times. Halt: where the server stopped you, so your
-    // position never runs on past it (OwnHeading).
+    // position (PacketParseContext.FixOwnPosition), a few metres off at times. Halt: where the server stopped you or a
+    // square of Ludra's Trial strikes you, so your position never runs on past it (OwnHeading).
     public readonly record struct Fix(Vector3 Position, long AtMilliseconds, bool InSight = false, bool Loose = false, bool Halt = false);
 
     // A player in sight as CopyInSight gives them: where they are, whom their last aimed skill went at (0: no one), and for
@@ -251,9 +252,9 @@ internal static class PlayerPositions
     }
 
     // Where an entity stands: from its own auras (anyone's, PacketStateHandler; exact) or one of your own fixes
-    // (PacketParseContext.FixOwnPosition, loose or exact; halt: where the server stopped you). A loose fix is kept unless
-    // the last one is exact and under ExactHoldsMilliseconds old (or newer: the clock went back), so your auras' track
-    // never gets worse. An exact one places your dash's start or ends its prediction (Dashed). True: kept.
+    // (PacketParseContext.FixOwnPosition, loose or exact; halt: see Fix). A loose fix is kept unless the last one is exact
+    // and under ExactHoldsMilliseconds old (or newer: the clock went back), so your auras' track never gets worse. An exact
+    // one places your dash's start or ends its prediction (Dashed). True: kept.
     public static bool UpdateEntity(int entityId, Vector3 position, long atMilliseconds, bool loose = false, bool halt = false)
     {
         if (entityId <= 0)

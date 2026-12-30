@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.PlayerHistoryWindow"
@@ -81,8 +82,8 @@
             <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Background="Transparent">
                 <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate PlayerHistory_Title}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Classes="DetailDirectionTabs FrameBody" Orientation="Horizontal" Spacing="2">
-                    <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsListTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_ListTab}" />
-                    <ToggleButton Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerTab, Mode=TwoWay}" Content="{Binding OpenedName}" MaxWidth="160"
+                    <controls:Tab Classes="DetailDirectionTab" IsChecked="{Binding IsListTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_ListTab}" />
+                    <controls:Tab Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerTab, Mode=TwoWay}" Content="{Binding OpenedName}" MaxWidth="160"
                                   IsEnabled="{Binding Opened, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
                 <!-- The gear: Settings → Player history, the recap frame's tab too (see Open), as the other frames' gears open

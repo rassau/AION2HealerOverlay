@@ -813,6 +813,7 @@
             <StackPanel Spacing="0">
                 <Button Classes="BossSectionHeader"
                         Command="{Binding ToggleExpandedCommand}"
+                        ContextRequested="BossFightContextRequested"
                         ToolTip.Tip="{markups:Translate BossSection_Toggle}">
                     <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto"
                           ColumnSpacing="6">
@@ -1455,6 +1456,20 @@
                                 Click="NavCenterLineClicked"
                                 ToolTip.Tip="{markups:Translate CenterLine_NavTip}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource separator-vertical}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.LudraTrialEnabled}"
+                                IsVisible="{Binding SettingsFlyout.LudraTrialFeatureEnabled}"
+                                Click="NavLudraTrialClicked"
+                                ToolTip.Tip="{markups:Translate LudraTrial_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource grid-3x3}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.NextMechanicEnabled}"
+                                IsVisible="{Binding SettingsFlyout.NextMechanicFeatureEnabled}"
+                                Click="NavNextMechanicClicked"
+                                ToolTip.Tip="{markups:Translate NextMechanic_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource list-ordered}" />
                         </Button>
 
                         <Button Classes="WindowBtn NavBtn"

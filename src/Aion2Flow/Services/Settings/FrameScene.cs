@@ -38,7 +38,7 @@ public sealed class FrameScene
 
     public string Name { get; set; } = string.Empty;
 
-    // By frame key (SettingsFlyoutViewModel.Frames).
+    // By frame key (SettingsFlyoutViewModel.SceneFrames).
     public Dictionary<string, SceneFrame> Frames
     {
         get;

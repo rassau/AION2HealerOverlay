@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cloris.Aion2Flow.ViewModels;
 
-public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, ICombatDetailEventWriter, IDisposable
+public sealed partial class CombatantDetailsFlyoutViewModel : ObservableObject, ICombatDetailEventWriter, IFrameContent, IDisposable
 {
     private readonly List<CombatMetricDetailEvent> _metricDetailEvents = [];
     private readonly List<CombatMechanicDetailEvent> _mechanicDetailEvents = [];

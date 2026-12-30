@@ -65,6 +65,7 @@ public partial class SettingsFlyoutView : UserControl
     private SettingsFlyoutViewModel? _viewModel;
     private Services.LocalizationService? _localization;
     private SkillMonitorSettingsViewModel? _skillMonitorSettingsViewModel;
+    private BossAttacksViewModel? _bossAttacksViewModel;
     // When a scene's Overwrite or Delete last asked (see ClickCounts).
     private long _sceneAskedAt;
 
@@ -87,6 +88,7 @@ public partial class SettingsFlyoutView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         ShowSkillMonitorSettings();
+        ShowBossAttacks();
     }
 
     // The skill monitor's lists go with the window (their view model follows the game data and the settings).
@@ -96,6 +98,9 @@ public partial class SettingsFlyoutView : UserControl
         SkillMonitorSettingsHost.Content = null;
         _skillMonitorSettingsViewModel?.Dispose();
         _skillMonitorSettingsViewModel = null;
+        BossAttacksHost.Content = null;
+        _bossAttacksViewModel?.Dispose();
+        _bossAttacksViewModel = null;
     }
 
     // The skill monitor's buff and cooldown lists, made the first time its tab shows with the feature enabled.
@@ -113,6 +118,17 @@ public partial class SettingsFlyoutView : UserControl
         SkillMonitorSettingsHost.Content = new SkillMonitorSettingsView { DataContext = _skillMonitorSettingsViewModel, Width = double.NaN, Height = double.NaN };
     }
 
+    // The bosses' attacks, made the first time the tab of the frame "Next mechanic" shows with the feature enabled.
+    private void ShowBossAttacks()
+    {
+        if (ViewModel is not { Tab: SettingsTab.NextMechanic, NextMechanicFeatureEnabled: true } || _bossAttacksViewModel is not null)
+            return;
+
+        _bossAttacksViewModel = new BossAttacksViewModel(Ioc.Default.GetRequiredService<BossMechanics>(), Ioc.Default.GetRequiredService<GameResourceService>(),
+            Ioc.Default.GetRequiredService<Services.LocalizationService>());
+        BossAttacksHost.Content = new BossAttacksView { DataContext = _bossAttacksViewModel };
+    }
+
     // The rows built in code, by tab and section; built anew with the language. Every menu filled here is emptied first, or a
     // language change adds its rows a second time (the Visuals tab's recap and history rows did until build 133).
     private void BuildSections()
@@ -126,6 +142,7 @@ public partial class SettingsFlyoutView : UserControl
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
+            VisualsLudraTrialMenu, LudraTrialEnableMenu, LudraTrialVisualsMenu, VisualsNextMechanicMenu, NextMechanicEnableMenu, NextMechanicMenu, NextMechanicVisualsMenu,
             VisualsPlayerRecapMenu, VisualsPlayerHistoryMenu, PlayerHistoryMenu, PlayerRecapEnableMenu, PlayerRecapMenu, FeatureMenu,
         ];
         foreach (var menu in menus)
@@ -236,6 +253,19 @@ public partial class SettingsFlyoutView : UserControl
         void MvpVisuals(Menu menu) => Rows(menu).Visuals(() => vm.MvpScalePercent, percent => vm.MvpScalePercent = percent,
             () => vm.MvpOpacityPercent, percent => vm.MvpOpacityPercent = percent);
 
+        // The frame for Ludra's Trial: the size of its floor in px (the user's wish, 28 Dec 2026), which its corner grip sets
+        // too, and its opacity; it never takes clicks without focus, so it has no rows for that.
+        void LudraTrialVisuals(Menu menu)
+        {
+            var rows = Rows(menu);
+            rows.Slider("Settings_LudraTrial_Size", () => vm.LudraTrialSize, size => vm.LudraTrialSize = size, min: 100, max: 1000, step: 10, unit: " px");
+            rows.Slider("Settings_OverlayOpacity", () => vm.LudraTrialOpacityPercent, percent => vm.LudraTrialOpacityPercent = percent, min: 20, tip: "Settings_FrameOpacityTip");
+        }
+
+        // The frame "Next mechanic", which never takes clicks without focus either.
+        void NextMechanicVisuals(Menu menu) => Rows(menu).Visuals(() => vm.NextMechanicScalePercent, percent => vm.NextMechanicScalePercent = percent,
+            () => vm.NextMechanicOpacityPercent, percent => vm.NextMechanicOpacityPercent = percent);
+
         // The player history's and the player recap's size and opacity (the user's wish, 16 Dec 2026), each followed by where
         // it takes clicks, as in the Visuals tab.
         void PlayerHistoryVisuals(Menu menu)
@@ -318,8 +348,8 @@ public partial class SettingsFlyoutView : UserControl
 
         Rows(ClickableMenu).Clickable(SettingsFlyoutViewModel.ClickableFrames);
 
-        // The Visuals tab: each frame's size and opacity, and under them whether it takes clicks without focus and whether
-        // its title line always does.
+        // The Visuals tab: each frame's size and opacity, and under them (but for Ludra's Trial and Next mechanic) whether it
+        // takes clicks without focus and whether its title line always does.
         MeterVisuals(VisualsMeterMenu);
         Rows(VisualsMeterMenu).Clickable(SettingsFlyoutViewModel.MeterKey);
         FooterGraphsVisuals(VisualsFooterGraphsMenu);
@@ -341,6 +371,8 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsPlayerListMenu).Clickable(SettingsFlyoutViewModel.PlayerListKey);
         MvpVisuals(VisualsMvpMenu);
         Rows(VisualsMvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
+        LudraTrialVisuals(VisualsLudraTrialMenu);
+        NextMechanicVisuals(VisualsNextMechanicMenu);
         PlayerRecapVisuals(VisualsPlayerRecapMenu);
         PlayerHistoryVisuals(VisualsPlayerHistoryMenu);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
@@ -601,6 +633,18 @@ public partial class SettingsFlyoutView : UserControl
         Rows(MvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
         MvpVisuals(MvpVisualsMenu);
 
+        // The tab of the frame for Ludra's Trial: on or off (its button in the meter's title line too), then its Visuals.
+        Rows(LudraTrialEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.LudraTrialEnabled, on => vm.LudraTrialEnabled = on);
+        LudraTrialVisuals(LudraTrialVisualsMenu);
+
+        // The tab of the frame "Next mechanic": on or off (its button in the meter's title line too), whether it tells what
+        // comes next or only what the server does, whether it shows only what to do, then its Visuals.
+        Rows(NextMechanicEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.NextMechanicEnabled, on => vm.NextMechanicEnabled = on);
+        var nextMechanic = Rows(NextMechanicMenu);
+        nextMechanic.OnOff("Settings_NextMechanic_Forecast", () => vm.NextMechanicForecast, on => vm.NextMechanicForecast = on);
+        nextMechanic.OnOff("Settings_NextMechanic_ToDoOnly", () => vm.NextMechanicToDoOnly, on => vm.NextMechanicToDoOnly = on);
+        NextMechanicVisuals(NextMechanicVisualsMenu);
+
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);
         twins.OnOff("Settings_DigitalTwins", () => vm.LookUpDigitalTwins, on => vm.LookUpDigitalTwins = on);
@@ -722,6 +766,7 @@ public partial class SettingsFlyoutView : UserControl
         BuildSections();
         RebuildLanguageMenuItems();
         ShowSkillMonitorSettings();
+        ShowBossAttacks();
         ShowPatchNotes();
     }
 
@@ -777,11 +822,15 @@ public partial class SettingsFlyoutView : UserControl
         {
             case nameof(SettingsFlyoutViewModel.Tab):
                 ShowSkillMonitorSettings();
+                ShowBossAttacks();
                 // Each tab opens at its top: the tabs share the page's scroll (System's patch notes run several pages).
                 PageScroll.Offset = default;
                 break;
             case nameof(SettingsFlyoutViewModel.SkillMonitorFeatureEnabled):
                 ShowSkillMonitorSettings();
+                break;
+            case nameof(SettingsFlyoutViewModel.NextMechanicFeatureEnabled):
+                ShowBossAttacks();
                 break;
             case nameof(SettingsFlyoutViewModel.SelectedPatchNotes):
                 ShowPatchNotes();

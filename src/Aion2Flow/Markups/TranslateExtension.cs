@@ -27,7 +27,7 @@ public sealed class TranslateExtension(string key) : MarkupExtension
     }
 }
 
-internal sealed partial class LocalizedString : ObservableObject
+public sealed partial class LocalizedString : ObservableObject
 {
     private static readonly ConcurrentDictionary<(string? Format, string Key), LocalizedString> _cache = new();
     private static readonly LocalizationService _service = Ioc.Default.GetRequiredService<LocalizationService>();

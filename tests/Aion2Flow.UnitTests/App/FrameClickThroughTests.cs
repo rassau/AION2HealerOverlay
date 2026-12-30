@@ -286,6 +286,8 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.PvpRecapKey)]
     [InlineData(SettingsFlyoutViewModel.PlayerListKey)]
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
+    [InlineData(SettingsFlyoutViewModel.LudraTrialKey)]
+    [InlineData(SettingsFlyoutViewModel.NextMechanicKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
         AvaloniaTestHost.Run(() =>
@@ -368,6 +370,16 @@ public sealed class FrameClickThroughTests
                         };
                         window.Show(owner);
                         saved = () => services.SettingsService.Current.PlayerListPosition;
+                        break;
+                    case SettingsFlyoutViewModel.LudraTrialKey:
+                        window = new LudraTrialWindow(settings, services.SettingsService, services.UiScale, capture);
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.LudraTrialPosition;
+                        break;
+                    case SettingsFlyoutViewModel.NextMechanicKey:
+                        window = new NextMechanicWindow(settings, services.SettingsService, services.UiScale, capture, BossMechanics.Load(resources, services.SettingsService));
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.NextMechanicPosition;
                         break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)

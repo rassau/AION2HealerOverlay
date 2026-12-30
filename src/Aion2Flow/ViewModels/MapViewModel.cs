@@ -77,10 +77,11 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
     private static readonly string[] ShortRanks = ["5★", "4★", "3★", "2★", "1★", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
     // Ludra's Trial (the user's wish, 23 Dec 2026): Eternal Ludra casts it at about 50 % and again at about 24 % of his HP; the
     // floor splits into 6 x 6 squares, 36 NPCs that spawn at once and leave sight 19 s later with a hit that kills everyone not
-    // on the safe one. That one has a code of its own and a random place. So at all 23 of three raid evenings (24 Nov
-    // to 6 Dec 2026); neither code comes anywhere else in 78 recordings.
-    // ponytail: read before Season 2; should the squares have got new codes there, nothing shows.
-    private static readonly HashSet<int> Squares = [2_920_772], SafeSquare = [2_920_771];
+    // on the safe one (which protects only once a wave has hit it: NpcSight.SquareUnderYou). That one has a code of its own
+    // and a random place. So at all 23 of three raid evenings (24 Nov to 6 Dec 2026) and at 89 more in Season 2, normal and
+    // hard (22 to 27 Dec 2026); neither code comes anywhere else in 78 recordings. Its own frame shows them too
+    // (LudraTrialViewModel).
+    internal static readonly HashSet<int> Squares = [NpcSight.Square], SafeSquare = [NpcSight.SafeSquare];
     private readonly OwnHeading _heading = new();
     private readonly HashSet<int> _codes = [];
     private readonly List<NpcSight.Npc> _npcs = [];

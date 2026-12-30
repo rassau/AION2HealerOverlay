@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:hotkeys="clr-namespace:Cloris.Aion2Flow.Services.Hotkeys"
              xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
@@ -25,10 +26,10 @@
         </Style>
 
         <!-- The window sizes itself to its content and can't be resized. The frame column is the taller one: its heading
-             (about 33 px) and 13 tab buttons (about 34 px, 2 apart) stack to about 500 px, under the grid's fixed 600,
+             (about 33 px) and 15 tab buttons (about 34 px, 2 apart) stack to about 572 px, under the grid's fixed 600,
              which sets the window's height (until build 134 the single column of tabs did, about 680 px).
-             ponytail: 2 more frames fit (about 572 px); a third makes that column about 608 px, taller than the grid: then
-             that column alone would have to scroll. -->
+             ponytail: no more frame fits: one makes that column about 608 px, taller than the grid: then that column alone
+             would have to scroll. -->
         <Style Selector="StackPanel.SettingsTabs > ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="12,7,12,6" />
@@ -125,32 +126,34 @@
     <!-- Each tab button's Tag is its tab, by which TabButton finds it in either column. -->
     <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,*" Height="600">
         <StackPanel x:Name="SettingsTabsPanel" Grid.RowSpan="2" Classes="SettingsTabs">
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.General}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Shortcuts}" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Scenes}" IsChecked="{Binding IsScenesTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabScenes}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Workflows}" IsChecked="{Binding IsWorkflowsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabWorkflows}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Visuals}" IsChecked="{Binding IsVisualsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabVisuals}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Audio}" IsChecked="{Binding IsAudioTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabAudio}" />
-            <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.System}" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.General}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Shortcuts}" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Scenes}" IsChecked="{Binding IsScenesTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabScenes}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Workflows}" IsChecked="{Binding IsWorkflowsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabWorkflows}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Visuals}" IsChecked="{Binding IsVisualsTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabVisuals}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Audio}" IsChecked="{Binding IsAudioTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabAudio}" />
+            <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.System}" IsChecked="{Binding IsSystemTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabSystem}" />
         </StackPanel>
 
         <!-- The frames' and windows' tabs under their heading (centred, like the tab names), a thin line from the others. -->
         <Border Grid.Column="1" Grid.RowSpan="2" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="1,0,0,0">
             <StackPanel x:Name="FrameTabsPanel" Classes="SettingsTabs">
                 <TextBlock Classes="SettingsSection" HorizontalAlignment="Center" Text="{markups:Translate Settings_TabFrames}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.GroupFrame}" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.SkillMonitor}" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.FightGraphs}" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.HiddenCubes}" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PetFarming}" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Map}" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PvpRecap}" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerList}" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
-                <ToggleButton Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.GroupFrame}" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.SkillMonitor}" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.FightGraphs}" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.HiddenCubes}" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PetFarming}" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Map}" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PvpRecap}" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerList}" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.LudraTrial}" IsChecked="{Binding IsLudraTrialTab, Mode=TwoWay}" Content="{markups:Translate LudraTrial_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.NextMechanic}" IsChecked="{Binding IsNextMechanicTab, Mode=TwoWay}" Content="{markups:Translate NextMechanic_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
             </StackPanel>
         </Border>
 
@@ -584,15 +587,15 @@
                                                                     Classes="DetailDirectionTabs SceneStates"
                                                                     Orientation="Horizontal"
                                                                     Spacing="2">
-                                                            <ToggleButton Classes="DetailDirectionTab"
+                                                            <controls:Tab Classes="DetailDirectionTab"
                                                                           IsChecked="{Binding IsOpen, Mode=TwoWay}"
                                                                           Content="{markups:Translate Scenes_Open}"
                                                                           ToolTip.Tip="{markups:Translate Scenes_StateTip}" />
-                                                            <ToggleButton Classes="DetailDirectionTab"
+                                                            <controls:Tab Classes="DetailDirectionTab"
                                                                           IsChecked="{Binding IsFolded, Mode=TwoWay}"
                                                                           Content="{markups:Translate Scenes_Folded}"
                                                                           ToolTip.Tip="{markups:Translate Scenes_StateTip}" />
-                                                            <ToggleButton Classes="DetailDirectionTab"
+                                                            <controls:Tab Classes="DetailDirectionTab"
                                                                           IsChecked="{Binding IsClosed, Mode=TwoWay}"
                                                                           Content="{markups:Translate Scenes_Closed}"
                                                                           ToolTip.Tip="{markups:Translate Scenes_StateTip}" />
@@ -620,7 +623,7 @@
                     </ItemsControl>
                 </StackPanel>
                 <!-- Visuals: every frame's size and opacity, whether it's clickable without focus and whether its title line
-                     always is, also in each frame's own tab; none of a feature switched off. -->
+                     always is (Ludra's Trial and Next mechanic never are), also in each frame's own tab; none of a feature switched off. -->
                 <StackPanel IsVisible="{Binding IsVisualsTab}">
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabMeter}" />
                     <Menu x:Name="VisualsMeterMenu" Classes="SettingsMenu" />
@@ -661,6 +664,14 @@
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding MvpEnabled}" IsVisible="{Binding MvpFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Mvp_Title}" />
                         <Menu x:Name="VisualsMvpMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding LudraTrialEnabled}" IsVisible="{Binding LudraTrialFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate LudraTrial_Title}" />
+                        <Menu x:Name="VisualsLudraTrialMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding NextMechanicEnabled}" IsVisible="{Binding NextMechanicFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate NextMechanic_Title}" />
+                        <Menu x:Name="VisualsNextMechanicMenu" Classes="SettingsMenu" />
                     </StackPanel>
                     <!-- The player recap goes with the player history's switch. -->
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}" IsVisible="{Binding PlayerHistoryFeatureEnabled}">
@@ -886,6 +897,27 @@
                         <Menu x:Name="MvpMenu" Classes="SettingsMenu" />
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                         <Menu x:Name="MvpVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- The frame for Ludra's Trial: what it shows and when, on or off, then its Visuals. -->
+                <StackPanel IsVisible="{Binding IsLudraTrialTab}">
+                    <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_LudraTrial_Hint}" />
+                    <Menu x:Name="LudraTrialEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding LudraTrialEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="LudraTrialVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- The frame "Next mechanic": what it tells and how sure that is, on or off, whether it tells what comes next
+                     too and whether only what to do, then its Visuals, then the bosses' attacks: which ones it shows, and their names. -->
+                <StackPanel IsVisible="{Binding IsNextMechanicTab}">
+                    <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_NextMechanic_Hint}" />
+                    <Menu x:Name="NextMechanicEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding NextMechanicEnabled}">
+                        <Menu x:Name="NextMechanicMenu" Classes="SettingsMenu" />
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="NextMechanicVisualsMenu" Classes="SettingsMenu" />
+                        <ContentControl x:Name="BossAttacksHost" />
                     </StackPanel>
                 </StackPanel>
                 <!-- The library opens with lookups off too, so nothing here fades. The lookups come first, the pause between

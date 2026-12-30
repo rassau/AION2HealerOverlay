@@ -84,6 +84,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // The details flyout and what its tabs worked out; each frame of Open details in own frame has a panel of its own.
     private readonly DetailsPanel _flyoutPanel;
     private readonly List<DetailsPanel> _popOuts = [];
+    private readonly List<BossReviewViewModel> _reviews = [];
     // The Time alive and DPS alive columns (RefreshTimeAliveColumn): everyone's dead stretches in the entry the meter shows, which its rows
     // and its boss fights' share; that entry (its id, and the history entry or null live), when its last read started, the
     // read under way, and a count of the reads that came in (a boss fight of the list fills again with each).
@@ -1943,18 +1944,19 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     // journal for working one out second by second (see FightGraphsViewModel).
     internal FightGraphSource CreateFightGraphSource()
     {
-        if (IsViewingArchivedEncounter && SelectedEncounterHistory is { Record: var record })
-            return CreateFightGraphSource(record, DisplayContext);
+        return IsViewingArchivedEncounter && SelectedEncounterHistory is { Record: var record } ? CreateFightGraphSource(record, DisplayContext) : CreateLiveFightGraphSource();
+    }
 
-        var scene = _captureService.Scene;
-        var snapshot = _displayedSnapshot;
-        var fights = _latestLiveFrame.BossFights;
+    // The live scene's pulls, whatever the meter shows.
+    private FightGraphSource CreateLiveFightGraphSource()
+    {
+        var (scene, snapshot, fights, context) = (_captureService.Scene, _latestLiveSnapshot, _latestLiveFrame.BossFights, LiveContext);
         return new FightGraphSource(
             snapshot.EncounterId,
             scene.SessionStarted,
             snapshot.MapId,
             fights,
-            [.. fights.Select(fight => GetBossFightTitle(fight, archived: false))],
+            [.. fights.Select(fight => BossFightTitle(fight, context, Localization, archived: false))],
             (players, from, to, since) => scene.CreateFightEvents(snapshot, players, from, to, since),
             () => (scene.Owner.CreateLiveTimelineSegment(out _, out _, out var counted).CreateBoundedSnapshot(), counted),
             _latestLiveFrame.UhsCounted,
@@ -1963,8 +1965,9 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
                 var payload = scene.CreateArchivePayload();
                 return new ArchivedEncounterRecord { ArchivedAt = payload.SceneStarted.ToLocalTime(), Trigger = "stored", ScenePayload = payload };
             },
-            DisplayContext,
-            _latestLiveFrame.SamePlayers ?? NoSamePlayers);
+            context,
+            _latestLiveFrame.SamePlayers ?? NoSamePlayers,
+            MapInstanceId: snapshot.MapInstanceId);
     }
 
     // A history entry's pulls: the meter's (with its context), or a stored run's for the fight graphs' comparison (with a
@@ -1972,19 +1975,21 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
     internal FightGraphSource CreateFightGraphSource(ArchivedEncounterRecord record, SceneDisplayContext? context = null)
     {
         var payload = record.ScenePayload;
+        context ??= CreateArchivedDisplayContext(record);
         return new FightGraphSource(
             payload.Snapshot.EncounterId,
             payload.SceneStarted,
             payload.Snapshot.MapId,
             payload.BossFights,
-            [.. payload.BossFights.Select(fight => GetBossFightTitle(fight, archived: true))],
+            [.. payload.BossFights.Select(fight => BossFightTitle(fight, context, Localization, archived: true))],
             (_, from, to, _) => new FightEvents(combatantId => payload.CreateMetricEventsWithin(combatantId, from, to)),
             () => (payload.TimelineSegment, payload.UhsCounted),
             payload.UhsCounted,
             () => record,
-            context ?? CreateArchivedDisplayContext(record),
+            context,
             payload.SamePlayers,
-            record.Trigger == EncounterArchiveService.TutorialTrigger);
+            record.Trigger == EncounterArchiveService.TutorialTrigger,
+            payload.Snapshot.MapInstanceId);
     }
 
     // The character playing (as the game said, or remembered from an earlier session): whose runs the fight graphs list.
@@ -2030,7 +2035,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
     private static string FormatPerSecond(double value) => FormatCompact(value, 4, null, "/s");
 
-    private static string FormatCompact(double value, int significantDigits, string? prefix, string? suffix)
+    internal static string FormatCompact(double value, int significantDigits, string? prefix, string? suffix)
     {
         Span<char> buffer = stackalloc char[32];
         return NumericFormatter.TryFormat(value, buffer, new NumericFormatOptions(true, 1000, significantDigits, "N0", prefix, suffix), out var written)
@@ -2733,6 +2738,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         SettingsFlyout.PropertyChanged -= OnSettingsFlyoutPropertyChanged;
         foreach (var panel in _popOuts.ToArray())
             CloseDetailsPopOut(panel);
+        foreach (var review in _reviews.ToArray())
+            CloseBossReview(review);
         _combatantDetails.Dispose();
         await StopCaptureAsync().ConfigureAwait(false);
         await _processPortDiscoveryService.DisposeAsync().ConfigureAwait(false);
@@ -2863,6 +2870,10 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         base.OnPropertyChanged(e);
     }
+
+    // The live scene's names as the meter has them, also while it shows a history entry.
+    private SceneDisplayContext? LiveContext =>
+        IsViewingArchivedEncounter ? CreateDisplayContext(_latestLiveSnapshot, SceneIdentityScope.Empty, _latestLiveFrame.MetadataRegistry) : DisplayContext;
 
     private SceneDisplayContext CreateArchivedDisplayContext(ArchivedEncounterRecord record)
         => CreateDisplayContext(record.ScenePayload.Snapshot, record.ScenePayload.IdentityScope, null);
@@ -3411,12 +3422,107 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         panel.View.Dispose();
     }
 
-    // The frames' details again (see RefreshPopOut); force: built anew (shown again, another language or game data, the
-    // overhealing setting).
+    // The frames' details again (see RefreshPopOut), and the bosses' reviews; force: built anew (shown again, another language
+    // or game data, the overhealing setting).
     internal void RefreshDetailsPopOuts(bool force)
     {
         foreach (var panel in _popOuts)
             RefreshPopOut(panel, force);
+        foreach (var review in _reviews)
+            RefreshReview(review, force);
+    }
+
+    // What a boss fight's review covers, for what the meter shows now (as DetailsTargetOf); none for a training dummy.
+    internal BossReviewTarget? ReviewTargetOf(BossFightViewModel view, bool allPulls)
+    {
+        var record = IsViewingArchivedEncounter ? SelectedEncounterHistory?.Record : null;
+        var fights = record?.ScenePayload.BossFights ?? _latestLiveFrame.BossFights;
+        var index = view.Key < 0 ? _currentBossFightIndex : view.Key;
+        return index >= 0 && index < fights.Count && !fights[index].IsTrainingDummy ? new BossReviewTarget(record, _displayedSnapshot.EncounterId, index, allPulls) : null;
+    }
+
+    // The pulls a review covers: its own, then with all pulls the boss's others in its entry and in the run's other ones (the
+    // same instance: the meter was reset in between, or the group came back). His NPC code tells him: after a wipe he can be
+    // Boss #4 where he was #3 (BossFightTracker.ListPull). Not a pull at the same time as one it has, which counts the same
+    // hits: an imported entry's of another player, or that of a second one of his kind. None once its entry is gone from the
+    // history.
+    internal List<(FightGraphSource Source, int Index)> PullsOf(BossReviewTarget target)
+    {
+        if (Entries().FirstOrDefault(entry => entry.EncounterId == target.EncounterId) is not { } own || target.FightIndex >= own.Fights.Count)
+            return [];
+
+        var pulls = new List<(FightGraphSource Source, int Index)> { (own, target.FightIndex) };
+        if (!target.AllPulls)
+            return pulls;
+
+        var (code, number) = (CodeOf(own, target.FightIndex), own.Fights[target.FightIndex].BossNumber);
+        foreach (var entry in Entries())
+        {
+            var isOwn = entry.EncounterId == own.EncounterId;
+            if (!isOwn && (own.MapInstanceId == 0 || (entry.MapId, entry.MapInstanceId) != (own.MapId, own.MapInstanceId)))
+                continue;
+
+            for (var i = 0; i < entry.Fights.Count; i++)
+            {
+                var (from, to) = When(entry, i);
+                if ((code > 0 ? CodeOf(entry, i) == code : isOwn && entry.Fights[i].BossNumber == number)
+                    && !pulls.Exists(pull => When(pull.Source, pull.Index) is var other && other.From <= to && from <= other.To))
+                    pulls.Add((entry, i));
+            }
+        }
+
+        return pulls;
+
+        IEnumerable<FightGraphSource> Entries()
+        {
+            if (target.Record is { } record)
+                yield return CreateFightGraphSource(record);
+            yield return CreateLiveFightGraphSource();
+            foreach (var item in EncounterHistory)
+                yield return CreateFightGraphSource(item.Record, item.DisplayContext);
+        }
+
+        static int CodeOf(FightGraphSource entry, int index) =>
+            entry.Context is { } context && context.TryResolveNpcCode(entry.Fights[index].BossId, out var code) ? code : 0;
+
+        static (DateTimeOffset From, DateTimeOffset To) When(FightGraphSource entry, int index) =>
+            (entry.SceneStarted.AddMilliseconds(entry.Fights[index].Snapshot.EncounterStartTime), entry.SceneStarted.AddMilliseconds(entry.Fights[index].Snapshot.EncounterEndTime));
+    }
+
+    // A boss's review, kept on its entry and pulls whatever the meter shows later. The same again, or all pulls from the bar of
+    // another one of them: the one open for them.
+    internal BossReviewViewModel OpenBossReview(BossReviewTarget target, BossMechanics mechanics)
+    {
+        var review = _reviews.Find(open => open.Target == target || target.AllPulls && open.Target.AllPulls
+            && PullsOf(open.Target).Exists(pull => (pull.Source.EncounterId, pull.Index) == (target.EncounterId, target.FightIndex)));
+        if (review is null)
+            _reviews.Add(review = new BossReviewViewModel(target, Localization, mechanics));
+        RefreshReview(review, force: true);
+        return review;
+    }
+
+    internal void CloseBossReview(BossReviewViewModel review)
+    {
+        _reviews.Remove(review);
+        review.Dispose();
+    }
+
+    // At most once a second, as a fight still going changes all the time; nothing while it's hidden with the meter. Its scene
+    // over, it goes by the history entry made from it (its title too: a pull cut off has failed), as a details frame does
+    // (RefreshPopOut), and keeps that when it drops out of the list.
+    private void RefreshReview(BossReviewViewModel review, bool force)
+    {
+        if (review.Target is { Record: null } target && target.EncounterId != _latestLiveSnapshot.EncounterId
+            && EncounterHistory.FirstOrDefault(item => item.Record.ScenePayload.Snapshot.EncounterId == target.EncounterId) is { } ended)
+            (review.Target, force) = (target with { Record = ended.Record }, true);
+
+        var now = Environment.TickCount64;
+        if (!review.Shown || !force && now - review.BuiltAt < 1_000)
+            return;
+
+        review.BuiltAt = now;
+        if (PullsOf(review.Target) is { Count: > 0 } pulls)
+            review.Show(pulls, SettingsFlyout.CombatantStatisticsScope, force);
     }
 
     // A frame's details: a history entry's built once (again on force), the live scene's at most every 500 ms as it changes,
@@ -3447,8 +3553,7 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
             if ((payload?.SamePlayers ?? _latestLiveFrame.SamePlayers)?.TryGetValue(panel.CombatantId, out var row) == true)
                 panel.CombatantId = row;
             // A live frame names the players as the meter does, also while the meter shows a history entry.
-            panel.Context = payload is not null ? CreateArchivedDisplayContext(panel.Record!)
-                : IsViewingArchivedEncounter ? CreateDisplayContext(entry, SceneIdentityScope.Empty, _latestLiveFrame.MetadataRegistry) : DisplayContext;
+            panel.Context = payload is not null ? CreateArchivedDisplayContext(panel.Record!) : LiveContext;
             panel.View.DisplayContext = panel.Context;
             panel.View.FrameTitle = live ? Localization["Action_Live"]
                 : EncounterHistory.FirstOrDefault(history => ReferenceEquals(history.Record, panel.Record)) is { } item ? $"{item.Title} · {item.ArchivedAtText}" : panel.View.FrameTitle;
