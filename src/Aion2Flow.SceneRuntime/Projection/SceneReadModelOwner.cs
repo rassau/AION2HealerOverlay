@@ -4,6 +4,7 @@ using Cloris.Aion2Flow.SceneRuntime.Combat;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
+using Cloris.Aion2Flow.SceneRuntime.Runtime;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 
 namespace Cloris.Aion2Flow.SceneRuntime.Projection;
@@ -385,7 +386,8 @@ public sealed class SceneReadModelOwner(
         you.HasLegionName && player.HasLegionName && string.Equals(player.LegionName, you.LegionName, StringComparison.Ordinal) &&
         !(player.HasOriginServerId && you.HasOriginServerId && player.OriginServerId != you.OriginServerId);
 
-    // enemies: whoever opened an aura on the target from the other side (IsOnYourSide), a summon by its owner.
+    // enemies: whoever opened an aura on the target from the other side (IsOnYourSide), a summon by its owner; nobody in the Abyss
+    // Outland, where there are no sides: what anyone but the target itself opened on it is an enemy's.
     internal SceneLocalPlayerFrame CopyLocalPlayerAurasTo(List<AuraInstanceState> destination, int targetEntityId = 0, List<AuraInstanceState>? targetDestination = null,
         HashSet<int>? enemies = null)
     {
@@ -403,7 +405,7 @@ public sealed class SceneReadModelOwner(
             if (enemies is not null)
             {
                 enemies.Clear();
-                if (targetDestination is not null)
+                if (targetDestination is not null && Boundary.CurrentMapId != SceneMapIdClassifier.AbyssOutland)
                     AddEnemies(targetDestination, yours, yourSide, enemies);
             }
 
@@ -434,12 +436,14 @@ public sealed class SceneReadModelOwner(
     // RuntimeMetadataRegistry.LocalPlayerSide): both sides there were of one race in the recordings, faction told 0 of 595
     // enemies. Elsewhere, and until then, a player who fought you or them on this map is on the other side
     // (RuntimeMetadataRegistry.IsHostile; in battlefields, which send no side, the other side carries your faction), the
-    // other players go by their faction; one whose faction, or yours, isn't known counts as yours.
+    // other players go by their faction; one whose faction, or yours, isn't known counts as yours. In the Abyss Outland it's
+    // all against all.
     private bool IsOnYourSide(in PcMetadata player, Faction yours, int yourSide) =>
-        player.GroupRelation != PlayerGroupRelation.Unknown ||
+        Boundary.CurrentMapId != SceneMapIdClassifier.AbyssOutland &&
+        (player.GroupRelation != PlayerGroupRelation.Unknown ||
         (player.Side != 0 && yourSide != 0
             ? player.Side == yourSide
-            : !MetadataRegistry.IsHostile(player.EntityId) && (player.Faction == Faction.Unknown || yours == Faction.Unknown || player.Faction == yours));
+            : !MetadataRegistry.IsHostile(player.EntityId) && (player.Faction == Faction.Unknown || yours == Faction.Unknown || player.Faction == yours)));
 
     internal BossFocusGroupState GetActiveBossFocusState()
     {

@@ -217,6 +217,9 @@ public partial class MainWindow : Window
         LudraTrialWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WinDivertCaptureService>());
         NextMechanicWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WinDivertCaptureService>(),
             Ioc.Default.GetRequiredService<BossMechanics>);
+        WorldBossesWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WorldBossesViewModel>());
+        BattleRoyaleWindow.Follow(this, DataContext.SettingsFlyout, _settingsService, _uiScale, Ioc.Default.GetRequiredService<WinDivertCaptureService>(),
+            Ioc.Default.GetRequiredService<GameResourceService>(), Ioc.Default.GetRequiredService<PlayerNameDisplayService>());
         RestoreAfterTutorial();
         ApplyOpacity();
         ApplyFocusClickThrough();
@@ -751,6 +754,12 @@ public partial class MainWindow : Window
     private void NavLudraTrialClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.LudraTrialEnabled ^= true;
 
     private void NavNextMechanicClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.NextMechanicEnabled ^= true;
+
+    private void NavWorldBossesClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.WorldBossesEnabled ^= true;
+
+    private void NavBattleRoyaleClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.BattleRoyaleEnabled ^= true;
+
+    private void NavLeaderBoardClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.LeaderBoardEnabled ^= true;
 
     // The centre line (CenterLineWindow), which has no tab of its own.
     private void NavCenterLineClicked(object? sender, RoutedEventArgs e) => DataContext.SettingsFlyout.CenterLineShown ^= true;

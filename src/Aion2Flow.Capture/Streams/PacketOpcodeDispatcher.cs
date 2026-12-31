@@ -1,4 +1,5 @@
 using Cloris.Aion2Flow.Protocol.Readers;
+using Cloris.Aion2Flow.SceneRuntime.Runtime;
 
 namespace Cloris.Aion2Flow.Capture.Streams;
 
@@ -18,10 +19,12 @@ internal static class PacketOpcodeDispatcher
 
         var opcode0 = packet[reader.Offset];
         var opcode1 = packet[reader.Offset + 1];
-        // The odyle energy, the own stat table, who is or was of your party or force, a dungeon cleared and join requests,
-        // read on the way (see OdyleEnergy, OwnStats, GroupLeaves and DungeonCleared, which journal what the scene must
-        // know of them, JoinRequests); the frame goes on as before. Group frames, the clear and the requests only as the
-        // stream brings them: a slice the parser tries out could look like a leave, a clear or a request.
+        // The odyle energy, the own stat table, who is or was of your party or force, a dungeon cleared, join requests, the world
+        // bosses' and hourly events' times, that the game's map window is open and a match in the Abyss Outland, read on the way (see
+        // OdyleEnergy, OwnStats, GroupLeaves and DungeonCleared, which journal what the scene must know of them, JoinRequests,
+        // WorldBossTimes, Outland);
+        // the frame goes on as before. All but the first two only as the stream brings them: a slice the parser tries out could
+        // look like a leave, a clear, a request, a time or a kill.
         OdyleEnergy.Observe(opcode0, opcode1, packet);
         OwnStats.Observe(opcode0, opcode1, packet);
         if (opcode1 is (0x92 or 0x93 or 0x96) && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
@@ -30,6 +33,19 @@ internal static class PacketOpcodeDispatcher
             context.Sink.AppendDungeonCleared(context.CreateObservationSource((ushort)(opcode0 << 8 | opcode1), packet.Length));
         if (opcode1 == 0x97 && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
             JoinRequests.Live.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..], Environment.TickCount64);
+        if ((opcode0, opcode1) is (0x01 or 0x0c, 0x91) or (0x05 or 0x07, 0xe3) or (0x00 or 0x01, 0x60) && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+            WorldBossTimes.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..], context.ServerNowMilliseconds, context.TimestampMilliseconds);
+        if ((opcode0, opcode1) is (<= 0x04, 0x65) or (0x00, 0x61) or (0x02, 0x40) or (0x08 or 0x91, 0x8d) or (0x1c, 0x56) && PacketStateHandler.IsStreamFrame(context.CurrentStructurePath))
+        {
+            var isNew = Outland.Match is null;
+            Outland.Observe(opcode0, opcode1, packet[(reader.Offset + 2)..]);
+            // An overlay started in the middle of a match: the scene learns the map from it too, not only at the next 0x0240, up to 5
+            // minutes later. Until then players of your own side would be allies.
+            if (isNew && Outland.Match is not null && context.Writer.ApplyCurrentMapFromCompositeSceneState(
+                    context.CreateObservationSource((ushort)(opcode0 << 8 | opcode1), packet.Length), SceneMapIdClassifier.AbyssOutland, out var started) && started)
+                context.ResetPlayerGroupStatus();
+        }
+
         return (opcode0, opcode1) switch
         {
             (0x03, 0x36) => PacketTelemetryHandler.ParseRoundTripEcho0336Packet(packet, ref context),
@@ -45,8 +61,10 @@ internal static class PacketOpcodeDispatcher
             (0x23, 0x36) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             // The map arrival since the game update of 11 Nov 2026 (see Packet2336ArrivalParser).
             (0x51, 0x96) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
-            // And since the ones of 18 and 25 Nov and 2 Dec 2026, the one first seen on 10 Dec 2026 and Season 2's (16 Dec 2026).
-            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) or (0x16, 0x78) => PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
+            // And since the ones of 18 and 25 Nov and 2 Dec 2026, the one first seen on 10 Dec 2026, Season 2's (16 Dec 2026) and
+            // the ones of 23 and 30 Dec 2026.
+            (0xf8, 0x4e) or (0x9e, 0xd7) or (0xc8, 0x36) or (0x6f, 0xbf) or (0x16, 0x78) or (0xbc, 0x30) or (0x63, 0xb9) =>
+                PacketStateHandler.ParseMapArrival2336Packet(packet, ref context),
             (0x2e, 0x92) => PacketStateHandler.ParseMap2E92Packet(packet, ref context),
             (0x2f, 0x92) => PacketStateHandler.ParseMap2F92Packet(packet, ref context),
             (0x01, 0x40) => PacketStateHandler.ParseState0140Packet(packet, ref context),

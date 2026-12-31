@@ -49,6 +49,21 @@ public sealed class ResourcePackTests
         Assert.True(ResourceCatalog.LoadMapIds().SetEquals(english));
     }
 
+    // The maps the packs lack (MapAdditions): the Abyss Outland and the new Shugo games by their own names, the others as the
+    // maps they're further versions of; one the packs have in between keeps its name.
+    [Theory]
+    [InlineData(ResourceLanguage.English, "Abyss Outland", "Abyss Corridor")]
+    [InlineData(ResourceLanguage.German, "Abyss Outland", "Abysskorridor")]
+    [InlineData(ResourceLanguage.Korean, "어비스 아웃랜드", "어비스 회랑")]
+    public void Maps_The_Packs_Lack_Have_Names(string language, string outland, string corridor)
+    {
+        var maps = ResourceCatalog.Load(language).Maps;
+
+        Assert.Equal((outland, corridor, "On Thin Ice"), (maps[190], maps[504_013], maps[510_047]));
+        Assert.Equal((maps[600_041], maps[600_051], maps[610_052]), (maps[600_049], maps[600_059], maps[610_051]));
+        Assert.All((uint[])[600_053, 600_055, 600_058], map => Assert.Equal(maps[600_051], maps[map]));
+    }
+
     // Skill categories and sources are the game's, the same in every language: the combat registry takes them from the
     // first snapshot loaded, whatever its language (GameResourceService).
     [Theory]

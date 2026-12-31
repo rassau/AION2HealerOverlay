@@ -316,8 +316,8 @@ public sealed class SettingsFlyoutViewModelTests
     }
 
     // Not in PvP areas (the user's wish, 7 Dec 2026), ticked at first: a boss fight's workflow doesn't run for a fight in a
-    // PvP area; unticked it does. A dungeon's workflow and the PvP areas' show no box and run whatever. Kept at the next
-    // start.
+    // PvP area; unticked it does. A dungeon's workflow, the PvP areas' and the battle royale map's show no box and run
+    // whatever. Kept at the next start.
     [Fact]
     public void Workflows_Can_Stay_Out_Of_PvP_Areas()
     {
@@ -346,7 +346,7 @@ public sealed class SettingsFlyoutViewModelTests
             vm.RunWorkflows(WorkflowTrigger.EnteredDungeon, inPvpArea: true);
             Assert.True(vm.GroupFrameEnabled);
 
-            foreach (var pvp in new[] { WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea })
+            foreach (var pvp in new[] { WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea, WorkflowTrigger.EnteredBattleRoyale, WorkflowTrigger.LeftBattleRoyale })
             {
                 workflow.TriggerIndex = Array.IndexOf(Enum.GetValues<WorkflowTrigger>(), pvp);
                 Assert.False(workflow.IsBossTrigger);
@@ -367,8 +367,8 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal((WorkflowTrigger.BossFightEnded, false), (loaded.Trigger, loaded.NotInPvpAreas));
     }
 
-    // The triggers' box lists them in their order, each named in the language shown; the dungeon's and the PvP areas'
-    // hover texts say which maps count, the boss fights' have none.
+    // The triggers' box lists them in their order, each named in the language shown; the hover texts of the dungeon's, the
+    // PvP areas' and the battle royale map's say which maps count, the boss fights' have none.
     [Fact]
     public void Workflow_Triggers_Have_Names_And_Tips()
     {
@@ -377,13 +377,14 @@ public sealed class SettingsFlyoutViewModelTests
         var options = vm.WorkflowTriggerOptions;
 
         Assert.Equal(
-            [WorkflowTrigger.BossFightStarted, WorkflowTrigger.BossFightEnded, WorkflowTrigger.EnteredDungeon, WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea],
+            [WorkflowTrigger.BossFightStarted, WorkflowTrigger.BossFightEnded, WorkflowTrigger.EnteredDungeon, WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea,
+                WorkflowTrigger.EnteredBattleRoyale, WorkflowTrigger.LeftBattleRoyale],
             options.Select(static option => option.Trigger));
         Assert.All(options, option => Assert.Equal(vm.Localization[$"Workflows_Trigger_{option.Trigger}"], option.Label));
         Assert.DoesNotContain(options, static option => option.Label.Length == 0);
-        var pvpTip = vm.Localization["Workflows_PvpAreaTip"];
+        var (pvpTip, royaleTip) = (vm.Localization["Workflows_PvpAreaTip"], vm.Localization["Workflows_BattleRoyaleTip"]);
         Assert.NotEmpty(pvpTip);
-        Assert.Equal([null, null, vm.Localization["Workflows_DungeonTip"], pvpTip, pvpTip], options.Select(static option => option.Tip));
+        Assert.Equal([null, null, vm.Localization["Workflows_DungeonTip"], pvpTip, pvpTip, royaleTip, royaleTip], options.Select(static option => option.Tip));
     }
 
     // A scene's keys taken by a named action already, or by an earlier scene, are dropped as the settings are read.

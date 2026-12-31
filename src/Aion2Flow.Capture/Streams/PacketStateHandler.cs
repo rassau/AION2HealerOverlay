@@ -245,8 +245,11 @@ internal sealed class PacketStateHandler
             return false;
         }
 
+        // A map the game data doesn't know counts too, as the stream brings the frame: without it nothing told the overlay of the
+        // arrival, and all went on as on the map before (the Abyss Outland, an Abyss Corridor and a Shugo game until build 160;
+        // the only unknown numbers in 87 recordings). A slice the parser tries out still needs a known one.
         var source = context.CreateObservationSource(0x2136, packet.Length);
-        if (!context.Writer.StageMapCandidateFromCompositeSceneState(in source, parsed.Value0, out var mapScopeStarted))
+        if (!context.Writer.StageMapCandidateFromCompositeSceneState(in source, parsed.Value0, IsStreamFrame(context.CurrentStructurePath), out var mapScopeStarted))
         {
             return false;
         }
@@ -255,6 +258,8 @@ internal sealed class PacketStateHandler
         // naming the next map's entities (GroupLeaves.Announced).
         context.ArmArrivalBackup(parsed.Value3, parsed.Value4, parsed.Value5);
         GroupLeaves.Announced(context.TimestampMilliseconds);
+        if (IsStreamFrame(context.CurrentStructurePath))
+            Outland.Entering(parsed.Value0);
 
         if (mapScopeStarted)
         {
@@ -282,14 +287,16 @@ internal sealed class PacketStateHandler
     }
 
     // The arrival after a game update renamed it once more (0x2336 until 11 Nov 2026, 0x5196 until 18 Nov, 0xf84e
-    // until 25 Nov, 0x9ed7 until 2 Dec, 0xc836 until 10 Dec, 0x6fbf until Season 2, 0x1678 since, first seen 16 Dec): a
-    // frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136 just announced, byte for byte.
+    // until 25 Nov, 0x9ed7 until 2 Dec, 0xc836 until 10 Dec, 0x6fbf until Season 2, 0x1678 until 23 Dec, 0xbc30 until 30 Dec,
+    // 0x63b9 since): a frame no case of PacketOpcodeDispatcher reads that holds the x, y, z the 0x2136 just announced, byte
+    // for byte.
     // Replaying 24 recordings with the arrival cases of 19 Nov (0x2336, 0x5196, 0xf84e) taken out, this found all 47 of
     // their arrivals on the very frame the cases read, under all three names, and nothing else; of the 58 arrivals since
     // 25 Nov, before 0x9ed7 had its case, it found 56 on the 0x9ed7 itself and 2 on a force member's position (0x2c96), 50
     // and 400 ms early, which the dispatcher keeps away from it since; of the 2 since 2 Dec, before 0xc836 had its case,
     // both on the 0xc836; of the 2 recorded on 10 Dec, before 0x6fbf had its case, both on the 0x6fbf, 3.7 and 4.7 s after
     // the announcement; of the 27 recorded on 16 Dec, before 0x1678 had its case, all on the 0x1678, 0.54-5.45 s after it.
+    // The 67 0xbc30 and 11 0x63b9 recorded before build 160 gave them their cases all hold it too, 0.54-4.6 s after it.
     // Frames read here hold the spot too (0x2a38 on respawns 0.6 s before the arrival, 0x1c92 at a shared landing spot up
     // to 3.1 s before, 0x3336 right after), so they don't count.
     // ponytail: an unread packet repeating the spot before the arrival would switch early, by up to the time between
@@ -304,7 +311,7 @@ internal sealed class PacketStateHandler
 
         CaptureLog.Write(
             CaptureLogLevel.Warning,
-            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf, 1678).");
+            $"Map arrival found by the announced position in packet 0x{packet[opcodeOffset]:x2}{packet[opcodeOffset + 1]:x2}: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf, 1678, bc30, 63b9).");
         ConfirmMapArrival(packet.Length, ref context);
         return context.MarkParsed();
     }
@@ -406,6 +413,7 @@ internal sealed class PacketStateHandler
         if (Packet4536PcMetadataParser.TryParse(packet, out var pcMetadata))
         {
             PlayerPositions.LinkSpawn(pcMetadata.EntityId, packet, pcMetadata.Position, context.TimestampMilliseconds);
+            Outland.Spawned(pcMetadata.EntityId, packet);
             // Whose character they are (GroupLeaves): of your party or force a member from now, by the ids the group's packets
             // name (the heartbeats' too), with their party's number in your force when one is known (b124); one who left, no
             // member here. Journaled before their name, so the scene's carried memory of server and name is written for a

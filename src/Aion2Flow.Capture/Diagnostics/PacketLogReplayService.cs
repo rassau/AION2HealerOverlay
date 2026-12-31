@@ -162,6 +162,8 @@ public sealed class PacketLogReplayService
         OdyleEnergy.Clear();
         OwnStats.Clear();
         GroupLeaves.Clear();
+        WorldBossTimes.Clear();
+        Outland.Clear();
         var sceneStarted = DateTimeOffset.UtcNow;
         var replayTimeProvider = new ReplayTimeProvider(sceneStarted);
         var scene = new SceneLiveReadModel(

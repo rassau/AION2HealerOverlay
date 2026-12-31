@@ -144,7 +144,9 @@
   <data name="Settings_GroupFrame_MyBuffs" xml:space="preserve"><value>내가 건 버프</value></data>
   <data name="Settings_GroupFrame_MyBuffsTip" xml:space="preserve"><value>각 파티원에게 건 내 버프와 지속 치유를 남은 시간과 함께 표시합니다. 기본값은 표시.</value></data>
   <data name="Settings_GroupFrame_Debuffs" xml:space="preserve"><value>디버프</value></data>
-  <data name="Settings_GroupFrame_DebuffsTip" xml:space="preserve"><value>각 파티원의 디버프 아이콘입니다. 숨겨도 디버프가 걸린 파티원은 보라색 테두리로 표시됩니다. 기본값은 표시.</value></data>
+  <data name="Settings_GroupFrame_DebuffsTip" xml:space="preserve"><value>각 파티원의 디버프 아이콘입니다. 숨겨도 치유로 해제할 수 있는 디버프가 걸린 파티원은 보라색 테두리로 표시됩니다. 기본값은 표시.</value></data>
+  <data name="Settings_GroupFrame_LearnDebuffs" xml:space="preserve"><value>해제할 수 있는 디버프 학습</value></data>
+  <data name="Settings_GroupFrame_LearnDebuffsTip" xml:space="preserve"><value>그룹 프레임의 보라색 테두리는 치유로 해제할 수 있는 디버프가 걸린 사람을 표시합니다. 어떤 디버프가 그런지 게임이 알려 주지 않아 오버레이가 학습합니다. 아직 모르는 디버프도 치유로 해제할 수 있는지 확인될 때까지는 테두리로 표시합니다. 켜기(기본값): 치유 직업 스킬의 결과를 지켜봅니다. 이런 스킬이 해제한 디버프는 해제할 수 있는 것입니다. 면죄를 쓴 뒤에도, 또는 디버프를 하나도 해제하지 못한 쾌유의 광휘나 쾌유의 주문 뒤에도 남아 있는 디버프는 해제할 수 없는 것입니다. 끄기: 더는 지켜보지 않아 오버레이의 부담이 조금 줄고, 그때까지 학습한 내용을 그대로 씁니다. 모르는 디버프는 계속 테두리로 표시합니다.</value></data>
   <data name="Settings_GroupFrame_OtherBuffs" xml:space="preserve"><value>다른 사람이 건 버프</value></data>
   <data name="Settings_GroupFrame_OtherBuffsTip" xml:space="preserve"><value>다른 플레이어가 각 파티원에게 건 버프. 기본값은 숨김.</value></data>
   <data name="Settings_GroupFrame_PermanentBuffs" xml:space="preserve"><value>지속 시간 없는 버프</value></data>
@@ -247,7 +249,7 @@
   <data name="Settings_Map_RingWidth" xml:space="preserve"><value>고리 굵기</value></data>
   <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>플레이어 아이콘 둘레의 초록색·파란색·빨간색 고리의 굵기입니다. 1~8 px. 고리마다 양쪽에 얇은 어두운 테두리가 있고, 계급과 화살표는 고리에서 2 px 떨어져 표시됩니다. 펫의 금색 고리는 '펫 고리 굵기'에서 따로 정합니다. 기본값은 2.</value></data>
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>표시할 플레이어 수</value></data>
-  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>지도에 표시할 플레이어의 최대 수입니다. 5~300명이며, 더 많으면 어비스 계급이 높은 플레이어를(알 수 없는 계급은 맨 뒤), 계급이 같으면 가까운 플레이어를 표시합니다. 이 수 때문에 빠지지 않고 수에도 들지 않는 플레이어: 마지막으로 겨눈 스킬이 나를 향한 적, 파티원과 포스원, 내 레기온의 아군. 위에 그리는 순서(위부터): 나를 겨누는 적, 파티원과 포스원, 내 레기온의 아군, 그 밖의 모두. 같은 무리 안에서는 계급이 높은 플레이어를, 계급이 같으면 가까운 플레이어를 위에 그립니다. 'HP 낮은 파티원 위로'를 켜면 파티원이 HP 순으로 먼저 옵니다. 기본값은 50.</value></data>
+  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>지도에 표시할 플레이어의 최대 수입니다. 5~300명이며, 더 많으면 어비스 계급이 높은 플레이어를(알 수 없는 계급은 맨 뒤), 계급이 같으면 가까운 플레이어를 표시합니다. 이 수 때문에 빠지지 않고 수에도 들지 않는 플레이어: 마지막으로 겨눈 스킬이 나를 향한 적, 파티원과 포스원, 내 레기온의 아군. 위에 그리는 순서(위부터): 나를 겨누는 적, 파티원과 포스원, 내 레기온의 아군, 그 밖의 모두. 같은 무리 안에서는 계급이 높은 플레이어를, 계급이 같으면 가까운 플레이어를 위에 그립니다. 'HP 낮은 파티원 위로'를 켜면 파티원이 HP 순으로 먼저 옵니다. 어비스 아웃랜드에서는 계급 대신 이번 경기의 레벨을 기준으로 합니다. 기본값은 50.</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>플레이어 아이콘 크기</value></data>
   <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>지도에 표시하는 플레이어 직업 아이콘의 크기입니다. 12~40 px. 기본값은 22. 아이콘에 마우스를 올리면 플레이어 이름이 보입니다.</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>큐브 아이콘 크기</value></data>
@@ -255,7 +257,7 @@
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>화살표 크기</value></data>
   <data name="Settings_Map_ArrowSizeTip" xml:space="preserve"><value>지도에서 큐브와 플레이어 옆에 표시하는 초록색·빨간색 위아래 화살표의 너비입니다. 8~32 px. 화살표는 마름모나 아이콘에서 2 px 떨어져 표시됩니다. 기본값은 12.</value></data>
   <data name="Settings_Map_ShowRanks" xml:space="preserve"><value>플레이어 아이콘에 계급 표시</value></data>
-  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>각 플레이어의 어비스 계급을 아이콘에 짧게, 어두운 테두리의 흰색으로 표시합니다. 장교는 3★처럼 별 수, 병사는 6처럼 급수를 표시하고, 총사령관·사령관·대장군·장군은 총사·사령·대장·장군으로 표시합니다. 훈련병이나 알 수 없는 계급은 표시하지 않습니다. '시야 안의 플레이어'가 경고하는 계급(경고 기준)의 적은 그 창처럼 금색으로 표시합니다. 글자 크기는 아이콘의 절반이며 최소 9 px입니다. 계급 이름은 게임 데이터를 우리가 읽은 것으로, 아직 확인되지 않았습니다. 기본값은 숨김.</value></data>
+  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>각 플레이어의 어비스 계급을 아이콘에 짧게, 어두운 테두리의 흰색으로 표시합니다. 장교는 3★처럼 별 수, 병사는 6처럼 급수를 표시하고, 총사령관·사령관·대장군·장군은 총사·사령·대장·장군으로 표시합니다. 훈련병이나 알 수 없는 계급은 표시하지 않습니다. '시야 안의 플레이어'가 경고하는 계급(경고 기준)의 적은 그 창처럼 금색으로 표시합니다. 어비스 아웃랜드에서는 계급 대신 이번 경기의 레벨과 괄호 안에 장비 점수를 12 (18)처럼 표시합니다. 글자 크기는 아이콘의 절반이며 최소 9 px입니다. 계급 이름은 게임 데이터를 우리가 읽은 것으로, 아직 확인되지 않았습니다. 기본값은 숨김.</value></data>
   <data name="Settings_Map_RankPlacement" xml:space="preserve"><value>계급 위치</value></data>
   <data name="Settings_Map_RankPlacementTip" xml:space="preserve"><value>계급을 표시할 위치입니다: 아이콘 아래(기본값), 위, 왼쪽, 오른쪽, 또는 아이콘에 겹쳐서. 아이콘 옆에서는 지도 가장자리에 잘릴 경우 반대쪽으로 옮기고, 같은 쪽의 화살표는 계급 바깥쪽에 표시합니다.</value></data>
   <data name="Settings_Map_RankPlacement_Below" xml:space="preserve"><value>아래</value></data>
@@ -297,6 +299,14 @@
   <data name="PlayerList_ColumnRankTip" xml:space="preserve"><value>어비스 계급순으로 정렬하며, 높은 계급이 먼저입니다(기본값). 한 번 더 누르면 반대로 정렬합니다.</value></data>
   <data name="PlayerList_ColumnPower" xml:space="preserve"><value>전투력</value></data>
   <data name="PlayerList_ColumnPowerTip" xml:space="preserve"><value>플레이어가 시야에 들어올 때 게임이 함께 보내 주는 전투력입니다. 전투력순으로 정렬하며, 높은 쪽이 먼저입니다. 한 번 더 누르면 반대로 정렬합니다.</value></data>
+  <data name="PlayerList_ColumnLevel" xml:space="preserve"><value>레벨</value></data>
+  <data name="PlayerList_ColumnLevelTip" xml:space="preserve"><value>이번 경기에서 플레이어의 레벨로 1부터 15까지이며, 괄호 안은 장비 점수입니다. 초록색은 2점, 파란색은 3점, 노란색은 4점으로 세며 최대 24점입니다. 레벨순으로 정렬하며, 높은 쪽이 먼저입니다(기본값). 한 번 더 누르면 반대로 정렬합니다.</value></data>
+  <data name="PlayerList_ColumnGear" xml:space="preserve"><value>장비</value></data>
+  <data name="PlayerList_ColumnGearTip" xml:space="preserve"><value>이번 경기에서 플레이어가 착용한 장비를 부위별로 표시합니다. 왼쪽부터 무기, 가더, 투구, 흉갑, 각반, 장화이며, 각각 착용한 장비의 색(초록색, 파란색, 노란색)으로, 비어 있으면 흐리게 표시합니다. 장비 점수(괄호 안의 숫자)순으로 정렬하며, 높은 쪽이 먼저입니다. 한 번 더 누르면 반대로 정렬합니다.</value></data>
+  <data name="PlayerList_GearTip" xml:space="preserve"><value>장비 {0}/24&#10;무기: {1}&#10;가더: {2}&#10;투구: {3}&#10;흉갑: {4}&#10;각반: {5}&#10;장화: {6}</value></data>
+  <data name="PlayerList_GearColor_5" xml:space="preserve"><value>초록색</value></data>
+  <data name="PlayerList_GearColor_4" xml:space="preserve"><value>파란색</value></data>
+  <data name="PlayerList_GearColor_3" xml:space="preserve"><value>노란색</value></data>
   <data name="PlayerList_ColumnDamage" xml:space="preserve"><value>피해</value></data>
   <data name="PlayerList_ColumnDamageTip" xml:space="preserve"><value>내가 받은 모든 피해(NPC의 피해 포함, 맨 아래의 합계) 중 이 플레이어의 몫입니다. '집계할 피해'에서 정한 대로 집계합니다(기본값은 마지막으로 체력이 가득 찼던 때부터). 줄 뒤의 막대는 플레이어끼리 비교하며, 나에게 가장 많은 피해를 준 플레이어의 막대가 가득 찹니다. 피해순으로 정렬하며, 많은 쪽이 먼저입니다. 한 번 더 누르면 반대로 정렬합니다.</value></data>
   <data name="PlayerList_ColumnDistance" xml:space="preserve"><value>거리</value></data>
@@ -310,7 +320,7 @@
   <data name="PlayerList_Rank_Trainee" xml:space="preserve"><value>훈련병</value></data>
   <data name="PlayerList_RankTip" xml:space="preserve"><value>{0}: 게임이 플레이어와 함께 보내 주는 19단계 중 {1}단계입니다(1이 가장 높음). 이름은 게임 데이터를 우리가 읽은 것으로, 아직 확인되지 않았습니다. 계급 정렬은 숫자를 따르므로 어느 쪽이든 맞습니다.</value></data>
   <data name="DamageTaken_Footer" xml:space="preserve"><value>받은 피해: {0}</value></data>
-  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>게임이 시야 안에 보여 주는 플레이어들입니다. 적이 먼저, 그다음 아군이며, 각각 직업, 이름, 어비스 계급과 전투력(플레이어가 시야에 들어올 때 함께 오는 값), 내가 받은 피해 중 몫, 거리를 표시합니다. 줄 뒤의 막대는 플레이어들이 나에게 준 피해를 비교하며, 가장 많은 피해를 준 플레이어의 막대가 가득 찹니다. 맨 아래 줄은 NPC의 피해까지 포함해 내가 받은 모든 피해를 더한 값입니다. 줄을 두른 빨간 테두리는 그룹 프레임이 보스가 노리는 파티원에게 두르는 것과 같으며, 그 적이 마지막으로 겨눈 스킬이 나를 향했다는 뜻입니다. 오버레이에 포커스가 있거나 창의 손이 켜져 있을 때 열 머리글을 누르면 그 열로 정렬합니다. 기본값은 계급이 높은 순입니다. 높은 계급의 적(기본값은 3성 장교 이상, 계급이 금색으로 표시됨)이 시야에 들어올 때와 내가 볼 수 있던 적이 은신할 때, 아래에서 정한 대로 소리와 창 맨 위의 한 줄로 알려 줍니다. 은신 중인 플레이어는 숨어 있는 동안 줄도 테두리도 없습니다. 그동안 준 피해는 다시 보이면 막대에 반영됩니다(게임이 그 공격을 보여 주었기 때문입니다). 어비스 같은 PvP 지역에서는 게임이 각 플레이어의 편을 알려 줍니다. 그 밖의 곳에서는 다른 종족인 플레이어와, 나나 내 그룹과 싸운 플레이어를 적으로 봅니다(전장에서는 두 팀에 두 종족이 섞일 수 있어, 내 종족인 적은 싸우기 전까지 아군으로, 다른 종족인 같은 팀원은 적으로 봅니다). '보스 전투만'이 켜져 있으면 피해는 보스전 중에만 집계되고, 보스전 사이의 죽음은 알아차리지 못합니다.</value></data>
+  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>게임이 시야 안에 보여 주는 플레이어들입니다. 적이 먼저, 그다음 아군이며, 각각 직업, 이름, 어비스 계급과 전투력(플레이어가 시야에 들어올 때 함께 오는 값), 내가 받은 피해 중 몫, 거리를 표시합니다. 줄 뒤의 막대는 플레이어들이 나에게 준 피해를 비교하며, 가장 많은 피해를 준 플레이어의 막대가 가득 찹니다. 맨 아래 줄은 NPC의 피해까지 포함해 내가 받은 모든 피해를 더한 값입니다. 줄을 두른 빨간 테두리는 그룹 프레임이 보스가 노리는 파티원에게 두르는 것과 같으며, 그 적이 마지막으로 겨눈 스킬이 나를 향했다는 뜻입니다. 오버레이에 포커스가 있거나 창의 손이 켜져 있을 때 열 머리글을 누르면 그 열로 정렬합니다. 기본값은 계급이 높은 순입니다. 높은 계급의 적(기본값은 3성 장교 이상, 계급이 금색으로 표시됨)이 시야에 들어올 때와 내가 볼 수 있던 적이 은신할 때, 아래에서 정한 대로 소리와 창 맨 위의 한 줄로 알려 줍니다. 은신 중인 플레이어는 숨어 있는 동안 줄도 테두리도 없습니다. 그동안 준 피해는 다시 보이면 막대에 반영됩니다(게임이 그 공격을 보여 주었기 때문입니다). 어비스 같은 PvP 지역에서는 게임이 각 플레이어의 편을 알려 줍니다. 그 밖의 곳에서는 다른 종족인 플레이어와, 나나 내 그룹과 싸운 플레이어를 적으로 봅니다(전장에서는 두 팀에 두 종족이 섞일 수 있어, 내 종족인 적은 싸우기 전까지 아군으로, 다른 종족인 같은 팀원은 적으로 봅니다). 어비스 아웃랜드에서는 모두가 적이며, 계급과 전투력 대신 이번 경기의 레벨(괄호 안은 장비 점수)과 여섯 장비 부위(각각 착용한 장비의 색)를 표시합니다. '보스 전투만'이 켜져 있으면 피해는 보스전 중에만 집계되고, 보스전 사이의 죽음은 알아차리지 못합니다.</value></data>
   <data name="Settings_PlayerList_MaxEnemies" xml:space="preserve"><value>표시할 적 수</value></data>
   <data name="Settings_PlayerList_MaxEnemiesTip" xml:space="preserve"><value>창에 적을 최대 몇 명까지 표시할지 정합니다. 1~30명이며, 구역 머리글은 모두를 셉니다. 마지막으로 겨눈 스킬이 나를 향한 적은 이 수까지 늘 표시되며, 각각 그렇지 않은 적 중 마지막으로 표시된 적의 자리를 대신합니다(순서는 정렬한 그대로입니다). 기본값은 10.</value></data>
   <data name="Settings_PlayerList_MaxAllies" xml:space="preserve"><value>표시할 아군 수</value></data>
@@ -330,7 +340,7 @@
   <data name="Settings_PlayerList_AlertRank_9" xml:space="preserve"><value>1성 장교 이상</value></data>
   <data name="Settings_PlayerList_AlertRank_19" xml:space="preserve"><value>모든 적</value></data>
   <data name="Settings_PlayerList_Alert" xml:space="preserve"><value>고계급 경고</value></data>
-  <data name="Settings_PlayerList_AlertTip" xml:space="preserve"><value>켜기: '경고 기준'에서 정한 계급 이상의 적이 시야에 들어오거나 은신을 풀고 시야에 나타나면 경고음을 내고, 창 맨 위의 한 줄에 6초 동안 그 플레이어와 계급, 거리를 표시합니다. 적마다 지도당 한 번, 소리는 5초에 한 번까지이며, 내가 죽어 있는 동안에는 울리지 않습니다. 그 계급 이상의 적은 계급이 금색으로 표시됩니다. 기본값은 켬.</value></data>
+  <data name="Settings_PlayerList_AlertTip" xml:space="preserve"><value>켜기: '경고 기준'에서 정한 계급 이상의 적이 시야에 들어오거나 은신을 풀고 시야에 나타나면 경고음을 내고, 창 맨 위의 한 줄에 6초 동안 그 플레이어와 계급, 거리를 표시합니다. 적마다 지도당 한 번, 소리는 5초에 한 번까지이며, 내가 죽어 있는 동안과 어비스 아웃랜드에서는 울리지 않습니다. 그 계급 이상의 적은 계급이 금색으로 표시됩니다. 기본값은 켬.</value></data>
   <data name="Settings_PlayerList_AlertSound" xml:space="preserve"><value>경고음</value></data>
   <data name="Settings_PlayerList_AlertSoundTip" xml:space="preserve"><value>경고음으로 쓸 소리: 소나 (깨끗함, 기본값), 차임, 노크, 블립, 트리플 블립, 띵, 소나 (약간 거침) 또는 직접 추가한 소리(최근 5개, 보스 경고와 같은 목록). 고르면 재생됩니다.</value></data>
   <data name="Settings_PlayerList_AlertVolume" xml:space="preserve"><value>경고음 음량</value></data>
@@ -1095,7 +1105,7 @@
   <data name="Settings_BarColors_Class" xml:space="preserve"><value>직업별</value></data>
   <data name="Settings_BarColors_Player" xml:space="preserve"><value>플레이어별</value></data>
   <data name="Settings_TabScenes" xml:space="preserve"><value>장면</value></data>
-  <data name="Scenes_Hint" xml:space="preserve"><value>장면은 어떤 창이 열림·접힘·닫힘 상태인지, 그 위치, 그리고 어디서 클릭을 받는지를 기억합니다. 루드라의 시련 창과 다음 패턴 창은 그대로 둡니다. 여기에서, 단축키로 또는 워크플로로 적용하세요.</value></data>
+  <data name="Scenes_Hint" xml:space="preserve"><value>장면은 어떤 창이 열림·접힘·닫힘 상태인지, 그 위치, 그리고 어디서 클릭을 받는지를 기억합니다. 루드라의 시련 창, 다음 패턴 창, 필드 보스 창, 배틀로얄 창, 킬 순위 창은 그대로 둡니다. 여기에서, 단축키로 또는 워크플로로 적용하세요.</value></data>
   <data name="Scenes_Empty" xml:space="preserve"><value>아직 장면이 없습니다. 창을 원하는 대로 배치한 뒤 현재 장면을 추가하세요.</value></data>
   <data name="Scenes_Add" xml:space="preserve"><value>현재 장면 추가</value></data>
   <data name="Scenes_AddTip" xml:space="preserve"><value>지금의 창 배치를 새 장면으로 저장합니다: 어떤 창이 열림·접힘·닫힘 상태인지, 그 위치, 그리고 어디서 클릭을 받는지. 이름을 입력한 뒤 Enter를 누르거나 다른 곳을 클릭하면 저장되고, Esc는 취소합니다. 이미 있는 이름이면 그 장면을 새로 저장합니다.</value></data>
@@ -1129,7 +1139,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>워크플로를 추가합니다. 보스 전투가 시작되면 첫 번째 장면을 적용하며, 둘 다 아래에서 바꿀 수 있습니다.</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>워크플로는 장면을 적용합니다. 먼저 장면 탭에서 장면을 추가하세요.</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>조건</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>워크플로가 실행되는 조건: 보스 전투 시작이나 종료, 던전 입장, 또는 PvP 지역 입장이나 퇴장.</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>워크플로가 실행되는 조건: 보스 전투 시작이나 종료, 던전 입장, 또는 PvP 지역이나 배틀로얄 맵 입장이나 퇴장.</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>적용</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>워크플로가 적용하는 장면입니다. 그 장면을 삭제하면 다른 장면을 고를 때까지 아무것도 하지 않습니다.</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>사용</value></data>
@@ -1140,10 +1150,13 @@
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>던전 입장</value></data>
   <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>PvP 지역 입장</value></data>
   <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>PvP 지역 퇴장</value></data>
+  <data name="Workflows_Trigger_EnteredBattleRoyale" xml:space="preserve"><value>배틀로얄 맵 입장</value></data>
+  <data name="Workflows_Trigger_LeftBattleRoyale" xml:space="preserve"><value>배틀로얄 맵 퇴장</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>던전은 ID 600000-699999 맵(크라오 동굴부터 바크론의 공중섬까지, 어려움 모드, 루드라), 단계별 인스턴스 910000-919999, 어비스 회랑입니다. 마을, 필드, 군단 비행선, 슈고 축제 맵은 포함되지 않습니다.</value></data>
-  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 지역은 어비스(혼돈의 에레슈란타 하층·중층·표층), 투기장(불의 신전 투기장, 임페투시움 투기장), 전장(오드 샤드의 요람, 폭풍이 잠든 설원, 모래바람 사원)입니다. 어비스에서 전장으로 가는 것처럼 PvP 지역에서 다른 PvP 지역으로 바로 이동하면 입장도 퇴장도 실행되지 않습니다.</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 지역은 어비스(혼돈의 에레슈란타 하층·중층·표층), 어비스 아웃랜드(배틀로얄), 투기장(불의 신전 투기장, 임페투시움 투기장), 전장(오드 샤드의 요람, 폭풍이 잠든 설원, 모래바람 사원)입니다. 어비스에서 전장으로 가는 것처럼 PvP 지역에서 다른 PvP 지역으로 바로 이동하면 입장도 퇴장도 실행되지 않습니다. 어비스 아웃랜드에서 다른 PvP 지역으로 돌아올 때만 입장이 다시 실행됩니다.</value></data>
+  <data name="Workflows_BattleRoyaleTip" xml:space="preserve"><value>배틀로얄 맵은 대기실을 포함한 어비스 아웃랜드입니다. PvP 지역이기도 하므로, PvP 지역 워크플로도 있으면 그 장면이 먼저 적용된 뒤 이 워크플로의 장면이 적용되어 남습니다. 어비스로 돌아올 때만 순서가 반대입니다.</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 지역 제외</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>체크(기본값): PvP 지역의 보스 전투에서는 이 워크플로가 실행되지 않습니다. PvP 지역은 어비스, 투기장, 전장, 그리고 게임이 각 플레이어의 편을 알려 주는 모든 맵입니다. 전투 종료는 전투가 시작된 곳을 기준으로 합니다. 체크 해제: 모든 보스 전투에서 실행됩니다.</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>체크(기본값): PvP 지역의 보스 전투에서는 이 워크플로가 실행되지 않습니다. PvP 지역은 어비스, 어비스 아웃랜드(배틀로얄), 투기장, 전장, 그리고 게임이 각 플레이어의 편을 알려 주는 모든 맵입니다. 전투 종료는 전투가 시작된 곳을 기준으로 합니다. 체크 해제: 모든 보스 전투에서 실행됩니다.</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>보스 기여도 (전리품)</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>보스 기여도가 너무 낮으면 경고</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>켜기(기본값): 보스전에서 그룹 프레임에 전리품 주머니가 나타나 보스에 대한 내 기여를 전리품 조건과 비교합니다. 이 속도로 못 미칠 것 같으면 빨강, 달성할 흐름이면 노랑, 달성하면 녹색입니다. 그룹 프레임이 켜져 있어야 합니다.</value></data>
@@ -1183,9 +1196,9 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>포커스 없이 클릭</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 미터에도 다른 대부분의 창처럼 제목 표시줄 오른쪽 위에 손이 있으며, 오버레이에 포커스가 있을 때 보입니다. 손: 게임에 포커스가 있어도 창이 클릭을 받습니다. 줄 그어진 손: 그때는 마우스가 창을 지나 게임으로 갑니다. 손을 클릭하면 바뀝니다. '제목 줄 항상 클릭'이 켜진 창(창 설정에서, 처음에는 DPS 미터만)은 그래도 제목 줄에서 클릭을 받으므로, DPS 미터의 제목 표시줄을 클릭하면 오버레이에 포커스가 갑니다.</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>창</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>이 버튼들은 그룹 프레임, 스킬 모니터, 전투 그래프, 숨겨진 큐브, 펫 파밍, 지도, PvP 사망 요약, 시야 안의 플레이어, MVP 창, 플레이어 요약, 중앙선, 루드라의 시련, 다음 패턴, 디지털 트윈 보관함, 플레이어 기록을 켜고 끕니다. 금색이면 켜진 것입니다. 설정 탭 맨 위에서 사용 안 함으로 바꾼 기능은 여기에 버튼이 없습니다.</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>이 버튼들은 그룹 프레임, 스킬 모니터, 전투 그래프, 숨겨진 큐브, 펫 파밍, 지도, PvP 사망 요약, 시야 안의 플레이어, MVP 창, 플레이어 요약, 중앙선, 루드라의 시련, 다음 패턴, 필드 보스, 배틀로얄, 킬 순위, 디지털 트윈 보관함, 플레이어 기록을 켜고 끕니다. 금색이면 켜진 것입니다. 설정 탭 맨 위에서 사용 안 함으로 바꾼 기능은 여기에 버튼이 없습니다.</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>그룹 프레임</value></data>
-  <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>파티의 HP와 보호막, 보스가 노리는 사람에게 빨간 테두리, 디버프는 보라색, 사망은 십자, 그리고 남은 시간과 함께 당신의 지속 치유와 버프. 여기서는 전투가 끝날 때의 파티입니다.</value></data>
+  <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>파티의 HP와 보호막, 보스가 노리는 사람에게 빨간 테두리, 치유로 해제할 수 있는 디버프는 보라색, 사망은 십자, 그리고 남은 시간과 함께 당신의 지속 치유와 버프. 여기서는 전투가 끝날 때의 파티입니다.</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>전리품 주머니</value></data>
   <data name="Tutorial_LootBag_Text" xml:space="preserve"><value>보스에 대한 당신의 기여를 전리품 조건(처음 3.5 %)과 비교합니다: 못 미칠 것 같으면 빨강, 달성할 흐름이면 노랑, 달성하면 녹색. 마우스를 올리면 수치가 보입니다.</value></data>
   <data name="Tutorial_TitleClick_Title" xml:space="preserve"><value>접기와 옮기기</value></data>
@@ -1199,7 +1212,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>장면</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>창의 배치(열림, 접힘, 닫힘과 위치)와 어디서 클릭을 받는지를 저장하고, 클릭이나 단축키로 장면을 바꿉니다.</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>워크플로</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>오버레이가 스스로 장면을 바꾸게 합니다: 보스 전투가 시작되거나 끝날 때, 던전에 들어갈 때, 또는 PvP 지역에 들어가거나 나올 때.</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>오버레이가 스스로 장면을 바꾸게 합니다: 보스 전투가 시작되거나 끝날 때, 던전에 들어갈 때, 또는 PvP 지역이나 배틀로얄 맵에 들어가거나 나올 때.</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>단축키</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>게임에 포커스가 있을 때 동작하는 키: 리셋, DPS 미터의 손(포커스 없이 클릭), 모든 창 최소화, 장면 저장과 적용.</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>끝입니다</value></data>
@@ -1483,4 +1496,90 @@
   <data name="BossAttacks_Imported" xml:space="preserve"><value>파일을 가져왔습니다.</value></data>
   <data name="BossAttacks_ImportUndo" xml:space="preserve"><value>되돌리기</value></data>
   <data name="BossAttacks_ImportRefused" xml:space="preserve"><value>이 버전의 오버레이가 읽을 수 있는 보스 공격 파일이 아닙니다.</value></data>
+  <data name="WorldBosses_Title" xml:space="preserve"><value>필드 보스</value></data>
+  <data name="WorldBosses_NavTip" xml:space="preserve"><value>필드 보스: 다음 보스와 설정에서 체크한 보스가 언제 나타나는지 지도와 함께 표시합니다; 누르면 켜거나 끕니다</value></data>
+  <data name="WorldBosses_Empty" xml:space="preserve"><value>설정에서 체크한 보스가 여기에 표시됩니다.</value></data>
+  <data name="WorldBosses_EmptyThree" xml:space="preserve"><value>내 진영 필드에 다녀오면 다음 보스 3종이, 그리고 설정에서 체크한 보스가 여기에 표시됩니다.</value></data>
+  <data name="WorldBosses_Up" xml:space="preserve"><value>출현</value></data>
+  <data name="Settings_WorldBosses_Hint" xml:space="preserve"><value>필드 보스가 언제 나타나는지 표시합니다. 게임이 초 단위로 정확한 시간을 알려 주지만, 그 보스의 지역(마족은 알트가르드, 천족은 베르테론, 또는 어비스)에 있는 동안에만 알려 줍니다. 오버레이는 이 시간을 저장하므로 지역을 떠나거나 다시 시작해도 계속 표시됩니다. 내가 없는 사이에 보스가 나타났다면 다음 시간은 게임이 알려 주지 않은 상태입니다. 이때 재출현에 6시간 이상 걸리는 보스는 오버레이가 계산하고(4시간 보스는 약 12시간 뒤까지만) 앞에 ≈를 붙입니다. 이런 보스는 나타난 뒤 금방 처치되므로 대체로 몇 분 이내로 맞습니다. 나머지 보스는 그 지역에 다시 갈 때까지 줄표로 표시됩니다. 주간 점검 뒤에는 진영 필드의 보스가 모두 나와 있고 시간이 새로 시작되므로, 그 지역에 다시 갈 때까지 줄표로 표시됩니다. 어비스의 보스는 아티팩트 점령전을 기준으로 정해진 시간에 나타나며, 어비스 입장 창을 한 번 열면 오버레이가 그 시간을 알게 됩니다. 오버레이에 포커스가 있으면 보스가 없어도 창이 보이므로 위치를 정할 수 있습니다. 장면은 이 창을 그대로 둡니다.</value></data>
+  <data name="Settings_WorldBosses_Minutes" xml:space="preserve"><value>보스 출현 전 알림</value></data>
+  <data name="Settings_WorldBosses_NextThree" xml:space="preserve"><value>다음 보스 3종 표시</value></data>
+  <data name="Settings_WorldBosses_NextThreeTip" xml:space="preserve"><value>켜기(기본값): 내 진영 필드에서 다음에 나타날 보스 3종을 체크 여부와 관계없이 창에 늘 표시하고, 나타나는 순서대로 번호를 붙입니다. 시간이 줄표로 표시되는 보스는 제외됩니다. 그 지역을 떠나 있으면 재출현에 3시간 이하가 걸리는 보스는 곧 빠집니다. 창의 지도에서는 남은 시간 앞에 같은 번호가 붙습니다. 금색은 아래에서 체크한 보스, 흰색은 체크하지 않은 보스, 초록색은 나와 있는 보스입니다. 알림은 '알림'에 체크한 보스만 합니다. 끄기: 체크한 보스만 표시합니다.</value></data>
+  <data name="Settings_WorldBosses_MinutesTip" xml:space="preserve"><value>'알림'에 체크한 보스가 나타나기 얼마 전에 창에서 알려 줄지 정합니다. 1~60분이며 기본값은 5분입니다.</value></data>
+  <data name="Settings_WorldBosses_SoundEnabled" xml:space="preserve"><value>알림 소리</value></data>
+  <data name="Settings_WorldBosses_SoundEnabledTip" xml:space="preserve"><value>켜기(기본값): 알림이 시작될 때 소리를 한 번 재생합니다. 창을 접어 두어도 재생됩니다. 끄기: 소리 없음(두 번째 알림은 아래에서 따로 끕니다).</value></data>
+  <data name="Settings_WorldBosses_SoundTip" xml:space="preserve"><value>재생할 소리: 소나 (약간 거침, 기본값), 차임, 노크, 블립, 트리플 블립, 띵, 소나 (깨끗함) 또는 직접 추가한 소리(최근 5개, 보스 경고와 같은 목록). 고르면 재생됩니다.</value></data>
+  <data name="Settings_WorldBosses_VolumeTip" xml:space="preserve"><value>이 창의 소리 음량입니다. 100 %(기본값)는 원래 크기이며, 작은 소리는 200 %까지 키울 수 있습니다.</value></data>
+  <data name="Settings_WorldBosses_PlayTip" xml:space="preserve"><value>이 창의 소리를 이 음량으로 재생해 들어 봅니다.</value></data>
+  <data name="WorldBosses_List" xml:space="preserve"><value>보스 목록</value></data>
+  <data name="WorldBosses_ListHint" xml:space="preserve"><value>PC 시계 기준으로 각 보스가 나타나는 시간과 그때까지 남은 시간입니다. 알림: 보스가 나타나기 전에 창에서 알려 줍니다. 항상: 보스를 창에 늘 표시합니다. 둘 다 창이 켜져 있을 때만 적용됩니다. 목록 끝에는 이벤트 세 가지가 있으며, 모두 3분 동안 입장할 수 있습니다. 슈고 페스타는 매시 정각에 열립니다. 차원 침공은 매시 30분에 열릴 수 있지만 두 번에 한 번 정도만 열립니다. 열리는지, 어느 것인지는 그 순간에야 게임이 알려 주므로 미리 시간을 표시하지 않고 알림도 그때 나옵니다. 배틀로얄인 어비스 아웃랜드는 서버 시간 기준 11:10~13:40, 20:10~23:40에 30분마다 열립니다.</value></data>
+  <data name="WorldBosses_Time" xml:space="preserve"><value>출현 시간</value></data>
+  <data name="WorldBosses_Left" xml:space="preserve"><value>남은 시간</value></data>
+  <data name="WorldBosses_Notify" xml:space="preserve"><value>알림</value></data>
+  <data name="WorldBosses_Always" xml:space="preserve"><value>항상</value></data>
+  <data name="WorldBosses_NotifyTip" xml:space="preserve"><value>체크: 보스가 나타나기 몇 분 전(위에서 설정)에 창에 금색으로 표시하고 소리를 내며, 나타나기 직전에 두 번째 알림 소리를 냅니다. 나타난 뒤에는 처치될 때까지 초록색으로 표시하며, 그 지역에 없으면 몇 분 동안만 표시합니다. 차원 침공은 열릴 때에야 초록색으로 표시되며, 입장할 수 있는 동안만 표시됩니다. 체크 해제: 알리지 않습니다.</value></data>
+  <data name="WorldBosses_AlwaysTip" xml:space="preserve"><value>체크: 보스를 출현 시간, 남은 시간과 함께 창에 늘 표시합니다. 체크 해제: '알림'에 체크했다면 알림 동안에만 표시하며, 다음 보스 3종을 표시하는 설정이면 그 3종에 들 때도 표시합니다.</value></data>
+  <data name="WorldBosses_Cycle" xml:space="preserve"><value>처치된 뒤 {0} 후에 다시 나타납니다.</value></data>
+  <data name="WorldBosses_Scheduled" xml:space="preserve"><value>정해진 시간에 나타납니다.</value></data>
+  <data name="WorldBosses_About" xml:space="preserve"><value>≈: 이 보스는 나타난 뒤 금방 처치되므로 계산한 시간입니다. 그 지역에 가면 정확한 시간이 표시됩니다.</value></data>
+  <data name="WorldBosses_Unknown" xml:space="preserve"><value>{0} 지역에 가면 게임이 시간을 알려 줍니다.</value></data>
+  <data name="WorldBosses_UnknownAbyss" xml:space="preserve"><value>어비스 입장 창을 한 번 열면 오버레이가 시간을 알게 됩니다.</value></data>
+  <data name="WorldBosses_Events" xml:space="preserve"><value>이벤트</value></data>
+  <data name="WorldBosses_Festival" xml:space="preserve"><value>슈고 페스타</value></data>
+  <data name="WorldBosses_Invasion" xml:space="preserve"><value>차원 침공</value></data>
+  <data name="WorldBosses_InvasionOpen" xml:space="preserve"><value>차원 침공: {0}</value></data>
+  <data name="WorldBosses_Invasion1" xml:space="preserve"><value>브리트라 공습</value></data>
+  <data name="WorldBosses_Invasion2" xml:space="preserve"><value>저주받은 검</value></data>
+  <data name="WorldBosses_Invasion3" xml:space="preserve"><value>정령의 습격</value></data>
+  <data name="WorldBosses_FestivalTip" xml:space="preserve"><value>매시 정각에 모든 게임이 한꺼번에 열립니다. 3분 동안 입장할 수 있으며, 초록색일 때는 입장할 수 있는 남은 시간을 표시합니다.</value></data>
+  <data name="WorldBosses_InvasionTip" xml:space="preserve"><value>매시 30분에 열릴 수 있지만 두 번에 한 번 정도만 열립니다. 열리는지, 셋 중 어느 것인지는 그 순간에야 게임이 알려 주므로 미리 시간을 표시하지 않고 알림도 그때 나옵니다. 3분 동안 입장할 수 있으며, 초록색일 때는 입장할 수 있는 남은 시간을 표시합니다.</value></data>
+  <data name="WorldBosses_OutlandTip" xml:space="preserve"><value>어비스의 배틀로얄입니다. 서버 시간 기준 11:10~13:40, 20:10~23:40에 30분마다 열립니다. 3분 동안 입장할 수 있으며, 초록색일 때는 입장할 수 있는 남은 시간을 표시합니다.</value></data>
+  <data name="WorldBosses_Next" xml:space="preserve"><value>다음: {0}</value></data>
+  <data name="WorldBosses_Teleport" xml:space="preserve"><value>텔레포트: {0} ({1}&#160;m)</value></data>
+  <data name="Settings_WorldBosses_Second" xml:space="preserve"><value>두 번째 알림</value></data>
+  <data name="Settings_WorldBosses_SecondTip" xml:space="preserve"><value>켜기(기본값): '알림'에 체크한 보스가 나타나기 직전에 소리를 한 번 더 재생합니다. 시간, 소리, 음량은 아래에서 따로 정합니다. 끄기: 첫 번째 알림만 재생합니다.</value></data>
+  <data name="Settings_WorldBosses_SecondMinutes" xml:space="preserve"><value>보스 출현 전 두 번째 알림</value></data>
+  <data name="Settings_WorldBosses_SecondMinutesTip" xml:space="preserve"><value>보스가 나타나기 얼마 전에 두 번째 알림을 재생할지 정합니다. 1~60분이며 기본값은 1분입니다. 창에는 두 알림 시간 중 더 긴 쪽부터 보스가 표시됩니다.</value></data>
+  <data name="Settings_WorldBosses_SecondSound" xml:space="preserve"><value>두 번째 알림 소리</value></data>
+  <data name="Settings_WorldBosses_SecondSoundTip" xml:space="preserve"><value>재생할 소리: 소나 (깨끗함, 기본값), 차임, 노크, 블립, 트리플 블립, 띵, 소나 (약간 거침) 또는 직접 추가한 소리(최근 5개, 보스 경고와 같은 목록). 고르면 재생됩니다.</value></data>
+  <data name="Settings_WorldBosses_SecondVolume" xml:space="preserve"><value>두 번째 알림 음량</value></data>
+  <data name="Settings_WorldBosses_SecondVolumeTip" xml:space="preserve"><value>두 번째 알림 소리의 음량입니다. 100 %(기본값)는 원래 크기이며, 작은 소리는 200 %까지 키울 수 있습니다.</value></data>
+  <data name="Settings_WorldBosses_SecondPlay" xml:space="preserve"><value>두 번째 알림 소리 재생</value></data>
+  <data name="Settings_WorldBosses_SecondPlayTip" xml:space="preserve"><value>두 번째 알림 소리를 이 음량으로 재생해 들어 봅니다.</value></data>
+  <data name="Settings_WorldBosses_Map" xml:space="preserve"><value>지도</value></data>
+  <data name="Settings_WorldBosses_MapTip" xml:space="preserve"><value>목록 아래에 내 진영 필드(알트가르드 또는 베르테론)의 지도와 그곳의 보스 24종을 표시합니다. 게임 지도와 함께(기본값): 게임의 지도 창을 열면 나타나고, 닫으면 약 1초 뒤에 사라집니다. 키가 아니라 게임이 지도 창을 위해 보내는 정보를 따르므로 채팅을 입력해도 열리지 않습니다. 도시에서는 게임이 이 정보를 보내지 않습니다. 항상: 늘 표시합니다. 꺼짐: 표시하지 않습니다. 오버레이에 포커스가 있으면 꺼짐이 아닌 한 표시되므로 창의 위치를 정할 수 있습니다. 강조되는 보스는 '다음 보스 3종 표시' 설정에 따릅니다. 켜기: 다음 3종에 고리와 번호가 붙고, 금색은 체크한 보스, 흰색은 체크하지 않은 보스, 초록색은 나와 있는 보스이며, 지도 아래에 3종 각각에서 가장 가까운 텔레포트 지점이 표시됩니다. 끄기: 체크한 보스 중 다음 보스(체크한 보스가 없으면 전체 중 다음 보스)는 고리가 있는 금색 점, 체크한 다른 보스는 흰색 점(나와 있으면 초록색 점)이며, 지도 아래에 다음 보스의 이름과 텔레포트 지점이 표시됩니다. 이 점들 옆에는 남은 시간이 붙고, 나머지는 흐린 점입니다. 텔레포트 지점에는 게임 안의 번호가 함께 나옵니다. 오버레이에 포커스가 있을 때 점 위에 마우스를 올리면 보스의 이름, 시간, 텔레포트 지점이 표시됩니다. 지도는 게임이 내 진영 필드의 시간을 알려 준 뒤에 나타납니다.</value></data>
+  <data name="Settings_WorldBosses_MapAuto" xml:space="preserve"><value>게임 지도와 함께</value></data>
+  <data name="Settings_WorldBosses_MapSize" xml:space="preserve"><value>지도 크기</value></data>
+  <data name="Settings_WorldBosses_MapSizeTip" xml:space="preserve"><value>지도 한 변의 길이입니다. 200~800 px이며 기본값은 320 px입니다.</value></data>
+  <data name="BattleRoyale_Title" xml:space="preserve"><value>배틀로얄</value></data>
+  <data name="BattleRoyale_NavTip" xml:space="preserve"><value>배틀로얄: 어비스 아웃랜드에서 남은 인원, 각 층이 열리는 시간과 독이 퍼지는 시간을 표시합니다; 누르면 켜거나 끕니다</value></data>
+  <data name="BattleRoyale_Waiting" xml:space="preserve"><value>어비스 아웃랜드에서는 경기 상황이 여기에 저절로 표시됩니다.</value></data>
+  <data name="BattleRoyale_Begins" xml:space="preserve"><value>경기 시작까지 {0}</value></data>
+  <data name="BattleRoyale_Phase" xml:space="preserve"><value>{0}/6단계</value></data>
+  <data name="BattleRoyale_Over" xml:space="preserve"><value>경기 종료</value></data>
+  <data name="BattleRoyale_Left" xml:space="preserve"><value>{0}명 남음</value></data>
+  <data name="BattleRoyale_Upper" xml:space="preserve"><value>상층</value></data>
+  <data name="BattleRoyale_Middle" xml:space="preserve"><value>중층</value></data>
+  <data name="BattleRoyale_Lower" xml:space="preserve"><value>하층</value></data>
+  <data name="BattleRoyale_YouAreHere" xml:space="preserve"><value>{0} · 나</value></data>
+  <data name="BattleRoyale_Opens" xml:space="preserve"><value>개방까지</value></data>
+  <data name="BattleRoyale_PoisonIn" xml:space="preserve"><value>독까지</value></data>
+  <data name="BattleRoyale_Stronger" xml:space="preserve"><value>독 {0}/3, 강화까지</value></data>
+  <data name="BattleRoyale_Poison" xml:space="preserve"><value>독</value></data>
+  <data name="BattleRoyale_Elites" xml:space="preserve"><value>정예 몬스터</value></data>
+  <data name="BattleRoyale_Come" xml:space="preserve"><value>출현까지</value></data>
+  <data name="BattleRoyale_PoisonSoon" xml:space="preserve"><value>독까지 {0}</value></data>
+  <data name="BattleRoyale_PoisonNow" xml:space="preserve"><value>독!</value></data>
+  <data name="BattleRoyale_Hit" xml:space="preserve"><value>독: 초당 HP −{0}</value></data>
+  <data name="BattleRoyale_GoUp" xml:space="preserve"><value>위층으로!</value></data>
+  <data name="BattleRoyale_YouLevel" xml:space="preserve"><value>나: 레벨 {0}</value></data>
+  <data name="BattleRoyale_YouGear" xml:space="preserve"><value>나: 레벨 {0} · 장비 {1}/24</value></data>
+  <data name="BattleRoyale_Place" xml:space="preserve"><value>나: {0}위</value></data>
+  <data name="LeaderBoard_Title" xml:space="preserve"><value>킬 순위</value></data>
+  <data name="LeaderBoard_NavTip" xml:space="preserve"><value>킬 순위: 어비스 아웃랜드에서 누가 몇 명을 처치했는지, 클래스와 탈락 여부를 표시합니다; 누르면 켜거나 끕니다</value></data>
+  <data name="LeaderBoard_Kills" xml:space="preserve"><value>킬</value></data>
+  <data name="Settings_BattleRoyale_Hint" xml:space="preserve"><value>게임의 배틀로얄인 어비스 아웃랜드용 창입니다. 남은 플레이어 수, 세 층마다 다음에 일어날 일(개방, 독 시작, 독 강화), 정예 몬스터가 나타나는 때를 남은 시간과 함께 표시합니다. 내가 있는 층은 강조됩니다. 그 층에 독이 퍼지기 30초 전부터 창이 금색이 되고, 독 안에서는 빨간색이 되며 매초 잃는 HP를 표시합니다. 층 강조와 금색 표시에는 지도처럼 내 위치가 필요합니다. 진행 중인 단계와 지금 퍼진 독은 게임이 직접 알려 줍니다. 앞으로의 시간은 녹화한 일곱 경기(그중 두 경기는 끝까지)에서 나온 것이며, 모두 같은 시간표대로 진행되었습니다(상층에 독이 퍼지는 시간은 게임의 경고를 바탕으로 계산한 것입니다). 하층의 독은 처음 30초 동안 매초 최대 HP의 5%, 다음 30초 동안 10%를 깎았습니다. 그 뒤와 다른 층에서 얼마나 강한지는 아직 알려지지 않았습니다. 내 장비 점수는 시야 안의 플레이어와 같이 셉니다. 초록색 2점, 파란색 3점, 노란색 4점입니다. 어비스 아웃랜드 밖에서는 게임에 포커스가 있는 동안 창이 보이지 않습니다. 오버레이에 포커스가 있으면 빈 창이 보이므로 위치를 정할 수 있습니다. 장면은 두 창을 그대로 둡니다.</value></data>
+  <data name="Settings_LeaderBoard_Hint" xml:space="preserve"><value>이번 경기에서 누군가를 처치한 모든 플레이어를 클래스와 함께 킬이 많은 순으로 표시합니다. 게임이 알리는 처치 소식을 바탕으로 합니다. 탈락한 플레이어는 흐리게 표시되고 묘비가 붙습니다. 내 줄은 강조됩니다.</value></data>
+  <data name="Settings_LeaderBoard_Rows" xml:space="preserve"><value>표시할 플레이어 수</value></data>
+  <data name="Settings_LeaderBoard_RowsTip" xml:space="preserve"><value>킬 순위에 플레이어를 최대 몇 명까지 표시할지 정합니다(1~30명). 처치한 적이 있는데 그 안에 들지 못하면 내 줄이 맨 아래에 추가됩니다. 기본값은 10.</value></data>
 </root>

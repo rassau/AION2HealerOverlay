@@ -89,6 +89,7 @@ public partial class SettingsFlyoutView : UserControl
         base.OnAttachedToVisualTree(e);
         ShowSkillMonitorSettings();
         ShowBossAttacks();
+        ShowWorldBosses();
     }
 
     // The skill monitor's lists go with the window (their view model follows the game data and the settings).
@@ -101,6 +102,7 @@ public partial class SettingsFlyoutView : UserControl
         BossAttacksHost.Content = null;
         _bossAttacksViewModel?.Dispose();
         _bossAttacksViewModel = null;
+        WorldBossesHost.Content = null;
     }
 
     // The skill monitor's buff and cooldown lists, made the first time its tab shows with the feature enabled.
@@ -129,6 +131,13 @@ public partial class SettingsFlyoutView : UserControl
         BossAttacksHost.Content = new BossAttacksView { DataContext = _bossAttacksViewModel };
     }
 
+    // The world bosses, made the first time their frame's tab shows with the feature enabled.
+    private void ShowWorldBosses()
+    {
+        if (ViewModel is { Tab: SettingsTab.WorldBosses, WorldBossesFeatureEnabled: true } && WorldBossesHost.Content is null)
+            WorldBossesHost.Content = new WorldBossListView { DataContext = Ioc.Default.GetRequiredService<WorldBossesViewModel>() };
+    }
+
     // The rows built in code, by tab and section; built anew with the language. Every menu filled here is emptied first, or a
     // language change adds its rows a second time (the Visuals tab's recap and history rows did until build 133).
     private void BuildSections()
@@ -140,9 +149,11 @@ public partial class SettingsFlyoutView : UserControl
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
-            VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
+            VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, GeneralDebuffsMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
             VisualsLudraTrialMenu, LudraTrialEnableMenu, LudraTrialVisualsMenu, VisualsNextMechanicMenu, NextMechanicEnableMenu, NextMechanicMenu, NextMechanicVisualsMenu,
+            VisualsWorldBossesMenu, AudioWorldBossesMenu, WorldBossesEnableMenu, WorldBossesMenu, WorldBossesVisualsMenu,
+            VisualsBattleRoyaleMenu, BattleRoyaleEnableMenu, BattleRoyaleMenu, VisualsLeaderBoardMenu, LeaderBoardEnableMenu, LeaderBoardMenu,
             VisualsPlayerRecapMenu, VisualsPlayerHistoryMenu, PlayerHistoryMenu, PlayerRecapEnableMenu, PlayerRecapMenu, FeatureMenu,
         ];
         foreach (var menu in menus)
@@ -266,6 +277,44 @@ public partial class SettingsFlyoutView : UserControl
         void NextMechanicVisuals(Menu menu) => Rows(menu).Visuals(() => vm.NextMechanicScalePercent, percent => vm.NextMechanicScalePercent = percent,
             () => vm.NextMechanicOpacityPercent, percent => vm.NextMechanicOpacityPercent = percent);
 
+        // The frame "World bosses": its notices' sound, how loud and a try (also in the Audio tab), labelled as the pet farming
+        // frame's, and the same of its second reminder; its size and opacity, and its map. It never takes clicks without focus either.
+        void WorldBossesSound(SettingsRows rows)
+        {
+            rows.OnOff("Settings_WorldBosses_SoundEnabled", () => vm.WorldBossesSoundEnabled, on => vm.WorldBossesSoundEnabled = on);
+            rows.SoundList("Settings_GroupFrame_AlertSound", () => vm.WorldBossesSound, sound => vm.WorldBossesSound = sound, vm.PlayWorldBossesSound,
+                tip: "Settings_WorldBosses_SoundTip");
+            rows.Slider("Settings_GroupFrame_AlertVolume", () => vm.WorldBossesVolumePercent, percent => vm.WorldBossesVolumePercent = percent, min: 0, max: 200,
+                tip: "Settings_WorldBosses_VolumeTip");
+            rows.Toggle("Settings_GroupFrame_AlertPlay", vm.PlayWorldBossesSound, static () => string.Empty, static () => false, tip: "Settings_WorldBosses_PlayTip");
+            rows.OnOff("Settings_WorldBosses_Second", () => vm.WorldBossesSecondEnabled, on => vm.WorldBossesSecondEnabled = on);
+            rows.Slider("Settings_WorldBosses_SecondMinutes", () => vm.WorldBossesSecondMinutes, minutes => vm.WorldBossesSecondMinutes = minutes, min: 1, max: 60, step: 1, text: Minutes);
+            rows.SoundList("Settings_WorldBosses_SecondSound", () => vm.WorldBossesSecondSound, sound => vm.WorldBossesSecondSound = sound, vm.PlayWorldBossesSecondSound);
+            rows.Slider("Settings_WorldBosses_SecondVolume", () => vm.WorldBossesSecondVolumePercent, percent => vm.WorldBossesSecondVolumePercent = percent, min: 0, max: 200);
+            rows.Toggle("Settings_WorldBosses_SecondPlay", vm.PlayWorldBossesSecondSound, static () => string.Empty, static () => false);
+        }
+
+        void WorldBossesVisuals(Menu menu)
+        {
+            var rows = Rows(menu);
+            rows.Visuals(() => vm.WorldBossesScalePercent, percent => vm.WorldBossesScalePercent = percent,
+                () => vm.WorldBossesOpacityPercent, percent => vm.WorldBossesOpacityPercent = percent);
+            rows.Toggle("Settings_WorldBosses_Map", () => vm.WorldBossesMap = SettingsRows.NextAuto(vm.WorldBossesMap), () => vm.Localization[vm.WorldBossesMap switch
+            {
+                AggroColumnMode.Auto => "Settings_WorldBosses_MapAuto",
+                AggroColumnMode.Show => "WorldBosses_Always",
+                _ => "Settings_SkillMonitor_Off",
+            }], () => vm.WorldBossesMap != AggroColumnMode.Hide);
+            rows.Slider("Settings_WorldBosses_MapSize", () => vm.WorldBossesMapSize, size => vm.WorldBossesMapSize = size, min: 200, max: 800, step: 10, unit: " px");
+        }
+
+        // The frames "Battle royale" and "Leader board", which never take clicks without focus either.
+        void BattleRoyaleVisuals(Menu menu) => Rows(menu).Visuals(() => vm.BattleRoyaleScalePercent, percent => vm.BattleRoyaleScalePercent = percent,
+            () => vm.BattleRoyaleOpacityPercent, percent => vm.BattleRoyaleOpacityPercent = percent);
+
+        void LeaderBoardVisuals(Menu menu) => Rows(menu).Visuals(() => vm.LeaderBoardScalePercent, percent => vm.LeaderBoardScalePercent = percent,
+            () => vm.LeaderBoardOpacityPercent, percent => vm.LeaderBoardOpacityPercent = percent);
+
         // The player history's and the player recap's size and opacity (the user's wish, 16 Dec 2026), each followed by where
         // it takes clicks, as in the Visuals tab.
         void PlayerHistoryVisuals(Menu menu)
@@ -373,6 +422,9 @@ public partial class SettingsFlyoutView : UserControl
         Rows(VisualsMvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
         LudraTrialVisuals(VisualsLudraTrialMenu);
         NextMechanicVisuals(VisualsNextMechanicMenu);
+        WorldBossesVisuals(VisualsWorldBossesMenu);
+        BattleRoyaleVisuals(VisualsBattleRoyaleMenu);
+        LeaderBoardVisuals(VisualsLeaderBoardMenu);
         PlayerRecapVisuals(VisualsPlayerRecapMenu);
         PlayerHistoryVisuals(VisualsPlayerHistoryMenu);
         RotationExplorerVisuals(VisualsRotationExplorerMenu);
@@ -380,6 +432,7 @@ public partial class SettingsFlyoutView : UserControl
         HiddenCubesSound(AudioHiddenCubesMenu);
         PetFarmingSound(Rows(AudioPetFarmingMenu));
         PlayerListSounds(Rows(AudioPlayerListMenu));
+        WorldBossesSound(Rows(AudioWorldBossesMenu));
 
         _sections.Add(new GroupFrameSettingsMenu(vm, AudioMenu.Items, GroupFrameRows.Alert));
 
@@ -503,6 +556,7 @@ public partial class SettingsFlyoutView : UserControl
         _sections.Add(new GroupFrameSettingsMenu(vm, GroupFrameAlertMenu.Items, GroupFrameRows.Alert));
         _sections.Add(new GroupFrameSettingsMenu(vm, GroupFrameLootMenu.Items, GroupFrameRows.Loot));
         _sections.Add(new GroupFrameSettingsMenu(vm, GeneralLootMenu.Items, GroupFrameRows.Loot));
+        _sections.Add(new GroupFrameSettingsMenu(vm, GeneralDebuffsMenu.Items, GroupFrameRows.LearnDebuffs));
         _sections.Add(new GroupFrameSettingsMenu(vm, GroupFrameVisualsMenu.Items, GroupFrameRows.Visuals));
 
         Rows(SkillMonitorEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.SkillMonitorEnabled, on => vm.SkillMonitorEnabled = on);
@@ -645,6 +699,24 @@ public partial class SettingsFlyoutView : UserControl
         nextMechanic.OnOff("Settings_NextMechanic_ToDoOnly", () => vm.NextMechanicToDoOnly, on => vm.NextMechanicToDoOnly = on);
         NextMechanicVisuals(NextMechanicVisualsMenu);
 
+        // The tab of the frame "World bosses": on or off (its button in the meter's title line too), whether it shows the next
+        // three, how many minutes before a boss comes its notice begins, the notices' sound, the second reminder, then its Visuals.
+        // The bosses are WorldBossListView's.
+        Rows(WorldBossesEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.WorldBossesEnabled, on => vm.WorldBossesEnabled = on);
+        var worldBosses = Rows(WorldBossesMenu);
+        worldBosses.OnOff("Settings_WorldBosses_NextThree", () => vm.WorldBossesNextThree, on => vm.WorldBossesNextThree = on);
+        worldBosses.Slider("Settings_WorldBosses_Minutes", () => vm.WorldBossesMinutes, minutes => vm.WorldBossesMinutes = minutes, min: 1, max: 60, step: 1, text: Minutes);
+        WorldBossesSound(worldBosses);
+        WorldBossesVisuals(WorldBossesVisualsMenu);
+
+        // The tab of the frames "Battle royale" and "Leader board" (both gears open it): each on or off (its button in the meter's
+        // title line too), then its rows, the leader board's with how many players it lists.
+        Rows(BattleRoyaleEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.BattleRoyaleEnabled, on => vm.BattleRoyaleEnabled = on);
+        BattleRoyaleVisuals(BattleRoyaleMenu);
+        Rows(LeaderBoardEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.LeaderBoardEnabled, on => vm.LeaderBoardEnabled = on);
+        Rows(LeaderBoardMenu).Slider("Settings_LeaderBoard_Rows", () => vm.LeaderBoardRows, count => vm.LeaderBoardRows = count, min: 1, max: 30, step: 1, unit: "");
+        LeaderBoardVisuals(LeaderBoardMenu);
+
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
         var twins = Rows(TwinLookupMenu);
         twins.OnOff("Settings_DigitalTwins", () => vm.LookUpDigitalTwins, on => vm.LookUpDigitalTwins = on);
@@ -767,6 +839,7 @@ public partial class SettingsFlyoutView : UserControl
         RebuildLanguageMenuItems();
         ShowSkillMonitorSettings();
         ShowBossAttacks();
+        ShowWorldBosses();
         ShowPatchNotes();
     }
 
@@ -823,6 +896,7 @@ public partial class SettingsFlyoutView : UserControl
             case nameof(SettingsFlyoutViewModel.Tab):
                 ShowSkillMonitorSettings();
                 ShowBossAttacks();
+                ShowWorldBosses();
                 // Each tab opens at its top: the tabs share the page's scroll (System's patch notes run several pages).
                 PageScroll.Offset = default;
                 break;
@@ -831,6 +905,9 @@ public partial class SettingsFlyoutView : UserControl
                 break;
             case nameof(SettingsFlyoutViewModel.NextMechanicFeatureEnabled):
                 ShowBossAttacks();
+                break;
+            case nameof(SettingsFlyoutViewModel.WorldBossesFeatureEnabled):
+                ShowWorldBosses();
                 break;
             case nameof(SettingsFlyoutViewModel.SelectedPatchNotes):
                 ShowPatchNotes();

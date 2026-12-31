@@ -1,0 +1,219 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.BattleRoyaleWindow"
+        x:DataType="vm:BattleRoyaleViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- As the frame "World bosses": a panel to drag once the overlay has focus (the window's "interactive",
+             FocusClickThrough), see-through round the body while the game has it. -->
+        <Style Selector="Border.BattleRoyaleRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Window.interactive Border.BattleRoyaleRoot">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.BattleRoyaleTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The title, the gear, the eye, the cross and the corner grip only while the overlay has focus, as the frame lets
+             clicks through otherwise. -->
+        <Style Selector="Window:not(.interactive) .BattleRoyaleChrome" x:SetterTargetType="Control">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The body's dark panel: while the game has focus only in a match (the window's "match", BattleRoyaleWindow). Its
+             border is gold when the poison is about to come to the level you're on, red while you're in it. -->
+        <Style Selector="Border.BattleRoyaleBody">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <Style Selector="Border.BattleRoyaleBody.soon">
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="Border.BattleRoyaleBody.poisoned">
+            <Setter Property="BorderBrush" Value="#FF3B30" />
+        </Style>
+
+        <Style Selector="Window:not(.interactive):not(.match) Border.BattleRoyaleBody">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="TextBlock.BattleRoyaleText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="TextBlock.BattleRoyaleText.muted, Grid.shut TextBlock.BattleRoyaleText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+        </Style>
+
+        <Style Selector="TextBlock.BattleRoyaleText.soon, Grid.soon TextBlock.BattleRoyaleText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="TextBlock.BattleRoyaleText.poisoned, Grid.poisoned TextBlock.BattleRoyaleText">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.DpsCheckBehindText}" />
+        </Style>
+
+        <!-- The level you're on, and your own line on the leader board. -->
+        <Style Selector="Border.yours">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.HighlightStrong}" />
+        </Style>
+
+        <Style Selector="Grid.out">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="BattleRoyaleRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- Never narrower than the lines were (BattleRoyaleWindow), so the folded frame keeps its width. -->
+            <Grid x:Name="TitleLine"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  Margin="0,0,0,3"
+                  Background="Transparent">
+                <TextBlock x:Name="TitleText" Classes="BattleRoyaleTitle BattleRoyaleChrome" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn BattleRoyaleChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{Binding #TitleText.Text}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="WindowBtn BattleRoyaleChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="3"
+                        Classes="WindowBtn CloseBtn BattleRoyaleChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <Border x:Name="Body" Classes="FrameBody BattleRoyaleBody">
+                <Panel>
+                    <Panel x:Name="Lines" HorizontalAlignment="Left">
+                        <!-- The match: its phase, or the poison near you, and how many are left; a line each for the map's levels
+                             and the elite monsters, what comes next there and how long until then, the times below each other; you. -->
+                        <StackPanel x:Name="Royale" Margin="4,3">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Height="20" Margin="4,0">
+                                <TextBlock Classes="BattleRoyaleText" Classes.soon="{Binding IsSoon}" Classes.poisoned="{Binding IsPoisoned}" Text="{Binding Head}" />
+                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText muted" Text="{Binding Left}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Lines}" Grid.IsSharedSizeScope="True">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BattleRoyaleLine">
+                                        <Border Classes.yours="{Binding IsYours}" CornerRadius="3" Padding="4,0" IsVisible="{Binding IsShown}">
+                                            <Grid Classes.shut="{Binding IsShut}"
+                                                  Classes.soon="{Binding IsSoon}"
+                                                  Classes.poisoned="{Binding IsPoisoned}"
+                                                  Height="20">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" MinWidth="38" SharedSizeGroup="Left" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Classes="BattleRoyaleText" Text="{Binding Name}" />
+                                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText" Margin="20,0,0,0" Text="{Binding What}" />
+                                                <TextBlock Grid.Column="2" Classes="BattleRoyaleText" TextAlignment="Right" Text="{Binding Left}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="BattleRoyaleText muted" Height="20" Padding="0,1" Margin="4,0" Text="{Binding You}" IsVisible="{Binding You, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                        <!-- The leader board: how many are left, then a line for everyone who killed someone, with a gravestone once
+                             they're out. -->
+                        <StackPanel x:Name="Board" Margin="4,3" MinWidth="170">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Height="20" Margin="4,0">
+                                <TextBlock Classes="BattleRoyaleText muted" Text="{Binding Left}" />
+                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText muted" Text="{markups:Translate LeaderBoard_Kills}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Killers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LeaderBoardRow">
+                                        <Border Classes.yours="{Binding IsYou}" CornerRadius="3" Padding="4,0">
+                                            <Grid Classes.out="{Binding IsOut}" ColumnDefinitions="18,*,Auto,Auto" ColumnSpacing="5" Height="21">
+                                                <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
+                                                <Border Width="18" Height="18" ClipToBounds="True">
+                                                    <Image Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText" MaxWidth="200" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                <Path Grid.Column="2" Classes="Glyph GlyphSm" Data="{StaticResource tombstone}" IsVisible="{Binding IsOut}" />
+                                                <TextBlock Grid.Column="3" Classes="BattleRoyaleText" MinWidth="16" TextAlignment="Right" Text="{Binding Kills}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <!-- In the empty body what the frame is for. -->
+                        <TextBlock x:Name="Note"
+                                   Foreground="{StaticResource OverlayBrush.TextMuted}"
+                                   FontSize="12"
+                                   Margin="8,4"
+                                   MaxWidth="240"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{markups:Translate BattleRoyale_Waiting}" />
+                    </Panel>
+                    <!-- The corner grip (FrameGrip), over the frame's edge, clear of the last line's text. -->
+                    <Border x:Name="Grip"
+                            Classes="BattleRoyaleChrome"
+                            Width="14"
+                            Height="14"
+                            Margin="0,0,-5,-5"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Background="Transparent"
+                            Cursor="BottomRightCorner"
+                            ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}">
+                        <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                    </Border>
+                </Panel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

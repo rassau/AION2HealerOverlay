@@ -6,12 +6,14 @@ using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Capture.Streams;
+using Cloris.Aion2Flow.Controls;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Projection;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.Tests.Services;
 using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
 
@@ -94,6 +96,49 @@ public sealed class PlayerListWindowTests
             {
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // In the Abyss Outland the six slots stand at the end of the gear's column and reach into the level's, clear of the widest
+    // text it can have, and the frame stays as wide; anywhere else they take no room.
+    [Fact]
+    public void In_The_Outland_The_Slots_Stand_Clear_Of_The_Level()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new ListServices();
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                Outland.Clear();
+                Outland.Entering(190);
+                Outland.Spawned(11, PlayerListViewModelTests.Spawn(level: 15, 118_030_001, 118_130_001, 218_030_001, 218_130_001, 218_230_001, 218_330_001));
+                Update();
+                var slots = window.GetVisualDescendants().OfType<GearMarks>().Single();
+                var level = window.GetVisualDescendants().OfType<TextBlock>().Single(static text => text.Text == "15 (24)");
+                var (end, start) = (level.TranslatePoint(new Point(level.TextLayout.WidthIncludingTrailingWhitespace, 0), window)!.Value.X, slots.TranslatePoint(default, window)!.Value.X);
+                Assert.True(level.TextLayout.WidthIncludingTrailingWhitespace <= level.Bounds.Width && end + 2 <= start, $"the level ends at {end}, the slots start at {start}");
+                Assert.Equal(370, window.Bounds.Width, 0);
+
+                Outland.Clear();
+                Update();
+                Assert.Equal((0d, null), (slots.Bounds.Width, slots.Gear));
+            }
+            finally
+            {
+                Outland.Clear();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            void Update()
+            {
+                window.DataContext.Update([new PlayerPositions.Seen(11, Me + new Vector3(2_300, 0, 0), 0)], [new SightPlayer(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true)],
+                    alive: true, 0, 1, Me, false, 0);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
             }
         });
     }

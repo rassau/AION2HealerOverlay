@@ -115,7 +115,8 @@
     <Window.Resources>
         <!-- A player's line, in the heads' columns: behind it the bar (their damage on you against the top attacker's in
              sight, in their class's colour as the meter's bars), then the class icon, the name, the rank (on hover the grade
-             it stands for), the combat power, the share of the damage you took, the distance and, turned on, the arrow. -->
+             it stands for), the combat power (in the Abyss Outland the level with the gear's points, and the six slots, which
+             reach into the rank's column), the share of the damage you took, the distance and, turned on, the arrow. -->
         <DataTemplate x:Key="PlayerListLine" x:DataType="vm:PlayerListRow">
             <Grid ColumnDefinitions="20,*,70,42,38,46,Auto" ColumnSpacing="3" Height="22" Margin="0,0,0,2">
                 <controls:SlantedProgressBar Grid.ColumnSpan="7" Classes="CombatantRowBar" Segment="{Binding Bar}" IsHitTestVisible="False" />
@@ -131,7 +132,16 @@
                            TextTrimming="CharacterEllipsis"
                            Background="Transparent"
                            ToolTip.Tip="{Binding RankTip}" />
-                <TextBlock Grid.Column="3" Classes="PlayerListText" HorizontalAlignment="Right" Text="{Binding PowerText}" />
+                <TextBlock Grid.Column="3"
+                           Classes="PlayerListText"
+                           HorizontalAlignment="Right"
+                           Text="{Binding PowerText}" />
+                <controls:GearMarks Grid.Column="2"
+                                    Grid.ColumnSpan="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Gear="{Binding Gear}"
+                                    ToolTip.Tip="{Binding GearTip}" />
                 <TextBlock Grid.Column="4" Classes="PlayerListText PlayerListShare" HorizontalAlignment="Right" Text="{Binding ShareText}" />
                 <TextBlock Grid.Column="5"
                            Classes="PlayerListText"
@@ -215,9 +225,9 @@
                                     HorizontalContentAlignment="Left"
                                     Command="{Binding SortByCommand}"
                                     CommandParameter="{x:Static vm:PlayerListSort.Rank}"
-                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnRankTip}">
+                                    ToolTip.Tip="{Binding RankHeadTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{markups:Translate PlayerList_ColumnRank}" />
+                                    <TextBlock Text="{Binding RankHead}" />
                                     <TextBlock Text="{Binding SortArrow}"
                                                IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Rank}}" />
                                 </StackPanel>
@@ -227,9 +237,9 @@
                                     HorizontalContentAlignment="Right"
                                     Command="{Binding SortByCommand}"
                                     CommandParameter="{x:Static vm:PlayerListSort.CombatPower}"
-                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnPowerTip}">
+                                    ToolTip.Tip="{Binding PowerHeadTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{markups:Translate PlayerList_ColumnPower}" />
+                                    <TextBlock Text="{Binding PowerHead}" />
                                     <TextBlock Text="{Binding SortArrow}"
                                                IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.CombatPower}}" />
                                 </StackPanel>

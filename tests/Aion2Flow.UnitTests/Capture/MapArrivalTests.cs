@@ -17,8 +17,9 @@ public sealed class MapArrivalTests
     // Arriving where 0x2136 sent the player: 0x2336 until the game update of 11 Nov 2026, 0x5196 since (back in the open
     // world after Draupnir, 11 Nov 2026; out of Draupnir, 9 Nov 2026), 0xf84e since the one of 18 Nov 2026, 0x9ed7 since
     // the evening of 25 Nov 2026, 0xc836 since the one of 2 Dec 2026, 0x6fbf since the one first seen on 10 Dec 2026, 0x1678
-    // since Season 2's, first seen on 16 Dec 2026 (all made up: a place, 2 bytes and a count where the game puts them; then
-    // each one byte short). Without it no map change counted after the first.
+    // since Season 2's, first seen on 16 Dec 2026, 0xbc30 since the one of 23 Dec 2026, 0x63b9 since the one of 30 Dec 2026 (all
+    // made up: a place, 2 bytes and a count where the game puts them; then each one byte short). Without it no map change
+    // counted after the first.
     [Theory]
     [InlineData("1E5196B4143E670348D05D29C73FA9B74500000100000000000000", true)]
     [InlineData("1E2336000000000000473441C8DA535D4800301C4604000000D627", true)]
@@ -27,6 +28,8 @@ public sealed class MapArrivalTests
     [InlineData("1EC836000080426F4710C00848002EDB453A910500000000000000", true)]
     [InlineData("1E6FBF0041B74620218BC7000078465C2100000000000003000000", true)]
     [InlineData("1E16780041B74620218BC700007846000000000000030000005C21", true)]
+    [InlineData("1EBC3000000000000000000041B74620218BC70000784603000000", true)]
+    [InlineData("1E63B900000000000000000041B74620218BC70000784603000000", true)]
     [InlineData("150140560400000000000000000000000100", false)]
     [InlineData("0B5196B4143E670348D05D29", false)]
     [InlineData("19F84E00000000D20400E640468040B7C600E0AC4303", false)]
@@ -34,6 +37,8 @@ public sealed class MapArrivalTests
     [InlineData("19C836000080426F4710C00848002EDB453A91050000", false)]
     [InlineData("196FBF0041B74620218BC7000078465C210000000000", false)]
     [InlineData("1916780041B74620218BC70000784600000000000003", false)]
+    [InlineData("19BC3000000000000000000041B74620218BC7000078", false)]
+    [InlineData("1963B900000000000000000041B74620218BC7000078", false)]
     public void Arrival_Is_Known_By_Each_Opcode(string hex, bool arrival) =>
         Assert.Equal(arrival, Packet2336ArrivalParser.TryParse(Convert.FromHexString(hex)));
 
@@ -178,6 +183,45 @@ public sealed class MapArrivalTests
         Assert.Empty(logged);
     }
 
+    // And 0xbc30 since the one of 23 Dec and 0x63b9 since the one of 30 Dec 2026, the spot after 8 bytes; also to a map the game
+    // data doesn't know: the overlay changes to it all the same (its number stands for its name), as it does to the Abyss
+    // Outland, which the packs lack and MapAdditions names.
+    [Theory]
+    [InlineData(0xbc, 0x30, 1_010u)]
+    [InlineData(0x63, 0xb9, 1_010u)]
+    [InlineData(0x63, 0xb9, 190u)]
+    [InlineData(0x63, 0xb9, 123_456u)]
+    public void The_Arrivals_Of_Late_Dec_2026_End_The_Wait_Without_A_Warning(int opcode0, int opcode1, uint map)
+    {
+        var group = new PacketPlayerGroupState();
+        var scene = new SceneLiveReadModel();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(scene)(), null, null, group);
+        var logged = Logged($"0x{opcode0:x2}{opcode1:x2}", () =>
+        {
+            Assert.True(Parse(parser, Announcement(map)));
+            Assert.True(Parse(parser, BuildFrame((byte)opcode0, (byte)opcode1, [0, 0, 0, 0, 0, 0, 0, 0, .. Spot, 3, 0, 0, 0])));
+        });
+
+        Assert.False(group.MatchArrivalBackup(Spot, Announced));
+        Assert.Empty(logged);
+        scene.Owner.Refresh();
+        Assert.Equal(map, scene.Owner.Boundary.CurrentMapId);
+    }
+
+    // A map's number the game data doesn't know counts only in a frame the stream brings: not in a packet that isn't whole
+    // frames, in which the parser looks for some; one it knows does there too.
+    [Theory]
+    [InlineData(1_010u, true)]
+    [InlineData(123_456u, false)]
+    public void An_Unknown_Map_In_A_Slice_Is_No_Announcement(uint map, bool counts)
+    {
+        var group = new PacketPlayerGroupState();
+        using var parser = new PacketFrameParser(SceneSinkFactory.CreateForLive(new SceneLiveReadModel())(), null, null, group);
+        Parse(parser, [0x00, .. Announcement(map), .. PacketTransportCodec.Pattern]);
+
+        Assert.Equal(counts, group.MatchArrivalBackup(Spot, Announced));
+    }
+
     // A made-up 0x7ca5 holding the spot, which no case reads, is the arrival: alone or in an LZ4 container (5 of the 47
     // recorded arrivals came in one). It ends the wait, so another such frame can't switch the map once more, and the
     // log (app.log) names its code.
@@ -208,7 +252,7 @@ public sealed class MapArrivalTests
 
         Assert.False(group.MatchArrivalBackup(Spot, Announced));
         Assert.Equal(
-            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf, 1678).",
+            "Warning: Map arrival found by the announced position in packet 0x7ca5: the game may have renamed the arrival packet (known: 2336, 5196, f84e, 9ed7, c836, 6fbf, 1678, bc30, 63b9).",
             Assert.Single(logged));
     }
 

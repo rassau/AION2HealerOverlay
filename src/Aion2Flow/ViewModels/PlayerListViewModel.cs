@@ -37,6 +37,9 @@ public enum PlayerListSort
 // comes into sight (each once per map, one sound every 5 s at most, none while you're dead; their rank in gold), and the
 // stealth note, when an enemy listed in the last read goes into stealth in sight: their class only, never where they are
 // (the game showed that moment too; nothing of them follows it).
+// In the Abyss Outland (Outland; build 160, the user's wish, 30 Dec 2026), where all start with nothing, the rank and the combat
+// power give way to the level in the match with the gear's points behind it and to the six slots, each in the colour of the piece
+// in it (GearMarks; build 163), everyone is listed, and the alert is quiet.
 public sealed partial class PlayerListViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings,
     GameResourceService resources, PlayerNameDisplayService names) : ObservableObject
 {
@@ -87,6 +90,20 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     // The arrows' column, while they're turned on and your position is known.
     [ObservableProperty]
     public partial bool ShowArrows { get; private set; }
+
+    // The heads of the third and the fourth column with their hover texts: the Abyss rank and the combat power, in the Abyss
+    // Outland the level and the gear.
+    [ObservableProperty]
+    public partial string RankHead { get; private set; } = localization["PlayerList_ColumnRank"];
+
+    [ObservableProperty]
+    public partial string RankHeadTip { get; private set; } = localization["PlayerList_ColumnRankTip"];
+
+    [ObservableProperty]
+    public partial string PowerHead { get; private set; } = localization["PlayerList_ColumnPower"];
+
+    [ObservableProperty]
+    public partial string PowerHeadTip { get; private set; } = localization["PlayerList_ColumnPowerTip"];
 
     // The column the lines go by, its head with the arrow: ▾ while the highest or most comes first, ▴ the nearest or A.
     [ObservableProperty]
@@ -180,19 +197,22 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         _enemies.Clear();
         _allies.Clear();
         var byName = settings.PlayerListSort == PlayerListSort.Name;
+        var outland = Outland.Match is not null;
         var topDamage = 0L;
         for (var i = 0; i < players.Count; i++)
         {
             var player = players[i];
-            if (!player.Known || player.InYourGroup && !seen[i].LeftGroup && settings.PlayerListHideGroup)
+            if (!player.Known || player.InYourGroup && !seen[i].LeftGroup && settings.PlayerListHideGroup && !outland)
                 continue;
 
             // Whole metres, as shown, so two players a few centimetres apart don't swap places at each read; not known last.
             var meters = me is { } mine ? (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters) : int.MaxValue;
             // The red frame, enemies only: an ally's aimed skill at you is a heal or a buff.
             var targetsYou = player.IsEnemy && self > 0 && seen[i].AimedAt == self;
-            (player.IsEnemy ? _enemies : _allies).Add(new Candidate(i, player.EntityId, meters, player.Rank, player.CombatPower, player.Damage,
-                byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou));
+            // There the two columns sort by the level, the highest first as rank 1 is, and by the gear.
+            OutlandFighter? fighter = outland && Outland.TryGetFighter(player.EntityId, out var known) ? known : null;
+            (player.IsEnemy ? _enemies : _allies).Add(new Candidate(i, player.EntityId, meters, !outland ? player.Rank : fighter?.Rank ?? 0,
+                !outland ? player.CombatPower : fighter?.Points ?? -1, player.Damage, byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou, fighter));
             topDamage = Math.Max(topDamage, player.Damage);
         }
 
@@ -206,6 +226,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         ShowAllies = settings.PlayerListMaxAllies > 0;
         ShowArrows = settings.PlayerListShowArrows && settings.ShowDirectionArrows && me is not null;
         TotalDamage = alive ? string.Format(culture, localization["DamageTaken_Footer"], totalDamage.ToString("N0", culture)) : null;
+        (RankHead, RankHeadTip) = (localization[outland ? "PlayerList_ColumnLevel" : "PlayerList_ColumnRank"], localization[outland ? "PlayerList_ColumnLevelTip" : "PlayerList_ColumnRankTip"]);
+        (PowerHead, PowerHeadTip) = (localization[outland ? "PlayerList_ColumnGear" : "PlayerList_ColumnPower"], localization[outland ? "PlayerList_ColumnGearTip" : "PlayerList_ColumnPowerTip"]);
         ShowSort();
         return Notes(players, alive, now, stealthStarts);
 
@@ -241,10 +263,12 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                 var row = rows[i];
                 row.Name = candidate.Name ?? NameOf(player, names, resources, _ordinals, _lastOrdinal);
                 row.Class = player.Class;
-                row.RankText = RankName(player.Rank, localization);
-                row.RankTip = player.Rank > 0 ? string.Format(culture, localization["PlayerList_RankTip"], row.RankText, player.Rank) : null;
-                row.HighRank = player.IsEnemy && IsHighRank(player.Rank);
-                row.PowerText = Power(player.CombatPower);
+                row.RankText = !outland ? RankName(player.Rank, localization) : LevelText(candidate.Fighter) ?? "–";
+                row.RankTip = !outland && player.Rank > 0 ? string.Format(culture, localization["PlayerList_RankTip"], row.RankText, player.Rank) : null;
+                row.HighRank = !outland && player.IsEnemy && IsHighRank(player.Rank);
+                row.PowerText = !outland ? Power(player.CombatPower) : string.Empty;
+                row.Gear = candidate.Fighter?.Gear;
+                row.GearTip = candidate.Fighter is { } worn ? GearTip(worn) : null;
                 // The share as the recap's, of all the damage you took (NPCs' too); the bar against the top attacker's.
                 row.ShareText = player.Damage > 0 && totalDamage > 0
                     ? string.Create(CultureInfo.InvariantCulture, $"{(long)Math.Round(100d * player.Damage / totalDamage, MidpointRounding.AwayFromZero)}%")
@@ -269,7 +293,16 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                     _heading.Point(row, meters, bearing, rise);
             }
         }
+
+        // The points, then a line per slot: "Weapon: yellow", "–" for an empty one.
+        string GearTip(OutlandFighter worn) => string.Format(culture, localization["PlayerList_GearTip"],
+            [worn.Points, .. Enumerable.Range(0, 6).Select(piece => worn.Quality(piece) is > 0 and var quality ? localization[$"PlayerList_GearColor_{quality}"] : "–")]);
     }
+
+    // "12 (18)": the level in the Abyss Outland and in brackets the gear's points (the user's wish, 31 Dec 2026), on the map too; null
+    // while the level isn't known.
+    internal static string? LevelText(OutlandFighter? fighter) =>
+        fighter is { Level: > 0 } known ? string.Create(CultureInfo.InvariantCulture, $"{known.Level} ({known.Points})") : null;
 
     // The stealth note and the high-rank alert of a read (see the class comment), one sound at most: the alert's, else the
     // note's unless the alert's still plays (a new sound stops the last). Returns the sound played and how loud.
@@ -302,9 +335,15 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             _lastEnemies[enemy.EntityId] = players[enemy.Index].Class;
 
         // High-ranked enemies new in sight: each marked, the strongest (then the nearest) named. Dead, none is, so one still
-        // there after the respawn sounds then.
+        // there after the respawn sounds then. In the Abyss Outland all are marked and none named: as you leave it they're in
+        // sight until you arrive on the next map.
         Candidate? strongest = null;
-        if (alive && settings.PlayerListAlert)
+        if (Outland.Match is not null)
+        {
+            foreach (var enemy in _enemies)
+                _alerted.Add(enemy.EntityId);
+        }
+        else if (alive && settings.PlayerListAlert)
         {
             foreach (var enemy in _enemies)
             {
@@ -427,8 +466,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     };
 
     // A player that may show: where in the lists read, what the columns sort by (the name only while sorting by it),
-    // and whether they target you (the red frame).
-    private readonly record struct Candidate(int Index, int EntityId, int Meters, int Rank, int CombatPower, long Damage, string? Name, bool TargetsYou);
+    // whether they target you (the red frame), and their level and gear in the Abyss Outland.
+    private readonly record struct Candidate(int Index, int EntityId, int Meters, int Rank, int CombatPower, long Damage, string? Name, bool TargetsYou, OutlandFighter? Fighter);
 }
 
 // A line of Players in sight: its distance, arrow and class icon as a group frame member's (OwnHeading.Point fills the
@@ -449,6 +488,13 @@ public sealed partial class PlayerListRow() : GroupFrameMemberRow(0)
 
     [ObservableProperty]
     public partial string PowerText { get; set; } = string.Empty;
+
+    // In the Abyss Outland in its place: the gear (OutlandFighter.Gear), and on hover the points and what's in each slot.
+    [ObservableProperty]
+    public partial int? Gear { get; set; }
+
+    [ObservableProperty]
+    public partial string? GearTip { get; set; }
 
     // "62%" of the damage you took.
     [ObservableProperty]

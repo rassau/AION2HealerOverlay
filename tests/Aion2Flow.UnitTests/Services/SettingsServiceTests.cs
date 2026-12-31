@@ -1,3 +1,4 @@
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
@@ -161,8 +162,8 @@ public sealed class SettingsServiceTests
         }
     }
 
-    // The PvP areas' workflows (build 123) are kept by their triggers' names, as the others are: read from the file and
-    // written back the same.
+    // The PvP areas' workflows (build 123) and the battle royale map's (build 163) are kept by their triggers' names, as the
+    // others are: read from the file and written back the same.
     [Fact]
     public void PvP_Area_Workflows_Are_Kept_By_Name()
     {
@@ -171,13 +172,14 @@ public sealed class SettingsServiceTests
         try
         {
             var path = Path.Combine(directory, "settings.json");
-            File.WriteAllText(path, """{"Workflows":[{"Trigger":"EnteredPvpArea","SceneId":1},{"Trigger":"LeftPvpArea","SceneId":2}]}""");
+            string[] names = ["EnteredPvpArea", "LeftPvpArea", "EnteredBattleRoyale", "LeftBattleRoyale"];
+            File.WriteAllText(path, $$"""{"Workflows":[{{string.Join(',', names.Select(static name => $$"""{"Trigger":"{{name}}","SceneId":1}"""))}}]}""");
             new SettingsService(path).Update(static s => s.MaxVisibleCombatantRows = 7);
 
             var json = File.ReadAllText(path);
-            Assert.Contains("\"EnteredPvpArea\"", json);
-            Assert.Contains("\"LeftPvpArea\"", json);
-            Assert.Equal([WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea], new SettingsService(path).Current.Workflows.Select(static workflow => workflow.Trigger));
+            Assert.All(names, name => Assert.Contains($"\"{name}\"", json));
+            Assert.Equal([WorkflowTrigger.EnteredPvpArea, WorkflowTrigger.LeftPvpArea, WorkflowTrigger.EnteredBattleRoyale, WorkflowTrigger.LeftBattleRoyale],
+                new SettingsService(path).Current.Workflows.Select(static workflow => workflow.Trigger));
         }
         finally
         {
@@ -1058,6 +1060,104 @@ public sealed class SettingsServiceTests
         }
     }
 
+    // The frame "World bosses" (build 159): off, no place, 100 % size and opacity, notices 5 minutes ahead with the dirty sonar
+    // at 100 %, no boss ticked and nothing told at first, also in a settings file from before it; as set, through the other
+    // saves and the next start, the chime (null) kept as the chime; within their bounds. Lists that aren't there, or a report
+    // without its bosses, read as empty. The second reminder and the map (build 161) likewise: on, 1 minute ahead with the clean
+    // sonar at 100 %, the map with the game's own and 320 px; and the next three (build 162): shown.
+    [Fact]
+    public void World_Bosses_Settings_Have_Their_Defaults_And_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static (bool, System.Drawing.Point?, int, int, int, bool, string?, int, long, long) Frame(AppSettings s) => (s.WorldBossesEnabled, s.WorldBossesPosition, s.WorldBossesScalePercent,
+                s.WorldBossesOpacityPercent, s.WorldBossesMinutes, s.WorldBossesSoundEnabled, s.WorldBossesSound, s.WorldBossesVolumePercent, s.LowerAbyssSiege, s.MiddleAbyssSiege);
+            static (bool, int, string?, int, AggroColumnMode, int, bool) Second(AppSettings s) => (s.WorldBossesSecondEnabled, s.WorldBossesSecondMinutes, s.WorldBossesSecondSound,
+                s.WorldBossesSecondVolumePercent, s.WorldBossesMap, s.WorldBossesMapSize, s.WorldBossesNextThree);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7,"WorldBossesNotified":null,"WorldBossReports":[null,{"Map":1110,"ReadAt":5}]}""");
+            var first = new SettingsService(path).Current;
+            Assert.Equal((true, 1, AlertSounds.SonarName, 100, AggroColumnMode.Auto, 320, true), Second(first));
+            Assert.Equal((false, (System.Drawing.Point?)null, 100, 100, 5, true, AlertSounds.SonarDirtyName, 100, 0L, 0L), Frame(first));
+            Assert.Equal((0, 0, 0), (first.WorldBossesNotified.Count, first.WorldBossesAlways.Count, first.WorldBossReports.Count));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.WorldBossesEnabled, s.WorldBossesPosition, s.WorldBossesScalePercent, s.WorldBossesOpacityPercent, s.WorldBossesMinutes) = (true, new System.Drawing.Point(120, 80), 125, 60, 15);
+                (s.WorldBossesSoundEnabled, s.WorldBossesSound, s.WorldBossesVolumePercent, s.LowerAbyssSiege, s.MiddleAbyssSiege) = (false, null, 140, 1_798_747_500_000, 1_798_747_500_001);
+                (s.WorldBossesSecondEnabled, s.WorldBossesSecondMinutes, s.WorldBossesSecondSound, s.WorldBossesSecondVolumePercent) = (false, 2, null, 30);
+                (s.WorldBossesMap, s.WorldBossesMapSize, s.WorldBossesNextThree) = (AggroColumnMode.Hide, 480, false);
+                (s.WorldBossesNotified, s.WorldBossesAlways) = ([2400800], [2400853, 2600068]);
+                s.WorldBossReports = [new WorldBossReport(1110, 1_798_653_600_000, [new WorldBossSeen(111001, true, 0), new WorldBossSeen(111002, false, 1_798_653_700_000)])];
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var next = new SettingsService(path).Current;
+            Assert.Equal((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 125, 60, 15, false, (string?)null, 140, 1_798_747_500_000L, 1_798_747_500_001L), Frame(next));
+            Assert.Equal((false, 2, (string?)null, 30, AggroColumnMode.Hide, 480, false), Second(next));
+            Assert.Equal([2400800], next.WorldBossesNotified);
+            Assert.Equal([2400853, 2600068], next.WorldBossesAlways);
+            var report = Assert.Single(next.WorldBossReports);
+            Assert.Equal((1110u, 1_798_653_600_000L), (report.Map, report.ReadAt));
+            Assert.Equal([new WorldBossSeen(111001, true, 0), new WorldBossSeen(111002, false, 1_798_653_700_000)], report.Bosses);
+
+            settings.Update(static s => (s.WorldBossesScalePercent, s.WorldBossesOpacityPercent, s.WorldBossesMinutes, s.WorldBossesVolumePercent) = (49, 19, 0, -1));
+            Assert.Equal((50, 20, 1, 0),
+                (settings.Current.WorldBossesScalePercent, settings.Current.WorldBossesOpacityPercent, settings.Current.WorldBossesMinutes, settings.Current.WorldBossesVolumePercent));
+            settings.Update(static s => (s.WorldBossesScalePercent, s.WorldBossesOpacityPercent, s.WorldBossesMinutes, s.WorldBossesVolumePercent) = (201, 101, 61, 201));
+            Assert.Equal((200, 100, 60, 200),
+                (settings.Current.WorldBossesScalePercent, settings.Current.WorldBossesOpacityPercent, settings.Current.WorldBossesMinutes, settings.Current.WorldBossesVolumePercent));
+            settings.Update(static s => (s.WorldBossesSecondMinutes, s.WorldBossesSecondVolumePercent, s.WorldBossesMapSize) = (0, -1, 199));
+            Assert.Equal((1, 0, 200), (settings.Current.WorldBossesSecondMinutes, settings.Current.WorldBossesSecondVolumePercent, settings.Current.WorldBossesMapSize));
+            settings.Update(static s => (s.WorldBossesSecondMinutes, s.WorldBossesSecondVolumePercent, s.WorldBossesMapSize) = (61, 201, 801));
+            Assert.Equal((60, 200, 800), (settings.Current.WorldBossesSecondMinutes, settings.Current.WorldBossesSecondVolumePercent, settings.Current.WorldBossesMapSize));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // The frames "Battle royale" and "Leader board" (build 160): off, no place, 100 % size and opacity and 10 players on the board at
+    // first, also in a settings file from before them; as set, through the other saves and the next start; within their bounds.
+    [Fact]
+    public void Battle_Royale_Settings_Have_Their_Defaults_And_Survive_Other_Saves()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            static ((bool, System.Drawing.Point?, int, int), (bool, System.Drawing.Point?, int, int), int) Frames(AppSettings s) =>
+                ((s.BattleRoyaleEnabled, s.BattleRoyalePosition, s.BattleRoyaleScalePercent, s.BattleRoyaleOpacityPercent),
+                    (s.LeaderBoardEnabled, s.LeaderBoardPosition, s.LeaderBoardScalePercent, s.LeaderBoardOpacityPercent), s.LeaderBoardRows);
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7}""");
+            Assert.Equal(((false, (System.Drawing.Point?)null, 100, 100), (false, (System.Drawing.Point?)null, 100, 100), 10), Frames(new SettingsService(path).Current));
+
+            var settings = new SettingsService(path);
+            settings.Update(static s =>
+            {
+                (s.BattleRoyaleEnabled, s.BattleRoyalePosition, s.BattleRoyaleScalePercent, s.BattleRoyaleOpacityPercent) = (true, new System.Drawing.Point(120, 80), 125, 60);
+                (s.LeaderBoardEnabled, s.LeaderBoardPosition, s.LeaderBoardScalePercent, s.LeaderBoardOpacityPercent, s.LeaderBoardRows) = (true, new System.Drawing.Point(5, 7), 80, 70, 25);
+            });
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            Assert.Equal(((true, (System.Drawing.Point?)new System.Drawing.Point(120, 80), 125, 60), (true, (System.Drawing.Point?)new System.Drawing.Point(5, 7), 80, 70), 25),
+                Frames(new SettingsService(path).Current));
+
+            settings.Update(static s => (s.BattleRoyaleScalePercent, s.BattleRoyaleOpacityPercent, s.LeaderBoardScalePercent, s.LeaderBoardOpacityPercent, s.LeaderBoardRows) = (49, 19, 201, 101, 0));
+            Assert.Equal((50, 20, 200, 100, 1), (settings.Current.BattleRoyaleScalePercent, settings.Current.BattleRoyaleOpacityPercent, settings.Current.LeaderBoardScalePercent,
+                settings.Current.LeaderBoardOpacityPercent, settings.Current.LeaderBoardRows));
+            settings.Update(static s => s.LeaderBoardRows = 31);
+            Assert.Equal(30, settings.Current.LeaderBoardRows);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // Players in sight's high-rank alert (on, from 3★ Officer up: grade 7, the sonar at 100 %) and stealth note (on, the knock
     // at 100 %), and the map frame's players (enemies shown, allies hidden, 22 px icons) at first, also in a settings file
     // from before them; as set, through the other saves and the next start, the chime (null) kept as the chime; the grade one
@@ -1123,6 +1223,33 @@ public sealed class SettingsServiceTests
             settings.Update(static s => s.MaxVisibleCombatantRows = 7);
 
             Assert.Equal((true, false, true, true, false), Plane(new SettingsService(path).Current));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // Which debuffs a heal can take off (build 162) is learned at first, also with a settings file from before it, with nothing learned
+    // yet; both survive the other saves and the next start.
+    [Fact]
+    public void Learning_Removable_Debuffs_Is_On_At_First_And_Kept_With_What_It_Learned()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "settings.json");
+            File.WriteAllText(path, """{"MaxVisibleCombatantRows":7,"GroupFrameDebuffsLearned":null}""");
+            var settings = new SettingsService(path);
+            Assert.True(settings.Current.GroupFrameLearnDebuffs);
+            Assert.Empty(settings.Current.GroupFrameDebuffsLearned);
+
+            settings.Update(static s => (s.GroupFrameLearnDebuffs, s.GroupFrameDebuffsLearned) = (false, new() { [18_034_004] = false, [4_000_000_001] = true }));
+            settings.Update(static s => s.MaxVisibleCombatantRows = 8);
+            var next = new SettingsService(path).Current;
+            Assert.False(next.GroupFrameLearnDebuffs);
+            Assert.Equal(new Dictionary<uint, bool> { [18_034_004] = false, [4_000_000_001] = true }, next.GroupFrameDebuffsLearned);
         }
         finally
         {

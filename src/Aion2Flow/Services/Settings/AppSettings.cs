@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Text.Json.Serialization;
+using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services.Audio;
@@ -239,6 +240,12 @@ public sealed class AppSettings
     public bool GroupFrameShowMyBuffs { get; set; } = true;
 
     public bool GroupFrameShowDebuffs { get; set; } = true;
+
+    // Whether it goes on learning which debuffs a heal can take off, and what it learned beyond what the overlay comes with
+    // (DebuffRemoval), by effect.
+    public bool GroupFrameLearnDebuffs { get; set; } = true;
+
+    public Dictionary<uint, bool> GroupFrameDebuffsLearned { get; set => field = value ?? []; } = [];
 
     public bool GroupFrameShowOtherBuffs { get; set; }
 
@@ -768,6 +775,82 @@ public sealed class AppSettings
     public Dictionary<int, bool> BossAttacksShown { get; set => field = value ?? []; } = [];
 
     public List<BossMet> BossesMet { get; set => field = value?.OfType<BossMet>().ToList() ?? []; } = [];
+
+    // The frame "World bosses" (build 159, the user's wish of 30 Dec 2026; WorldBossesWindow), off at first, also in a settings
+    // file from before it: its top left corner, size and opacity, how many minutes before a boss comes its notice begins, and
+    // the notice's sound: on at first (no boss is ticked at first), which (the dirty sonar at first; null is the chime, as for
+    // the boss alert) and how loud.
+    public bool WorldBossesEnabled { get; set; }
+
+    public Point? WorldBossesPosition { get; set; }
+
+    public int WorldBossesScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int WorldBossesOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public int WorldBossesMinutes { get; set => field = Math.Clamp(value, 1, 60); } = 5;
+
+    public bool WorldBossesSoundEnabled { get; set; } = true;
+
+    // Written as null too (the chime): left out, it would read back as the sonar.
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? WorldBossesSound { get; set; } = AlertSounds.SonarDirtyName;
+
+    public int WorldBossesVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    // Its second reminder (build 161, the user's wish of 31 Dec 2026), on at first: how many minutes before a boss comes, which sound
+    // (the clean sonar at first, null the chime) and how loud. And its map of your side's bosses, so many px wide and high: with the
+    // game's own map at first (Auto), always (Show) or never (Hide).
+    public bool WorldBossesSecondEnabled { get; set; } = true;
+
+    public int WorldBossesSecondMinutes { get; set => field = Math.Clamp(value, 1, 60); } = 1;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? WorldBossesSecondSound { get; set; } = AlertSounds.SonarName;
+
+    public int WorldBossesSecondVolumePercent { get; set => field = Math.Clamp(value, 0, 200); } = 100;
+
+    public AggroColumnMode WorldBossesMap { get; set; }
+
+    public int WorldBossesMapSize { get; set => field = Math.Clamp(value, 200, 800); } = 320;
+
+    // Whether it shows the next three to come on your side's home map all the time, ticked or not, on the map with their numbers
+    // (build 162, the user's wish of 31 Dec 2026).
+    public bool WorldBossesNextThree { get; set; } = true;
+
+    // The frames "Battle royale" and "Leader board" (build 160, the user's wishes of 30 Dec 2026; BattleRoyaleWindow), both off at
+    // first, also in a settings file from before them: each one's top left corner, size and opacity, and how many players the
+    // leader board lists.
+    public bool BattleRoyaleEnabled { get; set; }
+
+    public Point? BattleRoyalePosition { get; set; }
+
+    public int BattleRoyaleScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int BattleRoyaleOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public bool LeaderBoardEnabled { get; set; }
+
+    public Point? LeaderBoardPosition { get; set; }
+
+    public int LeaderBoardScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    public int LeaderBoardOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 100;
+
+    public int LeaderBoardRows { get; set => field = Math.Clamp(value, 1, 30); } = 10;
+
+    // Changed by WorldBossesViewModel only: the bosses ticked for a notice and those ticked to always show, by their NPC codes;
+    // what the game last told of each map's bosses, and of the next artifact siege in the lower and the Middle Abyss (epoch ms
+    // by the server's clock, 0: nothing yet).
+    public List<int> WorldBossesNotified { get; set => field = value ?? []; } = [];
+
+    public List<int> WorldBossesAlways { get; set => field = value ?? []; } = [];
+
+    public List<WorldBossReport> WorldBossReports { get; set => field = value?.Where(static report => report?.Bosses is not null).ToList() ?? []; } = [];
+
+    public long LowerAbyssSiege { get; set; }
+
+    public long MiddleAbyssSiege { get; set; }
 
     // A boss's review (build 158, the user's wish of 29 Dec 2026), as the last choice made in one: the players down the side
     // instead of the attacks, how its cells are coloured, and by the damage instead of the deaths.

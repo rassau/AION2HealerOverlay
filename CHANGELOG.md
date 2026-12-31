@@ -5,6 +5,142 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 31 Dec 2026 · build 163
+
+### In short
+
+- In the **group frame**, a debuff the overlay doesn't know yet turns the violet frame on too, until a heal has shown whether it can be removed.
+- **Workflows** have two new conditions: **you enter the battle royale map** and **you leave the battle royale map**.
+- In the battle royale **Players in sight** shows each player's gear points in brackets behind their level, such as 12 (18), and their six gear slots in the colour of the piece in each, so you spot a yellow weapon at once.
+- The **map** shows the level and the gear points there too, at the players' icons, if **Ranks on player icons** is on.
+
+### In detail
+
+**Group frame**
+- A debuff on which the overlay hasn't seen a heal yet turns the violet frame on, no matter how long it lasts. The first heal that shows it decides: if a healer's skill removes the debuff, it can be removed. If it's still there after Absolution, or after a Radiant Recovery or Recuperation that removed none, it can't, and it no longer turns the frame on. [163]
+- With **All fights**, a heal after a meter reset also decides the debuffs from before it. [163]
+
+**Players in sight**
+- In the Abyss Outland the gear points stand in brackets behind the level: 12 (18). A green piece counts 2, a blue one 3 and a yellow one 4, so 24 at most. [163]
+- The gear column there shows the six slots as small pictures: weapon, guard, helm, breastplate, greaves and boots. Each has the colour of the piece in it, and an empty slot is faint. Hover over them to read what's in each slot, or click the column's head to sort by the gear points. [163]
+- The game sends what someone wears as they come into sight and every change while they're in sight, so the slots are up to date for as long as you see that player. [163]
+
+**Map**
+- With **Ranks on player icons** on, the icons in the Abyss Outland have the level and the gear points, such as 12 (18), instead of the Abyss rank. The higher level is drawn over the lower one. [163]
+
+**Workflows**
+- Two new conditions for the Abyss Outland: **you enter the battle royale map** goes off as you arrive in its waiting room, **you leave the battle royale map** once you're back on another map. [163]
+- The battle royale map stays a PvP area as well. If you also have workflows for PvP areas, theirs come first and those for the battle royale map last, so that their scene stays. [163]
+- If you went there from the Abyss, **you enter a PvP area** goes off again once you're back, after **you leave the battle royale map**, so that the Abyss gets its own scene again. [163]
+- An older version of the overlay doesn't know the two new conditions: with such a workflow saved, it would start with every setting at its default and save over yours. [163]
+
+## 31 Dec 2026 · build 162
+
+### In short
+
+- The frame **World bosses** always shows the next three bosses of your home map, numbered 1 to 3, in its lines and on its map. The ones you ticked are gold, the others white.
+- In the **group frame** the violet frame now marks someone with a debuff that a heal can remove. The lasting debuffs a dungeon puts on everyone at the start no longer turn it on once the overlay knows them.
+- The overlay learns by itself which debuffs those are, from what Radiant Recovery, Absolution and the healers' other skills do. You can turn the learning off in **Settings → General**.
+
+### In detail
+
+**World bosses**
+- The next three bosses to come on your side's home map are in the frame all the time, ticked or not, with their number in front, in the order they come. A boss whose time shows a dash doesn't count: away from that map, those that come back within 3 hours soon drop out, as the game only tells their times there. [162]
+- On the frame's map each of the three has a ring, and its number stands before the time left: "1. 6m". Below the map are the teleport points nearest to the three, with the same numbers. [162]
+- Gold is now a boss you ticked, no matter with which tick, and white one you didn't, in the lines and on the map. A boss that's up is green on the map, ticked or not. [162]
+- As before, only the bosses ticked under **Notify** give notice and play a sound. [162]
+- **Show the next 3 bosses** in **Settings → World bosses** is on at first. With it off, the frame and the map go by your ticks only, as before. [162]
+
+**Group frame**
+- The violet frame marks a member with a debuff that a heal can remove. Until now every debuff turned it on, the lasting ones a dungeon puts on everyone at the start too, so in some dungeons everyone was violet all the time. The debuff icons still show every debuff. [162]
+- The game doesn't say which debuffs can be removed, but it does say which skill has just removed one. The overlay learns from that: a debuff that a healer's skill removed can be removed. One that's still there after Absolution, or after a Radiant Recovery or Recuperation that removed none, can't. [162]
+- Radiant Recovery and Recuperation only remove one or two stacks. So when one of them did remove something, the overlay concludes nothing about what's left. The same goes for Absolution below level 10. [162]
+- It starts with over 300 debuffs it knows from recorded fights. [162]
+- New switch **Learn which debuffs can be removed**, in **Settings → General** and in the group frame's tab, on at first. With it off, the overlay no longer watches what the healers' skills remove, which spares it a little work, and goes by what it has learned so far. [162]
+
+## 31 Dec 2026 · build 161
+
+### In short
+
+- The frame **World bosses** has a map now that opens and closes with the game's own map: the bosses of Altgard or Verteron, the next one to come marked with a ring, and below it the teleport point nearest to that boss.
+- A second reminder shortly before a boss comes, with its own time and sound: 1 minute before and the clean sonar at first.
+
+### In detail
+
+**World bosses**
+- Below its lines the frame now has a map of your side's home map, Altgard or Verteron, with its 24 bosses. The next one to come is in gold with a ring, the others you ticked are white with the time left, green while they're up, and the ones you didn't tick are faint. Since build 162 these colours, and what's said below of the next boss, only hold with **Show the next 3 bosses** off. [161]
+- The map opens with the game's own map window and closes about a second after it. The overlay goes by what the game sends for that window, not by the key: an "m" typed in the chat doesn't open it, and it works with another key for the map too. In the city the game sends nothing for its map, so there it stays closed. Older recordings suggest that it works on Verteron too, but nobody has tried it there yet. [161]
+- Below the map are the next boss's name and the teleport point nearest to it, with the number it has in the game and how far the boss is from it: "Teleport: 9. Marsh Outpost (120 m)". Four bosses are on islands without a teleport point; for them it's 880 m or more. [161]
+- The next one is the first to come of the bosses you ticked, no matter with which tick; if none is ticked, of all 24. [161]
+- While the overlay has focus the map shows too, so you can place the frame. Hover over a dot for the boss's name, its time and its teleport point. The list in **Settings → World bosses** has the teleport point in each boss's hover text too. [161]
+- There's no map until the game has told the overlay the times of your home map, so go there once. [161]
+- **Map** in **Settings → World bosses** shows it with the game's map (at first), always or never, and **Map size** sets how long its sides are: 200 to 800 px, 320 at first. Both are in the Visuals tab too. [161]
+- New: the **Second reminder**. Shortly before a boss ticked under **Notify** comes, a second sound plays. It has its own time (1 to 60 minutes, 1 at first), its own sound (the clean sonar at first) and its own volume. It's on at first. [161]
+
+## 30 Dec 2026 · build 160
+
+### In short
+
+- New frame **Battle royale** for the Abyss Outland: how many players are left, when each level opens, when the poison comes and how much HP it takes from you. The two crossed swords in the meter's title bar turn it on.
+- New frame **Leader board** for the Abyss Outland: who has killed how many, with their class, and whether they're still in the match. The crown turns it on.
+- **Players in sight** works in the Abyss Outland now: the distances show, and you see each player's level and how good their gear is.
+- The frame **World bosses** is only as wide as its text now, and you can drag its bottom right corner to size it.
+
+### In detail
+
+**Battle royale**
+- The two crossed swords in the meter's title bar turn the new frame **Battle royale** on. It's off at first. In the Abyss Outland it comes up by itself, already in the waiting room, with the time until the match begins. The mouse goes through it while the game has focus. [160]
+- It shows which of the 6 phases is on, how many players are left, and what comes next on each of the three levels, with the time until then: the level opens, its poison begins, the poison gets stronger. It also counts down to the elite monsters. [160]
+- The level you're on is highlighted. From half a minute before the poison comes to your level the frame is gold and counts down at the top; in the poison it's red and shows the HP you lose each second. The highlight and the gold need your own position, as the map does; without it only that level's line turns gold. [160]
+- At the bottom are your level and your gear's points. Once you're out it's your place. [160]
+- The times come from seven recorded matches, two of them to the end, which all kept to the same timetable, counted from the start of the match: the lower level opens after 0:20 and has poison from 6:20 on, the middle level opens after 5:20 and has poison from 9:50 on, the upper level opens after 9:20. The elite monsters come after 3:20. A level's poison gets stronger 30 and 60 seconds after it began. That the upper level's poison begins after 10:50 is worked out from the game's warnings; no recording shows it yet. [160]
+
+**Leader board**
+- The crown in the meter's title bar turns the new frame **Leader board** on. It's off at first. It lists everyone who has killed someone in this match, the most kills first, with their class icon. Whoever is out is dimmed and has a gravestone, and your own line is highlighted. [160]
+- It shows 10 players at first, 1 to 30 as you set in **Settings → Battle royale**. If you've killed someone and aren't among them, you're listed below them. [160]
+- It counts the kills the game announces in its top right corner. If you start the overlay in the middle of a match, the kills before that are missing. [160]
+
+**Players in sight**
+- In the Abyss Outland the frame now shows the players' distances and direction arrows as it does everywhere else. Before, the overlay didn't know this map and didn't recognise your own character there. [160]
+- Everyone in the Abyss Outland counts as an enemy, players of your own side too. [160]
+- There the columns for rank and combat power show the player's level in the match and their gear. The sound for enemies of high rank stays quiet there. [160]
+
+**World bosses**
+- The frame is as wide as its text needs, no wider, and its bottom right corner sizes it, as with the other frames. [160]
+- The Dimensional Invasion no longer has a time before it opens: it comes in about every second hour, and nothing the game sends tells in which. Its notice still comes as it opens. [160]
+- The **Abyss Outland** is in the list too, with a time and a notice ahead like the bosses. It opens every half hour from 11:10 to 13:40 and from 20:10 to 23:40 server time. [160]
+
+**Workflows**
+- The Abyss Outland counts as a PvP area: **you enter a PvP area** goes off as you arrive in its waiting room, **you leave a PvP area** once you're back on another map, and **Not in PvP areas** covers it. [160]
+- The overlay now knows more of the game's maps: further Abyss Corridors, where **you enter a dungeon** goes off too, and two new games of the Shugo Festival. Until now it didn't notice that you had arrived there, and everything went on as on the map before. [160]
+
+**Meter**
+- For the two new buttons the meter is another 44 px wider at 100 % UI scale wherever its title bar sets the width. A meter whose columns make it wider keeps its width. [160]
+
+## 30 Dec 2026 · build 159
+
+### In short
+
+- New frame **World bosses**: when the world bosses of your home map and the Abyss come, and how long until then. It's off at first: the alarm clock in the meter's title bar turns it on.
+- Tick **Notify** for a boss, and a few minutes before it comes the frame shows it, with a sound. Tick **Always**, and it's in the frame all the time.
+- **Settings → World bosses** lists every boss with its spawn time and the time left.
+- The same list has the Shugo Festival (at every full hour) and the Dimensional Invasion (at half past, but not in every hour). As soon as an invasion opens, its notice tells you which one it is.
+
+### In detail
+
+**World bosses**
+- The alarm clock in the meter's title bar turns the new frame **World bosses** on. It's off at first. While the game has focus, nothing of it shows until a boss is in it, and the mouse goes through it. [159]
+- **Settings → World bosses** lists the 24 bosses of your side's home map (Altgard for Asmodians, Verteron for Elyos; both are listed until you've been on yours) and those of the lower and the Middle Abyss, each with its spawn time by your PC's clock and the time left until then. Hover a boss to see how long it takes to come back after it's killed. [159]
+- Each boss has two ticks, none set at first. **Notify**: a few minutes before the boss comes it shows in the frame in gold, with a sound; once it's up it's green, until it's killed, or for a few minutes if you aren't on its map. **Always**: the boss is in the frame all the time, with its spawn time and the time left. [159]
+- How many minutes ahead the notice comes is up to you: 1 to 60, 5 at first. So is its sound: one of the other alerts' sounds or one of your own, with its own volume and **Play sound** to try it, or none. [159]
+- The times come from the game itself, to the second; the overlay asks no website. The game tells them only while you're on the bosses' map, so go there once; the map window needn't be open. The overlay keeps them when you leave, and for its next start. [159]
+- Once a boss has come without you there, the game hasn't told its next time. For bosses that take 6 hours or longer the overlay then works it out, for those with 4 hours about 12 hours ahead, and marks it ≈: they're killed soon after they come, so it's usually right to a few minutes. The others show a dash until you're on their map again. [159]
+- After the weekly maintenance all bosses of your home map are up, and their times start anew: they show a dash until you're there again. [159]
+- The Abyss's bosses come at fixed times that go by the artifact siege. The overlay knows them once you've opened the Abyss's entry window. [159]
+- Two hourly events stand at the end of the list, with the same two ticks. The **Shugo Festival** opens at every full hour, all its games at once. The **Dimensional Invasion** opens at half past, but not in every hour, and the game only tells at that moment whether one opens and which: Beritra Air Raid, Accursed Sword or Incursion of the Spirits. So its notice comes as it opens, not before. [159]
+- Both are open to join for 3 minutes. As long as they are, they're in green, with the time you still have. [159]
+- For the new button the meter is another 22 px wider at 100 % UI scale wherever its title bar sets the width. A meter whose columns make it wider keeps its width. [159]
+
 ## 29 Dec 2026 · build 158
 
 ### In short

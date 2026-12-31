@@ -42,6 +42,8 @@
     <EmbeddedResource Include="Assets\skill-effects.json" LogicalName="skill-effects.json" />
     <!-- The bosses' mechanics and recorded fights for the frame "Next mechanic" (Services/BossMechanics.cs). -->
     <EmbeddedResource Include="Assets\boss-mechanics.json" LogicalName="boss-mechanics.json" />
+    <!-- Where the home maps' world bosses stand, for the map in their frame (WorldBosses.PlaceOf). -->
+    <EmbeddedResource Include="Assets\world-boss-places.json" LogicalName="world-boss-places.json" />
     <!-- The rotation explorer's skill numbers (see RotationData). -->
     <EmbeddedResource Include="Assets\rotation-skills.json" LogicalName="rotation-skills.json" />
     <!-- The two built-in sonar sounds, WAV files as they were made (see AlertSounds). -->

@@ -8,10 +8,11 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 
 namespace Cloris.Aion2Flow.Views;
 
-// For windows that otherwise take every click (the twin library, the playback, Ludra's Trial, Next mechanic): while the game
-// has focus they let the mouse through (FrameClickThrough), the first two as their settings say, like the overlay's frames,
-// the last two always; this tells them whether the overlay has focus. The window has the "interactive" class while the
-// overlay has focus, for the twin library's gear and hand and what the last two show only then.
+// For windows that otherwise take every click (the twin library, the playback, and the frames that come up by themselves: Ludra's
+// Trial, Next mechanic, World bosses, Battle royale, Leader board): while the game has focus they let the mouse through
+// (FrameClickThrough), the first two as their settings say, like the overlay's frames, those frames always; this tells them
+// whether the overlay has focus. The window has the "interactive" class while the overlay has focus, for the twin library's
+// gear and hand and what those frames show only then.
 internal static class FocusClickThrough
 {
     public static void Attach(Window window, string frame)
@@ -65,8 +66,9 @@ internal static class FocusClickThrough
         Apply();
     }
 
-    // For the frames that show nothing until there's something to show (Ludra's Trial, Next mechanic): open while the frame's
-    // switch is on and its feature isn't switched off, for as long as owner (the meter) is open.
+    // For the frames that show nothing until there's something to show (Ludra's Trial, Next mechanic, World bosses, Battle royale,
+    // Leader board): open while the frame's switch is on and its feature isn't switched off, for as long as owner (the meter) is
+    // open.
     public static void Follow(Window owner, SettingsFlyoutViewModel settings, string frame, Func<Window> open)
     {
         Window? window = null;
@@ -85,7 +87,8 @@ internal static class FocusClickThrough
 
         void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == frame + "Enabled" || e.PropertyName == frame + "FeatureEnabled")
+            // Any feature's switch: the leader board goes with the battle royale's.
+            if (e.PropertyName == frame + "Enabled" || e.PropertyName?.EndsWith("FeatureEnabled", StringComparison.Ordinal) == true)
                 Update();
         }
 

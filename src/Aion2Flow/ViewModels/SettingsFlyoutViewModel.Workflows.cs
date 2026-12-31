@@ -81,6 +81,7 @@ public sealed partial class SettingsFlyoutViewModel
             {
                 WorkflowTrigger.EnteredDungeon => Localization["Workflows_DungeonTip"],
                 WorkflowTrigger.EnteredPvpArea or WorkflowTrigger.LeftPvpArea => Localization["Workflows_PvpAreaTip"],
+                WorkflowTrigger.EnteredBattleRoyale or WorkflowTrigger.LeftBattleRoyale => Localization["Workflows_BattleRoyaleTip"],
                 _ => null
             };
         }

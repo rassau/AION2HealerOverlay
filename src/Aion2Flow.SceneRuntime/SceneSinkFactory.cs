@@ -48,6 +48,9 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
     private readonly Lock _gate = new();
     // Journal times count from the start of their scene session.
     private readonly Dictionary<Guid, long> _sessionStartedMilliseconds = [];
+    // The journal's next entry when this last left an effect out (Boss battles only, while no pull records): a debuff from before
+    // it may have ended since, for what the group frame learns from the heals (DebuffRemoval).
+    private long _missedBefore;
     private readonly List<int> _groupFrameMemberIds = [];
     private GroupFrameTracker? _groupFrame;
     private Func<int, int>? _groupFramePlayerOf;
@@ -349,6 +352,9 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         }
     }
 
+    // Which debuffs a heal can take off, learned while the group frame's tracker is fed (CopyGroupFrameTo).
+    public DebuffRemoval DebuffRemoval { get; } = new();
+
     // The group frame: you, then your party, with their HP and the debuffs and your own auras on them. Returns the
     // time they were read at (Unix ms).
     public long CopyGroupFrameTo(List<GroupFrameMember> members, List<GroupFrameAura> auras, List<GroupFrameShield>? shields = null)
@@ -363,7 +369,7 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             _groupFrameNowMilliseconds = _timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
             if (_groupFrame is null)
             {
-                _groupFrame = new GroupFrameTracker();
+                _groupFrame = new GroupFrameTracker(DebuffRemoval);
                 _groupFrameCursor = Journal.CreateCursor(owner.SceneStartObservationOrdinal);
             }
 
@@ -435,7 +441,8 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
             var atMilliseconds = _sessionStartedMilliseconds.TryGetValue(entry.SceneSessionId, out var startedMilliseconds)
                 ? startedMilliseconds + entry.ObservedAtMilliseconds
                 : _groupFrameNowMilliseconds;
-            _groupFrame!.Apply(entry, atMilliseconds, _groupFramePlayerOf ??= entityId => PlayerOf(_owner, entityId));
+            _groupFrame!.Apply(entry, atMilliseconds, _missedBefore, _groupFramePlayerOf ??= entityId => PlayerOf(_owner, entityId),
+                _groupFrameIsHostile ??= playerId => _owner.MetadataRegistry.IsHostile(playerId));
         }
     }
 
@@ -761,8 +768,14 @@ public sealed class SceneLiveReadModel : ILiveSceneCollectionPolicy
         _seededPlayersHp.Enqueue((from, Clock.NextObservationOrdinal));
     }
 
-    bool ILiveSceneCollectionPolicy.ShouldAppendExtendedObservation() =>
-        _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing();
+    bool ILiveSceneCollectionPolicy.ShouldAppendExtendedObservation()
+    {
+        if (_kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing())
+            return true;
+
+        _missedBefore = Clock.NextObservationOrdinal;
+        return false;
+    }
 
     bool ILiveSceneCollectionPolicy.ShouldAppendEntityVitalObservation() =>
         _kind == SceneKind.Standard || _bossState == BossSceneState.Recording || Pausing();

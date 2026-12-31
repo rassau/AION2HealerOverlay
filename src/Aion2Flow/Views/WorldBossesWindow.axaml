@@ -1,0 +1,198 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        x:Class="Cloris.Aion2Flow.Views.WorldBossesWindow"
+        x:DataType="vm:WorldBossesViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="False">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://Aion2Heal/Styles/OverlayTheme.axaml" />
+
+        <!-- As the frame "Next mechanic": a panel to drag once the overlay has focus (the window's "interactive",
+             FocusClickThrough), see-through round the body while the game has it. -->
+        <Style Selector="Border.WorldBossesRoot">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <Style Selector="Window.interactive Border.WorldBossesRoot">
+            <Setter Property="Background" Value="{StaticResource OverlayBrush.MainHudBackdrop}" />
+            <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Border}" />
+        </Style>
+
+        <Style Selector="TextBlock.WorldBossesTitle">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The title, the gear, the eye, the cross and the corner grip only while the overlay has focus, as the frame lets
+             clicks through otherwise. -->
+        <Style Selector="Window:not(.interactive) .WorldBossesChrome" x:SetterTargetType="Control">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The body's dark panel: while the game has focus only with a boss in it or its map (the window's "rows" and "open",
+             WorldBossesWindow). -->
+        <Style Selector="Border.WorldBossesBody">
+            <Setter Property="Background" Value="#C0101418" />
+            <Setter Property="BorderBrush" Value="#50FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <Style Selector="Window:not(.interactive):not(.rows):not(.open) Border.WorldBossesBody">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="Window.rows TextBlock.WorldBossesNote, Window.open:not(.interactive) TextBlock.WorldBossesNote">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="TextBlock.WorldBossesNote">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="8,4" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- The map (the window's "map": the game told your home map's times): while the game has focus only with the game's own map
+             open, or always, as set ("open"). -->
+        <Style Selector="Window:not(.map) StackPanel.WorldBossesMap, Window:not(.interactive):not(.open) StackPanel.WorldBossesMap">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- A boss: in gold while it has its notice (with the next three shown, each that's ticked), in green once it's up. -->
+        <Style Selector="Grid.WorldBossesRow TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="Grid.WorldBossesRow.gold TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.MainHudGold}" />
+        </Style>
+
+        <Style Selector="Grid.WorldBossesRow.up TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource OverlayBrush.DpsCheckAheadText}" />
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="FrameRoot"
+            Classes="WorldBossesRoot"
+            PointerPressed="DragWindow">
+        <StackPanel>
+            <!-- Never narrower than the lines were (WorldBossesWindow), so the folded frame keeps its width. -->
+            <Grid x:Name="TitleLine"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  Margin="0,0,0,3"
+                  Background="Transparent">
+                <TextBlock Classes="WorldBossesTitle WorldBossesChrome" Text="{markups:Translate WorldBosses_Title}" />
+                <Button Grid.Column="1"
+                        Classes="WindowBtn WorldBossesChrome FrameBody"
+                        Click="SettingsClicked"
+                        ToolTip.Tip="{markups:Translate WorldBosses_Title}">
+                    <Path Classes="Glyph GlyphMd" Data="{StaticResource settings}" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="WindowBtn WorldBossesChrome"
+                        Click="EyeClicked"
+                        ToolTip.Tip="{markups:Translate Frame_MinimizeTip}">
+                    <Panel>
+                        <Path Classes="Glyph GlyphMd FrameEyeOpen" Data="{StaticResource eye}" />
+                        <Path Classes="Glyph GlyphMd FrameEyeShut" Data="{StaticResource eye-off}" />
+                    </Panel>
+                </Button>
+                <Button Grid.Column="3"
+                        Classes="WindowBtn CloseBtn WorldBossesChrome"
+                        Click="CloseClicked"
+                        ToolTip.Tip="{markups:Translate Frame_CloseTip}">
+                    <Path Classes="Glyph GlyphSm" Data="{StaticResource x}" />
+                </Button>
+            </Grid>
+            <Border x:Name="Body" Classes="FrameBody WorldBossesBody">
+                <Panel>
+                    <!-- As wide as the lines or the map, whichever is wider. -->
+                    <StackPanel x:Name="Inside" HorizontalAlignment="Left">
+                        <Panel>
+                            <!-- A boss each: its name, when it comes, how long until then, the times on the right. Each column is as wide
+                                 as its widest text; the last has room for "59m 59s", so the frame doesn't change its width with every
+                                 second. -->
+                            <ItemsControl ItemsSource="{Binding Shown}" Margin="8,3" Grid.IsSharedSizeScope="True">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WorldBossRow">
+                                        <Grid Classes="WorldBossesRow"
+                                              Classes.gold="{Binding IsGold}"
+                                              Classes.up="{Binding IsUp}"
+                                              ColumnSpacing="8"
+                                              Height="20">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />
+                                                <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Left" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Line}" />
+                                            <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding Time}" />
+                                            <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding Left}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <!-- In the empty body what the frame is for; as wide as a long notice, so that this isn't off the screen
+                                 later when the frame was put at the right edge. -->
+                            <TextBlock x:Name="Note" Classes="WorldBossesNote" Width="301" />
+                        </Panel>
+                        <!-- Your home map, as large as set unless it's off (WorldBossesWindow gives it the settings), and below it the next boss
+                             and the teleport point to go there by, or those of the next three. -->
+                        <StackPanel x:Name="MapPart"
+                                    x:DataType="vm:SettingsFlyoutViewModel"
+                                    IsVisible="{Binding WorldBossesMap, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static vm:AggroColumnMode.Hide}}">
+                            <StackPanel Classes="WorldBossesMap">
+                                <controls:WorldBossMap x:Name="Map" Width="{Binding WorldBossesMapSize}" Height="{Binding WorldBossesMapSize}" />
+                                <TextBlock x:Name="Route"
+                                           Foreground="{StaticResource OverlayBrush.Text}"
+                                           FontSize="12"
+                                           MaxWidth="{Binding WorldBossesMapSize}"
+                                           Padding="8,2,14,4"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                    <!-- The corner grip (FrameGrip), over the frame's edge, clear of the last line's time. -->
+                    <Border x:Name="Grip"
+                            Classes="WorldBossesChrome"
+                            Width="14"
+                            Height="14"
+                            Margin="0,0,-5,-5"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Background="Transparent"
+                            Cursor="BottomRightCorner"
+                            ToolTip.Tip="{markups:Translate RotationExplorer_ResizeTip}">
+                        <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
+                    </Border>
+                </Panel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

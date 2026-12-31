@@ -144,7 +144,9 @@
   <data name="Settings_GroupFrame_MyBuffs" xml:space="preserve"><value>自己施放的增益</value></data>
   <data name="Settings_GroupFrame_MyBuffsTip" xml:space="preserve"><value>顯示你施放在每位隊員身上的增益與持續治療及其剩餘時間。預設顯示。</value></data>
   <data name="Settings_GroupFrame_Debuffs" xml:space="preserve"><value>減益</value></data>
-  <data name="Settings_GroupFrame_DebuffsTip" xml:space="preserve"><value>每位隊員身上的減益圖示。即使隱藏，有減益的隊員仍會以紫色外框標示。預設顯示。</value></data>
+  <data name="Settings_GroupFrame_DebuffsTip" xml:space="preserve"><value>每位隊員身上的減益圖示。即使隱藏圖示，身上有治療可解除之減益的隊員仍會以紫色外框標示。預設顯示。</value></data>
+  <data name="Settings_GroupFrame_LearnDebuffs" xml:space="preserve"><value>學習哪些減益可以解除</value></data>
+  <data name="Settings_GroupFrame_LearnDebuffsTip" xml:space="preserve"><value>隊伍框架的紫色外框標示誰身上有治療可以解除的減益。遊戲不會說明是哪些，所以由覆蓋層自行學習。尚不清楚的減益也會顯示外框，直到有治療顯示出它能否解除。開啟（預設）：觀察治療職業技能的效果。被這些技能解除過的減益就是可以解除的。施放 Absolution 之後仍在的減益，或在沒有解除任何減益的 Radiant Recovery 或 Recuperation 之後仍在的減益，則無法解除。關閉：不再觀察，可稍微減輕覆蓋層的負擔，並沿用目前已學到的內容；不清楚的減益仍會顯示外框。</value></data>
   <data name="Settings_GroupFrame_OtherBuffs" xml:space="preserve"><value>他人施放的增益</value></data>
   <data name="Settings_GroupFrame_OtherBuffsTip" xml:space="preserve"><value>其他玩家施放在每位隊員身上的增益。預設隱藏。</value></data>
   <data name="Settings_GroupFrame_PermanentBuffs" xml:space="preserve"><value>無持續時間的增益</value></data>
@@ -247,7 +249,7 @@
   <data name="Settings_Map_RingWidth" xml:space="preserve"><value>圓圈粗細</value></data>
   <data name="Settings_Map_RingWidthTip" xml:space="preserve"><value>玩家圖示周圍綠色、藍色與紅色圓圈的粗細：1 至 8 px，每個圓圈兩側都有細細的深色邊框；階級和箭頭都與圓圈相距 2 px。寵物的金色圓圈另由「寵物圓圈粗細」設定。預設 2。</value></data>
   <data name="Settings_Map_MaxPlayers" xml:space="preserve"><value>顯示的玩家數</value></data>
-  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面；開啟「HP 最低的在上」時，組隊成員依 HP 排在最前。預設 50。</value></data>
+  <data name="Settings_Map_MaxPlayersTip" xml:space="preserve"><value>地圖上最多顯示幾位玩家：5 至 300；周圍更多時，顯示深淵階級最高的（未知階級排最後），階級相同時顯示較近的。不會因此被略去、也不計入數量的有：最後一個指定目標的技能是對你施放的敵人、你的組隊與部隊成員，以及與你同軍團的友方。由上而下的繪製順序：瞄準你的敵人、你的組隊與部隊成員、同軍團的友方、其他所有人；同一類中階級高的畫在階級低的上面，階級相同時近的畫在遠的上面；開啟「HP 最低的在上」時，組隊成員依 HP 排在最前。在 Abyss Outland 中，以這場比賽中的等級代替階級。預設 50。</value></data>
   <data name="Settings_Map_PlayerIconSize" xml:space="preserve"><value>玩家圖示大小</value></data>
   <data name="Settings_Map_PlayerIconSizeTip" xml:space="preserve"><value>地圖上玩家職業圖示的大小：12 至 40 px。預設 22。將游標指向圖示即可看到玩家名稱。</value></data>
   <data name="Settings_Map_CubeIconSize" xml:space="preserve"><value>方塊圖示大小</value></data>
@@ -255,7 +257,7 @@
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>箭頭大小</value></data>
   <data name="Settings_Map_ArrowSizeTip" xml:space="preserve"><value>地圖上方塊與玩家旁綠色、紅色上下箭頭的寬度：8 至 32 px。箭頭與菱形或圖示相距 2 px。預設 12。</value></data>
   <data name="Settings_Map_ShowRanks" xml:space="preserve"><value>玩家圖示上的階級</value></data>
-  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>以白色加深色邊框，在每位玩家的圖示旁簡短顯示其深淵階級：軍官顯示星數，如 3★；士兵顯示級數，如 6；總司令官、司令官、大將軍與將軍顯示為總司、司令、大將、將軍；訓練兵與未知階級不顯示。「視野內玩家」會發出警報的階級（警報起始階級）的敵人，會像該視窗一樣以金色顯示。文字大小為圖示的一半，至少 9 px。這些階級名稱是我們對遊戲資料的解讀，尚未確認。預設隱藏。</value></data>
+  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>以白色加深色邊框，在每位玩家的圖示旁簡短顯示其深淵階級：軍官顯示星數，如 3★；士兵顯示級數，如 6；總司令官、司令官、大將軍與將軍顯示為總司、司令、大將、將軍；訓練兵與未知階級不顯示。「視野內玩家」會發出警報的階級（警報起始階級）的敵人，會像該視窗一樣以金色顯示。在 Abyss Outland 中則不顯示階級，改為顯示這場比賽中的等級，括號內為裝備分數，如 12 (18)。文字大小為圖示的一半，至少 9 px。這些階級名稱是我們對遊戲資料的解讀，尚未確認。預設隱藏。</value></data>
   <data name="Settings_Map_RankPlacement" xml:space="preserve"><value>階級位置</value></data>
   <data name="Settings_Map_RankPlacementTip" xml:space="preserve"><value>階級顯示的位置：圖示下方（預設）、上方、左側、右側，或疊在圖示上。在圖示旁時，若會被地圖邊緣切掉就改到另一側，同一側的箭頭則移到階級外側。</value></data>
   <data name="Settings_Map_RankPlacement_Below" xml:space="preserve"><value>下方</value></data>
@@ -297,6 +299,14 @@
   <data name="PlayerList_ColumnRankTip" xml:space="preserve"><value>依深淵階級排序，最高的在前（預設）；再按一次反向排序。</value></data>
   <data name="PlayerList_ColumnPower" xml:space="preserve"><value>戰鬥力</value></data>
   <data name="PlayerList_ColumnPowerTip" xml:space="preserve"><value>戰鬥力，遊戲在每位玩家進入視野時一併傳送。依此排序，最高的在前；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnLevel" xml:space="preserve"><value>等級</value></data>
+  <data name="PlayerList_ColumnLevelTip" xml:space="preserve"><value>玩家在這場比賽中的等級，從 1 到 15，括號內為裝備分數：綠色算 2 分，藍色算 3 分，黃色算 4 分，最多 24 分。依等級排序，最高的在前（預設）；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnGear" xml:space="preserve"><value>裝備</value></data>
+  <data name="PlayerList_ColumnGearTip" xml:space="preserve"><value>玩家在這場比賽中各部位的裝備，由左至右為武器、臂甲、頭盔、胸甲、腿甲、長靴，各以所穿裝備的顏色（綠色、藍色或黃色）顯示，空的部位則變淡。依裝備分數（括號內的數字）排序，最高的在前；再按一次反向排序。</value></data>
+  <data name="PlayerList_GearTip" xml:space="preserve"><value>裝備 {0}/24&#10;武器：{1}&#10;臂甲：{2}&#10;頭盔：{3}&#10;胸甲：{4}&#10;腿甲：{5}&#10;長靴：{6}</value></data>
+  <data name="PlayerList_GearColor_5" xml:space="preserve"><value>綠色</value></data>
+  <data name="PlayerList_GearColor_4" xml:space="preserve"><value>藍色</value></data>
+  <data name="PlayerList_GearColor_3" xml:space="preserve"><value>黃色</value></data>
   <data name="PlayerList_ColumnDamage" xml:space="preserve"><value>傷害</value></data>
   <data name="PlayerList_ColumnDamageTip" xml:space="preserve"><value>該玩家在你所受全部傷害（含 NPC 的傷害，即最下方的總和）中的佔比，依「計入的傷害」的設定計算（預設為自你上次生命全滿以來）；行後的長條用來比較玩家，對你造成最多傷害的玩家為滿條。依此排序，最多的在前；再按一次反向排序。</value></data>
   <data name="PlayerList_ColumnDistance" xml:space="preserve"><value>距離</value></data>
@@ -310,7 +320,7 @@
   <data name="PlayerList_Rank_Trainee" xml:space="preserve"><value>訓練兵</value></data>
   <data name="PlayerList_RankTip" xml:space="preserve"><value>{0}：19 級中的第 {1} 級，由遊戲隨玩家一併傳送（1 為最高）。這些名稱是我們對遊戲資料的解讀，尚未確認；依階級排序是依數字，所以兩種情況都成立。</value></data>
   <data name="DamageTaken_Footer" xml:space="preserve"><value>所受傷害：{0}</value></data>
-  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>遊戲在你視野內顯示的玩家：先列敵人，再列友方，每位都有職業、名稱、深淵階級與戰鬥力（在玩家進入視野時一併傳送）、在你所受傷害中的佔比，以及距離。行後的長條比較玩家對你造成的傷害，對你造成最多傷害的玩家為滿條；最下方一行是你所受全部傷害的總和，含 NPC 的傷害。某行外圍的紅框，和隊伍框架在首領鎖定的隊員外圍加上的一樣：表示該敵人最後一個指定目標的技能是對你施放的。覆蓋層有焦點或視窗的手開啟時，點欄位標題即依該欄排序；預設階級最高的在前。高階級的敵人（預設為3星軍官以上，其階級以金色顯示）進入視野時，以及你看得到的敵人進入隱身時，會依下方設定以音效和視窗最上方的一行告知。隱身中的玩家在隱藏期間沒有任何一行，也沒有紅框；他們在這段期間造成的傷害，會在他們重新出現後計入其長條（遊戲已讓你看到那些攻擊）。在深淵等 PvP 區域，遊戲會告知每位玩家屬於哪一方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。「僅 Boss 戰」開啟時，傷害只在首領戰中計算，首領戰之間的死亡也不會被察覺。</value></data>
+  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>遊戲在你視野內顯示的玩家：先列敵人，再列友方，每位都有職業、名稱、深淵階級與戰鬥力（在玩家進入視野時一併傳送）、在你所受傷害中的佔比，以及距離。行後的長條比較玩家對你造成的傷害，對你造成最多傷害的玩家為滿條；最下方一行是你所受全部傷害的總和，含 NPC 的傷害。某行外圍的紅框，和隊伍框架在首領鎖定的隊員外圍加上的一樣：表示該敵人最後一個指定目標的技能是對你施放的。覆蓋層有焦點或視窗的手開啟時，點欄位標題即依該欄排序；預設階級最高的在前。高階級的敵人（預設為3星軍官以上，其階級以金色顯示）進入視野時，以及你看得到的敵人進入隱身時，會依下方設定以音效和視窗最上方的一行告知。隱身中的玩家在隱藏期間沒有任何一行，也沒有紅框；他們在這段期間造成的傷害，會在他們重新出現後計入其長條（遊戲已讓你看到那些攻擊）。在深淵等 PvP 區域，遊戲會告知每位玩家屬於哪一方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。在 Abyss Outland 中，所有人都是敵人，並以這場比賽中的等級（括號內為裝備分數）與六個裝備部位（各以所穿裝備的顏色顯示）取代階級與戰鬥力。「僅 Boss 戰」開啟時，傷害只在首領戰中計算，首領戰之間的死亡也不會被察覺。</value></data>
   <data name="Settings_PlayerList_MaxEnemies" xml:space="preserve"><value>顯示的敵人數</value></data>
   <data name="Settings_PlayerList_MaxEnemiesTip" xml:space="preserve"><value>視窗最多列出幾位敵人：1 至 30；區段標題會計入全部。最後一個指定目標的技能是對你施放的敵人，在此數量內一定會列出，各自取代列出的敵人中最後一位不是如此的（順序仍依排序）。預設 10。</value></data>
   <data name="Settings_PlayerList_MaxAllies" xml:space="preserve"><value>顯示的友方數</value></data>
@@ -330,7 +340,7 @@
   <data name="Settings_PlayerList_AlertRank_9" xml:space="preserve"><value>1星軍官以上</value></data>
   <data name="Settings_PlayerList_AlertRank_19" xml:space="preserve"><value>所有敵人</value></data>
   <data name="Settings_PlayerList_Alert" xml:space="preserve"><value>高階級警報</value></data>
-  <data name="Settings_PlayerList_AlertTip" xml:space="preserve"><value>開啟：「警報起始階級」所設階級或更高的敵人進入視野（包括解除隱身後出現在視野中）時播放警報音效，並在視窗最上方以一行顯示該玩家、階級與距離 6 秒。每位敵人每張地圖一次，音效最多每 5 秒一次，你死亡期間不會播放。該階級以上的敵人，其階級以金色顯示。預設開啟。</value></data>
+  <data name="Settings_PlayerList_AlertTip" xml:space="preserve"><value>開啟：「警報起始階級」所設階級或更高的敵人進入視野（包括解除隱身後出現在視野中）時播放警報音效，並在視窗最上方以一行顯示該玩家、階級與距離 6 秒。每位敵人每張地圖一次，音效最多每 5 秒一次，你死亡期間與在 Abyss Outland 中不會播放。該階級以上的敵人，其階級以金色顯示。預設開啟。</value></data>
   <data name="Settings_PlayerList_AlertSound" xml:space="preserve"><value>警報音效</value></data>
   <data name="Settings_PlayerList_AlertSoundTip" xml:space="preserve"><value>警報播放的音效：聲納（清晰，預設）、鈴聲、敲門聲、提示音、三連提示音、叮、聲納（略帶雜音），或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
   <data name="Settings_PlayerList_AlertVolume" xml:space="preserve"><value>警報音量</value></data>
@@ -1095,7 +1105,7 @@
   <data name="Settings_BarColors_Class" xml:space="preserve"><value>依職業</value></data>
   <data name="Settings_BarColors_Player" xml:space="preserve"><value>依玩家</value></data>
   <data name="Settings_TabScenes" xml:space="preserve"><value>場景</value></data>
-  <data name="Scenes_Hint" xml:space="preserve"><value>場景會記住哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊；「Ludra's Trial」與「下一個機制」這兩個視窗則保持不變。可在此處、用快捷鍵或由工作流程套用。</value></data>
+  <data name="Scenes_Hint" xml:space="preserve"><value>場景會記住哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊；「Ludra's Trial」、「下一個機制」、「野外首領」、「大逃殺」與「擊殺排行」這五個視窗則保持不變。可在此處、用快捷鍵或由工作流程套用。</value></data>
   <data name="Scenes_Empty" xml:space="preserve"><value>尚無場景：先把視窗擺好，再新增目前場景。</value></data>
   <data name="Scenes_Add" xml:space="preserve"><value>新增目前場景</value></data>
   <data name="Scenes_AddTip" xml:space="preserve"><value>將目前的視窗儲存為新場景：哪些視窗是開啟、摺疊或關閉，它們的位置，以及它們在哪裡能點擊。輸入名稱後按 Enter 或點選別處即儲存，按 Esc 取消。已有的名稱會重新儲存該場景。</value></data>
@@ -1129,7 +1139,7 @@
   <data name="Workflows_AddTip" xml:space="preserve"><value>新增工作流程：首領戰開始時套用你的第一個場景。兩者都可在下方修改。</value></data>
   <data name="Workflows_NeedScene" xml:space="preserve"><value>工作流程會套用場景：請先在「場景」中新增一個。</value></data>
   <data name="Workflows_When" xml:space="preserve"><value>當</value></data>
-  <data name="Workflows_WhenTip" xml:space="preserve"><value>觸發工作流程的事件：首領戰開始或結束、你進入地下城，或你進入或離開 PvP 區域。</value></data>
+  <data name="Workflows_WhenTip" xml:space="preserve"><value>觸發工作流程的事件：首領戰開始或結束、你進入地下城，或你進入或離開 PvP 區域或大逃殺地圖。</value></data>
   <data name="Workflows_Apply" xml:space="preserve"><value>套用</value></data>
   <data name="Workflows_ApplyTip" xml:space="preserve"><value>工作流程套用的場景。該場景被刪除後，在你選擇其他場景前不會動作。</value></data>
   <data name="Workflows_Active" xml:space="preserve"><value>啟用</value></data>
@@ -1140,10 +1150,13 @@
   <data name="Workflows_Trigger_EnteredDungeon" xml:space="preserve"><value>進入地下城</value></data>
   <data name="Workflows_Trigger_EnteredPvpArea" xml:space="preserve"><value>進入 PvP 區域</value></data>
   <data name="Workflows_Trigger_LeftPvpArea" xml:space="preserve"><value>離開 PvP 區域</value></data>
+  <data name="Workflows_Trigger_EnteredBattleRoyale" xml:space="preserve"><value>進入大逃殺地圖</value></data>
+  <data name="Workflows_Trigger_LeftBattleRoyale" xml:space="preserve"><value>離開大逃殺地圖</value></data>
   <data name="Workflows_DungeonTip" xml:space="preserve"><value>地下城是 ID 600000-699999 的地圖（Krao Cave 到 Vakron Sky Island、困難模式、Ludra）、分級副本 910000-919999 以及 Abyss Corridor。城鎮、野外、軍團飛船與舒古慶典地圖不算。</value></data>
-  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 區域指深淵（Chaotic Lower、Middle、Outer Reshanta）、競技場（Fire Temple Arena、Impetusium Arena）與戰場（Odyle Shard Cradle、Stormslumber Snowfield、Sandstorm Temple）。從一個 PvP 區域直接前往另一個（例如從深淵到戰場）不會觸發進入或離開。</value></data>
+  <data name="Workflows_PvpAreaTip" xml:space="preserve"><value>PvP 區域指深淵（Chaotic Lower、Middle、Outer Reshanta）、Abyss Outland（大逃殺）、競技場（Fire Temple Arena、Impetusium Arena）與戰場（Odyle Shard Cradle、Stormslumber Snowfield、Sandstorm Temple）。從一個 PvP 區域直接前往另一個（例如從深淵到戰場）不會觸發進入或離開；只有從 Abyss Outland 回到另一個 PvP 區域時，才會再次觸發進入。</value></data>
+  <data name="Workflows_BattleRoyaleTip" xml:space="preserve"><value>大逃殺地圖就是 Abyss Outland，包含等候室。它也是 PvP 區域：若你也有 PvP 區域的工作流程，會先套用它的場景，再套用這個工作流程的場景，並保留後者。只有回到深淵時順序相反。</value></data>
   <data name="Workflows_NotInPvp" xml:space="preserve"><value>PvP 區域除外</value></data>
-  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>勾選（預設）：PvP 區域內的首領戰不會觸發此工作流程。PvP 區域指深淵、競技場與戰場，以及遊戲會告知每位玩家屬於哪一方的任何地圖。戰鬥結束依戰鬥開始的地點判斷。取消勾選：每場首領戰都會觸發。</value></data>
+  <data name="Workflows_NotInPvpTip" xml:space="preserve"><value>勾選（預設）：PvP 區域內的首領戰不會觸發此工作流程。PvP 區域指深淵、Abyss Outland（大逃殺）、競技場與戰場，以及遊戲會告知每位玩家屬於哪一方的任何地圖。戰鬥結束依戰鬥開始的地點判斷。取消勾選：每場首領戰都會觸發。</value></data>
   <data name="Settings_BossParticipation" xml:space="preserve"><value>首領參與度（戰利品）</value></data>
   <data name="Settings_BossParticipation_Warn" xml:space="preserve"><value>首領參與度過低時警告</value></data>
   <data name="Settings_BossParticipation_WarnTip" xml:space="preserve"><value>開啟（預設）：首領戰時，隊伍框架會顯示戰利品袋，比較你對首領的貢獻與戰利品門檻：照此速度可能不到時為紅色，有望達成時為黃色，達成後為綠色。需要開啟隊伍框架。</value></data>
@@ -1183,9 +1196,9 @@
   <data name="Tutorial_Hand_Title" xml:space="preserve"><value>未聚焦時可點擊</value></data>
   <data name="Tutorial_Hand_Text" xml:space="preserve"><value>DPS 統計表和大多數視窗一樣，在標題列右上角有一隻手，在覆蓋層有焦點時顯示。手：遊戲有焦點時，視窗也能點擊。劃掉的手：那時滑鼠會穿過視窗到遊戲。點一下手即可切換。開啟「標題列永遠可點擊」的視窗（在其設定中，起初只有 DPS 統計表）仍能點擊標題列：點 DPS 統計表的標題列會讓覆蓋層取得焦點。</value></data>
   <data name="Tutorial_Frames_Title" xml:space="preserve"><value>視窗</value></data>
-  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、中心線、Ludra's Trial、下一個機制、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
+  <data name="Tutorial_Frames_Text" xml:space="preserve"><value>這些按鈕開關各視窗：隊伍框架、技能監控、戰鬥圖表、隱藏方塊、寵物刷怪、地圖、PvP 死亡回顧、視野內玩家、MVP 視窗、玩家回顧、中心線、Ludra's Trial、下一個機制、野外首領、大逃殺、擊殺排行、數位分身庫與玩家紀錄。金色表示開啟。在設定分頁頂端停用的功能，這裡沒有按鈕。</value></data>
   <data name="Tutorial_GroupFrame_Title" xml:space="preserve"><value>隊伍框架</value></data>
-  <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
+  <data name="Tutorial_GroupFrame_Text" xml:space="preserve"><value>隊伍的 HP 與護盾，首領鎖定的人有紅框，治療可解除的減益為紫色，十字表示死亡，以及你的持續治療與增益和剩餘時間。這裡是戰鬥結束時的隊伍。</value></data>
   <data name="Tutorial_LootBag_Title" xml:space="preserve"><value>戰利品袋</value></data>
   <data name="Tutorial_LootBag_Text" xml:space="preserve"><value>你對首領的貢獻與戰利品門檻（起初 3.5 %）的比較：可能不到時為紅色，有望達成時為黃色，達成後為綠色。滑鼠移上去可看數字。</value></data>
   <data name="Tutorial_TitleClick_Title" xml:space="preserve"><value>摺疊與移動</value></data>
@@ -1199,7 +1212,7 @@
   <data name="Tutorial_Scenes_Title" xml:space="preserve"><value>場景</value></data>
   <data name="Tutorial_Scenes_Text" xml:space="preserve"><value>儲存視窗的版面（開啟、摺疊或關閉，以及位置）和它們在哪裡能點擊，並用點擊或快捷鍵切換場景。</value></data>
   <data name="Tutorial_Workflows_Title" xml:space="preserve"><value>工作流程</value></data>
-  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>讓覆蓋層自行切換場景：首領戰開始或結束時、進入地下城時，或進入或離開 PvP 區域時。</value></data>
+  <data name="Tutorial_Workflows_Text" xml:space="preserve"><value>讓覆蓋層自行切換場景：首領戰開始或結束時、進入地下城時，或進入或離開 PvP 區域或大逃殺地圖時。</value></data>
   <data name="Tutorial_Shortcuts_Title" xml:space="preserve"><value>快捷鍵</value></data>
   <data name="Tutorial_Shortcuts_Text" xml:space="preserve"><value>遊戲有焦點時也能用的按鍵：重置、DPS 統計表的手（未聚焦時可點擊）、最小化所有視窗，以及儲存或套用場景。</value></data>
   <data name="Tutorial_Done_Title" xml:space="preserve"><value>就是這樣</value></data>
@@ -1483,4 +1496,90 @@
   <data name="BossAttacks_Imported" xml:space="preserve"><value>檔案已匯入。</value></data>
   <data name="BossAttacks_ImportUndo" xml:space="preserve"><value>復原</value></data>
   <data name="BossAttacks_ImportRefused" xml:space="preserve"><value>這不是此版本覆蓋層能讀取的首領攻擊檔案。</value></data>
+  <data name="WorldBosses_Title" xml:space="preserve"><value>野外首領</value></data>
+  <data name="WorldBosses_NavTip" xml:space="preserve"><value>野外首領：接下來的首領與你在設定中勾選的首領何時出現，並附上地圖；點選可開啟或關閉</value></data>
+  <data name="WorldBosses_Empty" xml:space="preserve"><value>你在設定中勾選的首領會顯示在這裡。</value></data>
+  <data name="WorldBosses_EmptyThree" xml:space="preserve"><value>去過你陣營的主地圖後，接下來的 3 個首領會顯示在這裡，你在設定中勾選的首領也是。</value></data>
+  <data name="WorldBosses_Up" xml:space="preserve"><value>出現</value></data>
+  <data name="Settings_WorldBosses_Hint" xml:space="preserve"><value>顯示野外首領何時出現。遊戲本身會告訴覆蓋層精確到秒的時間，但只有你身在首領所在的地圖時才會：你陣營的主地圖（魔族為 Altgard，天族為 Verteron）或深淵。覆蓋層會保存這些時間，因此離開後或重新啟動後仍會繼續顯示。若首領在你不在時出現過，遊戲就還沒告知下一次的時間。此時對於需要 6 小時以上才會再出現的首領，覆蓋層會推算時間（4 小時的首領只推算約 12 小時），並在前面標示 ≈：牠們出現後很快就會被擊殺，所以通常只差幾分鐘。其他首領則顯示橫線，直到你再次來到該地圖。每週維護後，你陣營地圖上的首領都會出現，時間重新開始；在你再次來到該地圖之前顯示橫線。深淵的首領依神器爭奪戰在固定時間出現：只要開啟過一次深淵的入口視窗，覆蓋層就會知道這些時間。覆蓋層有焦點時，即使沒有首領也會顯示此視窗，方便你擺放位置。場景會讓它保持不變。</value></data>
+  <data name="Settings_WorldBosses_Minutes" xml:space="preserve"><value>首領出現前的通知</value></data>
+  <data name="Settings_WorldBosses_NextThree" xml:space="preserve"><value>顯示接下來的 3 個首領</value></data>
+  <data name="Settings_WorldBosses_NextThreeTip" xml:space="preserve"><value>開啟（預設）：你陣營主地圖上接下來出現的 3 個首領會一直顯示在視窗中，不論是否勾選，並依出現順序編號。時間顯示為橫線的首領不計入：不在該地圖時，3 小時以內就會再出現的首領很快就不再列入。視窗的地圖上，剩餘時間前會附上相同的編號。金色為你在下方勾選的首領，白色為未勾選的，綠色為已出現的。只有在「通知」勾選的首領會發出通知。關閉：只顯示你勾選的首領。</value></data>
+  <data name="Settings_WorldBosses_MinutesTip" xml:space="preserve"><value>在「通知」勾選的首領出現前多久，視窗開始通知：1 至 60 分鐘。預設 5 分鐘。</value></data>
+  <data name="Settings_WorldBosses_SoundEnabled" xml:space="preserve"><value>通知音效</value></data>
+  <data name="Settings_WorldBosses_SoundEnabledTip" xml:space="preserve"><value>開啟（預設）：通知開始時播放一次音效，視窗摺疊時也會播放。關閉：不播放（第二次提醒可在下方另外關閉）。</value></data>
+  <data name="Settings_WorldBosses_SoundTip" xml:space="preserve"><value>播放的音效：聲納（略帶雜音，預設）、鈴聲、敲門聲、提示音、三連提示音、叮、聲納（清晰），或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_WorldBosses_VolumeTip" xml:space="preserve"><value>此視窗音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_WorldBosses_PlayTip" xml:space="preserve"><value>以此音量播放此視窗的音效試聽。</value></data>
+  <data name="WorldBosses_List" xml:space="preserve"><value>首領</value></data>
+  <data name="WorldBosses_ListHint" xml:space="preserve"><value>以你電腦的時鐘顯示每個首領何時出現，以及還有多久。通知：首領出現前，視窗會通知你。常駐：首領一直顯示在視窗中。兩者都只在視窗開啟時有效。清單最後是三個活動，都可在 3 分鐘內加入。樹古慶典在每個整點開放。次元進攻可能在每小時的 30 分開放，大約兩次才有一次。遊戲要到那一刻才會告知是否開放以及是哪一種，所以事前不顯示時間，通知也在那時才出現。大逃殺玩法 Abyss Outland 依伺服器時間，在 11:10 至 13:40 及 20:10 至 23:40 之間每半小時開放一次。</value></data>
+  <data name="WorldBosses_Time" xml:space="preserve"><value>出現時間</value></data>
+  <data name="WorldBosses_Left" xml:space="preserve"><value>剩餘時間</value></data>
+  <data name="WorldBosses_Notify" xml:space="preserve"><value>通知</value></data>
+  <data name="WorldBosses_Always" xml:space="preserve"><value>常駐</value></data>
+  <data name="WorldBosses_NotifyTip" xml:space="preserve"><value>勾選：首領出現前幾分鐘（在上方設定），會以金色顯示在視窗中並播放音效；即將出現前，再播放第二次提醒的音效。出現後以綠色顯示，直到被擊殺；若你不在該地圖，則只顯示幾分鐘。次元進攻要到開放時才以綠色顯示，直到不能再加入為止。未勾選：不通知。</value></data>
+  <data name="WorldBosses_AlwaysTip" xml:space="preserve"><value>勾選：首領一直顯示在視窗中，並附上出現時間與剩餘時間。未勾選：只在通知時顯示（若勾選了「通知」），或在視窗顯示接下來的 3 個首領時作為其中之一顯示。</value></data>
+  <data name="WorldBosses_Cycle" xml:space="preserve"><value>被擊殺後 {0} 再次出現。</value></data>
+  <data name="WorldBosses_Scheduled" xml:space="preserve"><value>在固定時間出現。</value></data>
+  <data name="WorldBosses_About" xml:space="preserve"><value>≈：推算的時間，因為這個首領出現後很快就會被擊殺。到該地圖即可取得準確時間。</value></data>
+  <data name="WorldBosses_Unknown" xml:space="preserve"><value>到 {0} 後，遊戲就會告知時間。</value></data>
+  <data name="WorldBosses_UnknownAbyss" xml:space="preserve"><value>開啟過一次深淵的入口視窗後，覆蓋層就會知道時間。</value></data>
+  <data name="WorldBosses_Events" xml:space="preserve"><value>活動</value></data>
+  <data name="WorldBosses_Festival" xml:space="preserve"><value>樹古慶典</value></data>
+  <data name="WorldBosses_Invasion" xml:space="preserve"><value>次元進攻</value></data>
+  <data name="WorldBosses_InvasionOpen" xml:space="preserve"><value>次元進攻：{0}</value></data>
+  <data name="WorldBosses_Invasion1" xml:space="preserve"><value>布里特拉空襲</value></data>
+  <data name="WorldBosses_Invasion2" xml:space="preserve"><value>被詛咒的劍</value></data>
+  <data name="WorldBosses_Invasion3" xml:space="preserve"><value>精靈的襲擊</value></data>
+  <data name="WorldBosses_FestivalTip" xml:space="preserve"><value>每個整點開放，所有遊戲同時開始。可在 3 分鐘內加入；顯示為綠色時，時間表示還能加入多久。</value></data>
+  <data name="WorldBosses_InvasionTip" xml:space="preserve"><value>可能在每小時的 30 分開放，大約兩次才有一次。遊戲要到那一刻才會告知是否開放、是三種中的哪一種，所以事前不顯示時間，通知也在那時才出現。可在 3 分鐘內加入；顯示為綠色時，時間表示還能加入多久。</value></data>
+  <data name="WorldBosses_OutlandTip" xml:space="preserve"><value>深淵中的大逃殺：依伺服器時間，在 11:10 至 13:40 及 20:10 至 23:40 之間每半小時開放一次。可在 3 分鐘內加入；顯示為綠色時，時間表示還能加入多久。</value></data>
+  <data name="WorldBosses_Next" xml:space="preserve"><value>下一個：{0}</value></data>
+  <data name="WorldBosses_Teleport" xml:space="preserve"><value>傳送點：{0}（{1}&#160;m）</value></data>
+  <data name="Settings_WorldBosses_Second" xml:space="preserve"><value>第二次提醒</value></data>
+  <data name="Settings_WorldBosses_SecondTip" xml:space="preserve"><value>開啟（預設）：在「通知」勾選的首領即將出現前，再播放一次音效；時間、音效與音量可在下方另外設定。關閉：只有第一次通知。</value></data>
+  <data name="Settings_WorldBosses_SecondMinutes" xml:space="preserve"><value>首領出現前的第二次提醒</value></data>
+  <data name="Settings_WorldBosses_SecondMinutesTip" xml:space="preserve"><value>首領出現前多久播放第二次提醒：1 至 60 分鐘。預設 1 分鐘。視窗從兩個時間中較長的那個開始顯示首領。</value></data>
+  <data name="Settings_WorldBosses_SecondSound" xml:space="preserve"><value>第二次提醒的音效</value></data>
+  <data name="Settings_WorldBosses_SecondSoundTip" xml:space="preserve"><value>播放的音效：聲納（清晰，預設）、鈴聲、敲門聲、提示音、三連提示音、叮、聲納（略帶雜音），或你自己新增的音效（最近五個，與首領警報共用）。選擇時會播放。</value></data>
+  <data name="Settings_WorldBosses_SecondVolume" xml:space="preserve"><value>第二次提醒的音量</value></data>
+  <data name="Settings_WorldBosses_SecondVolumeTip" xml:space="preserve"><value>第二次提醒音效的音量：100 %（預設）為原本音量，較小聲的自訂音效可調到 200 %。</value></data>
+  <data name="Settings_WorldBosses_SecondPlay" xml:space="preserve"><value>播放第二次提醒的音效</value></data>
+  <data name="Settings_WorldBosses_SecondPlayTip" xml:space="preserve"><value>以此音量播放第二次提醒的音效試聽。</value></data>
+  <data name="Settings_WorldBosses_Map" xml:space="preserve"><value>地圖</value></data>
+  <data name="Settings_WorldBosses_MapTip" xml:space="preserve"><value>在清單下方顯示你陣營的主地圖（Altgard 或 Verteron）與其 24 個首領。隨遊戲地圖（預設）：遊戲的地圖視窗開啟時顯示，關閉後約一秒消失。它依據的是遊戲為地圖視窗傳送的資料，而不是按鍵，所以在聊天中打字不會開啟；在城市中，遊戲不會傳送這些資料。常駐：一直顯示。關閉：不顯示。覆蓋層有焦點時，只要沒有關閉就會顯示，方便你擺放視窗。地圖標示哪些首領，取決於「顯示接下來的 3 個首領」。開啟：這 3 個首領各有圓環與編號，金色為已勾選，白色為未勾選，綠色為已出現，地圖下方是離這 3 個首領最近的傳送點。關閉：已勾選的首領中下一個出現的（都沒勾選時為全部首領中的下一個）為帶圓環的金色圓點，其他已勾選的為白色，出現期間為綠色，地圖下方是下一個首領的名稱與傳送點。這些圓點旁會附上剩餘時間，其餘較淡。傳送點附有它在遊戲中的編號。覆蓋層有焦點時，將滑鼠移到圓點上可看到首領的名稱、時間與傳送點。遊戲告知你陣營主地圖的時間後，地圖才會出現。</value></data>
+  <data name="Settings_WorldBosses_MapAuto" xml:space="preserve"><value>隨遊戲地圖</value></data>
+  <data name="Settings_WorldBosses_MapSize" xml:space="preserve"><value>地圖大小</value></data>
+  <data name="Settings_WorldBosses_MapSizeTip" xml:space="preserve"><value>地圖邊長：200 至 800 px。預設 320 px。</value></data>
+  <data name="BattleRoyale_Title" xml:space="preserve"><value>大逃殺</value></data>
+  <data name="BattleRoyale_NavTip" xml:space="preserve"><value>大逃殺：在 Abyss Outland 中顯示剩餘人數、各層何時開放以及毒霧何時出現；點選可開啟或關閉</value></data>
+  <data name="BattleRoyale_Waiting" xml:space="preserve"><value>進入 Abyss Outland 後，比賽狀況會自動顯示在這裡。</value></data>
+  <data name="BattleRoyale_Begins" xml:space="preserve"><value>比賽開始倒數 {0}</value></data>
+  <data name="BattleRoyale_Phase" xml:space="preserve"><value>第 {0} 階段（共 6 階段）</value></data>
+  <data name="BattleRoyale_Over" xml:space="preserve"><value>比賽結束</value></data>
+  <data name="BattleRoyale_Left" xml:space="preserve"><value>剩 {0} 人</value></data>
+  <data name="BattleRoyale_Upper" xml:space="preserve"><value>上層</value></data>
+  <data name="BattleRoyale_Middle" xml:space="preserve"><value>中層</value></data>
+  <data name="BattleRoyale_Lower" xml:space="preserve"><value>下層</value></data>
+  <data name="BattleRoyale_YouAreHere" xml:space="preserve"><value>{0} · 你</value></data>
+  <data name="BattleRoyale_Opens" xml:space="preserve"><value>開放倒數</value></data>
+  <data name="BattleRoyale_PoisonIn" xml:space="preserve"><value>毒霧倒數</value></data>
+  <data name="BattleRoyale_Stronger" xml:space="preserve"><value>毒霧 {0}/3，增強倒數</value></data>
+  <data name="BattleRoyale_Poison" xml:space="preserve"><value>毒霧</value></data>
+  <data name="BattleRoyale_Elites" xml:space="preserve"><value>精英怪物</value></data>
+  <data name="BattleRoyale_Come" xml:space="preserve"><value>出現倒數</value></data>
+  <data name="BattleRoyale_PoisonSoon" xml:space="preserve"><value>毒霧倒數 {0}</value></data>
+  <data name="BattleRoyale_PoisonNow" xml:space="preserve"><value>毒霧！</value></data>
+  <data name="BattleRoyale_Hit" xml:space="preserve"><value>毒霧：每秒 HP −{0}</value></data>
+  <data name="BattleRoyale_GoUp" xml:space="preserve"><value>往上層！</value></data>
+  <data name="BattleRoyale_YouLevel" xml:space="preserve"><value>你：等級 {0}</value></data>
+  <data name="BattleRoyale_YouGear" xml:space="preserve"><value>你：等級 {0} · 裝備 {1}/24</value></data>
+  <data name="BattleRoyale_Place" xml:space="preserve"><value>你：第 {0} 名</value></data>
+  <data name="LeaderBoard_Title" xml:space="preserve"><value>擊殺排行</value></data>
+  <data name="LeaderBoard_NavTip" xml:space="preserve"><value>擊殺排行：在 Abyss Outland 中顯示誰擊殺了多少人、其職業以及是否已出局；點選可開啟或關閉</value></data>
+  <data name="LeaderBoard_Kills" xml:space="preserve"><value>擊殺</value></data>
+  <data name="Settings_BattleRoyale_Hint" xml:space="preserve"><value>用於遊戲的大逃殺玩法 Abyss Outland。視窗會顯示剩餘玩家數、三個樓層各自接下來會發生什麼（開放、毒霧出現、毒霧增強），以及精英怪物何時出現，並附上剩餘時間。你所在的樓層會標示出來。毒霧抵達該層前半分鐘起，視窗變為金色；身在毒霧中時則為紅色，並顯示它每秒扣除你多少 HP。樓層標示與金色和地圖一樣，需要你自己的位置。目前的階段與已出現的毒霧由遊戲本身告知。之後的時間則來自七場錄下的比賽（其中兩場錄到最後），它們都依照相同的時間表進行（毒霧抵達上層的時間則是依遊戲的警告推算）。在下層，毒霧在前半分鐘每秒扣除最大 HP 的 5%，接下來的半分鐘為 10%；之後以及其他樓層有多強，目前還不清楚。你的裝備計分方式與「視野內玩家」相同：綠色 2 分、藍色 3 分、黃色 4 分。在 Abyss Outland 之外，遊戲有焦點時不會顯示此視窗；覆蓋層有焦點時則顯示空白的視窗，方便你擺放位置。場景會讓這兩個視窗保持不變。</value></data>
+  <data name="Settings_LeaderBoard_Hint" xml:space="preserve"><value>列出這場比賽中擊殺過他人的所有玩家及其職業，擊殺最多的在前，依據的是遊戲公布的擊殺訊息。已出局的玩家會變暗並附上墓碑。你自己的那一列會標示出來。</value></data>
+  <data name="Settings_LeaderBoard_Rows" xml:space="preserve"><value>顯示的玩家數</value></data>
+  <data name="Settings_LeaderBoard_RowsTip" xml:space="preserve"><value>擊殺排行最多列出幾位玩家：1 至 30。若你擊殺過他人但不在其中，會列在他們下方。預設 10。</value></data>
 </root>

@@ -65,10 +65,11 @@ internal sealed class SceneObservationWriter(IRuntimeObservationSink sink)
         return true;
     }
 
-    public bool StageMapCandidateFromCompositeSceneState(in PacketObservationSource packet, uint value, out bool mapScopeStarted)
+    // anyMap: also one the game data doesn't know (0 is none).
+    public bool StageMapCandidateFromCompositeSceneState(in PacketObservationSource packet, uint value, bool anyMap, out bool mapScopeStarted)
     {
         mapScopeStarted = false;
-        if (!SceneMapIdClassifier.IsKnownMapId(value))
+        if (value == 0 || !anyMap && !SceneMapIdClassifier.IsKnownMapId(value))
         {
             return false;
         }

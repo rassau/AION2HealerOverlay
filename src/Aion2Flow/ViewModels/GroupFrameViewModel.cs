@@ -64,6 +64,8 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
     private bool _iconsStale;
     // Where you are and which way you're heading, for the arrows.
     private readonly OwnHeading _heading = new();
+    // Which debuffs a heal can take off, for the violet frame, with what the settings kept of it.
+    private readonly DebuffRemoval _removal = captureService.Scene.DebuffRemoval.Load(settings.GroupFrameDebuffsLearned);
 
     public ObservableCollection<GroupFrameMemberRow> Members { get; } = [];
 
@@ -100,7 +102,10 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
     // A frame's work while capture runs (the tests call it without the driver).
     internal void UpdateMembers(bool rowsShown = true)
     {
+        _removal.Learns = settings.GroupFrameLearnDebuffs;
         var now = (DemoScene ?? captureService.Scene).CopyGroupFrameTo(_members, _auras, _shields);
+        if (_removal.TakeLearned() is { } learned)
+            settings.GroupFrameDebuffsLearned = learned;
         var fadedNow = now / 250 % 2 == 1;
         if (digitalTwins is not null && digitalTwins.Version != _twinsVersion)
         {
@@ -171,8 +176,10 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
                 row.HpToolTip = MemberToolTip(null, null, known.Power, known.Gear, localization["GroupFrame_PowerTip"], CultureInfo.CurrentCulture);
             }
 
-            // The purple frame shows a debuff even when their icons are turned off.
-            row.HasDebuff = HasDebuff(member.EntityId);
+            // The violet frame marks who has a debuff a heal can take off (the user's wish, 31 Dec 2026: what a dungeon puts on
+            // everyone kept it on all the time) or one no heal has been tried on yet, also when the debuffs' icons are turned off;
+            // the icons show every debuff.
+            row.HasDebuff = HasRemovableDebuff(member.EntityId);
             UpdateAuras(row.Debuffs, member.EntityId, GroupFrameAuraKind.Debuff, settings.GroupFrameShowDebuffs, now);
             UpdateAuras(row.MyAuras, member.EntityId, GroupFrameAuraKind.Mine, settings.GroupFrameShowMyBuffs, now);
             UpdateAuras(row.OtherAuras, member.EntityId, GroupFrameAuraKind.Other, settings.GroupFrameShowOtherBuffs, now);
@@ -453,11 +460,11 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
         : meters <= orangeUpTo ? DistanceOrangeBrush
         : DistanceRedBrush;
 
-    private bool HasDebuff(int entityId)
+    private bool HasRemovableDebuff(int entityId)
     {
         foreach (var aura in _auras)
         {
-            if (aura.TargetEntityId == entityId && aura.Kind == GroupFrameAuraKind.Debuff)
+            if (aura.TargetEntityId == entityId && aura.Removable)
                 return true;
         }
 
@@ -512,6 +519,7 @@ public partial class GroupFrameMemberRow(int entityId) : ObservableObject
     [ObservableProperty]
     public partial bool IsDead { get; set; }
 
+    // A debuff a heal can take off, or one no heal has been tried on yet: violet frame.
     [ObservableProperty]
     public partial bool HasDebuff { get; set; }
 

@@ -23,6 +23,8 @@ internal enum GroupFrameRows
     Loot = 64,
     // The buffs' and debuffs' opacity: last of Auras, or with Visuals' opacities when Auras isn't there.
     AuraOpacity = 128,
+    // Whether the frame learns which debuffs a heal can take off, in the General tab (the user's wish); also part of Auras.
+    LearnDebuffs = 256,
 }
 
 // The group frame's settings rows of the chosen sections, filled into a menu of the settings window.
@@ -58,9 +60,13 @@ internal sealed class GroupFrameSettingsMenu : SettingsRows
             ShowHide("Settings_GroupFrame_PermanentBuffs", () => vm.GroupFrameShowPermanentBuffs, on => vm.GroupFrameShowPermanentBuffs = on);
             ShowHide("Settings_GroupFrame_ItemBuffs", () => vm.GroupFrameShowItemBuffs, on => vm.GroupFrameShowItemBuffs = on);
             ShowHide("Settings_GroupFrame_Debuffs", () => vm.GroupFrameShowDebuffs, on => vm.GroupFrameShowDebuffs = on);
+            LearnDebuffs();
             if (rows.HasFlag(GroupFrameRows.AuraOpacity))
                 Slider("Settings_GroupFrame_AuraOpacity", () => vm.GroupFrameAuraOpacityPercent, percent => vm.GroupFrameAuraOpacityPercent = percent);
         }
+
+        if (rows.HasFlag(GroupFrameRows.LearnDebuffs))
+            LearnDebuffs();
 
         // The boss alert: on or off, which sound (the chime, the user's own, a new one from a file), how loud, and a try.
         if (rows.HasFlag(GroupFrameRows.Alert))
@@ -95,6 +101,8 @@ internal sealed class GroupFrameSettingsMenu : SettingsRows
         if (rows.HasFlag(GroupFrameRows.Clickable))
             Clickable(SettingsFlyoutViewModel.GroupFrameKey);
         Refresh();
+
+        void LearnDebuffs() => OnOff("Settings_GroupFrame_LearnDebuffs", () => vm.GroupFrameLearnDebuffs, on => vm.GroupFrameLearnDebuffs = on);
     }
 
     // A distance mark: its value in the row, the choices in a submenu of its own.

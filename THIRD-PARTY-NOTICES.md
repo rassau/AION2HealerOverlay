@@ -61,3 +61,9 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## Map numbers
+
+The numbers of some of the game's newer maps (`MapAdditions.cs`) are from the map list of aion2-combat-meter,
+https://github.com/mgauna-ar/aion2-combat-meter, under the MIT License as printed above:
+Copyright (c) 2026 aion2-combat-meter contributors

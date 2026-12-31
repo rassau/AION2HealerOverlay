@@ -26,13 +26,13 @@
         </Style>
 
         <!-- The window sizes itself to its content and can't be resized. The frame column is the taller one: its heading
-             (about 33 px) and 15 tab buttons (about 34 px, 2 apart) stack to about 572 px, under the grid's fixed 600,
+             (about 33 px) and 17 tab buttons (about 30 px, 2 apart) stack to about 577 px, under the grid's fixed 600,
              which sets the window's height (until build 134 the single column of tabs did, about 680 px).
-             ponytail: no more frame fits: one makes that column about 608 px, taller than the grid: then that column alone
+             ponytail: no more frame fits: one makes that column about 609 px, taller than the grid: then that column alone
              would have to scroll. -->
         <Style Selector="StackPanel.SettingsTabs > ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="12,7,12,6" />
+            <Setter Property="Padding" Value="12,5,12,4" />
         </Style>
 
         <!-- A feature switched off at the top of its tab: its name greyed in the Frames column, still taking clicks (the
@@ -151,6 +151,8 @@
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.LudraTrial}" IsChecked="{Binding IsLudraTrialTab, Mode=TwoWay}" Content="{markups:Translate LudraTrial_Title}" />
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.NextMechanic}" IsChecked="{Binding IsNextMechanicTab, Mode=TwoWay}" Content="{markups:Translate NextMechanic_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.WorldBosses}" IsChecked="{Binding IsWorldBossesTab, Mode=TwoWay}" Content="{markups:Translate WorldBosses_Title}" />
+                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.BattleRoyale}" IsChecked="{Binding IsBattleRoyaleTab, Mode=TwoWay}" Content="{markups:Translate BattleRoyale_Title}" />
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
                 <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
@@ -171,7 +173,8 @@
             <Panel x:Name="Pages">
                 <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, the direction
                      arrows (also in the group frame's tab), whether your position glides to each update (also in the map's
-                     tab), how training dummy pulls run, and the frames that take clicks without focus. -->
+                     tab), whether the group frame learns which debuffs can be removed (also in its tab), how training dummy
+                     pulls run, and the frames that take clicks without focus. -->
                 <StackPanel IsVisible="{Binding IsGeneralTab}">
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="LanguageMenuItem"
@@ -197,6 +200,8 @@
                                   ToolTip.Tip="{markups:Translate Settings_MainMetricVisibility_OverhealingTip}" />
                     </Menu>
                     <Menu x:Name="GeneralPositionMenu" Classes="SettingsMenu" />
+                    <!-- The group frame's, gone with its feature. -->
+                    <Menu x:Name="GeneralDebuffsMenu" Classes="SettingsMenu" IsVisible="{Binding GroupFrameFeatureEnabled}" />
 
                     <TextBlock Classes="SettingsSection"
                                Text="{markups:Translate Settings_TrainingDummies}"
@@ -673,6 +678,19 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate NextMechanic_Title}" />
                         <Menu x:Name="VisualsNextMechanicMenu" Classes="SettingsMenu" />
                     </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding WorldBossesEnabled}" IsVisible="{Binding WorldBossesFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate WorldBosses_Title}" />
+                        <Menu x:Name="VisualsWorldBossesMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding BattleRoyaleEnabled}" IsVisible="{Binding BattleRoyaleFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate BattleRoyale_Title}" />
+                        <Menu x:Name="VisualsBattleRoyaleMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <!-- The leader board goes with the battle royale's switch. -->
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding LeaderBoardEnabled}" IsVisible="{Binding BattleRoyaleFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate LeaderBoard_Title}" />
+                        <Menu x:Name="VisualsLeaderBoardMenu" Classes="SettingsMenu" />
+                    </StackPanel>
                     <!-- The player recap goes with the player history's switch. -->
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerRecapEnabled}" IsVisible="{Binding PlayerHistoryFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerRecap_Title}" />
@@ -710,6 +728,10 @@
                     <StackPanel Classes="FrameSettings" IsEnabled="{Binding PlayerListEnabled}" IsVisible="{Binding PlayerListFeatureEnabled}">
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate PlayerList_Title}" />
                         <Menu x:Name="AudioPlayerListMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding WorldBossesEnabled}" IsVisible="{Binding WorldBossesFeatureEnabled}">
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate WorldBosses_Title}" />
+                        <Menu x:Name="AudioWorldBossesMenu" Classes="SettingsMenu" />
                     </StackPanel>
                 </StackPanel>
 
@@ -918,6 +940,34 @@
                         <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
                         <Menu x:Name="NextMechanicVisualsMenu" Classes="SettingsMenu" />
                         <ContentControl x:Name="BossAttacksHost" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- The frame "World bosses": how the overlay knows their times, on or off, how long before a boss comes its notice
+                     begins and with which sound, then its Visuals, then the bosses: when each comes, and its two ticks (at hand
+                     with the frame off too: the times are worth a look without it). -->
+                <StackPanel IsVisible="{Binding IsWorldBossesTab}">
+                    <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_WorldBosses_Hint}" />
+                    <Menu x:Name="WorldBossesEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding WorldBossesEnabled}">
+                        <Menu x:Name="WorldBossesMenu" Classes="SettingsMenu" />
+                        <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabVisuals}" />
+                        <Menu x:Name="WorldBossesVisualsMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <ContentControl x:Name="WorldBossesHost" />
+                </StackPanel>
+                <!-- The frames "Battle royale" and "Leader board", one tab for both, which both gears open: of each what it shows, on
+                     or off, how many players the leader board lists, and its size and opacity. -->
+                <StackPanel IsVisible="{Binding IsBattleRoyaleTab}">
+                    <TextBlock Classes="SettingsHint" Margin="12,10,12,6" Text="{markups:Translate Settings_BattleRoyale_Hint}" />
+                    <Menu x:Name="BattleRoyaleEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding BattleRoyaleEnabled}">
+                        <Menu x:Name="BattleRoyaleMenu" Classes="SettingsMenu" />
+                    </StackPanel>
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate LeaderBoard_Title}" />
+                    <TextBlock Classes="SettingsHint" Text="{markups:Translate Settings_LeaderBoard_Hint}" />
+                    <Menu x:Name="LeaderBoardEnableMenu" Classes="SettingsMenu" />
+                    <StackPanel Classes="FrameSettings" IsEnabled="{Binding LeaderBoardEnabled}">
+                        <Menu x:Name="LeaderBoardMenu" Classes="SettingsMenu" />
                     </StackPanel>
                 </StackPanel>
                 <!-- The library opens with lookups off too, so nothing here fades. The lookups come first, the pause between

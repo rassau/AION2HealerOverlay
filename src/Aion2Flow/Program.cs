@@ -142,6 +142,7 @@ internal static class Program
         services.AddSingleton<LocalizationService>();
         // Read once the frame "Next mechanic" or its settings first ask for it.
         services.AddSingleton(provider => BossMechanics.Load(provider.GetRequiredService<GameResourceService>(), provider.GetRequiredService<SettingsService>()));
+        services.AddSingleton<WorldBossesViewModel>();
         services.AddSingleton<PlayerNameDisplayService>();
         services.AddSingleton<UiScaleService>();
         services.AddSingleton<AppUpdateService>();

@@ -141,6 +141,10 @@ internal static class PacketCombatHandler
             return context.MarkParsed();
         }
 
+        // The Abyss Outland's poison on you.
+        if (parsed.TailSkillCodeRaw is >= 5_009_000 and <= 5_009_008 && parsed.TargetId == context.LocalPlayerId)
+            Outland.Poisoned(parsed.Damage, context.ServerNowMilliseconds);
+
         var observation = new CombatWireObservation
         {
             SkillCode = parsed.TailSkillCodeRaw,

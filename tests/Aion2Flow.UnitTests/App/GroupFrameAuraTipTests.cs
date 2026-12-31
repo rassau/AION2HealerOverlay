@@ -100,6 +100,43 @@ public sealed class GroupFrameAuraTipTests
         });
     }
 
+    // The violet frame marks a member with a debuff a heal can take off (build 162, the user's wish, 31 Dec 2026), or with one no heal has
+    // been tried on yet, also without an end, as what a dungeon puts on everyone (build 163). After a Radiant Recovery that took nothing
+    // off neither can be taken off: the frame goes at once, the icons stay, it's kept in the settings, and the next start knows it.
+    [Fact]
+    public void The_Violet_Frame_Is_For_Debuffs_A_Heal_Can_Take_Off()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            const int Dungeon = 999_000_001, Curse = 999_000_002;
+            var language = new LanguageService();
+            language.SetLanguage(LanguageService.English);
+            using var party = Party.Create(language);
+            Assert.True(party.Settings.GroupFrameLearnDebuffs);
+            Assert.Equal((true, $"{Dungeon}"), Violet(party, (Dungeon, ushort.MaxValue)));
+            Assert.Equal((true, $"{Dungeon} {Curse}"), Violet(party, (Curse, 60_000)));
+
+            var at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            party.Sink.AppendCombatWireObservation(Party.Source(at, 0x0438), Me, Tank, new CombatWireObservation { SkillCode = 17_120_050, Damage = 1_000, HitCount = 1, AttemptCount = 1 });
+            party.Sink.AppendNpcHp(Party.Source(at + 400, 0x008D), Tank, 5_000, 10_000);
+            Assert.Equal((false, $"{Dungeon} {Curse}"), Violet(party));
+            Assert.Equal([(Dungeon, false), (Curse, false)], party.Settings.GroupFrameDebuffsLearned.Select(static one => ((int)one.Key, one.Value)).OrderBy(static one => one.Item1));
+
+            using var next = Party.Create(language, learned: party.Settings.GroupFrameDebuffsLearned);
+            Assert.Equal((false, $"{Curse}"), Violet(next, (Curse, 60_000)));
+        });
+
+        // With those debuffs put on the tank too: whether their frame is violet, and their debuffs' icons.
+        static (bool, string) Violet(Party party, params (int Effect, ushort Milliseconds)[] debuffs)
+        {
+            foreach (var (effect, milliseconds) in debuffs)
+                Party.OpenBuff(party.Sink, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Tank, caster: 500, sequence: effect, effect, milliseconds, opensWith: (uint)effect);
+            party.ViewModel.UpdateMembers();
+            var row = party.Row(Tank);
+            return (row.HasDebuff, string.Join(' ', row.Debuffs.Select(static icon => icon.SkillId)));
+        }
+    }
+
     // A member the game sent no HP of on this map yet (b126): their bar shows the HP a group row gave (9,000 of 10,000) in the
     // frame's grey, saying so on hover, with the combat power and gear score their heartbeat sent; their first status row here
     // gives the bar its colour, the power stays. A member nothing is known of shows "–" and no hover text, and your own row
@@ -171,7 +208,7 @@ public sealed class GroupFrameAuraTipTests
     }
 
     // You (Healer A) and another cleric (Healer B), both at level 21 of the buff by their digital twins: yours on the
-    // tank, theirs (unless left out) on you.
+    // tank, theirs (unless left out) on you. learned: which debuffs a heal can take off, as the settings have it from before.
     private sealed class Party : IDisposable
     {
         private readonly LocalizationService _localization;
@@ -198,7 +235,7 @@ public sealed class GroupFrameAuraTipTests
         // The capture's scene, as the frames parsed into it reach it.
         public IRuntimeObservationSink Sink { get; }
 
-        public static Party Create(LanguageService language, bool theirBuff = true, bool scroll = false)
+        public static Party Create(LanguageService language, bool theirBuff = true, bool scroll = false, Dictionary<uint, bool>? learned = null)
         {
             CombatResourceRegistry.EnsureCombatResources();
             var localization = new LocalizationService(language);
@@ -207,6 +244,7 @@ public sealed class GroupFrameAuraTipTests
             var uiScale = new UiScaleService(settingsService);
             var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
                 new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService()) { GroupFrameShowOtherBuffs = true };
+            settings.GroupFrameDebuffsLearned = learned ?? [];
             var twins = new DigitalTwinService();
             twins.Preload([Twin("Healer A"), Twin("Healer B")]);
 
@@ -256,9 +294,9 @@ public sealed class GroupFrameAuraTipTests
         private static DigitalTwin Twin(string name) =>
             new(name, 1301, "Server", "Cleric", 45, 0, 0, DateTimeOffset.UnixEpoch, [], [], [new TwinSkill(Buff / 10_000 * 10_000, "Buff", 21, "Passive", true)], [], [], []);
 
-        private static void OpenBuff(IRuntimeObservationSink sink, long at, int target, int caster, int sequence, int effect = Buff) =>
-            sink.RegisterObservation2A38(Source(at, 0x2A38), target, 1, 19, sequence, 0, 60_000, 0, 0, 0, caster, 1, ResourceEffectRef.FromRaw((uint)effect), 0, 0, 0);
+        public static void OpenBuff(IRuntimeObservationSink sink, long at, int target, int caster, int sequence, int effect = Buff, ushort milliseconds = 60_000, uint opensWith = 0) =>
+            sink.RegisterObservation2A38(Source(at, 0x2A38), target, 1, 19, sequence, opensWith, milliseconds, 0, 0, 0, caster, 1, ResourceEffectRef.FromRaw((uint)effect), 0, 0, 0);
 
-        private static PacketObservationSource Source(long at, ushort opcode, long sequence = 0) => new(at, 0, opcode, 0, sequence, default);
+        public static PacketObservationSource Source(long at, ushort opcode, long sequence = 0) => new(at, 0, opcode, 0, sequence, default);
     }
 }

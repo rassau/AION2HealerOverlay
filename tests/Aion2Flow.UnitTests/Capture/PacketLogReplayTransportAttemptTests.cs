@@ -410,11 +410,11 @@ public sealed class PacketLogReplayTransportAttemptTests
     private static byte[] Build3336Frame(int playerId, string nickname)
     {
         var nicknameBytes = Encoding.UTF8.GetBytes(nickname);
-        var body = new byte[12 + nicknameBytes.Length];
+        var body = new byte[14 + nicknameBytes.Length];
         var offset = 0;
         body[offset++] = (byte)playerId;
         body[offset++] = 0x5f;
-        body[offset++] = 0;
+        offset += 3;
         body[offset++] = 0x37;
         body[offset++] = (byte)nicknameBytes.Length;
         nicknameBytes.CopyTo(body.AsSpan(offset));

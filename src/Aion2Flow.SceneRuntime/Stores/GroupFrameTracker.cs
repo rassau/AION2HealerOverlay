@@ -26,15 +26,16 @@ public readonly record struct GroupFrameMember(int EntityId, string Nickname, bo
 // summon's, its owner), 0 for an NPC's or one the overlay doesn't know as a player. FromItem: a scroll's, food's, potion's or
 // other used-up item's (the game data's Item category, scrolls 221xxxx and food 270xxxx among them), not a Theostone's
 // (300xxxx, Item too, but a weapon proc; an enemy's Theostone debuff on a member, such as Khrudgelmir's Silence, is a debuff
-// by its label).
-public readonly record struct GroupFrameAura(int TargetEntityId, int SkillId, GroupFrameAuraKind Kind, long? ExpiresAtMilliseconds, int CasterEntityId = 0, bool FromItem = false);
+// by its label). Removable: a debuff a heal can take off, or one nobody has seen a heal try yet (DebuffRemoval).
+public readonly record struct GroupFrameAura(int TargetEntityId, int SkillId, GroupFrameAuraKind Kind, long? ExpiresAtMilliseconds, int CasterEntityId = 0, bool FromItem = false,
+    bool Removable = false);
 
 // One shield on a member with what's left of it; it ends with its aura (ExpiresAt null: not known yet, or no end).
 public readonly record struct GroupFrameShield(int TargetEntityId, long Remaining, long? ExpiresAtMilliseconds);
 
 // The local player's party with HP and the auras on them, for the group frame. The scene stores start over on every
 // meter reset; this keeps going. Fed with every journal entry, at its capture time (Unix ms).
-public sealed class GroupFrameTracker
+public sealed class GroupFrameTracker(DebuffRemoval removal)
 {
     // Party status (0x1B92; force status 0x2B96) re-sends HP about once a second and often still shows it from before
     // a heal, while 0x008D comes on every change as long as the member is in sight. So status HP waits this long.
@@ -63,13 +64,22 @@ public sealed class GroupFrameTracker
     private readonly Dictionary<int, Vital> _vitals = [];
     private readonly Dictionary<int, PartySighting> _party = [];
     private readonly AuraStore _auras = new();
-    // Who put each aura on, with which skill: a refresh (0x2B38) overwrites both in the store, the origin with an id
-    // that is no entity.
+    // Who put each aura on, with which skill, and its effect: a refresh (0x2B38) overwrites the first two in the store, the
+    // origin with an id that is no entity.
     private readonly Dictionary<AuraInstanceKey, AuraOpener> _openers = [];
+    // The heals that landed on a player with debuffs on, by the player, until it's clear what they took off (DebuffRemoval).
+    private readonly Dictionary<int, WatchedHeal> _heals = [];
+    // The entry since which this has seen every effect: with Boss battles only the scene leaves them out while no pull records, a frame
+    // opened again passes over what came long before, and the capture can lose some of the game's messages. And the entry with which
+    // each player last came into sight: out of it the game doesn't tell what ends on them. A debuff from before either may be gone, so
+    // a heal decides nothing about it.
+    private long _unbrokenFrom;
+    private long _nextOrdinal;
+    private readonly Dictionary<int, long> _inSightFrom = [];
     private readonly HashSet<int> _members = [];
     private readonly List<AuraInstanceState> _activeAuras = [];
-    // The game data's buff or debuff per opener effect (IsDebuff), looked up once each, as the skill monitor's: it never
-    // changes after the first load.
+    // The game data's buff or debuff per effect (LabelOf), looked up once each, as the skill monitor's: it never changes after
+    // the first load.
     private readonly Dictionary<uint, AuraDisposition> _dispositions = [];
     private readonly Dictionary<PeriodicPoolKey, ShieldPool> _shieldPools = [];
     // When the latest aura of each skill on a member ends (long.MaxValue: no end).
@@ -84,9 +94,17 @@ public sealed class GroupFrameTracker
     private long _rosterSequence = -1;
     private long _nextPruneAt;
 
-    // playerOf: the player behind an entity (see CopyAurasTo), to tell a player's heal from a hit.
-    public void Apply(ObservedEventEntry entry, long atMilliseconds, Func<int, int>? playerOf = null)
+    // missedBefore: the entry before which the scene last left an effect out, 0 if it never did. playerOf and isHostile: see CopyAurasTo.
+    public void Apply(ObservedEventEntry entry, long atMilliseconds, long missedBefore, Func<int, int> playerOf, Func<int, bool> isHostile)
     {
+        var ordinal = entry.Stamp.ObservationOrdinal;
+        // The first entry after messages the capture lost, or of another connection.
+        var broken = ordinal != _nextOrdinal || entry.Domain == ObservedEventDomain.Scene && entry.Scene.Kind == SceneObservationKind.TransportStreamActivated;
+        _unbrokenFrom = Math.Max(broken ? ordinal : _unbrokenFrom, missedBefore);
+        _nextOrdinal = ordinal + 1;
+        if (_heals.Count > 0)
+            JudgeHeals(atMilliseconds);
+
         switch (entry.Domain)
         {
             case ObservedEventDomain.EntityVital:
@@ -106,9 +124,15 @@ public sealed class GroupFrameTracker
                 if (_bossTarget == 0)
                     _aims.Clear();
                 break;
+            case ObservedEventDomain.State when entry.State.StateCode == StateCodes.PlayerIdentity && entry.Opcode == 0x4536:
+                _inSightFrom[entry.State.EntityId] = ordinal;
+                break;
             case ObservedEventDomain.Aura:
                 var transition = _auras.Apply(in entry.Aura, atMilliseconds, entry.Stamp.ObservationOrdinal);
-                RememberOpener(in transition);
+                // Any end, also of an effect this never saw put on: it was there before they came into sight, or before the pull.
+                if (removal.Learns && entry.Aura.Kind == AuraObservationKind.Result)
+                    LearnFromEnd(in entry.Aura, playerOf, isHostile);
+                RememberOpener(in transition, entry.Aura.HeadCode);
                 FollowShieldAura(in transition);
                 break;
             case ObservedEventDomain.Action:
@@ -118,6 +142,8 @@ public sealed class GroupFrameTracker
                 // A 0x0238 cast names its target in ChainId; flag 2 marks the aimed ones (attacks, targeted spells).
                 if (entry.Opcode == 0x0238 && entry.Combat.Flag == 2 && entry.Combat.ChainId > 0)
                     _aims[entry.SourceEntityId] = (entry.Combat.ChainId, atMilliseconds);
+                if (removal.Learns && entry.Opcode == 0x0438 && DebuffRemoval.TakesOff(entry.Combat.SkillCode))
+                    WatchHeal(entry.TargetEntityId, entry.Combat.SkillCode, atMilliseconds, playerOf, isHostile);
                 ApplyShieldPool(entry.SourceEntityId, entry.TargetEntityId, in entry.Combat, atMilliseconds, playerOf);
                 break;
             case ObservedEventDomain.Scene when entry.Scene.Kind == SceneObservationKind.MapContextStarted:
@@ -126,6 +152,8 @@ public sealed class GroupFrameTracker
                 _party.Clear();
                 _auras.Clear();
                 _openers.Clear();
+                _heals.Clear();
+                _inSightFrom.Clear();
                 _shieldPools.Clear();
                 _aims.Clear();
                 _bossTarget = 0;
@@ -216,7 +244,7 @@ public sealed class GroupFrameTracker
         _activeAuraSkills.Clear();
         foreach (var aura in _activeAuras)
         {
-            var opener = _openers.TryGetValue(aura.Key, out var known) ? known : new AuraOpener(aura.OriginEntityId, aura.ResourceEffectRef);
+            var opener = _openers.TryGetValue(aura.Key, out var known) ? known : new AuraOpener(aura.OriginEntityId, aura.ResourceEffectRef, 0);
             var skillId = ResolveSkillId(opener.EffectRef, out var category);
             var endsAt = aura.ExpiresAtMilliseconds ?? long.MaxValue;
             if (!_activeAuraSkills.TryGetValue((aura.TargetEntityId, skillId), out var latestEndsAt) || latestEndsAt < endsAt)
@@ -224,9 +252,7 @@ public sealed class GroupFrameTracker
             var origin = opener.OriginEntityId;
             var player = origin > 0 ? playerOf(origin) : 0;
             GroupFrameAuraKind kind;
-            if (category is SkillCategory.Npc or SkillCategory.Abnormal ||
-                category == SkillCategory.Unknown && origin > 0 && player == 0 ||
-                IsDebuff(opener.EffectRef, player, isHostile))
+            if (IsDebuff(in opener, category, player, isHostile))
                 kind = GroupFrameAuraKind.Debuff;
             else if (localPlayerEntityId > 0 && (origin == localPlayerEntityId || player == localPlayerEntityId))
                 kind = GroupFrameAuraKind.Mine;
@@ -239,8 +265,10 @@ public sealed class GroupFrameTracker
             else
                 continue;
 
+            // One nobody has seen a heal try yet counts too, whatever its kind, until a heal decides it (the user's rule, 31 Dec 2026).
+            var removable = kind == GroupFrameAuraKind.Debuff && removal.IsRemovable(opener.EffectId) != false;
             if (skillId > 0)
-                destination.Add(new GroupFrameAura(aura.TargetEntityId, skillId, kind, aura.ExpiresAtMilliseconds, player, category is SkillCategory.Item or SkillCategory.Food && skillId / 10_000 != 300));
+                destination.Add(new GroupFrameAura(aura.TargetEntityId, skillId, kind, aura.ExpiresAtMilliseconds, player, category is SkillCategory.Item or SkillCategory.Food && skillId / 10_000 != 300, removable));
         }
 
         _shields.Clear();
@@ -325,7 +353,7 @@ public sealed class GroupFrameTracker
 
     // The game hardly ever says what's left of a shield, but the hits carry the full damage before it: direct hits wear
     // the shields down, the oldest first. Damage over time goes straight to HP.
-    private void AbsorbDirectHit(int sourceId, int targetId, in CombatWireObservation observation, Func<int, int>? playerOf)
+    private void AbsorbDirectHit(int sourceId, int targetId, in CombatWireObservation observation, Func<int, int> playerOf)
     {
         if (observation.Damage <= 0 || sourceId == targetId || observation.ResourceKind != CombatResourceKind.Unknown ||
             (observation.Modifiers & (DamageModifiers.Evade | DamageModifiers.Invincible)) != 0 || !HasShieldLeft(targetId))
@@ -336,7 +364,7 @@ public sealed class GroupFrameTracker
         // Heals and shields are direct values too, and so is what a player's skill does that the game data doesn't call
         // damage (Benevolence sends 20,000 that is no hit).
         var evidence = CombatSemanticEvidenceResolver.Evaluate(in observation);
-        if (evidence.Candidate is { } candidate ? candidate.Metric != CombatMetricKind.Damage : playerOf?.Invoke(sourceId) > 0)
+        if (evidence.Candidate is { } candidate ? candidate.Metric != CombatMetricKind.Damage : playerOf(sourceId) > 0)
             return;
 
         var damage = observation.Damage;
@@ -372,7 +400,7 @@ public sealed class GroupFrameTracker
     // What's left of the shields on a member, as of the last CopyAurasTo.
     public long GetShield(int entityId) => _shields.GetValueOrDefault(entityId);
 
-    private void ApplyShieldPool(int sourceId, int targetId, in CombatWireObservation observation, long atMilliseconds, Func<int, int>? playerOf)
+    private void ApplyShieldPool(int sourceId, int targetId, in CombatWireObservation observation, long atMilliseconds, Func<int, int> playerOf)
     {
         if (targetId <= 0)
             return;
@@ -417,12 +445,70 @@ public sealed class GroupFrameTracker
         }
     }
 
-    private void RememberOpener(in AuraLifecycleTransition transition)
+    private void RememberOpener(in AuraLifecycleTransition transition, uint effectId)
     {
         if (transition.HasPreviousState)
             _openers.Remove(transition.PreviousState.Key);
         if (transition.Kind == AuraLifecycleEventKind.Open)
-            _openers[transition.State.Key] = new AuraOpener(transition.State.OriginEntityId, transition.State.ResourceEffectRef);
+            _openers[transition.State.Key] = new AuraOpener(transition.State.OriginEntityId, transition.State.ResourceEffectRef, effectId);
+    }
+
+    // A heal that takes debuffs off has landed: the debuffs it found on the player, unless another one is still being watched there (one
+    // cast's records come in two steps).
+    private void WatchHeal(int targetId, int skillCode, long atMilliseconds, Func<int, int> playerOf, Func<int, bool> isHostile)
+    {
+        if (_heals.ContainsKey(targetId) || playerOf(targetId) != targetId)
+            return;
+
+        _auras.CopyActiveAurasTo(targetId, atMilliseconds, _activeAuras);
+        List<(AuraInstanceKey Key, uint EffectId)> debuffs = [];
+        foreach (var aura in _activeAuras)
+        {
+            if (_openers.TryGetValue(aura.Key, out var opener) && IsDebuffOn(targetId, in opener, playerOf, isHostile))
+                debuffs.Add((aura.Key, opener.EffectId));
+        }
+
+        if (debuffs.Count > 0)
+            _heals.Add(targetId, new WatchedHeal(atMilliseconds, DebuffRemoval.TakesAll(skillCode), debuffs));
+    }
+
+    // An effect on a player has ended: a healer's skill took it off, or they died with it (nothing to learn from what's left then).
+    private void LearnFromEnd(in AuraObservation end, Func<int, int> playerOf, Func<int, bool> isHostile)
+    {
+        if (end.ResultCode == 19)
+        {
+            _heals.Remove(end.EntityId);
+        }
+        else if (end is { ResultCode: 11, StateCode: 7 } && DebuffRemoval.IsHealers(end.ResultDetailValue0))
+        {
+            if (_heals.TryGetValue(end.EntityId, out var heal))
+                heal.TookOff = true;
+            if (_openers.TryGetValue(new AuraInstanceKey(end.EntityId, end.InstanceSequenceId), out var opener) && IsDebuffOn(end.EntityId, in opener, playerOf, isHostile))
+                removal.Learn(opener.EffectId, removable: true);
+        }
+    }
+
+    // What the heals left on the players, once all they do has come.
+    // ponytail: one that lands on a player who has just left sight decides too, though what it took off isn't told then: 10 of 45,764 in
+    // 91 recordings, none on anyone with a debuff. Journal the leave (0x4736) if that ever teaches something wrong.
+    private void JudgeHeals(long atMilliseconds)
+    {
+        foreach (var (playerId, heal) in _heals)
+        {
+            if (atMilliseconds - heal.At <= DebuffRemoval.JudgeAfterMilliseconds)
+                continue;
+
+            _heals.Remove(playerId);
+            if (!removal.Learns || heal.TookOff && !heal.TakesAll)
+                continue;
+
+            var seenFrom = Math.Max(_unbrokenFrom, _inSightFrom.GetValueOrDefault(playerId));
+            foreach (var (key, effectId) in heal.Debuffs)
+            {
+                if (_auras.TryGet(key, out var aura) && aura.OpenObservationOrdinal >= seenFrom && aura.IsActiveAt(atMilliseconds))
+                    removal.Learn(effectId, removable: false);
+            }
+        }
     }
 
     private void ApplyVital(in EntityVitalObservation observation, ushort opcode, long atMilliseconds)
@@ -520,19 +606,43 @@ public sealed class GroupFrameTracker
         return skillId;
     }
 
-    // A debuff by the game data's label of the opener's effect, whoever opened it; where it labels both or neither, one from
-    // a player (or a player's summon) who fought you or your group on this map. No faction, and no exception for a player's
-    // own: of 211,796 auras players had from themselves or their summons in 68 recordings and 45 histories, the 5 labelled
-    // a debuff were enemies' taken for a member's summons.
-    private bool IsDebuff(ResourceEffectRef effect, int player, Func<int, bool> isHostile)
+    // For what a heal does to anyone, enemies too: there an enemy's effect that's labelled both or neither isn't a debuff.
+    private bool IsDebuffOn(int targetId, in AuraOpener opener, Func<int, int> playerOf, Func<int, bool> isHostile)
+    {
+        ResolveSkillId(opener.EffectRef, out var category);
+        return IsDebuff(in opener, category, opener.OriginEntityId > 0 ? playerOf(opener.OriginEntityId) : 0, isHostile(targetId) ? static _ => false : isHostile);
+    }
+
+    // As CopyAurasTo says. A debuff by the game data's label of the opener's effect, whoever opened it; where it labels both or
+    // neither, one from a player (or a player's summon) who fought you or your group on this map. No faction, and no exception for
+    // a player's own: of 211,796 auras players had from themselves or their summons in 68 recordings and 45 histories, the 5
+    // labelled a debuff were enemies' taken for a member's summons.
+    private bool IsDebuff(in AuraOpener opener, SkillCategory category, int player, Func<int, bool> isHostile)
+    {
+        if (category is SkillCategory.Npc or SkillCategory.Abnormal || category == SkillCategory.Unknown && opener.OriginEntityId > 0 && player == 0)
+            return true;
+
+        var label = LabelOf(opener.EffectRef);
+        return label == AuraDisposition.Debuff || label == AuraDisposition.Unknown && player > 0 && isHostile(player);
+    }
+
+    private AuraDisposition LabelOf(ResourceEffectRef effect)
     {
         if (!_dispositions.TryGetValue(effect.RawId, out var disposition))
             _dispositions.Add(effect.RawId, disposition = AuraSemanticEvidenceResolver.ResolveDisposition(effect));
 
-        return disposition == AuraDisposition.Debuff || disposition == AuraDisposition.Unknown && player > 0 && isHostile(player);
+        return disposition;
     }
 
-    private readonly record struct AuraOpener(int OriginEntityId, ResourceEffectRef EffectRef);
+    private readonly record struct AuraOpener(int OriginEntityId, ResourceEffectRef EffectRef, uint EffectId);
+
+    private sealed class WatchedHeal(long at, bool takesAll, List<(AuraInstanceKey Key, uint EffectId)> debuffs)
+    {
+        public long At { get; } = at;
+        public bool TakesAll { get; } = takesAll;
+        public List<(AuraInstanceKey Key, uint EffectId)> Debuffs { get; } = debuffs;
+        public bool TookOff { get; set; }
+    }
 
     private sealed class ShieldPool(int targetEntityId, int casterEntityId, int skillId, int chainId, long remaining, long grantedAt)
     {

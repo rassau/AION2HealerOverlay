@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             x:Class="Cloris.Aion2Flow.Views.WorldBossListView"
+             x:DataType="vm:WorldBossesViewModel">
+    <!-- Styled by SettingsWindow's OverlayTheme and SettingsFlyoutView, on whose page it stands; the setters below find their
+         brushes there (DynamicResource). -->
+    <UserControl.Styles>
+        <Style Selector="Grid.WorldBossLine TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.Text}" />
+            <Setter Property="FontSize" Value="{DynamicResource AppFontSize.Body}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- One that's up in green, as in the frame. -->
+        <Style Selector="Grid.WorldBossLine.up TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.DpsCheckAheadText}" />
+        </Style>
+
+        <Style Selector="TextBlock.WorldBossCaption">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayBrush.TextMuted}" />
+            <Setter Property="FontSize" Value="{DynamicResource AppFontSize.Caption}" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <TextBlock Classes="SettingsSection" Text="{markups:Translate WorldBosses_List}" />
+        <TextBlock Classes="SettingsHint" Text="{markups:Translate WorldBosses_ListHint}" />
+        <!-- The maps, one below the other; in each its bosses: name, when it comes, how long until then, and its two ticks. -->
+        <ItemsControl ItemsSource="{Binding Regions}" Margin="12,0,12,8">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WorldBossRegion">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,76,64,56,56" ColumnSpacing="4" Margin="0,8,0,2">
+                            <TextBlock Classes="SettingsRowLabel" TextWrapping="Wrap" Text="{Binding Name}" />
+                            <TextBlock Grid.Column="1" Classes="WorldBossCaption" TextAlignment="Right" Text="{markups:Translate WorldBosses_Time}" />
+                            <TextBlock Grid.Column="2" Classes="WorldBossCaption" TextAlignment="Right" Text="{markups:Translate WorldBosses_Left}" />
+                            <TextBlock Grid.Column="3" Classes="WorldBossCaption" TextAlignment="Center" Text="{markups:Translate WorldBosses_Notify}" />
+                            <TextBlock Grid.Column="4" Classes="WorldBossCaption" TextAlignment="Center" Text="{markups:Translate WorldBosses_Always}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WorldBossRow">
+                                    <!-- The hover text on the whole row; each box has its own. -->
+                                    <Grid Classes="WorldBossLine"
+                                          Classes.up="{Binding IsUp}"
+                                          ColumnDefinitions="*,76,64,56,56"
+                                          ColumnSpacing="4"
+                                          MinHeight="24"
+                                          Background="Transparent"
+                                          ToolTip.Tip="{Binding Tip}">
+                                        <TextBlock Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding Time}" />
+                                        <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding Left}" />
+                                        <CheckBox Grid.Column="3"
+                                                  HorizontalAlignment="Center"
+                                                  IsChecked="{Binding Notify, Mode=TwoWay}"
+                                                  ToolTip.Tip="{markups:Translate WorldBosses_NotifyTip}" />
+                                        <CheckBox Grid.Column="4"
+                                                  HorizontalAlignment="Center"
+                                                  IsChecked="{Binding Always, Mode=TwoWay}"
+                                                  ToolTip.Tip="{markups:Translate WorldBosses_AlwaysTip}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

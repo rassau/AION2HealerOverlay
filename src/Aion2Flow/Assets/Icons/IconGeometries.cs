@@ -66,6 +66,11 @@ internal sealed class IconGeometries : ResourceDictionary
         Add("grid-3x3", Geometry("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M3 15h18M9 3v18M15 3v18"));
         // The frame "Next mechanic" (Lucide's list-ordered), build 154.
         Add("list-ordered", Geometry("M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"));
+        // The frame "World bosses" (Lucide's alarm-clock), build 159.
+        Add("alarm-clock", Geometry("M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 9v4l2 2M5 3 2 6M22 6l-3-3M6.38 18.7 4 21M17.64 18.67 20 21"));
+        // The frames "Battle royale" (Lucide's swords) and "Leader board" (Lucide's crown), build 160.
+        Add("swords", Geometry("M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"));
+        Add("crown", Geometry("M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14"));
         // The rotation explorer (the meter's navigation): a shared opener, a root and one cast, then two branches, read left
         // to right like its plane.
         Add("rotation-tree", Geometry("M1 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM8 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM5 12h3M12 12C15.5 12 15.5 5 19 5M12 12C15.5 12 15.5 19 19 19M19 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM19 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"));

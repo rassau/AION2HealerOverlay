@@ -48,7 +48,7 @@ internal static partial class ResourcePackReader
             language,
             skillNames,
             ReadIntStringMap(RequireSection(sections, SectionId.NpcCatalogNames)),
-            ReadUIntStringMap(RequireSection(sections, SectionId.MapNames)),
+            ReadMapNames(language, RequireSection(sections, SectionId.MapNames)),
             ReadServerNames(RequireSection(sections, SectionId.ServerNames)));
     }
 
@@ -57,7 +57,7 @@ internal static partial class ResourcePackReader
     {
         var entry = ResourcePackManifest.GetLocale(language);
         var payload = LoadPackPayload(entry.ResourceName, ResourcePackDecoder.LocalePackKind, entry.UncompressedLength, entry.Checksum);
-        return ReadUIntStringMap(RequireSection(ReadSections(payload), SectionId.MapNames)).Keys.ToFrozenSet();
+        return ReadMapNames(language, RequireSection(ReadSections(payload), SectionId.MapNames)).Keys.ToFrozenSet();
     }
 
     private static byte[] LoadPackPayload(string resourceName, byte expectedKind, int expectedUncompressedLength, ulong expectedChecksum)
@@ -224,7 +224,8 @@ internal static partial class ResourcePackReader
         return result;
     }
 
-    private static FrozenDictionary<uint, string> ReadUIntStringMap(ResourcePackSection section)
+    // With those the packs lack.
+    private static FrozenDictionary<uint, string> ReadMapNames(string language, ResourcePackSection section)
     {
         var cursor = section.Payload.Span;
         var count = section.Count;
@@ -235,6 +236,7 @@ internal static partial class ResourcePackReader
         }
 
         RequireFullyRead(cursor);
+        MapAdditions.Apply(language, result);
         return result.ToFrozenDictionary();
     }
 

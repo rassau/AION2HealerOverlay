@@ -37,11 +37,12 @@ The meter's title bar is the overlay's navigation (the picture uses made-up char
 Newer than the picture: the pet farming frame's button (a paw), the map frame's (a folded map), the PvP death recap's
 (a tombstone), Players in sight's (radio waves: a dot between two pairs of arcs), the MVP frame's (a trophy), the
 player recap's (a person with a tick), the centre line's (a vertical line between two arrows: it shows a thin vertical
-line through the middle of the game's screen, on top of the game, the mouse going through it), Ludra's Trial's (a square
-cut into nine) and Next mechanic's (a numbered list) follow 6; the player history's button (a book with a person) and the
-rotation explorer's (a small tree) follow 7. The gear (the settings) and the hand, which the picture shows at the bottom
-bar's left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's old place holds the
-grip that sets how wide the meter is and how tall it may grow (see "Meter" below).
+line through the middle of the game's screen, on top of the game, the mouse going through it), Ludra's Trial's (a
+square cut into nine), Next mechanic's (a numbered list), World bosses' (an alarm clock), Battle royale's (two crossed
+swords) and the leader board's (a crown) follow 6; the player history's button (a book with a person) and the rotation
+explorer's (a small tree) follow 7. The gear (the settings) and the hand, which the picture shows at the bottom bar's
+left and right ends, now sit between 9 and 10, the gear first, as on every frame; the hand's old place holds the grip
+that sets how wide the meter is and how tall it may grow (see "Meter" below).
 
 It is a modified version of [**Aion2Flow**](https://github.com/cloris-chan/Aion2Flow) by cloris-chan and, like it,
 licensed under the [GNU GPL v3](./LICENSE.txt). The meter itself and everything listed under "From Aion2Flow" below is
@@ -73,6 +74,12 @@ Turned on under Settings → **Group frame**:
 - A red frame around whoever the boss is targeting, a warning when it's you, and an optional alert sound: a built-in
   one (the chime, a knock, a blip, a triple blip, a pling or one of two sonars) or your own clip, cut from any sound or
   video file.
+- A violet frame around whoever has a debuff that a heal can remove; the debuff icons show every debuff. The game
+  doesn't say which ones can be removed, so the overlay learns it from what the healers' skills do: a debuff one of
+  them removed can be removed, one that's still there after Absolution, or after a Radiant Recovery or Recuperation
+  that removed none, can't. A debuff it doesn't know yet turns the frame on too, until a heal has shown which it is.
+  It starts with over 300 debuffs known from recorded fights. **Learn which debuffs can be removed** (Settings →
+  General, also in this tab) turns the learning off; what it learned so far still counts.
 - Deaths per boss fight, each member's class icon at the start of their HP bar, and a side (left, right or off) and an
   opacity for each part of a row; a grip under the HP bars sets how wide and how tall they are.
 - A loot bag on the title line: green once your share of the boss is enough for its loot, yellow while your share so
@@ -264,32 +271,34 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 
 - The meter's title bar (pictured at the top) turns the group frame, the skill monitor, the fight graphs, the Hidden
   Cubes, the pet farming frame, the map frame, the PvP death recap, Players in sight, the MVP frame, the player recap,
-  Ludra's Trial and Next mechanic on or off, and opens the digital twin library, the player history and the rotation
-  explorer.
+  Ludra's Trial, Next mechanic, World bosses, Battle royale and the leader board on or off, and opens the digital twin
+  library, the player history and the rotation explorer.
 - Each of those features has a switch at the top of its settings tab, **Enabled** or **Disabled** (the player
-  history's covers the player recap too; the meter has none). Disabled, its button leaves the title bar and it closes,
-  it does no work in the background, scenes, workflows and the tutorial leave it alone, and its tab shows only the
-  switch; its settings stay for when you enable it again. A new install starts with the skill monitor, the PvP death
-  recap, Players in sight, the MVP frame, the twin library and the rotation explorer disabled, and the map on **Auto**:
-  enabled while you play a Cleric or a Chanter (until the overlay knows your class, the one you played last). An
-  update keeps everything enabled.
+  history's covers the player recap too, battle royale's the leader board; the meter has none). Disabled, its button
+  leaves the title bar and it closes, it does no work in the background, scenes, workflows and the tutorial leave it
+  alone, and its tab shows only the switch; its settings stay for when you enable it again. A new install starts with
+  the skill monitor, the PvP death recap, Players in sight, the MVP frame, the twin library and the rotation explorer
+  disabled, and the map on **Auto**: enabled while you play a Cleric or a Chanter (until the overlay knows your class,
+  the one you played last). An update keeps everything enabled.
 - Every frame has an eye that minimizes it to its title line, a cross that turns it off, left of the eye a hand that
   switches whether it takes clicks while the game has focus (**Clickable without focus**) and left of the hand a gear
-  that opens its tab of the settings (the player recap's and the player history's open the one tab they share); the
-  meter has its gear and hand there too. With **Title line always clickable** (on for the meter at first) a frame's
-  title line takes clicks then anyway, to give the overlay focus. Ludra's Trial and Next mechanic have no hand and
-  neither of these two settings: they never take clicks while the game has focus. A click on the title line minimizes the
-  frame while the overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it
-  brings them all back (Settings → **Hotkeys**).
+  that opens its tab of the settings (the player recap's and the player history's open the one tab they share, and so
+  do Battle royale's and the leader board's); the meter has its gear and hand there too. With **Title line always
+  clickable** (on for the meter at first) a frame's title line takes clicks then anyway, to give the overlay focus.
+  Ludra's Trial, Next mechanic, World bosses, Battle royale and the leader board have no hand and neither of these two
+  settings: they never take clicks while the game has focus. A click on the title line minimizes the frame while the
+  overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it brings them
+  all back (Settings → **Hotkeys**).
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
   scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**),
-  when you enter a dungeon (the Abyss Corridor too), or when you enter or leave a PvP area: the Abyss, an arena or a
-  battlefield (Settings → **Scenes** and **Workflows**). A scene can close the meter too, which hides it while the
-  overlay runs on (as Settings → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen and
-  another, by its shortcut or a workflow, bring everything back. The meter shows again whenever the overlay starts,
-  and when you start the overlay again while it runs. Scenes leave Ludra's Trial and Next mechanic as they are, so that
-  none turns them off as you enter a raid.
+  when you enter a dungeon (the Abyss Corridor too), when you enter or leave a PvP area (the Abyss, the Abyss Outland,
+  an arena or a battlefield), or when you enter or leave the battle royale map, the Abyss Outland (Settings →
+  **Scenes** and **Workflows**). A scene can close the meter too, which hides it while the overlay runs on (as Settings
+  → **DPS meter** → **DPS meter shown** does), so one scene can clear the screen and another, by its shortcut or a
+  workflow, bring everything back. The meter shows again whenever the overlay starts, and when you start the overlay
+  again while it runs. Scenes leave Ludra's Trial, Next mechanic, World bosses, Battle royale and the leader board as
+  they are, so that none turns them off just when you need them.
 - The skill monitor frames a skill in violet while its debuff is on your target, with the time it has left; in its
   settings, hovering a skill shows what it does.
 - A **tutorial** shows the overlay with a made-up fight: the "?" in the meter's title bar starts it, later Settings →
@@ -312,15 +321,16 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   force in green with a blue ring round the icon, and other players of your side in green if you like, with the same
   arrows when they stand more than 3 m above or below you and, if you like, their Abyss rank in short on the icon, such
   as G, 3★ or 6 (below it, above, beside or on it, as you set; in gold for an enemy of a rank Players in sight alerts
-  you of); a player of your legion gets a green ring round the icon (unless you turn those off; your party and force
-  keep the blue one); never anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the
-  arrows, and how wide the pets' gold rings and the players' green, blue and red rings are). With more players around
-  than **Players shown** (50 at first, 5 to 300), only the highest-ranked show; enemies whose last aimed skill went at
-  you, your party and force and your legion's allies are never left out, drawn over the others, the first named on
-  top. With **Lowest HP on top** (on at first while you play a Cleric) your party is drawn by HP instead, the lowest on
-  top, over the rest of your force; a party member below the **Low HP ring** share of their HP (50 % at first) has a
-  red ring that pulses instead of the blue one. With **Boss battles only** both go by HP during boss fights only, as
-  HP is recorded only then.
+  you of; in the Abyss Outland 12 (18) instead: their level in the match and their gear points); a player of your
+  legion gets a green ring round the icon (unless you turn those off; your party and force keep the blue one); never
+  anyone in stealth (Settings → **Map**, also the size of the icons, the diamonds and the arrows, and how wide the
+  pets' gold rings and the players' green, blue and red rings are). With more players around than **Players shown**
+  (50 at first, 5 to 300), only the highest-ranked show (in the Abyss Outland those of the highest level); enemies
+  whose last aimed skill went at you, your party and force and your legion's allies are never left out, drawn over the
+  others, the first named on top. With **Lowest HP on top** (on at first while you play a Cleric) your party is drawn
+  by HP instead, the lowest on top, over the rest of your force; a party member below the **Low HP ring** share of
+  their HP (50 % at first) has a red ring that pulses instead of the blue one. With **Boss battles only** both go by
+  HP during boss fights only, as HP is recorded only then.
   At Ludra's Trial, when Eternal Ludra splits the floor into 36 squares, the map shows the one safe square in green in
   its true size, with an arrow from you to it, and thin outlines of the others.
   Point at a player's icon to see their name, as Players in sight names them.
@@ -346,17 +356,21 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
 - **Players in sight** (the radio waves in the meter's title bar): the players the game shows you in sight, enemies on
   top and allies below (your party and force left out at first), as many as you set (10 enemies and 5 allies at first,
   up to 30 each), each with their class icon, name, Abyss rank, combat power, share of the damage you took and
-  distance (it needs your own position, as the map does), and a direction arrow if you like. A click on a column's head
-  sorts by it, a second click the other way round; the highest rank first at first. The bar behind a line compares the
-  players' damage on you, full for whoever did you the most, and a line at the bottom adds up all the damage you took,
-  counted as the PvP death recap's **Damage counted** says. A red frame round an enemy's line: their last aimed skill
-  went at you; such an enemy is always listed, up to the number you set, in place of the last listed enemy whose skill
-  didn't. A sound and a line at the top of the frame when an enemy of high rank comes into sight (3★ Officer and up at
-  first; their rank shows in gold), and when an enemy you could see goes into stealth (their class only, never where).
-  Players in stealth are never listed or drawn, and the overlay never follows them. In PvP areas such as the Abyss the
-  game says each player's side; elsewhere a player counts as an enemy by their faction or once they fought you or your
-  group (in battlefields too, though their teams can mix factions, so it can be wrong both ways there). The rank names
-  are our reading of the game's data and not confirmed yet.
+  distance (it needs your own position, as the map does), and a direction arrow if you like. A click on a column's
+  head sorts by it, a second click the other way round; the highest rank first at first. The bar behind a line
+  compares the players' damage on you, full for whoever did you the most, and a line at the bottom adds up all the
+  damage you took, counted as the PvP death recap's **Damage counted** says. A red frame round an enemy's line: their
+  last aimed skill went at you; such an enemy is always listed, up to the number you set, in place of the last listed
+  enemy whose skill didn't. A sound and a line at the top of the frame when an enemy of high rank comes into sight (3★
+  Officer and up at first; their rank shows in gold), and when an enemy you could see goes into stealth (their class
+  only, never where). Players in stealth are never listed or drawn, and the overlay never follows them. In PvP areas
+  such as the Abyss the game says each player's side; elsewhere a player counts as an enemy by their faction or once
+  they fought you or your group (in battlefields too, though their teams can mix factions, so it can be wrong both
+  ways there). The rank names are our reading of the game's data and not confirmed yet. In the Abyss Outland everyone
+  is an enemy, none of them sets off the alert, and the columns for rank and combat power have the player's level in
+  the match, with their gear points in brackets, and their six gear slots instead: weapon, guard, helm, breastplate,
+  greaves and boots, each in the colour of the piece in it, faint while it's empty. A green piece counts 2 points, a
+  blue one 3 and a yellow one 4, so 24 at most.
 - An **MVP** frame (the trophy in the meter's title bar): after each boss fight with you or your party or force in it,
   who of you took the least damage, dealt the most, made the most perfect dodges and traveled the farthest, first place
   large and the next two below, each with their character picture from the game's official website (their class icon
@@ -385,6 +399,51 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   The list below, by kind of dungeon (Expedition, Transcendence, Sanctuary), dungeon and kill order, picks for each boss
   which attacks the frame shows and counts down to, and lets you rename them. New bosses and attacks join it as you meet
   them, and **Export** and **Import** pass your names and ticks on to others.
+- A **World bosses** frame (the alarm clock in the meter's title bar), off at first: when the world bosses come back.
+  Settings → **World bosses** lists the 24 of your side's home map (Altgard for Asmodians, Verteron for Elyos; both
+  are listed until you've been on yours) and those of the lower and the Middle Abyss, each with its spawn time by your
+  PC's clock, the time left and two ticks. **Notify**: some minutes before the boss comes (1 to 60, 5 at first) it
+  shows in the frame in gold, with a sound of your choice, and in green once it's up, until it's killed, or for a few
+  minutes if you aren't on its map. A second reminder with its own time, sound and volume follows shortly before the
+  boss comes (1 minute and the clean sonar at first). **Always**: it's in the frame all the time. The next three
+  bosses to come on your home map are in it all the time too, ticked or not, numbered in the order they come, in gold
+  if you ticked them and in white if not (**Show the next 3 bosses**, on at first). The times come from the game
+  itself, to the second (the overlay asks no website), but only while you're on the bosses' map (the map window
+  needn't be open); the overlay keeps them when you leave and for its next start. Once a boss has come without you
+  there, the game hasn't told its next time: for those that take 6 hours or longer the overlay works it out, for those
+  with 4 hours about 12 hours ahead, marked ≈ and usually right to a few minutes, as they're killed soon after they
+  come; the others show a dash and don't count for the next three. After the weekly maintenance the home map's are all
+  up and their times start anew: they show a dash until you're there again. The Abyss's bosses come at fixed times
+  that go by the artifact siege, which the overlay knows once you've opened the Abyss's entry window. Three events
+  stand in the same list: the Shugo Festival, which opens at every full hour, the Abyss Outland, which opens every
+  half hour from 11:10 to 13:40 and from 20:10 to 23:40 server time, and the Dimensional Invasion, which opens at half
+  past, but not in every hour. The game only tells at that moment whether an invasion opens and which of the three it
+  is, so its notice comes then, and it has no time before. You can join each for 3 minutes. Below its lines the frame
+  has a map of your side's home map with its 24 bosses: the next three with a ring and their number before the time
+  left, gold if you ticked them and white if not, any other boss you ticked in gold with its time, those that are up
+  in green, the rest faint. Under it are the teleport points nearest to the three, each with the number it has in the
+  game and how far the boss is from it. With **Show the next 3 bosses** off, only the next boss you ticked (of all,
+  while none is ticked) has a ring, in gold, the others you ticked are white, green while they're up, and under the
+  map are the next one's name and teleport point. The map opens with the game's own map window and closes about a
+  second after it. The overlay goes by what the game sends for that window, not by the key, so typing in the chat
+  doesn't open it; in the city the game sends nothing for it. The settings can show the map always or never instead,
+  and size it. While the overlay has focus the map shows too, and a dot's hover text tells that boss's name, time and
+  teleport point. There's no map until the game has told your home map's times. With neither a boss nor the map in it,
+  nothing of the frame shows while the game has focus. The frame is as wide as its text or its map, and its bottom
+  right corner sizes it.
+- A **Battle royale** frame (the two crossed swords in the meter's title bar), off at first, for the Abyss Outland: it
+  comes up by itself in the waiting room, with the time until the match begins, and then tells the phase, how many
+  players are left and what comes next on each of the three levels, with the time until then: it opens, its poison
+  begins, the poison gets stronger. It counts down to the elite monsters too. The level you're on is highlighted. From
+  half a minute before the poison comes to it the frame is gold (the highlight and the gold need your own position, as
+  the map does); in the poison it's red, with the HP it takes from you each second. At the bottom are your level and
+  your gear's points, and your place once you're out. The game tells the phase and the poison that's there; the times
+  ahead come from seven recorded matches, two of them to the end, which all kept to the same timetable (when the
+  poison comes to the upper level is worked out from the game's warnings).
+- A **Leader board** (the crown in the meter's title bar), off at first, for the Abyss Outland too: everyone who has
+  killed someone in the match, the most kills first, each with their class icon and dimmed with a gravestone once
+  they're out, as the game announces the kills in its top right corner. Your own line is highlighted. It lists as many
+  as you set (10 at first, 1 to 30), and you below them if you've killed someone and aren't among them.
 
 ### Game data and languages
 
@@ -456,9 +515,10 @@ from 1.0.75 on with a short version first.
   hotkeys, scenes, workflows, every frame's scale and opacity (the map frame has no scale, Ludra's Trial a size
   instead) and where it takes clicks while the game has focus, sounds and the system (packet recording, updates, patch
   notes), and beside them the **Frames** column with a tab for each frame and window: the meter, the group frame, the
-  skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap, Players
-  in sight, the MVP frame, Ludra's Trial, Next mechanic, the digital twin library, the player history (with the player
-  recap) and the rotation explorer. A frame's own gear opens its tab, and every setting explains itself on hover.
+  skill monitor, the fight graphs, the Hidden Cubes, the pet farming frame, the map frame, the PvP death recap,
+  Players in sight, the MVP frame, Ludra's Trial, Next mechanic, World bosses, Battle royale (with the leader board),
+  the digital twin library, the player history (with the player recap) and the rotation explorer. A frame's own gear
+  opens its tab, and every setting explains itself on hover.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;
@@ -526,3 +586,6 @@ Aion2Flow by cloris-chan is the foundation of this overlay. If you'd like to sup
 [Aion2Flow page](https://github.com/cloris-chan/Aion2Flow).
 
 WinDivert by Basil captures the game traffic; see [third-party notices](./THIRD-PARTY-NOTICES.md).
+
+The pictures of the game's maps in the frame **World bosses**, their teleport points and the places and respawn times of
+Verteron's bosses come from [questlog.gg](https://questlog.gg/aion-2).

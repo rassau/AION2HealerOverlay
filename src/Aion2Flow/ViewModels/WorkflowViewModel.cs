@@ -86,7 +86,7 @@ public sealed partial class WorkflowTriggerOption(WorkflowTrigger trigger) : Obs
     [ObservableProperty]
     public partial string Label { get; set; } = string.Empty;
 
-    // What counts as a dungeon or a PvP area, for their triggers.
+    // What counts as a dungeon, a PvP area or the battle royale map, for their triggers.
     [ObservableProperty]
     public partial string? Tip { get; set; }
 }

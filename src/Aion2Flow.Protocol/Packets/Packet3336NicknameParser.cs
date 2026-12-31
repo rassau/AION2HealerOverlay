@@ -128,31 +128,12 @@ internal static class Packet3336NicknameParser
         return BinaryPrimitives.ReadInt32LittleEndian(payload[tailOffset..]) is >= 1 and <= 60 && gearScore is >= 1 and <= 3_999 ? gearScore : 0;
     }
 
-    private static bool TryReadNamePreamble(ref PacketSpanReader reader)
-    {
-        if (!reader.TryReadByte(out var prefix))
-        {
-            return false;
-        }
-
-        switch (prefix)
-        {
-            case CurrentNamePrefix:
-            case CurrentContinuedNamePrefix:
-                break;
-            case CurrentExtendedNamePrefix:
-                if (!reader.TryReadByte(out _))
-                {
-                    return false;
-                }
-
-                break;
-            default:
-                return false;
-        }
-
-        return reader.TryReadVarInt(out _) &&
-            reader.TryReadByte(out var marker) &&
-            marker is CurrentNameMarker or CurrentCrossServerNameMarker;
-    }
+    // The prefix, three bytes of flags, the marker: in all 268 own-character packets of 87 recordings (30 Dec 2026) and the 69
+    // of upstream's replay logs. Until build 160 the flags were read as one number whose bytes say whether another follows:
+    // the usual ones (91 c1 2a, 81 c1 28) pass for that by chance, the Abyss Outland's (11 80 08, 13 80 08) don't, so there
+    // you stayed unknown, and with you every distance.
+    private static bool TryReadNamePreamble(ref PacketSpanReader reader) =>
+        reader.TryReadByte(out var prefix) && prefix is CurrentNamePrefix or CurrentContinuedNamePrefix or CurrentExtendedNamePrefix &&
+        reader.TryAdvance(3) &&
+        reader.TryReadByte(out var marker) && marker is CurrentNameMarker or CurrentCrossServerNameMarker;
 }

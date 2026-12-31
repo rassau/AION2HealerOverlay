@@ -2978,11 +2978,11 @@ public sealed class ConnectionAdmissionTests
         Assert.InRange(playerId, 1, 0x7f);
         var nicknameBytes = Encoding.UTF8.GetBytes(nickname);
         Assert.InRange(nicknameBytes.Length, 1, 72);
-        var body = new byte[12 + nicknameBytes.Length];
+        var body = new byte[14 + nicknameBytes.Length];
         var offset = 0;
         body[offset++] = (byte)playerId;
         body[offset++] = 0x5f;
-        body[offset++] = 0;
+        offset += 3;
         body[offset++] = 0x37;
         body[offset++] = (byte)nicknameBytes.Length;
         nicknameBytes.CopyTo(body.AsSpan(offset));

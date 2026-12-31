@@ -182,7 +182,7 @@ public sealed class Packet4536PcMetadataParserTests
             .. BitConverter.GetBytes(x), .. BitConverter.GetBytes(y), .. BitConverter.GetBytes(z), .. BitConverter.GetBytes(heading)];
 
     // [u64 character number][n][n x (u16 stat id, i32 value)][u32 level][u32 0][u32 gear score].
-    private static byte[] GearBlock(long number, ushort[] ids, int level, int gearScore)
+    internal static byte[] GearBlock(long number, ushort[] ids, int level, int gearScore)
     {
         List<byte> block = [.. BitConverter.GetBytes(number), (byte)ids.Length];
         foreach (var id in ids)

@@ -52,9 +52,10 @@ public enum MapRankPlacement
 // A mark on the map, in metres east and south of you; a cube's or a player's Level is +1 more than 3 m above you, -1 more
 // than 3 m below, else 0 (the arrows' rule, OwnHeading.SameLevelMeters), a cube's Faded while out of your range (it may be
 // taken unseen then, see HiddenCubes), and a player's Class their icon (null: not known); with Ranks on player icons, a
-// player's Rank in short (RankLabel; null: none) and HighRank for an enemy of the rank Alert from is set to or higher,
-// whose rank goes gold as in Players in sight; a player's Ring round their icon, and their EntityId for the name shown
-// while the cursor is on their icon (0 for the other marks).
+// player's Rank in short (RankLabel; null: none), in the Abyss Outland the level and the gear's points as in Players in sight
+// (LevelText), and HighRank for an enemy of the rank Alert from is set to or higher, whose rank goes gold as in Players in
+// sight; a player's Ring round their icon, and their EntityId for the name shown while the cursor is on their icon (0 for the
+// other marks).
 internal readonly record struct MapMark(MapMarkKind Kind, float East, float South, int Level = 0, bool Faded = false, CharacterClass? Class = null,
     string? Rank = null, bool HighRank = false, MapRing Ring = MapRing.None, int EntityId = 0);
 
@@ -271,17 +272,19 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             }
 
             // The least important first, so the more important are drawn over them.
-            var low = false;
+            var (low, outland) = (false, Outland.Match is not null);
             for (var at = _drawn.Count - 1; at >= 0; at--)
             {
                 var i = _drawn[at].Index;
                 var player = players[i];
                 var (_, _, rise) = PlayerPositions.Between(mine, seen[i].Position);
-                var rank = settings.MapShowRanks ? RankLabel(player.Rank, settings.Localization) : null;
+                var rank = !settings.MapShowRanks ? null
+                    : !outland ? RankLabel(player.Rank, settings.Localization)
+                    : Outland.TryGetFighter(player.EntityId, out var fighter) ? PlayerListViewModel.LevelText(fighter) : null;
                 var ring = player.InYourGroup && !seen[i].LeftGroup ? GroupRing(player.EntityId) : player.InYourLegion && settings.MapShowLegion ? MapRing.Legion : MapRing.None;
                 low |= ring == MapRing.LowHp;
                 Add(player.IsEnemy ? MapMarkKind.EnemyPlayer : MapMarkKind.AllyPlayer, seen[i].Position, Level(rise), characterClass: player.Class, rank: rank,
-                    highRank: rank is not null && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank), ring: ring,
+                    highRank: rank is not null && !outland && player.IsEnemy && PlayerListViewModel.IsHighRank(player.Rank, settings.PlayerListAlertRank), ring: ring,
                     entityId: player.EntityId);
             }
 
@@ -335,16 +338,17 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
 
     // Who of the players read the map draws, the most important first (the user's wishes, 3 Dec 2026): (1) enemies whose
     // last aimed skill went at you (Players in sight's red frame), (2) your party and force, (3) your legion's allies, (4)
-    // everyone else, enemies and allies alike (your legion's enemies too); within each the higher rank (RankOrder), then the
-    // nearer (whole metres), then the lower id, so it holds from read to read. With Lowest HP on top (the user's wish, 16 Dec
-    // 2026) (2) starts with your party by their HP share (partyHp), the lowest first, a member whose HP isn't known as full,
-    // ties as above, then your force's other members as before. Of (4) only as many as Players shown stay; (1)-(3) always do
-    // and don't count. Each kind as set (your party and force are never enemies: IsOnYourSide); never one the scene doesn't
-    // know (you among them).
+    // everyone else, enemies and allies alike (your legion's enemies too); within each the higher rank (RankOrder; in the Abyss
+    // Outland the level), then the nearer (whole metres), then the lower id, so it holds from read to read. With Lowest HP on
+    // top (the user's wish, 16 Dec 2026) (2) starts with your party by their HP share (partyHp), the lowest first, a member
+    // whose HP isn't known as full, ties as above, then your force's other members as before. Of (4) only as many as Players
+    // shown stay; (1)-(3) always do and don't count. Each kind as set (your party and force are never enemies: IsOnYourSide);
+    // never one the scene doesn't know (you among them).
     private void Order(Vector3 mine, IReadOnlyList<PlayerPositions.Seen> seen, IReadOnlyList<SightPlayer> players, int self, IReadOnlyDictionary<int, double>? partyHp)
     {
         _drawn.Clear();
         var byHp = settings.MapOrdersPartyByHp;
+        var outland = Outland.Match is not null;
         var always = 0;
         for (var i = 0; i < players.Count; i++)
         {
@@ -364,7 +368,8 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             always += level < 4 ? 1 : 0;
             // A party member's HP share, 2 for your force's other members (below the party); 0 for all without Lowest HP on top.
             var hp = inGroup && byHp ? partyHp?.GetValueOrDefault(player.EntityId, 2) ?? 2 : 0;
-            _drawn.Add(new Drawn(i, level, hp, PlayerListViewModel.RankOrder(player.Rank), (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters),
+            var rank = !outland ? player.Rank : Outland.TryGetFighter(player.EntityId, out var fighter) ? fighter.Rank : 0;
+            _drawn.Add(new Drawn(i, level, hp, PlayerListViewModel.RankOrder(rank), (int)Math.Round(PlayerPositions.Between(mine, seen[i].Position).Meters),
                 player.EntityId));
         }
 

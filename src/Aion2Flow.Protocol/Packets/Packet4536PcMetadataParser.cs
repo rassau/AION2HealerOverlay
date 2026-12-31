@@ -110,9 +110,12 @@ internal static class Packet4536PcMetadataParser
     // 1,000-3,999 at level 45, less at lower levels). 0 unless exactly one block passes.
     // ponytail: found by its shape, not walked to through the spawn's fields; check it again after game updates (as with
     // ReadRank's marker).
-    public static int ReadGearScore(ReadOnlySpan<byte> packet)
+    public static int ReadGearScore(ReadOnlySpan<byte> packet) => ReadGearScore(packet, out _);
+
+    // level: theirs, from the same block; 0 without it.
+    public static int ReadGearScore(ReadOnlySpan<byte> packet, out int level)
     {
-        var found = 0;
+        var found = level = 0;
         for (var at = 0; at + 9 <= packet.Length; at++)
         {
             var number = BinaryPrimitives.ReadUInt64LittleEndian(packet[at..]);
@@ -135,8 +138,8 @@ internal static class Packet4536PcMetadataParser
                 continue;
 
             if (found != 0)
-                return 0;
-            found = gearScore;
+                return level = 0;
+            (found, level) = (gearScore, BinaryPrimitives.ReadInt32LittleEndian(packet[end..]));
         }
 
         return found;

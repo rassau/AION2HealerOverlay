@@ -66,14 +66,14 @@ public sealed class TcpWorldStreamRecoveryBufferTests
     private static byte[] Build3336Frame(int playerId, string nickname)
     {
         var nicknameBytes = Encoding.UTF8.GetBytes(nickname);
-        var body = new byte[12 + nicknameBytes.Length];
+        var body = new byte[14 + nicknameBytes.Length];
         body[0] = (byte)playerId;
         body[1] = 0x5f;
-        body[3] = 0x37;
-        body[4] = (byte)nicknameBytes.Length;
-        nicknameBytes.CopyTo(body.AsSpan(5));
-        BinaryPrimitives.WriteUInt16LittleEndian(body.AsSpan(5 + nicknameBytes.Length), 1001);
-        body[11 + nicknameBytes.Length] = 1;
+        body[5] = 0x37;
+        body[6] = (byte)nicknameBytes.Length;
+        nicknameBytes.CopyTo(body.AsSpan(7));
+        BinaryPrimitives.WriteUInt16LittleEndian(body.AsSpan(7 + nicknameBytes.Length), 1001);
+        body[13 + nicknameBytes.Length] = 1;
         return BuildFrame(0x33, 0x36, body);
     }
 

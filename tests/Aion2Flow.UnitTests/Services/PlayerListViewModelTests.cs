@@ -9,6 +9,8 @@ using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.Tests.Capture;
+using Cloris.Aion2Flow.Tests.Support;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Tests.Services;
@@ -16,7 +18,9 @@ namespace Cloris.Aion2Flow.Tests.Services;
 // The Players in sight frame's lines (PlayerListViewModel), updated as each read does (Update) from the players in sight as
 // the capture copies them (PlayerPositions.CopyInSight: where they are, whom they aimed at) and as the scene knows them
 // (CopySightPlayersTo: side, group, rank, combat power, damage on you; see PlayerSightTests and DeathRecapTests). The players
-// and their numbers are made up; positions in cm, x east, y south. It opens no window, so it runs with the windowless tests.
+// and their numbers are made up; positions in cm, x east, y south. It opens no window, so it runs with the windowless tests, but
+// apart from the others that parse frames: the match in the Abyss Outland is the process's (CaptureStoresCollection).
+[Collection(CaptureStoresCollection.Name)]
 public sealed class PlayerListViewModelTests
 {
     private const int Self = 1;
@@ -469,6 +473,54 @@ public sealed class PlayerListViewModelTests
         Assert.Equal(((string?)AlertSounds.KnockName, 100), frame.Update([Enemy(15, "Abcd", 40, rank: 2)], now: sonarOver + 100, stealthStarts: [14]));
         Assert.Equal("An enemy Ranger went into stealth in sight", viewModel.Note);
     }
+
+    // In the Abyss Outland the third column has the level in the match with the gear's points in brackets, the fourth the six
+    // slots, on hover what's in each; they sort by the level and by the points, whoever isn't known last. Your party is listed
+    // too, and a high rank is neither gold nor sounds the alert. Once you leave it's all as before, but whoever was in sight
+    // there doesn't sound it.
+    [Fact]
+    public void In_The_Outland_The_Columns_Have_Level_And_Gear()
+    {
+        using var frame = new ListFrame();
+        var viewModel = frame.ViewModel;
+        var mate = Enemy(13, "Ijkl", 30);
+        InSight[] players = [Enemy(11, "Abcd", 10, rank: 1, power: 300_000), Enemy(12, "Efgh", 20, rank: 9, power: 100_000), mate with { Player = mate.Player with { InYourGroup = true } }];
+        try
+        {
+            Outland.Clear();
+            Outland.Entering(190);
+            Outland.Spawned(11, Spawn(level: 3, 118_050_001));
+            Outland.Spawned(12, Spawn(level: 5, 118_030_001, 218_040_001, 218_350_002));
+            frame.Settings.PlayerListAlert = true;
+
+            Assert.Null(frame.Update(players));
+            Assert.Equal([("Efgh", "5 (9)", "", false), ("Abcd", "3 (2)", "", false), ("Ijkl", "–", "", false)], viewModel.Enemies.Select(static row => (row.Name, row.RankText, row.PowerText, row.HighRank)));
+            // Yellow weapon, blue helm, green boots; a green weapon alone.
+            Assert.Equal<int?>([3 | 4 << 6 | 5 << 15, 5, null], viewModel.Enemies.Select(static row => row.Gear));
+            Assert.Equal([null, "Gear 9 of 24\nWeapon: yellow\nGuard: –\nHelm: blue\nBreastplate: –\nGreaves: –\nBoots: green", null],
+                [viewModel.Enemies[0].RankTip, viewModel.Enemies[0].GearTip, viewModel.Enemies[2].GearTip]);
+            Assert.Equal(("Level", "Gear"), (viewModel.RankHead, viewModel.PowerHead));
+            viewModel.SortByCommand.Execute(PlayerListSort.CombatPower);
+            viewModel.SortByCommand.Execute(PlayerListSort.CombatPower);
+            frame.Update(players);
+            Assert.Equal(["Ijkl", "Abcd", "Efgh"], frame.EnemyNames());
+
+            Outland.Entering(1_010);
+            Assert.Null(frame.Update(players));
+            Assert.Equal<(string, string, string, int?, string?)>([("Efgh", "1★ Officer", "100k", null, null), ("Abcd", "Supreme Commander", "300k", null, null)],
+                viewModel.Enemies.Select(static row => (row.Name, row.RankText, row.PowerText, row.Gear, row.GearTip)));
+            Assert.Equal(("Rank", "CP"), (viewModel.RankHead, viewModel.PowerHead));
+            Assert.NotNull(frame.Update([.. players, Enemy(14, "Mnop", 40, rank: 2)]));
+        }
+        finally
+        {
+            Outland.Clear();
+        }
+    }
+
+    // A player's spawn in the Abyss Outland, as far as Outland reads it: their level and the items they wear.
+    internal static byte[] Spawn(int level, params uint[] items) =>
+        [.. Packet4536PcMetadataParserTests.GearBlock(0x0900_0000_0003_1234, [7, 21, 33, 150], level, items.Length + 1), .. items.SelectMany(BitConverter.GetBytes), 0];
 
     // A scene keeps the frame like the others: on or off and its place, put back when applied.
     [Fact]

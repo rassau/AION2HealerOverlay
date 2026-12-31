@@ -1471,6 +1471,27 @@
                                 ToolTip.Tip="{markups:Translate NextMechanic_NavTip}">
                             <Path Classes="Glyph GlyphMd" Data="{StaticResource list-ordered}" />
                         </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.WorldBossesEnabled}"
+                                IsVisible="{Binding SettingsFlyout.WorldBossesFeatureEnabled}"
+                                Click="NavWorldBossesClicked"
+                                ToolTip.Tip="{markups:Translate WorldBosses_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource alarm-clock}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.BattleRoyaleEnabled}"
+                                IsVisible="{Binding SettingsFlyout.BattleRoyaleFeatureEnabled}"
+                                Click="NavBattleRoyaleClicked"
+                                ToolTip.Tip="{markups:Translate BattleRoyale_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource swords}" />
+                        </Button>
+                        <Button Classes="WindowBtn NavBtn"
+                                Classes.active="{Binding SettingsFlyout.LeaderBoardEnabled}"
+                                IsVisible="{Binding SettingsFlyout.BattleRoyaleFeatureEnabled}"
+                                Click="NavLeaderBoardClicked"
+                                ToolTip.Tip="{markups:Translate LeaderBoard_NavTip}">
+                            <Path Classes="Glyph GlyphMd" Data="{StaticResource crown}" />
+                        </Button>
 
                         <Button Classes="WindowBtn NavBtn"
                                 Classes.active="{Binding IsTwinLibraryOpen}"

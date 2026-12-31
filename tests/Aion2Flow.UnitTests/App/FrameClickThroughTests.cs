@@ -288,6 +288,9 @@ public sealed class FrameClickThroughTests
     [InlineData(SettingsFlyoutViewModel.RotationExplorerKey)]
     [InlineData(SettingsFlyoutViewModel.LudraTrialKey)]
     [InlineData(SettingsFlyoutViewModel.NextMechanicKey)]
+    [InlineData(SettingsFlyoutViewModel.WorldBossesKey)]
+    [InlineData(SettingsFlyoutViewModel.BattleRoyaleKey)]
+    [InlineData(SettingsFlyoutViewModel.LeaderBoardKey)]
     public void A_Frame_Closed_Once_More_Keeps_Its_Place(string frame)
     {
         AvaloniaTestHost.Run(() =>
@@ -380,6 +383,18 @@ public sealed class FrameClickThroughTests
                         window = new NextMechanicWindow(settings, services.SettingsService, services.UiScale, capture, BossMechanics.Load(resources, services.SettingsService));
                         window.Show(owner);
                         saved = () => services.SettingsService.Current.NextMechanicPosition;
+                        break;
+                    case SettingsFlyoutViewModel.WorldBossesKey:
+                        window = new WorldBossesWindow(settings, services.SettingsService, services.UiScale, new WorldBossesViewModel(services.SettingsService, resources, services.Localization));
+                        window.Show(owner);
+                        saved = () => services.SettingsService.Current.WorldBossesPosition;
+                        break;
+                    case SettingsFlyoutViewModel.BattleRoyaleKey or SettingsFlyoutViewModel.LeaderBoardKey:
+                        var isBoard = frame == SettingsFlyoutViewModel.LeaderBoardKey;
+                        window = new BattleRoyaleWindow(settings, services.SettingsService, services.UiScale, capture, resources,
+                            new PlayerNameDisplayService(services.SettingsService, services.Localization), isBoard);
+                        window.Show(owner);
+                        saved = () => isBoard ? services.SettingsService.Current.LeaderBoardPosition : services.SettingsService.Current.BattleRoyalePosition;
                         break;
                     default:
                         window = new HiddenCubesWindow(frameClock, services.Localization, services.UiScale, services.SettingsService)

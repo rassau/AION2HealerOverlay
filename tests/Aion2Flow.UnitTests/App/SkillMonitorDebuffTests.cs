@@ -278,13 +278,18 @@ public sealed class SkillMonitorDebuffTests
 
     // In a battlefield the other side carries your faction too, but a player you fought there is on the other side: your
     // Grapple on them (labelled both or neither) stays a debuff with "Buffs from anyone" on, whether buffs are ticked or not.
-    // By faction alone it was a buff on an ally, and with no buffs ticked it was gone.
-    [Fact]
-    public void Your_Debuff_On_A_Player_Of_Your_Faction_You_Fought_Stays_A_Debuff()
+    // By faction alone it was a buff on an ally, and with no buffs ticked it was gone. The same in the Abyss Outland (190), where
+    // it's all against all.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(190)]
+    public void Your_Debuff_On_A_Player_Of_Your_Faction_You_Fought_Stays_A_Debuff(int map)
     {
         const int GrappleStrike = 12_220_040;
         WithMonitor((sink, settings, clock, show) =>
         {
+            if (map != 0)
+                sink.StageMapCandidate(Source(0, 0x0240), (uint)map);
             sink.AppendNickname(Source(0, 0x3336), Me, "Abcd", Faction.Light, isLocalPlayer: true);
             sink.AppendNickname(Source(0, 0x4536), Stranger, "Efgh", Faction.Light);
             sink.AppendCombatWireObservation(Source(1, 0x0438), Me, Stranger, Hit(GrappleStrike));

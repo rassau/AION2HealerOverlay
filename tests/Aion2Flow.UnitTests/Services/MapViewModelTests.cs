@@ -431,6 +431,34 @@ public sealed class MapViewModelTests
             Enumerable.Range(0, 20).Select(rank => MapViewModel.RankLabel(rank, frame.Settings.Localization)));
     }
 
+    // In the Abyss Outland the level in the match with the gear's points in brackets takes the rank's place, never in gold; a
+    // higher level is drawn over a lower one, whoever isn't known (no label) under both. Off, nothing there either.
+    [Fact]
+    public void In_The_Outland_The_Marks_Have_Level_And_Gear()
+    {
+        using var frame = new MapFrame();
+        var map = frame.ViewModel;
+        PlayerPositions.Seen[] seen = [new(11, Me + new Vector3(3_000, 0, 0), 0), new(12, Me + new Vector3(2_000, 0, 0), 0), new(13, Me + new Vector3(1_000, 0, 0), 0)];
+        SightPlayer[] players = [.. seen.Select(static one => new SightPlayer(one.EntityId, Known: true, Class: CharacterClass.Ranger, IsEnemy: true, Rank: one.EntityId - 10))];
+        try
+        {
+            Outland.Clear();
+            Outland.Entering(190);
+            Outland.Spawned(11, PlayerListViewModelTests.Spawn(level: 9, 118_030_001, 118_140_002));
+            Outland.Spawned(12, PlayerListViewModelTests.Spawn(level: 12, 218_350_001));
+            map.UpdateMarks(Me, false, 2_000, seen, players);
+            Assert.All(map.Marks, static mark => Assert.Null(mark.Rank));
+
+            frame.Settings.MapShowRanks = true;
+            map.UpdateMarks(Me, false, 2_000, seen, players);
+            Assert.Equal<(string?, bool)>([(null, false), ("9 (7)", false), ("12 (2)", false)], map.Marks.Select(static mark => (mark.Rank, mark.HighRank)));
+        }
+        finally
+        {
+            Outland.Clear();
+        }
+    }
+
     // Who's drawn over whom (the user's wish, 3 Dec 2026; MapView paints the marks in their order, so the most important
     // come last): an enemy whose last aimed skill went at you over everyone, then your party and force, then your legion's
     // allies, then everyone else, enemies and allies alike: your legion's enemy among them (keeping its green ring) and an

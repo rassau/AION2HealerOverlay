@@ -14,8 +14,8 @@ namespace Cloris.Aion2Flow.Tests.Capture;
 public sealed class OwnCharacterNumberTests
 {
     private const long Number = 0x0900_0000_0003_1234;
-    // [entity][0x5f][0][0x37][name][u16 server 2304][u32][faction], as the game sends it.
-    internal static readonly byte[] Header = [0x2a, 0x5f, 0x00, 0x37, 4, .. Encoding.ASCII.GetBytes("Abcd"), .. BitConverter.GetBytes((ushort)2304), 0, 0, 0, 0, 0x01];
+    // [entity][0x5f][3 bytes of flags][0x37][name][u16 server 2304][u32][faction], as the game sends it.
+    internal static readonly byte[] Header = [0x2a, 0x5f, 0x91, 0xc1, 0x2a, 0x37, 4, .. Encoding.ASCII.GetBytes("Abcd"), .. BitConverter.GetBytes((ushort)2304), 0, 0, 0, 0, 0x01];
 
     // Found wherever the record sits: in the recordings its place moved by some 550 bytes.
     [Theory]
@@ -91,6 +91,26 @@ public sealed class OwnCharacterNumberTests
         var frame = BuildFrame(0x33, 0x36, whole ? [.. body, .. new byte[100]] : body[..^1]);
         Assert.True(Packet3336NicknameParser.TryParse(frame, out var parsed));
         Assert.Equal(read, Packet3336NicknameParser.ReadGearScore(frame, parsed.TailOffset));
+    }
+
+    // The flags before the name are three bytes whatever they are, never a number: the usual ones of a character on a map, the
+    // Abyss Outland's, whose first byte would end a number, and those with the prefix 0x5e; without the marker right after
+    // them it's another packet.
+    [Theory]
+    [InlineData("5F91C12A37", true)]
+    [InlineData("5F81C1283F", true)]
+    [InlineData("5F11800837", true)]
+    [InlineData("5F13800837", true)]
+    [InlineData("5E11800837", true)]
+    [InlineData("5F0037", false)]
+    [InlineData("5F9180C12A37", false)]
+    [InlineData("4F91C12A37", false)]
+    public void The_Name_Comes_After_Three_Bytes_Of_Flags(string preamble, bool read)
+    {
+        byte[] body = [0x2a, .. Convert.FromHexString(preamble), .. Header[6..], .. new byte[40]];
+        Assert.Equal(read, Packet3336NicknameParser.TryParse(BuildFrame(0x33, 0x36, body), out var parsed));
+        if (read)
+            Assert.Equal((0x2a, "Abcd", 2304), (parsed.PlayerId, parsed.Nickname, parsed.OriginServerId));
     }
 
     private static long Read(byte[] frame) => Read(frame, out _, out _);

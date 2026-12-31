@@ -146,7 +146,7 @@ public sealed class SettingsWindowTests
     }
 
     // A feature's switch on top of its tab (build 138, the user's wish of 18 Dec 2026), above the scrolling page, on each of
-    // the 14 features' tabs: named as the tab, Enabled and ticked at first, with its hover text. A click disables the
+    // the 16 features' tabs: named as the tab, Enabled and ticked at first, with its hover text. A click disables the
     // feature, kept (not while the tour runs); its tab then shows only the switch, its name greys in the Frames column
     // (still a tab to click), and its rows elsewhere hide: General's loot bag and its Clickable without focus row, its
     // Visuals and Audio sections; a scene's row of it greys. Enabled again, all is back. The skill monitor disabled makes
@@ -197,11 +197,12 @@ public sealed class SettingsWindowTests
                 Assert.Equal([tab], frames.Where(static button => button.Classes.Contains("off")));
                 Assert.Equal((0.45, true, true), (tab.Opacity, tab.IsEffectivelyEnabled, tab.IsChecked == true));
 
-                // Its rows on the other tabs: General's loot bag and its Clickable without focus row (the others stay), its
+                // Its rows on the other tabs: General's loot bag, which debuffs a heal takes off, and its Clickable without focus row (the others stay), its
                 // Visuals and Audio sections; a scene's row of it greys, the others don't. No switch on the app's tabs.
                 settings.Tab = SettingsTab.General;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal((false, true, false), (switches.IsEffectivelyVisible, pages.IsVisible, view.FindControl<Menu>("GeneralLootMenu")!.IsEffectivelyVisible));
+                Assert.Equal((false, true, false, false), (switches.IsEffectivelyVisible, pages.IsVisible, view.FindControl<Menu>("GeneralLootMenu")!.IsEffectivelyVisible,
+                    view.FindControl<Menu>("GeneralDebuffsMenu")!.IsEffectivelyVisible));
                 Assert.Equal(SettingsFlyoutViewModel.ClickableFrames.Select(static frame => frame != SettingsFlyoutViewModel.GroupFrameKey),
                     view.FindControl<Menu>("ClickableMenu")!.Items.Cast<MenuItem>().Select(static row => row.IsVisible));
                 settings.Tab = SettingsTab.Visuals;
@@ -1095,7 +1096,7 @@ public sealed class SettingsWindowTests
                     [.. view.FindControl<Menu>(menu)!.Items.OfType<MenuItem>().Where(static row => row.Header is Grid).Select(static row => ((Grid)row.Header!).Children.OfType<TextBlock>().First().Text!)];
 
                 string[] keys = ["Settings_GroupFrame_AuraSide", "Settings_GroupFrame_MyBuffs", "Settings_GroupFrame_OtherBuffs", "Settings_GroupFrame_PermanentBuffs",
-                    "Settings_GroupFrame_ItemBuffs", "Settings_GroupFrame_Debuffs", "Settings_GroupFrame_AuraOpacity"];
+                    "Settings_GroupFrame_ItemBuffs", "Settings_GroupFrame_Debuffs", "Settings_GroupFrame_LearnDebuffs", "Settings_GroupFrame_AuraOpacity"];
                 Assert.Equal(keys.Select(key => localization[key]), Labels("GroupFrameAuraMenu"));
                 Assert.DoesNotContain(Labels("GroupFrameMenu"), label => keys.Select(key => localization[key]).Contains(label));
                 Assert.DoesNotContain(localization["Settings_Visuals_AuraOpacity"], Labels("GroupFrameVisualsMenu"));
@@ -1107,6 +1108,17 @@ public sealed class SettingsWindowTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(settings.GroupFrameShowItemBuffs);
                 Assert.False(new SettingsService(settingsService.FilePath).Current.GroupFrameShowItemBuffs);
+
+                // Learning which debuffs a heal can take off: the same switch on the General tab too (build 162).
+                settings.Tab = SettingsTab.General;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal([localization["Settings_GroupFrame_LearnDebuffs"]], Labels("GeneralDebuffsMenu"));
+                var learns = Assert.IsType<MenuItem>(Assert.Single(view.FindControl<Menu>("GeneralDebuffsMenu")!.Items));
+                Assert.Equal((true, true, (object?)localization["Settings_GroupFrame_LearnDebuffsTip"]), (learns.IsEffectivelyVisible, settings.GroupFrameLearnDebuffs, ToolTip.GetTip(learns)));
+                learns.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(settings.GroupFrameLearnDebuffs);
+                Assert.False(new SettingsService(settingsService.FilePath).Current.GroupFrameLearnDebuffs);
             }
             finally
             {
@@ -2239,7 +2251,7 @@ public sealed class SettingsWindowTests
                     .GetLogicalDescendants().OfType<TextBlock>().Single(static text => text.Classes.Contains("SettingsRowValue"));
                 var (pull, none) = (Header(dummies.Items[0])[0], minimizeAll.Text);
                 var auras = view.FindControl<Menu>("GroupFrameAuraMenu")!;
-                Assert.Equal(7, auras.Items.Count);
+                Assert.Equal(8, auras.Items.Count);
                 var deaths = view.FindControl<Menu>("MeterDeathsMenu")!;
                 Assert.Single(deaths.Items);
                 var party = view.FindControl<Menu>("MeterPartyMenu")!;
@@ -2263,8 +2275,9 @@ public sealed class SettingsWindowTests
                 Assert.Equal(LanguageService.German, language.CurrentLanguage);
                 // The group frame's "Buffs and debuffs" rows, the meter's "Deaths beside the name" and its party rows are built
                 // anew in German, not added a second time.
-                Assert.Equal(7, auras.Items.Count);
+                Assert.Equal(8, auras.Items.Count);
                 Assert.Equal(localization["Settings_GroupFrame_ItemBuffs"], Header(auras.Items[4])[0]);
+                Assert.Equal(localization["Settings_GroupFrame_LearnDebuffs"], Header(Assert.Single(view.FindControl<Menu>("GeneralDebuffsMenu")!.Items))[0]);
                 Assert.Equal(localization["Settings_MeterDeaths"], Header(Assert.Single(deaths.Items))[0]);
                 Assert.Equal(3, party.Items.Count);
                 Assert.Equal(localization["Settings_MeterPartyNumbers"], Header(party.Items[0])[0]);

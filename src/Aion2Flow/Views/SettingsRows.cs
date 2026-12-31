@@ -115,7 +115,7 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         () => Vm.DirectionArrows == AggroColumnMode.Auto ? Vm.Localization["Settings_MainMetricVisibility_Auto"] : OnOffText(Vm.ShowDirectionArrows),
         () => Vm.ShowDirectionArrows);
 
-    // Auto, Show, Hide and round again (the direction arrows', the map's switch).
+    // Auto, Show, Hide and round again (the direction arrows', the map's switch, the World bosses frame's map).
     internal static AggroColumnMode NextAuto(AggroColumnMode mode) => mode switch
     {
         AggroColumnMode.Auto => AggroColumnMode.Show,

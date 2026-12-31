@@ -13,7 +13,11 @@ public enum WorkflowTrigger
     // Abyss seeing a player's side.
     EnteredPvpArea,
     // Arriving on a map that isn't a PvP area from one.
-    LeftPvpArea
+    LeftPvpArea,
+    // Arriving on the battle royale map, the Abyss Outland (its waiting room is on it), or an overlay started there.
+    EnteredBattleRoyale,
+    // Arriving on another map from it.
+    LeftBattleRoyale
 }
 
 // A workflow (Settings → Workflows): when its trigger happens, its scene is applied. One that's off is kept but does

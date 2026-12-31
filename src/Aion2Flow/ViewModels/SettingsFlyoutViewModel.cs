@@ -16,7 +16,7 @@ namespace Cloris.Aion2Flow.ViewModels;
 
 // The settings window's tabs. Their buttons: the app's down the left, System last; the frames' and windows' (Meter to
 // RotationExplorer) in a column of their own, in this order (build 134); the tour finds one by its Tag, the tab.
-// PlayerHistory: the player history's and the player recap's (the user's wish, 16 Dec 2026).
+// PlayerHistory: the player history's and the player recap's (the user's wish, 16 Dec 2026); BattleRoyale: the leader board's too.
 public enum SettingsTab
 {
     General,
@@ -37,6 +37,8 @@ public enum SettingsTab
     Mvp,
     LudraTrial,
     NextMechanic,
+    WorldBosses,
+    BattleRoyale,
     TwinLibrary,
     PlayerHistory,
     RotationExplorer,
@@ -44,7 +46,8 @@ public enum SettingsTab
 }
 
 // A meter column that shows by itself for some classes: aggro (Auto: tanks), recovery time (Auto: Clerics); or always
-// Show or Hide. The map's Lowest HP on top goes the same way (Auto: Clerics; Show on, Hide off).
+// Show or Hide. The map's Lowest HP on top goes the same way (Auto: Clerics; Show on, Hide off), and the World bosses frame's map
+// (Auto: with the game's own).
 public enum AggroColumnMode
 {
     Auto,
@@ -220,6 +223,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             GroupFrameScalePercent = persisted.GroupFrameScalePercent;
             GroupFrameShowMyBuffs = persisted.GroupFrameShowMyBuffs;
             GroupFrameShowDebuffs = persisted.GroupFrameShowDebuffs;
+            GroupFrameLearnDebuffs = persisted.GroupFrameLearnDebuffs;
             GroupFrameShowOtherBuffs = persisted.GroupFrameShowOtherBuffs;
             GroupFrameShowPermanentBuffs = persisted.GroupFrameShowPermanentBuffs;
             GroupFrameShowItemBuffs = persisted.GroupFrameShowItemBuffs;
@@ -317,6 +321,27 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             NextMechanicToDoOnly = persisted.NextMechanicToDoOnly;
             NextMechanicScalePercent = persisted.NextMechanicScalePercent;
             NextMechanicOpacityPercent = persisted.NextMechanicOpacityPercent;
+            WorldBossesEnabled = persisted.WorldBossesEnabled;
+            WorldBossesScalePercent = persisted.WorldBossesScalePercent;
+            WorldBossesOpacityPercent = persisted.WorldBossesOpacityPercent;
+            WorldBossesMinutes = persisted.WorldBossesMinutes;
+            WorldBossesSoundEnabled = persisted.WorldBossesSoundEnabled;
+            WorldBossesSound = persisted.WorldBossesSound;
+            WorldBossesVolumePercent = persisted.WorldBossesVolumePercent;
+            WorldBossesSecondEnabled = persisted.WorldBossesSecondEnabled;
+            WorldBossesSecondMinutes = persisted.WorldBossesSecondMinutes;
+            WorldBossesSecondSound = persisted.WorldBossesSecondSound;
+            WorldBossesSecondVolumePercent = persisted.WorldBossesSecondVolumePercent;
+            WorldBossesNextThree = persisted.WorldBossesNextThree;
+            WorldBossesMap = persisted.WorldBossesMap;
+            WorldBossesMapSize = persisted.WorldBossesMapSize;
+            BattleRoyaleEnabled = persisted.BattleRoyaleEnabled;
+            BattleRoyaleScalePercent = persisted.BattleRoyaleScalePercent;
+            BattleRoyaleOpacityPercent = persisted.BattleRoyaleOpacityPercent;
+            LeaderBoardEnabled = persisted.LeaderBoardEnabled;
+            LeaderBoardScalePercent = persisted.LeaderBoardScalePercent;
+            LeaderBoardOpacityPercent = persisted.LeaderBoardOpacityPercent;
+            LeaderBoardRows = persisted.LeaderBoardRows;
             PlayerHistoryScalePercent = persisted.PlayerHistoryScalePercent;
             PlayerHistoryOpacityPercent = persisted.PlayerHistoryOpacityPercent;
             DisabledFeatures = [.. persisted.DisabledFeatures];
@@ -943,6 +968,9 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public const string PlayerRecapKey = "PlayerRecap";
     public const string LudraTrialKey = "LudraTrial";
     public const string NextMechanicKey = "NextMechanic";
+    public const string WorldBossesKey = "WorldBosses";
+    public const string BattleRoyaleKey = "BattleRoyale";
+    public const string LeaderBoardKey = "LeaderBoard";
     public const string PlayerHistoryKey = "PlayerHistory";
     public static readonly string[] ClickableFrames =
         [MeterKey, GroupFrameKey, FightGraphsKey, SkillMonitorKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, TwinLibraryKey,
@@ -1006,13 +1034,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     // The frames with an eye: each folds down to its name and the eye; the shortcut does all of them at once.
     public static readonly string[] Frames =
-        [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, LudraTrialKey, NextMechanicKey, TwinLibraryKey, PlayerHistoryKey,
-            RotationExplorerKey];
+        [MeterKey, GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, PlayerRecapKey, LudraTrialKey, NextMechanicKey, WorldBossesKey,
+            BattleRoyaleKey, LeaderBoardKey, TwinLibraryKey, PlayerHistoryKey, RotationExplorerKey];
 
-    // Those a scene has: all but Ludra's Trial and Next mechanic, which come up by themselves once turned on. A scene saved
-    // before a frame came has it closed (SceneViewModel), so a workflow would switch them off as you enter the raid they're
-    // for.
-    public static readonly string[] SceneFrames = [.. Frames.Where(static frame => frame is not (LudraTrialKey or NextMechanicKey))];
+    // Those a scene has: all but Ludra's Trial, Next mechanic, World bosses, Battle royale and Leader board, which come up by
+    // themselves once turned on. A scene saved before a frame came has it closed (SceneViewModel), so a workflow would switch
+    // them off as you enter the raid they're for, or leave the map whose bosses you wait for.
+    public static readonly string[] SceneFrames =
+        [.. Frames.Where(static frame => frame is not (LudraTrialKey or NextMechanicKey or WorldBossesKey or BattleRoyaleKey or LeaderBoardKey))];
 
     [ObservableProperty]
     public partial IReadOnlyList<string> MinimizedFrames { get; set; } = [];
@@ -1052,12 +1081,13 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public partial bool MeterShown { get; set; } = true;
 
     // The features switched on or off at the top of their settings tabs (build 138, the user's wish, 18 Dec 2026), by their
-    // frames' keys; the player recap goes with the player history, and the meter is always on. One switched off shows
+    // frames' keys; the player recap goes with the player history and the leader board with the battle royale, and the meter is
+    // always on. One switched off shows
     // nowhere (not by its title-bar button, a scene, a workflow or the tour) and does no work in the background; its own on
     // and off (GroupFrameEnabled and the like), fold and place stay for when it's on again.
     public static readonly string[] Features =
-        [GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, LudraTrialKey, NextMechanicKey, TwinLibraryKey, PlayerHistoryKey,
-            RotationExplorerKey];
+        [GroupFrameKey, SkillMonitorKey, FightGraphsKey, HiddenCubesKey, PetFarmingKey, MapKey, PvpRecapKey, PlayerListKey, MvpKey, LudraTrialKey, NextMechanicKey, WorldBossesKey, BattleRoyaleKey, TwinLibraryKey,
+            PlayerHistoryKey, RotationExplorerKey];
 
     // Those switched off; the map's switch is MapFeature instead: Auto (a new install's) is on while AutoClass is a Cleric or
     // a Chanter.
@@ -1086,16 +1116,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         MeterKey => true,
         MapKey => MapFeature switch { AggroColumnMode.Show => true, AggroColumnMode.Hide => false, _ => AutoShows },
         PlayerRecapKey => IsFeatureEnabled(PlayerHistoryKey),
+        LeaderBoardKey => IsFeatureEnabled(BattleRoyaleKey),
         _ => !DisabledFeatures.Contains(frame)
     };
 
-    // A feature's switch: the map's sets MapFeature to Show or Hide, the player recap's is the player history's.
+    // A feature's switch: the map's sets MapFeature to Show or Hide, the player recap's is the player history's, the leader
+    // board's the battle royale's.
     public void SetFeatureEnabled(string frame, bool enabled)
     {
         if (frame == MapKey)
             MapFeature = enabled ? AggroColumnMode.Show : AggroColumnMode.Hide;
         else if (frame != MeterKey)
-            DisabledFeatures = WithFrame(DisabledFeatures, frame == PlayerRecapKey ? PlayerHistoryKey : frame, !enabled);
+            DisabledFeatures = WithFrame(DisabledFeatures, frame switch { PlayerRecapKey => PlayerHistoryKey, LeaderBoardKey => BattleRoyaleKey, _ => frame }, !enabled);
     }
 
     // Each feature's switch as it applies now, for the bindings (two-way: set, it's SetFeatureEnabled) and the frames'
@@ -1121,6 +1153,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool LudraTrialFeatureEnabled { get => IsFeatureEnabled(LudraTrialKey); set => SetFeatureEnabled(LudraTrialKey, value); }
 
     public bool NextMechanicFeatureEnabled { get => IsFeatureEnabled(NextMechanicKey); set => SetFeatureEnabled(NextMechanicKey, value); }
+
+    public bool WorldBossesFeatureEnabled { get => IsFeatureEnabled(WorldBossesKey); set => SetFeatureEnabled(WorldBossesKey, value); }
+
+    public bool BattleRoyaleFeatureEnabled { get => IsFeatureEnabled(BattleRoyaleKey); set => SetFeatureEnabled(BattleRoyaleKey, value); }
 
     public bool TwinLibraryFeatureEnabled { get => IsFeatureEnabled(TwinLibraryKey); set => SetFeatureEnabled(TwinLibraryKey, value); }
 
@@ -1241,7 +1277,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGeneralTab), nameof(IsVisualsTab), nameof(IsAudioTab), nameof(IsMeterTab), nameof(IsGroupFrameTab),
         nameof(IsSkillMonitorTab), nameof(IsFightGraphsTab), nameof(IsTwinLibraryTab), nameof(IsSystemTab), nameof(IsShortcutsTab), nameof(IsHiddenCubesTab),
         nameof(IsPetFarmingTab), nameof(IsMapTab), nameof(IsPvpRecapTab), nameof(IsPlayerListTab), nameof(IsMvpTab), nameof(IsScenesTab), nameof(IsWorkflowsTab),
-        nameof(IsRotationExplorerTab), nameof(IsPlayerHistoryTab), nameof(IsLudraTrialTab), nameof(IsNextMechanicTab))]
+        nameof(IsRotationExplorerTab), nameof(IsPlayerHistoryTab), nameof(IsLudraTrialTab), nameof(IsNextMechanicTab),
+        nameof(IsWorldBossesTab), nameof(IsBattleRoyaleTab))]
     public partial SettingsTab Tab { get; set; }
 
     public bool IsGeneralTab { get => Tab == SettingsTab.General; set => ShowTab(SettingsTab.General, value); }
@@ -1283,6 +1320,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     public bool IsLudraTrialTab { get => Tab == SettingsTab.LudraTrial; set => ShowTab(SettingsTab.LudraTrial, value); }
 
     public bool IsNextMechanicTab { get => Tab == SettingsTab.NextMechanic; set => ShowTab(SettingsTab.NextMechanic, value); }
+
+    public bool IsWorldBossesTab { get => Tab == SettingsTab.WorldBosses; set => ShowTab(SettingsTab.WorldBosses, value); }
+
+    public bool IsBattleRoyaleTab { get => Tab == SettingsTab.BattleRoyale; set => ShowTab(SettingsTab.BattleRoyale, value); }
 
     public bool IsRotationExplorerTab { get => Tab == SettingsTab.RotationExplorer; set => ShowTab(SettingsTab.RotationExplorer, value); }
 
@@ -1342,6 +1383,16 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool GroupFrameShowDebuffs { get; set; } = true;
+
+    // Whether the group frame goes on learning which debuffs a heal can take off; what it learned is kept here for it.
+    [ObservableProperty]
+    public partial bool GroupFrameLearnDebuffs { get; set; } = true;
+
+    internal Dictionary<uint, bool> GroupFrameDebuffsLearned
+    {
+        get => _settingsService.Current.GroupFrameDebuffsLearned;
+        set => _settingsService.Update(settings => settings.GroupFrameDebuffsLearned = value);
+    }
 
     [ObservableProperty]
     public partial bool GroupFrameShowOtherBuffs { get; set; }
@@ -1700,6 +1751,75 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [ObservableProperty]
     public partial int NextMechanicOpacityPercent { get; set; } = 100;
 
+    // The frame "World bosses" (build 159, WorldBossesWindow): on or off, its size and opacity, how many minutes before a boss
+    // comes its notice begins, and the notice's sound: on or off, which (null: the chime) and how loud; the same of its second
+    // reminder; whether it shows the next three to come, ticked or not (build 162); and its map: with the game's own, always or
+    // never, and how large in px (build 161). Its window keeps its place itself, WorldBossesViewModel the bosses' ticks.
+    [ObservableProperty]
+    public partial bool WorldBossesEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int WorldBossesScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int WorldBossesOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int WorldBossesMinutes { get; set; } = 5;
+
+    [ObservableProperty]
+    public partial bool WorldBossesSoundEnabled { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? WorldBossesSound { get; set; } = AlertSounds.SonarDirtyName;
+
+    [ObservableProperty]
+    public partial int WorldBossesVolumePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool WorldBossesSecondEnabled { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int WorldBossesSecondMinutes { get; set; } = 1;
+
+    [ObservableProperty]
+    public partial string? WorldBossesSecondSound { get; set; } = AlertSounds.SonarName;
+
+    [ObservableProperty]
+    public partial int WorldBossesSecondVolumePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool WorldBossesNextThree { get; set; } = true;
+
+    [ObservableProperty]
+    public partial AggroColumnMode WorldBossesMap { get; set; }
+
+    [ObservableProperty]
+    public partial int WorldBossesMapSize { get; set; } = 320;
+
+    // The frames "Battle royale" and "Leader board" (build 160, BattleRoyaleWindow): each on or off, its size and opacity, and how
+    // many players the leader board lists. Their windows keep their places themselves.
+    [ObservableProperty]
+    public partial bool BattleRoyaleEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int BattleRoyaleScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int BattleRoyaleOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool LeaderBoardEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial int LeaderBoardScalePercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int LeaderBoardOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial int LeaderBoardRows { get; set; } = 10;
+
     [ObservableProperty]
     public partial int PlayerHistoryScalePercent { get; set; } = 100;
 
@@ -1808,6 +1928,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public void PlayPlayerListStealthSound() => AlertSounds.Play(PlayerListStealthSoundName, PlayerListStealthVolumePercent);
 
+    public void PlayWorldBossesSound() => AlertSounds.Play(WorldBossesSound, WorldBossesVolumePercent);
+
+    public void PlayWorldBossesSecondSound() => AlertSounds.Play(WorldBossesSecondSound, WorldBossesSecondVolumePercent);
+
     // A sound from the alert editor: saved, first in the list, and the one the alert it was added for (use; the boss
     // alert's when none is named) plays from now on. The sixth takes the oldest's place: an alert left with that one plays
     // the chime again.
@@ -1828,6 +1952,10 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             PlayerListAlertSoundName = null;
         if (!AlertSounds.IsBuiltIn(PlayerListStealthSoundName) && !sounds.Contains(PlayerListStealthSoundName!))
             PlayerListStealthSoundName = null;
+        if (!AlertSounds.IsBuiltIn(WorldBossesSound) && !sounds.Contains(WorldBossesSound!))
+            WorldBossesSound = null;
+        if (!AlertSounds.IsBuiltIn(WorldBossesSecondSound) && !sounds.Contains(WorldBossesSecondSound!))
+            WorldBossesSecondSound = null;
         (use ?? (sound => GroupFrameAlertSound = sound))(added);
         return added;
     }
@@ -2262,6 +2390,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     partial void OnGroupFrameShowDebuffsChanged(bool value) => PersistSettings();
 
+    partial void OnGroupFrameLearnDebuffsChanged(bool value) => PersistSettings();
+
     partial void OnGroupFrameShowOtherBuffsChanged(bool value) => PersistSettings();
 
     partial void OnGroupFrameShowPermanentBuffsChanged(bool value) => PersistSettings();
@@ -2384,6 +2514,24 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnNextMechanicForecastChanged(bool value) => PersistSettings();
 
     partial void OnNextMechanicToDoOnlyChanged(bool value) => PersistSettings();
+
+    partial void OnWorldBossesEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnWorldBossesSoundEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnWorldBossesSoundChanged(string? value) => PersistSettings();
+
+    partial void OnWorldBossesSecondEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnWorldBossesSecondSoundChanged(string? value) => PersistSettings();
+
+    partial void OnWorldBossesNextThreeChanged(bool value) => PersistSettings();
+
+    partial void OnWorldBossesMapChanged(AggroColumnMode value) => PersistSettings();
+
+    partial void OnBattleRoyaleEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnLeaderBoardEnabledChanged(bool value) => PersistSettings();
 
     partial void OnGroupFrameAuraSideChanged(GroupFrameSide value) => PersistSettings();
 
@@ -2693,6 +2841,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.GroupFrameScalePercent = GroupFrameScalePercent;
             s.GroupFrameShowMyBuffs = GroupFrameShowMyBuffs;
             s.GroupFrameShowDebuffs = GroupFrameShowDebuffs;
+            s.GroupFrameLearnDebuffs = GroupFrameLearnDebuffs;
             s.GroupFrameShowOtherBuffs = GroupFrameShowOtherBuffs;
             s.GroupFrameShowPermanentBuffs = GroupFrameShowPermanentBuffs;
             s.GroupFrameShowItemBuffs = GroupFrameShowItemBuffs;
@@ -2813,6 +2962,27 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.NextMechanicToDoOnly = NextMechanicToDoOnly;
             s.NextMechanicScalePercent = NextMechanicScalePercent;
             s.NextMechanicOpacityPercent = NextMechanicOpacityPercent;
+            s.WorldBossesEnabled = WorldBossesEnabled;
+            s.WorldBossesScalePercent = WorldBossesScalePercent;
+            s.WorldBossesOpacityPercent = WorldBossesOpacityPercent;
+            s.WorldBossesMinutes = WorldBossesMinutes;
+            s.WorldBossesSoundEnabled = WorldBossesSoundEnabled;
+            s.WorldBossesSound = WorldBossesSound;
+            s.WorldBossesVolumePercent = WorldBossesVolumePercent;
+            s.WorldBossesSecondEnabled = WorldBossesSecondEnabled;
+            s.WorldBossesSecondMinutes = WorldBossesSecondMinutes;
+            s.WorldBossesSecondSound = WorldBossesSecondSound;
+            s.WorldBossesSecondVolumePercent = WorldBossesSecondVolumePercent;
+            s.WorldBossesNextThree = WorldBossesNextThree;
+            s.WorldBossesMap = WorldBossesMap;
+            s.WorldBossesMapSize = WorldBossesMapSize;
+            s.BattleRoyaleEnabled = BattleRoyaleEnabled;
+            s.BattleRoyaleScalePercent = BattleRoyaleScalePercent;
+            s.BattleRoyaleOpacityPercent = BattleRoyaleOpacityPercent;
+            s.LeaderBoardEnabled = LeaderBoardEnabled;
+            s.LeaderBoardScalePercent = LeaderBoardScalePercent;
+            s.LeaderBoardOpacityPercent = LeaderBoardOpacityPercent;
+            s.LeaderBoardRows = LeaderBoardRows;
             s.PlayerHistoryScalePercent = PlayerHistoryScalePercent;
             s.PlayerHistoryOpacityPercent = PlayerHistoryOpacityPercent;
             s.DisabledFeatures = [.. DisabledFeatures];

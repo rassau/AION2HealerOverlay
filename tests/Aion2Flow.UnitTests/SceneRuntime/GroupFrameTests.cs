@@ -140,6 +140,17 @@ public sealed class GroupFrameTests
             ],
             Kinds());
 
+        // What a heal leaves on a player teaches which debuffs no heal takes off, but not on that enemy, where the same is their own.
+        scene.DebuffRemoval.Learns = true;
+        OpenAura(sink, 5, target: Enemy, origin: Enemy, sequence: 8, effect: Grapple, durationMilliseconds: 10_000, opensWith: 999_000_001);
+        OpenAura(sink, 5, target: Tank, origin: Enemy, sequence: 9, effect: Grapple, durationMilliseconds: 10_000, opensWith: 999_000_002);
+        sink.AppendCombatWireObservation(Source(6, 0x0438), Enemy, Enemy, HitWith(17_120_050));
+        sink.AppendCombatWireObservation(Source(6, 0x0438), Me, Tank, HitWith(17_120_050));
+        sink.AppendNpcHp(Source(7, 0x008D), Tank, 5_000, 10_000);
+        clock.Now = Started.AddSeconds(7);
+        scene.CopyGroupFrameTo(members, auras);
+        Assert.Equal(((bool?)null, (bool?)false), (scene.DebuffRemoval.IsRemovable(999_000_001), scene.DebuffRemoval.IsRemovable(999_000_002)));
+
         // Another map: the same ids, no fight yet.
         sink.SetCurrentMap(Source(20, 0x5196), 200_004);
         sink.AppendNickname(Source(20, 0x048D), Tank, "Tank");
@@ -178,6 +189,146 @@ public sealed class GroupFrameTests
 
         var aura = Assert.Single(auras);
         Assert.Equal((GroupFrameAuraKind.Mine, Me), (aura.Kind, aura.CasterEntityId));
+    }
+
+    // Which debuffs a heal can take off, for the violet frame (build 162, the user's wish, 31 Dec 2026), learned from the healers'
+    // skills (DebuffRemoval). While nobody has seen one tried, it counts as one that can be taken off, with an end or without (the
+    // user's rule, build 163). One taken off can be, from then on, whatever was learned before. What's still there after a Radiant Recovery that took
+    // nothing off, or after an Absolution from level 10 on, can't; after a Radiant Recovery that did take one off (also one never seen
+    // put on), or an Absolution below that level, nothing is known of the rest. A skill by which a player frees only themselves (Defiance) teaches nothing, nor
+    // does a death, nor a heal with something unseen between the debuff and what became of it (Boss battles only, a player out of
+    // sight, or messages the capture lost; a reset of the meter alone hides nothing); and with learning off nothing more is learned.
+    // What it learned goes on to the next start whole.
+    [Fact]
+    public void Learns_Which_Debuffs_A_Heal_Can_Take_Off()
+    {
+        CombatResourceRegistry.EnsureCombatResources();
+        const int RadiantRecovery = 17_120_050, Absolution = 17_290_030, FirstAbsolution = 17_290_000, Defiance = 17_240_050;
+        const uint Stack = 999_000_001, Curse = 999_000_002, Dungeon = 999_000_003, Burn = 999_000_004, Later = 999_000_005;
+        var clock = new SettableTimeProvider { Now = Started };
+        var scene = new SceneLiveReadModel(Started, clock);
+        var sink = SceneSinkFactory.CreateForLive(scene)();
+        var removal = scene.DebuffRemoval;
+        removal.Learns = true;
+        var members = new List<GroupFrameMember>();
+        var auras = new List<GroupFrameAura>();
+        var on = new Dictionary<uint, int>();
+        var (at, sequence) = (1d, 0);
+        sink.AppendNickname(Source(0, 0x048D), Me, "Healer", isLocalPlayer: true);
+        sink.AppendNickname(Source(0, 0x048D), Tank, "Tank");
+        sink.AppendPlayerGroupMember(Source(0, 0x0092, sequence: 1), Me, PlayerGroupMembership.Party(0));
+        sink.AppendPlayerGroupMember(Source(0, 0x0092, sequence: 1), Tank, PlayerGroupMembership.Party(1));
+
+        Put(Stack, Curse, Dungeon);
+        Assert.Equal([(Stack, true), (Curse, true), (Dungeon, true)], Shown());
+        Heal(RadiantRecovery, [Stack]);
+        Assert.Equal([true, null, null], Known(Stack, Curse, Dungeon));
+        Put(Stack);
+        Heal(RadiantRecovery, []);
+        Assert.Equal([true, false, false], Known(Stack, Curse, Dungeon));
+        Assert.Equal([(Stack, true), (Curse, false), (Dungeon, false)], Shown());
+
+        Put(Burn);
+        Heal(FirstAbsolution, [Stack]);
+        Assert.Equal([null], Known(Burn));
+        Put(Stack);
+        Heal(Absolution, [Stack]);
+        Assert.Equal([false], Known(Burn));
+        Heal(RadiantRecovery, [Burn]);
+        Assert.Equal([true], Known(Burn));
+
+        Put(Later);
+        End(Later, 11, Defiance);
+        Assert.Equal([null], Known(Later));
+        Put(Stack, Later);
+        Heal(RadiantRecovery, [Stack], result: 19);
+        Assert.Equal([null], Known(Later));
+        on[Stack] = 900;
+        Heal(RadiantRecovery, [Stack]);
+        Assert.Equal([null], Known(Later));
+        removal.Learns = false;
+        Heal(RadiantRecovery, []);
+        Assert.Equal([null, true], Known(Later, Stack));
+        removal.Learns = true;
+        // With Boss battles only the scene leaves effects out while no pull records, here what a heal took off just before.
+        Hit(RadiantRecovery);
+        scene.ChangeKind(SceneKind.Boss, Started.AddSeconds(at), archiveCurrent: false);
+        End(Later, 11, RadiantRecovery);
+        scene.ChangeKind(SceneKind.Standard, Started.AddSeconds(at), archiveCurrent: false);
+        Judge();
+        Heal(RadiantRecovery, []);
+        Assert.Equal([null], Known(Later));
+        // Back in sight: it may have ended out of it, which the game doesn't tell.
+        Put(Later);
+        sink.AppendNickname(Source(at += 1, 0x4536), Tank, "Tank");
+        Heal(RadiantRecovery, []);
+        Assert.Equal([null], Known(Later));
+        // After messages the capture lost: that it ended may have been among them.
+        Put(Later);
+        sink.MarkTransportStreamActivated(Source(at += 1, 0));
+        Heal(RadiantRecovery, []);
+        Assert.Equal([null], Known(Later));
+        Put(Later);
+        scene.Reset(Started.AddSeconds(at));
+        Heal(RadiantRecovery, []);
+        Assert.Equal([false], Known(Later));
+
+        var learned = removal.TakeLearned()!;
+        Assert.Equal([(Stack, true), (Curse, false), (Dungeon, false), (Burn, true), (Later, false)], learned.Select(static one => (one.Key, one.Value)).OrderBy(static one => one.Key));
+        Assert.Null(removal.TakeLearned());
+        var next = new DebuffRemoval().Load(learned);
+        Assert.Equal((true, false, (Dictionary<uint, bool>?)null), (next.IsRemovable(Stack), next.IsRemovable(Curse), next.TakeLearned()));
+        next.Learn(Curse, removable: true);
+        Assert.Equal(new Dictionary<uint, bool>(learned) { [Curse] = true }, next.TakeLearned());
+        // Known from the recordings: what a dungeon put on everyone at its start, and a Heal Block.
+        Assert.Equal((false, true), (next.IsRemovable(19_105_322), next.IsRemovable(177_600_011)));
+
+        void Put(params uint[] effects)
+        {
+            at += 1;
+            foreach (var effect in effects)
+            {
+                OpenAura(sink, at, Tank, Boss, ++sequence, effect, effect == Dungeon ? ushort.MaxValue : (ushort)60_000, opensWith: effect);
+                on[effect] = sequence;
+            }
+        }
+
+        // It lands, and in the same step comes what it took off; judged at the first message a while later.
+        void Heal(int skill, uint[] takesOff, int result = 11)
+        {
+            Hit(skill);
+            foreach (var effect in takesOff)
+                End(effect, result, skill);
+            Judge();
+        }
+
+        void Hit(int skill) => sink.AppendCombatWireObservation(Source(at += 1, 0x0438), Me, Tank, HitWith(skill));
+
+        void End(uint effect, int result, int skill)
+        {
+            sink.RegisterObservation2C38(Source(at, 0x2C38), Tank, [new AuraResultRecord(7, on[effect], result, Me, (uint)skill, 0)]);
+            Read();
+        }
+
+        void Judge()
+        {
+            sink.AppendNpcHp(Source(at += 0.4, 0x008D), Tank, 5_000, 10_000);
+            Read();
+        }
+
+        void Read()
+        {
+            clock.Now = Started.AddSeconds(at);
+            scene.CopyGroupFrameTo(members, auras);
+        }
+
+        bool?[] Known(params uint[] effects) => [.. effects.Select(removal.IsRemovable)];
+
+        (uint, bool)[] Shown()
+        {
+            Read();
+            return [.. auras.Select(static aura => ((uint)aura.SkillId, aura.Removable)).OrderBy(static aura => aura.Item1)];
+        }
     }
 
     // Entering a dungeon, the world server's party list (everyone's old ids, the player's too) came 3 s before the
@@ -655,8 +806,8 @@ public sealed class GroupFrameTests
         }
     }
 
-    private static void OpenAura(IRuntimeObservationSink sink, double atSeconds, int target, int origin, int sequence, uint effect, ushort durationMilliseconds)
-        => sink.RegisterObservation2A38(Source(atSeconds, 0x2A38), target, 1, 19, sequence, 0, durationMilliseconds, 0, 0, 0, origin, 1, ResourceEffectRef.FromRaw(effect), 0, 0, 0);
+    private static void OpenAura(IRuntimeObservationSink sink, double atSeconds, int target, int origin, int sequence, uint effect, ushort durationMilliseconds, uint opensWith = 0)
+        => sink.RegisterObservation2A38(Source(atSeconds, 0x2A38), target, 1, 19, sequence, opensWith, durationMilliseconds, 0, 0, 0, origin, 1, ResourceEffectRef.FromRaw(effect), 0, 0, 0);
 
     // A direct hit the game data calls damage (the skill's first effect).
     private static CombatWireObservation HitWith(int skill) =>
