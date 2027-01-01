@@ -1,3 +1,5 @@
+using Cloris.Aion2Flow.Presentation;
+
 namespace Cloris.Aion2Flow.ViewModels;
 
 public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatchService) : FrameBatchedObservableObject(frameBatchService)
@@ -196,7 +198,8 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     // Overlay width at 100% UI scale: the original 300 fits the names next to two metric columns, and every further
     // column brings its own room instead of squeezing the names; never narrower than its title line needs (TitleWidth) or
     // its bottom bar (FooterWidth). With a width set with the grip (GripWidth) that one, wider or narrower than the columns
-    // make it, but never narrower than LeastWidth.
+    // make it, but never narrower than LeastWidth. What's for the texts follows their size (AppFont), worked out anew as the
+    // meter sets GripWidth.
     public double OverlayWidth
     {
         get;
@@ -227,8 +230,8 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
         }
     }
 
-    // The width set with the meter's grip at 100% UI scale (SettingsFlyoutViewModel.MeterWidth, or as it's dragged); 0:
-    // automatic.
+    // The width set with the meter's grip at 100% UI scale (SettingsFlyoutViewModel.MeterWidth at the text size, or as
+    // it's dragged); 0: automatic.
     public double GripWidth
     {
         get;
@@ -254,15 +257,18 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     // The narrowest a width set with the grip makes the meter: its title line, its bottom bar, or the shown columns beside
     // the least room for the names, so nothing overlaps or is cut off on the right; never under the width it starts with,
     // also with the title line short of the buttons of the features switched off (build 138).
-    public double LeastWidth => Math.Max(Math.Max(BaseOverlayWidth, FooterWidth), Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom));
+    public double LeastWidth => Math.Max(Math.Max(AppFont.Fitted(BaseOverlayWidth, Gaps), FooterWidth), Math.Max(TitleWidth, MetricColumnsWidth + LeastNameRoom));
 
     // The width with the two columns shown at first.
     private const double BaseOverlayWidth = 334;
 
+    // What of the meter's width its margins and the gaps between its columns take, which stay with any text size.
+    internal const double Gaps = 40;
+
     // The least room for the names in the main table's rows, whose class icon is the largest: their margins (5 a side),
     // the icon (36) and the gap after it (4), and 40 for the name, a few letters that scroll (MarqueeTextPresenter), with
     // the party number's box (18) while it shows. Past boss fights' rows sit 8 further in, but their icon is 20.
-    private double LeastNameRoom => 5 + 36 + 4 + 40 + 5 + (ShowPartyNumbers ? 18 : 0);
+    private double LeastNameRoom => 5 + 4 + 5 + AppFont.Fitted(36 + 40 + (ShowPartyNumbers ? 18 : 0));
 
     private double _columnsWidth = BaseOverlayWidth;
     private double _skillColumnsWidth = BaseOverlayWidth;
@@ -337,7 +343,7 @@ public sealed class CombatantColumnLayoutViewModel(UiFrameBatchService frameBatc
     // line or the bottom bar.
     private void ApplyWidth() =>
         OverlayWidth = GripWidth > 0 ? Math.Max(GripWidth, LeastWidth)
-            : Math.Max(Math.Max(Math.Max(_columnsWidth + (ShowPartyNumbers ? 18 : 0), ShowsSkillTables ? _skillColumnsWidth : 0), TitleWidth), FooterWidth);
+            : Math.Max(Math.Max(AppFont.Fitted(Math.Max(_columnsWidth + (ShowPartyNumbers ? 18 : 0), ShowsSkillTables ? _skillColumnsWidth : 0), Gaps), TitleWidth), FooterWidth);
 
     // The boss column shows while a boss bar is up, unless it's turned off in the settings; the bar's boss share while one is up.
     public void SetBossShareColumnVisibility(bool hasBossFocus)

@@ -1,9 +1,9 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.ViewModels;
 
@@ -55,21 +55,19 @@ public sealed class MapView : Control
     private static readonly IPen SafeLine = new ImmutablePen(SafeGreen, 2), SafeEdge = new ImmutablePen(Dark, 4);
     // A player's rank: bold, white or gold on a dark edge so it reads on any ground (round at the corners: a mitred star
     // would spike).
-    private static readonly Typeface RankFace = new(FontFamily.Default, weight: FontWeight.Bold);
     private static readonly IPen RankEdge = new ImmutablePen(Dark, 3, lineJoin: PenLineJoin.Round);
     // A hovered player's name: white text on the map's dark panel with its faint edge (MapWindow.axaml's map panel), 4 px
     // in from the sides and 1 px from the top and bottom.
     private const double NameSize = 12, NameSide = 4, NameTop = 1;
-    private static readonly Typeface NameFace = new(FontFamily.Default);
     private static readonly IPen NameEdge = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#50FFFFFF")), 1);
     // The class icons as masks, the top half of each sprite sheet (the icon over its alternate); the arrows by their width;
-    // the pets' and the players' rings' pens by their line's width (the dark edge 2 px wider); the ranks' outlines by text
-    // and size, with their ink's bounds. Made once each, on the UI thread, which renders.
+    // the pets' and the players' rings' pens by their line's width (the dark edge 2 px wider); the ranks' outlines by text,
+    // size and font, with their ink's bounds. Made once each, on the UI thread, which renders.
     private static readonly Dictionary<CharacterClass, IImmutableBrush> ClassMasks = [];
     private static readonly Dictionary<int, (Geometry Up, Geometry Down)> Arrows = [];
     private static readonly Dictionary<int, (IPen Edge, IPen Line)> PetRingPens = [];
     private static readonly Dictionary<int, (IPen Edge, IPen Legion, IPen Group, IPen Low)> RingPens = [];
-    private static readonly Dictionary<(string Text, double Size), (Geometry Shape, Rect Ink)?> Ranks = [];
+    private static readonly Dictionary<(string Text, double Size, AppFont.Look? Font), (Geometry Shape, Rect Ink)?> Ranks = [];
     private readonly List<MapMark> _marks = [];
     private MapScale _scale;
     private bool _faded, _calibrating;
@@ -207,7 +205,7 @@ public sealed class MapView : Control
                 continue;
 
             var at = ToScreen(mark.East, mark.South, _scale, size);
-            var text = new FormattedText(hover.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, NameFace, NameSize, White);
+            var text = AppFont.Text(hover.Name, NameSize, White);
             var (width, height) = (text.Width + 2 * NameSide, text.Height + 2 * NameTop);
             var reach = Reach(mark);
             var top = at.Y - reach - Gap - height;
@@ -231,7 +229,7 @@ public sealed class MapView : Control
     // disc of the map's dark, with a ring round the disc as wide as set (Ring width, 2 px at first) for one of your legion
     // (green) or your party or force (blue; red for a party member low on HP), its dark edge 1 px either side at every
     // width, as the pets' gold rings have; their rank in short where set, 2 px off the disc or its ring (beside it on the
-    // other side where the map's edge would cut it off), its text half the icon's size and at least 9 px; and while they
+    // other side where the map's edge would cut it off), its text half the icon's size and at least 9 px at 100 % font size; and while they
     // stand above or below you a cube's green or red arrow, 2 px off the disc or its ring on its right, outside the rank
     // when that's on the right too or wider than the disc (both on the left at the map's right edge).
     // ponytail: an opacity mask per icon; with the players read ten times a second that's light even for a zerg's 400.
@@ -364,17 +362,17 @@ public sealed class MapView : Control
         Geometry Shape(int up) => new PolylineGeometry([new(0, -up * wide / 2d), new(wide / 2d, up * wide * 3 / 8d), new(-wide / 2d, up * wide * 3 / 8d)], isFilled: true);
     }
 
-    // A rank's outline at that size and its ink's bounds, made once per text and size (drawn twice: its dark edge, then its
+    // A rank's outline at that size and its ink's bounds, made once per text, size and font (drawn twice: its dark edge, then its
     // fill); none for a text without glyphs. The text needs a brush, any: Avalonia leaves out a run without one, which
     // would leave no outline at all (the colour comes when it's drawn).
     private static (Geometry Shape, Rect Ink)? Rank(string text, double size)
     {
-        if (Ranks.TryGetValue((text, size), out var rank))
+        if (Ranks.TryGetValue((text, size, AppFont.Current), out var rank))
             return rank;
 
-        var shape = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, RankFace, size, White).BuildGeometry(default);
+        var shape = AppFont.Text(text, size, White, FontWeight.Bold).BuildGeometry(default);
         rank = shape is null ? null : (shape, shape.Bounds);
-        Ranks[(text, size)] = rank;
+        Ranks[(text, size, AppFont.Current)] = rank;
         return rank;
     }
 

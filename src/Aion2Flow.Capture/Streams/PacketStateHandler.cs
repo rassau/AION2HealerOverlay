@@ -413,7 +413,7 @@ internal sealed class PacketStateHandler
         if (Packet4536PcMetadataParser.TryParse(packet, out var pcMetadata))
         {
             PlayerPositions.LinkSpawn(pcMetadata.EntityId, packet, pcMetadata.Position, context.TimestampMilliseconds);
-            Outland.Spawned(pcMetadata.EntityId, packet);
+            Outland.Spawned(pcMetadata.EntityId, packet, pcMetadata.Nickname);
             // Whose character they are (GroupLeaves): of your party or force a member from now, by the ids the group's packets
             // name (the heartbeats' too), with their party's number in your force when one is known (b124); one who left, no
             // member here. Journaled before their name, so the scene's carried memory of server and name is written for a

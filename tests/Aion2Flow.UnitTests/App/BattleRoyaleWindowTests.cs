@@ -33,8 +33,9 @@ public sealed class BattleRoyaleWindowTests
     // On, with the game in focus and no match, nothing of the two is to be seen; with the overlay in focus their title, gear, eye,
     // cross and corner grip show, and a note on what they're for. In the waiting room the first one shows by itself, without its
     // title, the leader board only once the match is on. The level you're on and your own line are marked, whoever is out is dimmed
-    // and has a gravestone, and nothing is cut off. The first one's edge and the level's line turn gold before the poison and red in
-    // it, the leader board's don't. Outside the match both are gone again. As the first one can be moved it's as wide as it gets.
+    // and has a gravestone, level and kills stand under their heads, and nothing is cut off. The first one's edge and the level's
+    // line turn gold before the poison and red in it, the leader board's don't. Outside the match both are gone again. As the first
+    // one can be moved it's as wide as it gets.
     [Fact]
     public void They_Show_By_Themselves_In_A_Match()
     {
@@ -75,6 +76,8 @@ public sealed class BattleRoyaleWindowTests
             Grid[] rows = [.. board.Board.GetVisualDescendants().OfType<Grid>().Where(static grid => grid.DataContext is LeaderBoardRow)];
             Assert.Equal([("Abcd", 1d, false), ("Efgh", 0.55, true)], rows.Select(static row => (((LeaderBoardRow)row.DataContext!).Name, row.Opacity, row.Children.OfType<Avalonia.Controls.Shapes.Path>().Single().IsVisible)));
             Assert.Equal(rows[0].DataContext, Assert.Single(Marked(board)).DataContext);
+            var heads = board.Board.Children.OfType<Grid>().Single();
+            Assert.All(rows, row => Assert.Equal(Ends(heads), Ends(row)));
 
             var (plain, white, quiet) = (royale.Body.BorderBrush, Colour(yours), board.Body.BorderBrush);
             Step(Opening, 355, Lower);
@@ -97,12 +100,14 @@ public sealed class BattleRoyaleWindowTests
                     BattleRoyaleWindowTests.Step(frame, match, second, height);
             }
 
+            // Where a line's level and its kills end, in whole px.
+            double[] Ends(Grid line) => [.. line.Children.OfType<TextBlock>().TakeLast(2).Select(text => Math.Round(text.TranslatePoint(new Point(text.Bounds.Width, 0), board.Board)!.Value.X))];
             static Control[] Chrome(BattleRoyaleWindow frame) => [.. frame.TitleLine.Children, frame.Grip];
             static Border[] Marked(BattleRoyaleWindow frame) => [.. frame.Body.GetVisualDescendants().OfType<Border>().Where(static border => border.Classes.Contains("yours") && border.Background is not null)];
             static IBrush? Colour(Grid line) => Assert.Single(line.Children.OfType<TextBlock>().Select(static text => text.Foreground).Distinct());
             static void AssertFits(BattleRoyaleWindow frame) => Assert.All(frame.Body.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible), text =>
             {
-                var needs = text.DesiredSize.Width - text.Margin.Left - text.Margin.Right;
+                var needs = Math.Max(text.DesiredSize.Width - text.Margin.Left - text.Margin.Right, text.TextLayout.WidthIncludingTrailingWhitespace);
                 Assert.True(needs <= text.Bounds.Width + 0.5 && text.TranslatePoint(new Point(needs, 0), frame.Body)!.Value.X < frame.Body.Bounds.Width, $"{text.Text} needs {needs}, has {text.Bounds}, in {frame.Body.Bounds}");
             });
         });

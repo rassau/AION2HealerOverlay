@@ -4,6 +4,7 @@
              xmlns:conv="clr-namespace:Cloris.Aion2Flow.Converters"
              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              x:Class="Cloris.Aion2Flow.Views.ResourceDetailView"
              x:DataType="vm:CombatDirectionDetailViewModel">
     <UserControl.Resources>
@@ -59,7 +60,7 @@
                                                 x:DataType="vm:DetailCounterpartFilterViewModel">
                                             <Grid RowDefinitions="Auto,*"
                                                   RowSpacing="8">
-                                                <Grid ColumnDefinitions="Auto,Auto,96"
+                                                <Grid text:AppFont.Columns="Auto,Auto,96"
                                                       ColumnSpacing="8">
                                                     <CheckBox Grid.Column="0"
                                                               Grid.ColumnSpan="2"
@@ -81,7 +82,7 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:DetailCounterpartSelectionViewModel">
                                                                 <Border Classes="CounterpartRow">
-                                                                    <Grid ColumnDefinitions="Auto,Auto,96"
+                                                                    <Grid text:AppFont.Columns="Auto,Auto,96"
                                                                           ColumnSpacing="4">
                                                                         <controls:SegmentedTableSeparator Grid.Column="0"
                                                                                                           Grid.ColumnSpan="3"
@@ -143,14 +144,7 @@
                     <StackPanel Orientation="Vertical"
                                 Spacing="6">
                         <Border Classes="DetailTableHeaderBand">
-                            <Grid ColumnSpacing="4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="92" />
-                                    <ColumnDefinition Width="72" />
-                                    <ColumnDefinition Width="72" />
-                                    <ColumnDefinition Width="72" />
-                                </Grid.ColumnDefinitions>
+                            <Grid text:AppFont.Columns="220,92,72,72,72" ColumnSpacing="4">
                                 <controls:SegmentedTableSeparator Grid.Column="0"
                                                                   Grid.ColumnSpan="5"
                                                                   LineBrush="{StaticResource OverlayBrush.DetailHudLineSoft}"
@@ -166,19 +160,13 @@
                         <controls:AnimatedItemsView ItemsSource="{Binding ResourceSection.Rows}"
                                                     Classes="AppScrollViewer"
                                                     ItemHeight="36"
+                                                    text:AppFont.Fits="9"
                                                     MaxVisibleItems="10"
                                                     IsSelectionEnabled="False">
                             <controls:AnimatedItemsView.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ResourceDetailRowViewModel">
                                     <Border Classes="DetailTableRow">
-                                        <Grid ColumnSpacing="4">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="220" />
-                                                <ColumnDefinition Width="92" />
-                                                <ColumnDefinition Width="72" />
-                                                <ColumnDefinition Width="72" />
-                                                <ColumnDefinition Width="72" />
-                                            </Grid.ColumnDefinitions>
+                                        <Grid text:AppFont.Columns="220,92,72,72,72" ColumnSpacing="4">
                                             <controls:SegmentedTableSeparator Grid.Column="0"
                                                                               Grid.ColumnSpan="5"
                                                                               LineBrush="{StaticResource OverlayBrush.DetailSeparator}"

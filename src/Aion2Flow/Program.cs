@@ -288,6 +288,9 @@ file sealed class App(IServiceProvider serviceProvider) : Application
         RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         Styles.Add(new SimpleTheme());
         Styles.Add(AppTextRenderingPolicy.CreateTopLevelStyle());
+        Styles.Add(AppFont.CreateTopLevelStyle());
+        var settings = serviceProvider.GetRequiredService<SettingsService>().Current;
+        AppFont.Choose(settings.Font, settings.FontSizePercent);
         Resources.MergedDictionaries.Add(new IconGeometries());
         DataTemplates.Add(SkillTipTemplate.Create());
     }

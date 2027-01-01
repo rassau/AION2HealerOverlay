@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 
 namespace Cloris.Aion2Flow.Controls;
@@ -33,10 +34,11 @@ public sealed class PingGraph : Control
     // rates (2 s apart at most) where the game was closed.
     private const long GapMilliseconds = 30_000;
     private const long FrameRateGapMilliseconds = 5_000;
-    private const double LeftAxis = 40;
-    private const double RightPad = 8;
+    // As in FightGraph: the room for the labels follows the text size, the 4 px between them and the plot stay.
+    private static double LeftAxis => AppFont.Fitted(40, 4);
+    private static double RightPad => AppFont.Fitted(8);
     private const double Top = 6;
-    private const double Bottom = 16;
+    private static double Bottom => AppFont.Fitted(16, 4);
     private const double LabelSize = 10;
     // A pair checked against the dark surface (colour-blind safe); the percentile is dashed as well.
     private static readonly Color PingColor = Color.Parse("#1FA093");
@@ -47,7 +49,6 @@ public sealed class PingGraph : Control
     // The meter's muted text (OverlayBrush.TextMuted), with its halo (OverlayTheme), as the graph sits over the game.
     private static readonly IBrush AxisText = new ImmutableSolidColorBrush(Color.Parse("#B0C1D0"));
     private static readonly IBrush LegendBackground = new ImmutableSolidColorBrush(Color.Parse("#C0101418"));
-    private static readonly Typeface LabelFace = new(FontFamily.Default);
     // The view's right end (Unix ms) once moved back in time; null: now.
     private long? _end;
     private (double X, long End)? _drag;
@@ -220,15 +221,15 @@ public sealed class PingGraph : Control
         // Clock times at round steps (seconds shown below a minute), at least ~50 px apart; none so near an edge that it
         // would be cut off.
         var offset = (long)TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(end)).TotalMilliseconds;
-        var step = 1_000L * ((int[])[15, 30, 60, 120, 300, 600]).FirstOrDefault(seconds => seconds * 1_000d / Span * plot.Width >= 50, 600);
+        var step = 1_000L * ((int[])[15, 30, 60, 120, 300, 600]).FirstOrDefault(seconds => seconds * 1_000d / Span * plot.Width >= AppFont.Fitted(50), 600);
         for (var at = ((start + offset) / step + 1) * step - offset; at <= end; at += step)
         {
             var x = X(plot, start, at);
-            if (x < plot.Left + 12 || x > plot.Right - 12)
+            if (x < plot.Left + AppFont.Fitted(12) || x > plot.Right - AppFont.Fitted(12))
                 continue;
 
             context.DrawLine(FightGraph.Grid, new Point(x, plot.Bottom), new Point(x, plot.Bottom + 3));
-            FightGraph.DrawLabel(context, ClockTime(at, step < 60_000 ? "T" : "t"), new Point(x, plot.Bottom + 3 + LabelSize / 2 + 1), center: true, brush: AxisText);
+            FightGraph.DrawLabel(context, ClockTime(at, step < 60_000 ? "T" : "t"), new Point(x, plot.Bottom + 3 + AppFont.Fitted(LabelSize) / 2 + 1), center: true, brush: AxisText);
         }
 
         if (shown.Count == 0)
@@ -392,7 +393,7 @@ public sealed class PingGraph : Control
         const double Swatch = 12;
         const double Gap = 4;
         const double Spacing = 10;
-        var texts = parts.Select(part => new FormattedText(part.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFace, LabelSize, LegendText)).ToArray();
+        var texts = parts.Select(part => AppFont.Text(part.Text, LabelSize, LegendText)).ToArray();
         var width = parts.Select((part, i) => (part.Pen is null ? 0 : Swatch + Gap) + texts[i].Width).Sum() + Spacing * (parts.Length - 1);
         var height = texts.Max(static text => text.Height);
         var origin = new Point(plot.Left + 4, plot.Top + 3);

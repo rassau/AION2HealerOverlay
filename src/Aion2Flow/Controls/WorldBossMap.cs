@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Controls;
@@ -21,7 +21,6 @@ public sealed class WorldBossMap : Control
     private static readonly IImmutableBrush Gold = new ImmutableSolidColorBrush(Color.Parse("#FFD35C")), Green = new ImmutableSolidColorBrush(Color.Parse("#6FD38A"));
     private static readonly IImmutableBrush Faint = new ImmutableSolidColorBrush(Color.Parse("#90FFFFFF"));
     private static readonly IPen Edge = new ImmutablePen(MapView.Dark, 1.5), RingEdge = new ImmutablePen(MapView.Dark, 4), GoldRing = new ImmutablePen(Gold, 2), WhiteRing = new ImmutablePen(MapView.White, 2);
-    private static readonly Typeface Face = new(FontFamily.Default, weight: FontWeight.SemiBold);
     // Each side's picture, once it's needed.
     private static readonly Dictionary<uint, Bitmap> Pictures = [];
     private uint _map;
@@ -77,7 +76,7 @@ public sealed class WorldBossMap : Control
         List<Rect> taken = [.. Spots.Where(static spot => spot.Mark != WorldBossMark.Plain).Select(spot => new Rect(At(spot), default(Size)).Inflate(Reach(spot.Mark)))];
         foreach (var spot in Spots.Where(static spot => spot.Left.Length > 0).OrderByDescending(static spot => spot.Mark))
         {
-            var text = new FormattedText(spot.Left, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, TextSize, Brush(spot));
+            var text = AppFont.Text(spot.Left, TextSize, Brush(spot), FontWeight.SemiBold);
             var (at, size, off) = (At(spot), new Size(text.Width + 2 * Side, text.Height), Reach(spot.Mark) + 1);
             Rect[] places =
             [

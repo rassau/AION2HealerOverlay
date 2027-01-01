@@ -108,13 +108,13 @@ public sealed class OutlandTests
             Kill(("Mnop", 12, 2_305), ("Qrst", 9, 2_304));
             Kill(("Mnop", 12, 2_305), ("Ijkl", 8, 1_304));
             Kill(null, ("Abcd", 3, 2_304));
-            Outland.Observe(0x02, 0x65, Player(("Qrst", 9, 2_304)));
+            Outland.Observe(0x02, 0x65, Player(("Qrst", 9, 2_304), level: 5));
             Outland.Observe(0x02, 0x65, new byte[8]);
             Assert.Equal(
             [
-                new OutlandKiller("Mnop", 2_305, CharacterClass.Brawler, 2),
-                new OutlandKiller("Abcd", 2_304, CharacterClass.Templar, 1, IsOut: true),
-                new OutlandKiller("Efgh", 1_301, CharacterClass.Elementalist, 1, IsOut: true),
+                new OutlandKiller("Mnop", 2_305, CharacterClass.Brawler, Level: 5, Kills: 2),
+                new OutlandKiller("Abcd", 2_304, CharacterClass.Templar, Level: 5, Kills: 1, IsOut: true),
+                new OutlandKiller("Efgh", 1_301, CharacterClass.Elementalist, Level: 5, Kills: 1, IsOut: true),
             ], Outland.Killers());
             Kill(("Qrst", 9, 2_304), ("Abcd", 2, 1_304));
             Kill(("Efgh", 5, 2_304), ("Qrst", 7, 1_304));
@@ -122,6 +122,43 @@ public sealed class OutlandTests
 
             Outland.Observe(0x04, 0x65, Phase(1, Now, 20, players: 100));
             Assert.Empty(Outland.Killers());
+        }
+        finally
+        {
+            Outland.Clear();
+        }
+    }
+
+    // The level a killer had with their last kill, or as they died; a higher one told since then in sight, as they gain it or come
+    // back, never a lower one. Whoever is in sight has their kills. The same name on another server is someone else. A level the game
+    // never has isn't shown.
+    [Fact]
+    public void A_Killer_In_Sight_Is_Known_By_Name_And_Server()
+    {
+        try
+        {
+            Outland.Clear();
+            Outland.Entering(190);
+            Sight(5, level: 2);
+            Kill(("Abcd", 3, 2_304), ("Efgh", 6, 1_301), level: 3);
+            Assert.Equal(3, Level());
+            Kill(("Abcd", 3, 2_304), ("Ijkl", 6, 1_301), level: 5);
+            Assert.Equal(5, Level());
+            Outland.Observe(0x91, 0x8d, [5, 7, 0, 0, 0]);
+            Assert.Equal(7, Level());
+            Sight(6, level: 6);
+            Sight(7, level: 12, server: 1_304);
+            Assert.Equal(7, Level());
+            Sight(6, level: 9);
+            Assert.Equal(9, Level());
+            Kill(("Mnop", 12, 2_305), ("Abcd", 3, 2_304), level: 11);
+            Assert.Equal((11, 2, 0, 0), (Level(), Outland.KillsOf(6), Outland.KillsOf(7), Outland.KillsOf(8)));
+            Kill(("Abcd", 3, 2_304), ("Qrst", 6, 1_301), level: 1_000);
+            Assert.Equal((0, 3), (Level(), Outland.KillsOf(6)));
+
+            static void Sight(int player, int level, long server = 2_304) =>
+                Outland.Spawned(player, [.. Packet4536PcMetadataParserTests.GearBlock(server << 48 | 0x3_1234, [7, 21], level, gearScore: 4), 0], "Abcd");
+            static int Level() => Outland.Killers().Single(static one => one.Name == "Abcd").Level;
         }
         finally
         {
@@ -150,6 +187,7 @@ public sealed class OutlandTests
             Assert.True(Outland.TryGetFighter(5, out var fighter));
             Assert.Equal((6, 1, 1, 1, 9), (fighter.Level, fighter.Green, fighter.Blue, fighter.Yellow, fighter.Points));
             Assert.Equal([5, 4, 3, 0, 0, 0], Enumerable.Range(0, 6).Select(fighter.Quality));
+            Assert.Equal(("Abcd", 0x0900), fighter.Who);
 
             Parse(BuildFrame(0x91, 0x8d, [5, 7, 0, 0, 0]));
             Parse(BuildFrame(0x1c, 0x56, Change(5, pieces: 3, 118_050_002, 118_030_001)));
@@ -222,13 +260,13 @@ public sealed class OutlandTests
     // [u32 map][u8 state][u64 from][u64 until].
     internal static byte[] State(uint map, byte state) => [.. BitConverter.GetBytes(map), state, .. BitConverter.GetBytes(Now), .. new byte[8]];
 
-    // A kill in the feed: the killer (null: the poison), then who they killed.
-    internal static void Kill((string, byte, ushort)? killer, (string, byte, ushort) victim) =>
-        Outland.Observe(0x02, 0x65, [.. killer is { } by ? Player(by) : new byte[8], .. Player(victim)]);
+    // A kill in the feed: the killer (null: the poison), then who they killed, both at that level.
+    internal static void Kill((string, byte, ushort)? killer, (string, byte, ushort) victim, int level = 5) =>
+        Outland.Observe(0x02, 0x65, [.. killer is { } by ? Player(by, level) : new byte[8], .. Player(victim, level)]);
 
     // [u8 length][name][u8 class][u32 level][u16 server].
-    private static byte[] Player((string Name, byte Class, ushort Server) one) =>
-        [(byte)one.Name.Length, .. System.Text.Encoding.ASCII.GetBytes(one.Name), one.Class, 5, 0, 0, 0, .. BitConverter.GetBytes(one.Server)];
+    private static byte[] Player((string Name, byte Class, ushort Server) one, int level) =>
+        [(byte)one.Name.Length, .. System.Text.Encoding.ASCII.GetBytes(one.Name), one.Class, .. BitConverter.GetBytes(level), .. BitConverter.GetBytes(one.Server)];
 
     // [varint player][u32 1 + pieces][u8 changes][u8 slot][u32 the old piece or 0][some bytes][u32 the new one][some bytes].
     internal static byte[] Change(byte player, int pieces, uint old, uint piece) =>

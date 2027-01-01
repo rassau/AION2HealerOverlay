@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Stores;
 using Cloris.Aion2Flow.Services;
@@ -404,6 +405,67 @@ public sealed class GroupFrameSidesTests
                 Assert.Equal(saved.GroupFrameBarWidth, (int)(double)window.Resources["GroupFrameBarWidth"]!);
                 Assert.Equal(saved.GroupFrameBarHeight, (int)(double)window.Resources["GroupFrameBarHeight"]!);
                 return (saved.GroupFrameBarWidth, saved.GroupFrameBarHeight);
+            }
+        });
+    }
+
+    // With a smaller text (Settings > Visuals > Font size, build 166) the bars are as much smaller, but for the 30 px of gaps in them. The grip stays
+    // under the pointer and keeps what that makes at 100 %: with the text as before they're as wide as they look for their text now.
+    [Fact]
+    public void The_Bars_And_Their_Grip_Go_With_The_Font_Size()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var settingsService = new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-groupframe-{Guid.NewGuid():N}.json"));
+            var language = new LanguageService();
+            using var uiScale = new UiScaleService(settingsService);
+            var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+            var viewModel = new GroupFrameViewModel(new WinDivertCaptureService(new ProcessPortDiscoveryService()), new GameResourceService(language), localization, settings);
+            var frameClock = new AvaloniaFrameClockService();
+            var window = new GroupFrameWindow(frameClock, localization, uiScale, settingsService) { DataContext = viewModel };
+            var screen = window.Screens.Primary!.WorkingArea;
+            settingsService.Update(value => value.GroupFramePosition = new System.Drawing.Point(screen.X + 40, screen.Y + 100));
+            window.Styles.Add(AppFont.CreateTopLevelStyle());
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                frameClock.Dispose();
+                var row = Row(1, 3);
+                viewModel.Members.Clear();
+                viewModel.Members.Add(row);
+                window.SetAppFocusPresentation(true);
+                Dispatcher.UIThread.RunJobs();
+                var (bar, whole) = (Bar(window, row), window.Bounds.Size);
+                HasSize(bar, 180, 24);
+
+                AppFont.Choose(null, 60);
+                Dispatcher.UIThread.RunJobs();
+                HasSize(bar, 30 + 150 * 0.6, 24 * 0.6);
+                Assert.True(window.Bounds.Width < whole.Width - 60 && window.Bounds.Height < whole.Height - 8, $"{window.Bounds.Size} from {whole}");
+
+                RotationExplorerWindowTests.Drag(window, window.Grip, new Vector(60, 0));
+                Dispatcher.UIThread.RunJobs();
+                HasSize(bar, 180, 24 * 0.6);
+                var saved = new SettingsService(settingsService.FilePath).Current;
+                Assert.Equal((280, 24), (saved.GroupFrameBarWidth, saved.GroupFrameBarHeight));
+
+                AppFont.Choose(null, 100);
+                Dispatcher.UIThread.RunJobs();
+                HasSize(bar, 280, 24);
+                Assert.Equal(whole.Height, window.Bounds.Height);
+            }
+            finally
+            {
+                AppFont.Choose(null, 100);
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                File.Delete(settingsService.FilePath);
             }
         });
     }

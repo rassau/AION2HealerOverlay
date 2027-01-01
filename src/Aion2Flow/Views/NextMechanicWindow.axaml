@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.NextMechanicWindow"
         x:DataType="vm:SettingsFlyoutViewModel"
@@ -103,9 +104,10 @@
             Classes="NextMechanicRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- As wide as the body, so the folded frame keeps its width. -->
+            <!-- As wide as the body (26 of it margins), so the folded frame keeps its width. -->
             <Grid x:Name="TitleLine"
                   ColumnDefinitions="*,Auto,Auto,Auto"
+                  text:AppFont.Fits="26"
                   Width="320"
                   Margin="0,0,0,3"
                   Background="Transparent">
@@ -137,15 +139,16 @@
                  stays that size while the time beside it runs (its column has room for "16.2s"). -->
             <Border x:Name="Body"
                     Classes="FrameBody NextMechanicBody"
+                    text:AppFont.Fits="26"
                     Width="320"
                     HorizontalAlignment="Left">
                 <Panel>
                     <StackPanel Classes="NextMechanicRows" Margin="8,4,8,6">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="26">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" text:AppFont.Fits="0" Height="26">
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                                 <TextBlock x:Name="NextName" Classes="NextMechanicFirst" />
                             </Viewbox>
-                            <TextBlock x:Name="NextTime" Grid.Column="1" Classes="NextMechanicFirst" MinWidth="40" TextAlignment="Right" />
+                            <TextBlock x:Name="NextTime" Grid.Column="1" Classes="NextMechanicFirst" text:AppFont.Fits="0" MinWidth="40" TextAlignment="Right" />
                         </Grid>
                         <controls:FractionalProgressBar x:Name="LeftBar"
                                                         Height="4"
@@ -153,11 +156,11 @@
                                                         CornerRadius="2"
                                                         Background="{StaticResource OverlayBrush.RowTrack}"
                                                         Fill="{StaticResource OverlayBrush.MainHudGold}" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="17">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" text:AppFont.Fits="0" Height="17">
                             <TextBlock x:Name="ThenName" Classes="NextMechanicSmall" />
                             <TextBlock x:Name="ThenTime" Grid.Column="1" Classes="NextMechanicSmall" />
                         </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="17">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" text:AppFont.Fits="0" Height="17">
                             <TextBlock x:Name="LastName" Classes="NextMechanicSmall" />
                             <TextBlock x:Name="LastDamage" Grid.Column="1" Classes="NextMechanicSmall" Foreground="{StaticResource OverlayBrush.RowDamageTakenText}" />
                         </Grid>

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:media="clr-namespace:Avalonia.Media;assembly=Avalonia.Base">
     <StyleInclude Source="avares://Aion2Heal/Styles/CommonTheme.axaml" />
 
@@ -57,6 +58,11 @@
         <SolidColorBrush x:Key="OverlayBrush.SettingsBackdrop">#F0060A0D</SolidColorBrush>
     </Styles.Resources>
 
+    <!-- The rows and the icons in them follow the text size (AppFont). -->
+    <Style Selector="controls|AnimatedItemsView, Border.OverlayRowCard, :is(controls|IconTextDisplay)">
+        <Setter Property="text:AppFont.Fits" Value="0" />
+    </Style>
+
     <Style Selector="Window.OverlayWindow">
         <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -84,6 +90,7 @@
     <Style Selector="Border.MainHudFooter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MinHeight" Value="28" />
     </Style>
 
@@ -162,6 +169,7 @@
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
+        <Setter Property="text:AppFont.Fits" Value="6" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
@@ -237,6 +245,7 @@
         <Setter Property="FrameThickness" Value="2" />
         <Setter Property="FlowSpeed" Value="0.9" />
         <Setter Property="FlowStrength" Value="1" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="Height" Value="26" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -403,6 +412,7 @@
 
     <!-- The ping: a button for the ping graph that keeps the figures' full look. -->
     <Style Selector="Button.BottomBarButton.PingButton">
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="Opacity" Value="1" />
         <Setter Property="Padding" Value="3,0" />
     </Style>
@@ -500,6 +510,7 @@
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="9,6" />
+        <Setter Property="text:AppFont.Fits" Value="12" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Margin" Value="3,1" />
     </Style>
@@ -573,6 +584,7 @@
         <Setter Property="BorderThickness" Value="2,0,0,1" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Margin" Value="0" />
+        <Setter Property="text:AppFont.Fits" Value="14" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Padding" Value="10,7" />
     </Style>
@@ -603,6 +615,7 @@
         <Setter Property="BorderThickness" Value="2,0,0,1" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Margin" Value="0" />
+        <Setter Property="text:AppFont.Fits" Value="12" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Padding" Value="9,6" />
     </Style>
@@ -654,6 +667,7 @@
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Caption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MinWidth" Value="42" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
@@ -670,6 +684,7 @@
         <Setter Property="BorderThickness" Value="2,0,0,1" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="10,7" />
+        <Setter Property="text:AppFont.Fits" Value="14" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
@@ -729,6 +744,7 @@
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="10,4" />
+        <Setter Property="text:AppFont.Fits" Value="8" />
         <Setter Property="MinHeight" Value="24" />
     </Style>
 
@@ -877,6 +893,7 @@
 
     <Style Selector="Path.GroupFrameGrave">
         <Setter Property="Fill" Value="{StaticResource OverlayBrush.Text}" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="Width" Value="8" />
         <Setter Property="Height" Value="11" />
         <Setter Property="Stretch" Value="Uniform" />
@@ -889,6 +906,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.Text}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MinWidth" Value="14" />
         <Setter Property="Height" Value="14" />
         <Setter Property="Padding" Value="3,0" />
@@ -910,6 +928,7 @@
     <Style Selector="Border.MeterPartyNumber">
         <Setter Property="Background" Value="{StaticResource OverlayBrush.TextMuted}" />
         <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="Width" Value="14" />
         <Setter Property="Height" Value="14" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -1002,6 +1021,7 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="6,1,5,1" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -1065,8 +1085,8 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
-    <!-- A boss fight's Sum row: the bottom bar's thin line over it, a quiet label in line with the names, and the rows'
-         values in bold (after their styles, so it wins). -->
+    <!-- A boss fight's Sum row: the bottom bar's thin line over it, a quiet label in line with the names (after a box as wide
+         as the rows' icon), and the rows' values in bold (after their styles, so it wins). -->
     <Style Selector="Border.BossFightSum">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{StaticResource OverlayBrush.MainHudFooterSeparator}" />
@@ -1078,7 +1098,7 @@
         <Setter Property="Foreground" Value="{StaticResource OverlayBrush.TextMuted}" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Margin" Value="24,0,0,0" />
+        <Setter Property="Margin" Value="4,0,0,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
@@ -1179,6 +1199,7 @@
         <Setter Property="Padding" Value="12,4,12,5" />
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Body}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="text:AppFont.Fits" Value="24" />
         <Setter Property="MinWidth" Value="70" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Template">
@@ -1262,6 +1283,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="10,5" />
+        <Setter Property="text:AppFont.Fits" Value="11" />
         <Setter Property="MinHeight" Value="38" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
@@ -1271,6 +1293,7 @@
         <Setter Property="FontSize" Value="{StaticResource AppFontSize.Primary}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MinWidth" Value="72" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -1319,6 +1342,7 @@
 
     <Style Selector="controls|MetricTile.DetailBannerMetric Border.MetricAccent">
         <Setter Property="Width" Value="1" />
+        <Setter Property="text:AppFont.Fits" Value="1" />
         <Setter Property="Height" Value="22" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Background" Value="#D8FFFFFF" />
@@ -1328,6 +1352,7 @@
 
     <Style Selector="controls|DurationMetricTile.DetailBannerMetric Border.MetricAccent">
         <Setter Property="Width" Value="1" />
+        <Setter Property="text:AppFont.Fits" Value="1" />
         <Setter Property="Height" Value="22" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Background" Value="#D8FFFFFF" />
@@ -1372,6 +1397,7 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="10,0" />
+        <Setter Property="text:AppFont.Fits" Value="9" />
         <Setter Property="MinHeight" Value="30" />
     </Style>
 
@@ -1485,6 +1511,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="8,3" />
+        <Setter Property="text:AppFont.Fits" Value="38" />
         <Setter Property="MinWidth" Value="104" />
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="VerticalAlignment" Value="Center" />

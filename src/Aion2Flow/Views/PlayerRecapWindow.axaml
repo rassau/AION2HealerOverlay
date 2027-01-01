@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.PlayerRecapWindow"
         x:DataType="vm:PlayerRecapViewModel"
@@ -91,10 +92,10 @@
              and cleared, and the note's first line (the whole note on hover). -->
         <DataTemplate x:Key="RecapRowTemplate" x:DataType="vm:PlayerHistoryRow">
             <Button Classes="RecapRow" Click="RowClicked" ToolTip.Tip="{Binding Note}">
-                <Grid ColumnDefinitions="22,*" ColumnSpacing="6">
+                <Grid text:AppFont.Columns="22,*" ColumnSpacing="6">
                     <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
-                    <Border Width="22" Height="22" ClipToBounds="True" VerticalAlignment="Top">
-                        <Image Width="22" Height="44" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                    <Border Width="22" Height="22" text:AppFont.Fits="0" ClipToBounds="True" VerticalAlignment="Top">
+                        <Image Width="22" Height="44" text:AppFont.Fits="0" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                     </Border>
                     <StackPanel Grid.Column="1">
                         <DockPanel>
@@ -119,7 +120,7 @@
         <StackPanel>
             <!-- At least the body's width, so folded the frame keeps its width (and the eye its place, the gear gone). The gear
                  opens the settings at the tab the recap shares with the player history (the user's wish, 16 Dec 2026). -->
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="280" Margin="0,0,0,3" Background="Transparent">
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="280" text:AppFont.Fits="24" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock Classes="RecapTitle" Text="{markups:Translate PlayerRecap_Title}" />
                 <Button Grid.Column="1"
                         Classes="WindowBtn RecapChrome FrameBody"
@@ -146,7 +147,7 @@
             </Grid>
             <!-- Your party first, then your force under a line of its own, then those asking to join your listing under one
                  of theirs; with no one known, the title line alone, as wide. -->
-            <StackPanel Classes="FrameBody" Width="280" HorizontalAlignment="Left">
+            <StackPanel Classes="FrameBody" Width="280" text:AppFont.Fits="24" HorizontalAlignment="Left">
                 <ItemsControl ItemsSource="{Binding Party}" ItemTemplate="{StaticResource RecapRowTemplate}" />
                 <TextBlock Classes="RecapText RecapMuted" FontSize="11" FontWeight="SemiBold" Margin="2,2,0,2"
                            Text="{markups:Translate Settings_CombatantStatisticsScope_Force}" IsVisible="{Binding HasForce}" />

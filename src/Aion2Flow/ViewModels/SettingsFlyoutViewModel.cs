@@ -218,6 +218,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             RotationExplorerDebuffEnds = persisted.RotationExplorerDebuffEnds;
             SkillMonitorScalePercent = persisted.SkillMonitorScalePercent;
             UiScalePercent = persisted.UiScalePercent;
+            Font = persisted.Font;
+            FontSizePercent = persisted.FontSizePercent;
             OverlayOpacityPercent = persisted.OverlayOpacityPercent;
             DetailOpacityPercent = persisted.DetailOpacityPercent;
             GroupFrameScalePercent = persisted.GroupFrameScalePercent;
@@ -438,8 +440,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(MaxVisibleCombatantRowsDisplay))]
     public partial int MaxVisibleCombatantRows { get; set; } = 5;
 
-    // How tall the meter may grow in its own units, set with its grip (0: as tall as Visible rows make it). Saved as it's
-    // set, apart from the rest (like a frame's place).
+    // How tall the meter may grow in its own units at 100 % font size, set with its grip (0: as tall as Visible rows make it).
+    // Saved as it's set, apart from the rest (like a frame's place).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMeterHeightSet))]
     [NotifyPropertyChangedFor(nameof(MaxVisibleCombatantRowsDisplay))]
@@ -454,8 +456,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             _settingsService.Update(s => s.MeterMaxHeight = value);
     }
 
-    // How wide the meter is in its own units, set with its grip as well (0: as wide as its columns and its title line
-    // make it). Saved as it's set, like the height.
+    // How wide the meter is in its own units at 100 % font size, set with its grip as well (0: as wide as its columns and its
+    // title line make it). Saved as it's set, like the height.
     [ObservableProperty]
     public partial int MeterWidth { get; set; }
 
@@ -1352,6 +1354,44 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int UiScalePercent { get; set; }
+
+    // The font of all the overlay's texts (Visuals tab, build 166, the user's wish, 1 Jan 2027); null: its own, Segoe UI.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedFont))]
+    public partial string? Font { get; set; }
+
+    // The overlay's own font first, then the others installed in Windows by name; read as the settings first show them.
+    public IReadOnlyList<string> Fonts => field ??= [AppFont.Standard, .. AppFont.Installed().Where(static name => name != AppFont.Standard)];
+
+    // What the search for a font finds (build 167): the words typed are in the name one after the other, written with its spaces or without. Those whose name
+    // starts with what's typed come first; all of them while nothing's typed.
+    internal static string[] FindFonts(IEnumerable<string> fonts, string? typed)
+    {
+        typed = typed?.Trim() ?? string.Empty;
+        var words = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return [.. fonts.Where(name => Has(name) || Has(name.Replace(" ", string.Empty))).OrderByDescending(name => name.StartsWith(typed, StringComparison.OrdinalIgnoreCase))];
+
+        bool Has(string name)
+        {
+            var at = 0;
+            return words.All(word => (at = name.IndexOf(word, at, StringComparison.OrdinalIgnoreCase) + word.Length) >= word.Length);
+        }
+    }
+
+    // A font no longer installed shows as the overlay's own, which the texts then have; its name stays in the settings.
+    public string? SelectedFont
+    {
+        get => Font is { } font && Fonts.Contains(font) ? font : AppFont.Standard;
+        set
+        {
+            if (value is not null)
+                Font = value == AppFont.Standard ? null : value;
+        }
+    }
+
+    // The size of all the overlay's texts beside the one they're made for, apart from the frames' scales (the user's wish, 1 Jan 2027).
+    [ObservableProperty]
+    public partial int FontSizePercent { get; set; }
 
     // The overlay follows the slider while it moves; SaveOverlayOpacity stores it once the slider is let go. 60% is the
     // original look (see-through panel, full-strength text): above it the panel fills in until it is solid at 100%,
@@ -2567,6 +2607,18 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             _uiScale.SetScalePercent(percent);
     }
 
+    partial void OnFontChanged(string? value) => ApplyFont();
+
+    partial void OnFontSizePercentChanged(int value) => ApplyFont();
+
+    // At the start the application does it (App), once Avalonia runs.
+    private void ApplyFont()
+    {
+        if (!_isApplyingPersistedSettings)
+            AppFont.Choose(Font, FontSizePercent);
+        PersistSettings();
+    }
+
     public void SaveOverlayOpacity() => PersistSettings();
 
     partial void OnSelectedLanguageChanged(LanguageOption? value)
@@ -2836,6 +2888,8 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.RotationExplorerDebuffEnds = RotationExplorerDebuffEnds;
             s.SkillMonitorScalePercent = SkillMonitorScalePercent;
             s.UiScalePercent = UiScalePercent;
+            s.Font = Font;
+            s.FontSizePercent = FontSizePercent;
             s.OverlayOpacityPercent = OverlayOpacityPercent;
             s.DetailOpacityPercent = DetailOpacityPercent;
             s.GroupFrameScalePercent = GroupFrameScalePercent;

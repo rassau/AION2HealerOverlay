@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
              x:Class="Cloris.Aion2Flow.Views.WorldBossListView"
              x:DataType="vm:WorldBossesViewModel">
@@ -34,7 +35,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:WorldBossRegion">
                     <StackPanel>
-                        <Grid ColumnDefinitions="*,76,64,56,56" ColumnSpacing="4" Margin="0,8,0,2">
+                        <Grid text:AppFont.Columns="*,76,64,56,56" ColumnSpacing="4" Margin="0,8,0,2">
                             <TextBlock Classes="SettingsRowLabel" TextWrapping="Wrap" Text="{Binding Name}" />
                             <TextBlock Grid.Column="1" Classes="WorldBossCaption" TextAlignment="Right" Text="{markups:Translate WorldBosses_Time}" />
                             <TextBlock Grid.Column="2" Classes="WorldBossCaption" TextAlignment="Right" Text="{markups:Translate WorldBosses_Left}" />
@@ -47,8 +48,9 @@
                                     <!-- The hover text on the whole row; each box has its own. -->
                                     <Grid Classes="WorldBossLine"
                                           Classes.up="{Binding IsUp}"
-                                          ColumnDefinitions="*,76,64,56,56"
+                                          text:AppFont.Columns="*,76,64,56,56"
                                           ColumnSpacing="4"
+                                          text:AppFont.Fits="8"
                                           MinHeight="24"
                                           Background="Transparent"
                                           ToolTip.Tip="{Binding Tip}">

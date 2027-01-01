@@ -13,12 +13,12 @@ namespace Cloris.Aion2Flow.Capture.Streams;
 internal sealed record OutlandMatch(int Phase = 0, long From = 0, long Until = 0, int Players = 0, int Left = 0, int Place = 0, bool IsOver = false,
     int Lower = 0, int Middle = 0, int Upper = 0, int Hit = 0, long HitAt = 0);
 
-// A player of the match's kill feed: how many they killed, and whether they're out.
-internal readonly record struct OutlandKiller(string Name, int ServerId, CharacterClass? Class, int Kills = 0, bool IsOut = false);
+// A player of the match's kill feed: their level as told last (0: not known), how many they killed, and whether they're out.
+internal readonly record struct OutlandKiller(string Name, int ServerId, CharacterClass? Class, int Level, int Kills = 0, bool IsOut = false);
 
 // A player's level in the match, 1 to 15 (0: not known), and their gear: the quality of each of its six pieces, 3 bits each (0:
-// none), from the lowest up: weapon, guard, helm, breastplate, greaves and boots.
-internal readonly record struct OutlandFighter(int Level, int Gear)
+// none), from the lowest up: weapon, guard, helm, breastplate, greaves and boots. Who: their name and server, as in the kill feed.
+internal readonly record struct OutlandFighter(int Level, int Gear, (string Name, int ServerId) Who = default)
 {
     // The level to sort by as by an Abyss rank: the lower the number the higher the level, 0 not known.
     public int Rank => Level > 0 ? 98 - Level : 0;
@@ -68,7 +68,7 @@ internal readonly record struct OutlandFighter(int Level, int Gear)
 // 0x0365: [u16 players left]. 0x0065 once you're out: [u16 your place]..., then who killed you, which nothing here reads.
 // 0x0265, the feed in the game's top right corner, of all kills on the map: the killer, then who they killed, each [u8 length]
 //   [name][u8 class, a quarter of the spawn's][u32 level][u16 server]; the killer all 0 when it was the poison. Those killed in it
-//   and the players left made 100 at 271 of 272 moments.
+//   and the players left made 100 at 271 of 272 moments. In its 486 kills no one's level was below one told before.
 // 0x918D: [varint player][u32 level] as someone in sight gains a level, 0x088D: [u32 level] as you do. A player's spawn (0x4536)
 //   has their level (ReadGearScore's block) and the item number of each piece of gear. 0x1C56, yours too: [varint player][u32 1 +
 //   pieces][u8 changes], then of a change [u8 slot][u32 the old piece or 0]...[u32 the new one]...; whoever dies loses all of it.
@@ -95,6 +95,13 @@ internal static class Outland
     {
         lock (Gate)
             return Fighters.TryGetValue(entityId, out fighter);
+    }
+
+    // How many a player who came into sight has killed so far, by the feed.
+    public static int KillsOf(int entityId)
+    {
+        lock (Gate)
+            return Fighters.TryGetValue(entityId, out var fighter) ? Feed.GetValueOrDefault(fighter.Who).Kills : 0;
     }
 
     // Everyone in the feed who killed someone: the most kills first, of as many those still in the match, then whoever came into
@@ -140,15 +147,23 @@ internal static class Outland
     }
 
     // A player came into sight. packet: their whole spawn. Each piece's number stands in it once, at no fixed place.
-    public static void Spawned(int entityId, ReadOnlySpan<byte> packet)
+    public static void Spawned(int entityId, ReadOnlySpan<byte> packet, string name = "")
     {
         if (Match is null)
             return;
 
-        Packet4536PcMetadataParser.ReadGearScore(packet, out var level);
-        var fighter = WithAll(new OutlandFighter(level, 0), packet);
+        Packet4536PcMetadataParser.ReadGearScore(packet, out var level, out var server);
+        var fighter = WithAll(new OutlandFighter(level, 0, (name, server)), packet);
         lock (Gate)
-            Fighters[entityId] = fighter;
+            Set(entityId, fighter);
+    }
+
+    // Of someone in sight a level gained is told at once, in the feed with their next kill: the leader board has the higher one.
+    private static void Set(int entityId, OutlandFighter fighter)
+    {
+        Fighters[entityId] = fighter;
+        if (Feed.TryGetValue(fighter.Who, out var one) && one.Level < fighter.Level)
+            Feed[fighter.Who] = one with { Level = fighter.Level };
     }
 
     // The poison took so much of your health.
@@ -194,7 +209,7 @@ internal static class Outland
                     s_match = match with { IsOver = body[4] >= 3 };
                     break;
                 case (0x91, 0x8d) when PacketSpanReader.TryReadVarInt(body, 0, out var player, out var at) && body.Length >= at + 4 && Fighters.TryGetValue(player, out var fighter):
-                    Fighters[player] = fighter with { Level = BinaryPrimitives.ReadInt32LittleEndian(body[at..]) };
+                    Set(player, fighter with { Level = BinaryPrimitives.ReadInt32LittleEndian(body[at..]) });
                     break;
                 // Not without a match: a level gained elsewhere may well be told the same way (everyone recorded was at the highest).
                 case (0x08, 0x8d) when s_match is not null && body.Length >= 4:
@@ -254,12 +269,11 @@ internal static class Outland
 
         if (killer is { } by)
         {
-            by = Feed.GetValueOrDefault((by.Name, by.ServerId), by);
-            Feed[(by.Name, by.ServerId)] = by with { Kills = by.Kills + 1 };
+            var before = Feed.GetValueOrDefault((by.Name, by.ServerId));
+            Feed[(by.Name, by.ServerId)] = by with { Kills = before.Kills + 1, IsOut = before.IsOut };
         }
 
-        victim = Feed.GetValueOrDefault((victim.Name, victim.ServerId), victim);
-        Feed[(victim.Name, victim.ServerId)] = victim with { IsOut = true };
+        Feed[(victim.Name, victim.ServerId)] = victim with { Kills = Feed.GetValueOrDefault((victim.Name, victim.ServerId)).Kills, IsOut = true };
         return true;
     }
 
@@ -270,7 +284,8 @@ internal static class Outland
             return null;
 
         length = at + 7;
-        return new OutlandKiller(name, BinaryPrimitives.ReadUInt16LittleEndian(body[(at + 5)..]), PacketCharacterClassMapper.ToCharacterClass(4 * body[at]));
+        var level = BinaryPrimitives.ReadUInt32LittleEndian(body[(at + 1)..]);
+        return new OutlandKiller(name, BinaryPrimitives.ReadUInt16LittleEndian(body[(at + 5)..]), PacketCharacterClassMapper.ToCharacterClass(4 * body[at]), level < 100 ? (int)level : 0);
     }
 
     // Of someone never seen, or of you in a match the overlay came into, a change doesn't tell all they have: only one that adds up.

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Cloris.Aion2Flow.Markups;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Views;
@@ -35,8 +36,11 @@ public partial class BossReviewView : UserControl
     // made lower would need one below too; below it only for one wider than most screens. No narrower than the choices above it.
     internal static Size SizeFor(BossReviewViewModel review)
     {
-        var width = (review.PlayersDown ? 150 : 250) + 84 * review.Columns.Count + 44;
-        return new Size(Math.Max(width, 600), (review.PlayersDown ? 192 : 148) + 22 * (review.Top.Count + Math.Max(review.Rows.Count, 4)) + (width < 2_200 ? 0 : 20));
+        var width = Fitted(review.PlayersDown ? 150 : 250, 10) + Fitted(84, 8) * review.Columns.Count + 44;
+        return new Size(Math.Max(width, Fitted(600, 136)), (review.PlayersDown ? Fitted(192, 80) : Fitted(148, 84)) + Fitted(22) * (review.Top.Count + Math.Max(review.Rows.Count, 4)) + (width < 2_200 ? 0 : 20));
+
+        // In whole pixels, as the boxes themselves.
+        static double Fitted(double size, double fixedPart = 0) => Math.Ceiling(AppFont.Fitted(size, fixedPart) - 0.001);
     }
 
     // The rows' own scrolling comes here too, and changes nothing.

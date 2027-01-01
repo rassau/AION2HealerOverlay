@@ -15,7 +15,7 @@ namespace Cloris.Aion2Flow.ViewModels;
 // 2026; BattleRoyaleWindow), read at each step of their window's clock (Outland). The first: how many are left, what comes next
 // on each of the map's three levels and how long until then, and your level and gear; in gold from half a minute before the
 // poison comes to the level you're on, in red while it's there, with what it takes from you. The second: everyone who killed
-// someone, the most kills first, with their class and whether they're out.
+// someone, the most kills first, with their class, their level (build 165, the user's wish, 31 Dec 2026) and whether they're out.
 // The game tells the phase that runs with its end, and how strong the poison is on each level. The rest is the timetable, the
 // same in all seven matches recorded: the lower level opens with phase 2, the middle one with 3, the upper one with 5; the poison
 // comes to the lower one with phase 4, to the middle one with 6 and to the upper one a minute later (by the game's warnings:
@@ -122,13 +122,19 @@ public sealed partial class BattleRoyaleViewModel(WinDivertCaptureService captur
             : gear is { } points ? Format("BattleRoyale_YouGear", Outland.OwnLevel, points) : Format("BattleRoyale_YouLevel", Outland.OwnLevel);
 
         // Your own line below those shown, if you aren't among them.
-        LeaderBoardRow[] rows = [.. Outland.Killers().Select(one => new LeaderBoardRow(NameOf(one), one.Class, one.Kills, one.IsOut, (one.Name, one.ServerId) == you))
-            .Where((row, place) => place < settings.LeaderBoardRows || row.IsYou)];
+        LeaderBoardRow[] rows = [.. Outland.Killers().Select(Row).Where((row, place) => place < settings.LeaderBoardRows || row.IsYou)];
         if (!Killers.SequenceEqual(rows))
         {
             Killers.Clear();
             foreach (var row in rows)
                 Killers.Add(row);
+        }
+
+        // Of you the feed has the level as of your last kill, the game tells you each one you gain.
+        LeaderBoardRow Row(OutlandKiller one)
+        {
+            var isYou = (one.Name, one.ServerId) == you;
+            return new LeaderBoardRow(NameOf(one), one.Class, isYou ? Math.Max(one.Level, Outland.OwnLevel) : one.Level, one.Kills, one.IsOut, isYou);
         }
 
         // A level's line. poison: when it comes; stage: how strong it is there, 1 to 3, 0 for none.
@@ -197,8 +203,10 @@ public sealed partial class BattleRoyaleLine : ObservableObject
     public partial bool IsPoisoned { get; internal set; }
 }
 
-// A line of the leader board: a player who killed someone. IsOut: they're no longer in the match.
-public sealed record LeaderBoardRow(string Name, CharacterClass? Class, int Kills, bool IsOut, bool IsYou)
+// A line of the leader board: a player who killed someone. Level: 0 while it isn't known. IsOut: they're no longer in the match.
+public sealed record LeaderBoardRow(string Name, CharacterClass? Class, int Level, int Kills, bool IsOut, bool IsYou)
 {
+    public string LevelText => Level > 0 ? Level.ToString(CultureInfo.InvariantCulture) : "–";
+
     public IImage? ClassIcon => DisplayIconCache.ResolveClassIcon(Class);
 }

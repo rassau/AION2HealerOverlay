@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Capture;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Settings;
 using Cloris.Aion2Flow.ViewModels;
@@ -135,9 +136,9 @@ public partial class BattleRoyaleWindow : Window
         Classes.Set("match", shown);
         Body.Classes.Set("soon", !_isBoard && Match.IsSoon);
         Body.Classes.Set("poisoned", !_isBoard && Match.IsPoisoned);
-        // While it can be moved it's as wide as its text gets, the middle level's line in the poison, so that this isn't off the
-        // screen later when it was put at the right edge.
-        Lines.MinWidth = !_isBoard && Classes.Contains("interactive") ? 313 : 0;
+        // While it can be moved it's as wide as its text gets, the middle level's line in the poison (with 36 of margins), so that
+        // this isn't off the screen later when it was put at the right edge.
+        Lines.MinWidth = !_isBoard && Classes.Contains("interactive") ? AppFont.Fitted(313, 36) : 0;
         WindowDrag.SizeToContentAgain(this, SizeToContent.WidthAndHeight);
     }
 

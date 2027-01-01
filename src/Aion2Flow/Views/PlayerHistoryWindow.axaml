@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.PlayerHistoryWindow"
         x:DataType="vm:PlayerHistoryViewModel"
@@ -22,10 +23,12 @@
 
         <!-- As wide as its tables; minimized (FrameChrome) only as wide as its title line. -->
         <Style Selector="Border.PlayerHistoryRoot">
+            <Setter Property="text:AppFont.Fits" Value="104" />
             <Setter Property="Width" Value="820" />
         </Style>
 
         <Style Selector="Border.PlayerHistoryRoot.minimized">
+            <Setter Property="text:AppFont.Fits" Value="138" />
             <Setter Property="Width" Value="NaN" />
         </Style>
 
@@ -83,7 +86,7 @@
                 <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate PlayerHistory_Title}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Classes="DetailDirectionTabs FrameBody" Orientation="Horizontal" Spacing="2">
                     <controls:Tab Classes="DetailDirectionTab" IsChecked="{Binding IsListTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_ListTab}" />
-                    <controls:Tab Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerTab, Mode=TwoWay}" Content="{Binding OpenedName}" MaxWidth="160"
+                    <controls:Tab Classes="DetailDirectionTab" IsChecked="{Binding IsPlayerTab, Mode=TwoWay}" Content="{Binding OpenedName}" text:AppFont.Fits="24" MaxWidth="160"
                                   IsEnabled="{Binding Opened, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
                 <!-- The gear: Settings → Player history, the recap frame's tab too (see Open), as the other frames' gears open
@@ -114,7 +117,7 @@
                 <StackPanel Spacing="8" IsVisible="{Binding IsListTab}">
                     <TextBlock Classes="OverlayCaptionText" Text="{markups:Translate PlayerHistory_Note}" TextWrapping="Wrap" />
                     <TextBox Text="{Binding SearchText}" PlaceholderText="{markups:Translate PlayerHistory_Search}" MaxLength="40" />
-                    <Grid ColumnDefinitions="22,*,120,110,70,70,200" ColumnSpacing="10">
+                    <Grid text:AppFont.Columns="22,*,120,110,70,70,200" ColumnSpacing="10">
                         <Button Grid.Column="1" Classes="OverlayColumnHeader" HorizontalContentAlignment="Left" Command="{Binding SortByCommand}"
                                 CommandParameter="{x:Static vm:PlayerHistorySort.Name}" ToolTip.Tip="{markups:Translate PlayerHistory_SortTip}">
                             <StackPanel Orientation="Horizontal">
@@ -166,15 +169,15 @@
                     </Grid>
                     <TextBlock Classes="OverlayMutedText" Text="{Binding EmptyText}" TextWrapping="Wrap"
                                IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer text:AppFont.Fits="103" MaxHeight="480" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding ShownPlayers}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PlayerHistoryRow">
                                     <Button Classes="HistoryRow" Command="{Binding OpenCommand}">
-                                        <Grid ColumnDefinitions="22,*,120,110,70,70,200" ColumnSpacing="10">
+                                        <Grid text:AppFont.Columns="22,*,120,110,70,70,200" ColumnSpacing="10">
                                             <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
-                                            <Border Width="22" Height="22" ClipToBounds="True">
-                                                <Image Width="22" Height="44" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                            <Border text:AppFont.Fits="0" Width="22" Height="22" ClipToBounds="True">
+                                                <Image text:AppFont.Fits="0" Width="22" Height="44" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                                             </Border>
                                             <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{Binding Server}" ToolTip.Tip="{Binding Server}" TextTrimming="CharacterEllipsis"
@@ -194,7 +197,7 @@
 
                 <!-- A player opened from the list: who, when met, the runs together, the note (kept once its box loses focus, or
                      as the window closes), Forget, and each run, the newest first. -->
-                <ScrollViewer MaxHeight="600" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsPlayerTab}">
+                <ScrollViewer text:AppFont.Fits="120" MaxHeight="600" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsPlayerTab}">
                     <StackPanel Spacing="8" Margin="0,0,8,0">
                         <StackPanel Spacing="2">
                             <TextBlock Classes="DetailBannerTitle" Text="{Binding OpenedName}" />
@@ -204,7 +207,7 @@
                         </StackPanel>
                         <TextBlock Classes="OverlayMutedText" Text="{markups:Translate TwinLibrary_NoteColumn}" />
                         <TextBox x:Name="NoteBox" Text="{Binding OpenedNote, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
-                                 MinHeight="54" MaxHeight="120" MaxLength="1000" PlaceholderText="{markups:Translate PlayerHistory_NotePlaceholder}" />
+                                 text:AppFont.Fits="10" MinHeight="54" MaxHeight="120" MaxLength="1000" PlaceholderText="{markups:Translate PlayerHistory_NotePlaceholder}" />
                         <!-- Asks once ("Forget? Click again") before it takes the player out of the history. -->
                         <Button HorizontalAlignment="Left" Classes="SettingsUpdateButton" Command="{Binding ForgetCommand}"
                                 ToolTip.Tip="{markups:Translate PlayerHistory_ForgetTip}">
@@ -213,7 +216,7 @@
                                 <TextBlock Text="{markups:Translate PlayerHistory_ForgetArmed}" Foreground="#F07C82" FontWeight="SemiBold" IsVisible="{Binding IsForgetArmed}" />
                             </Panel>
                         </Button>
-                        <Grid ColumnDefinitions="*,130,80,100,80,70" ColumnSpacing="10">
+                        <Grid text:AppFont.Columns="*,130,80,100,80,70" ColumnSpacing="10">
                             <TextBlock Classes="OverlayMutedText" Text="{markups:Translate FightGraphs_Dungeon}" />
                             <TextBlock Grid.Column="1" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_Started}" HorizontalAlignment="Right" />
                             <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{markups:Translate PlayerHistory_TimeInside}" HorizontalAlignment="Right"
@@ -227,7 +230,7 @@
                         <ItemsControl ItemsSource="{Binding OpenedRuns}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PlayerRunRow">
-                                    <Grid ColumnDefinitions="*,130,80,100,80,70" ColumnSpacing="10" Margin="0,2">
+                                    <Grid text:AppFont.Columns="*,130,80,100,80,70" ColumnSpacing="10" Margin="0,2">
                                         <TextBlock Text="{Binding Dungeon}" ToolTip.Tip="{Binding Dungeon}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Grid.Column="1" Text="{Binding Started}" HorizontalAlignment="Right" />
                                         <TextBlock Grid.Column="2" Text="{Binding TimeInside}" HorizontalAlignment="Right" />

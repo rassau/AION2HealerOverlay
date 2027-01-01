@@ -300,6 +300,8 @@ public sealed class SettingsService
         MeterClickableAdded = source.MeterClickableAdded,
         TitleClickable = [.. source.TitleClickable],
         UiScalePercent = source.UiScalePercent,
+        Font = source.Font,
+        FontSizePercent = source.FontSizePercent,
         OverlayOpacityPercent = source.OverlayOpacityPercent,
         DetailOpacityPercent = source.DetailOpacityPercent,
         UpdateAutomatically = source.UpdateAutomatically,

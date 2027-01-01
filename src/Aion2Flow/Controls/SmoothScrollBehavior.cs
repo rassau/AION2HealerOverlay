@@ -34,7 +34,9 @@ internal static class SmoothScrollBehavior
     private static void OnTunnelPointerWheelChanged(ScrollViewer viewer, PointerWheelEventArgs e)
     {
         var state = GetState(viewer);
-        if (e.Source is Visual source && state.ContainsContentSource(source))
+        // Here only the viewer's own scroll bars. Its content, and a list opened over it (a window of its own that passes its events on), come first and
+        // the viewer on the way back (build 167: the wheel over an open list scrolled the page behind it).
+        if (e.Source is not Visual source || !viewer.IsVisualAncestorOf(source) || state.ContainsContentSource(source))
             return;
 
         state.TryHandlePointerWheel(e);

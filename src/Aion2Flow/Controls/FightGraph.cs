@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Cloris.Aion2Flow.Presentation;
 
 namespace Cloris.Aion2Flow.Controls;
 
@@ -59,11 +60,12 @@ public sealed class FightGraph : Control
 
     // A fresh fight shows its first half minute this wide, so it doesn't start out stretched.
     private const int MinimumSeconds = 30;
-    private const double LeftAxis = 42;
-    private const double RightAxis = 44;
-    private const double RightPad = 8;
+    // The room for the labels follows the text size, the 4 px between them and the plot stay.
+    private static double LeftAxis => AppFont.Fitted(42, 4);
+    private static double RightAxis => AppFont.Fitted(44, 4);
+    private static double RightPad => AppFont.Fitted(8);
     private const double Top = 6;
-    private const double Bottom = 16;
+    private static double Bottom => AppFont.Fitted(16, 4);
     private const double LabelSize = 10;
     private const int HoverSkills = 4;
     // A death's cross reaches this far either side of its moment (its bar).
@@ -73,8 +75,7 @@ public sealed class FightGraph : Control
     internal static readonly IPen Baseline = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#60FFFFFF")), 1);
     internal static readonly IPen HoverPen = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#A0FFFFFF")), 1);
     internal static readonly IBrush Muted = new ImmutableSolidColorBrush(Color.Parse("#898781"));
-    private static readonly Typeface LabelFace = new(FontFamily.Default);
-    private (FightGraphModel Model, Size Size, List<(FightGraphSeries Series, Geometry? Area, Geometry Line)> Curves)? _cache;
+    private (FightGraphModel Model, Rect Plot, List<(FightGraphSeries Series, Geometry? Area, Geometry Line)> Curves)? _cache;
     // The smoothed curves of the model shown, worked out once for it.
     private readonly Dictionary<FightGraphSeries, double[]> _smoothed = new(ReferenceEqualityComparer.Instance);
     private FightGraphModel? _smoothedModel;
@@ -224,10 +225,10 @@ public sealed class FightGraph : Control
         {
             var x = plot.Left + seconds / (double)range * plot.Width;
             context.DrawLine(Grid, new Point(x, plot.Bottom), new Point(x, plot.Bottom + 3));
-            DrawLabel(context, Time(seconds), new Point(x, plot.Bottom + 3 + LabelSize / 2 + 1), center: true);
+            DrawLabel(context, Time(seconds), new Point(x, plot.Bottom + 3 + AppFont.Fitted(LabelSize) / 2 + 1), center: true);
         }
 
-        foreach (var (series, area, line) in Curves(model, size, plot, range, leftMax, rightMax))
+        foreach (var (series, area, line) in Curves(model, plot, range, leftMax, rightMax))
         {
             if (area is not null)
                 context.DrawGeometry(new ImmutableSolidColorBrush(series.Color, 0.35), null, area);
@@ -410,10 +411,10 @@ public sealed class FightGraph : Control
 
     private static double Y(Rect plot, double value, double max) => plot.Bottom - Math.Clamp(value / max, 0, 1) * plot.Height;
 
-    // Each curve's line (and the user's area), worked out once per model and size.
-    private List<(FightGraphSeries Series, Geometry? Area, Geometry Line)> Curves(FightGraphModel model, Size size, Rect plot, int range, double leftMax, double rightMax)
+    // Each curve's line (and the user's area), worked out once per model and plot.
+    private List<(FightGraphSeries Series, Geometry? Area, Geometry Line)> Curves(FightGraphModel model, Rect plot, int range, double leftMax, double rightMax)
     {
-        if (_cache is { } cache && ReferenceEquals(cache.Model, model) && cache.Size == size)
+        if (_cache is { } cache && ReferenceEquals(cache.Model, model) && cache.Plot == plot)
             return cache.Curves;
 
         var curves = new List<(FightGraphSeries, Geometry?, Geometry)>();
@@ -472,7 +473,7 @@ public sealed class FightGraph : Control
             curves.Add((series, area, line));
         }
 
-        _cache = (model, size, curves);
+        _cache = (model, plot, curves);
         return curves;
     }
 
@@ -481,7 +482,7 @@ public sealed class FightGraph : Control
         if (text.Length == 0)
             return;
 
-        var label = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFace, LabelSize, brush ?? Muted);
+        var label = AppFont.Text(text, LabelSize, brush ?? Muted);
         var x = center ? anchor.X - label.Width / 2 : alignRight ? anchor.X - label.Width : anchor.X;
         context.DrawText(label, new Point(x, anchor.Y - label.Height / 2));
     }

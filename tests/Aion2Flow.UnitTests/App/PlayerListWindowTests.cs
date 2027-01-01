@@ -13,6 +13,7 @@ using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Audio;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.Tests.Capture;
 using Cloris.Aion2Flow.Tests.Services;
 using Cloris.Aion2Flow.ViewModels;
 using Cloris.Aion2Flow.Views;
@@ -101,9 +102,10 @@ public sealed class PlayerListWindowTests
     }
 
     // In the Abyss Outland the six slots stand at the end of the gear's column and reach into the level's, clear of the widest
-    // text it can have, and the frame stays as wide; anywhere else they take no room.
+    // text it can have, and the kills at the end of the name's, under their head and clear of the level, however long the name is;
+    // the frame stays as wide. Anywhere else both take no room.
     [Fact]
-    public void In_The_Outland_The_Slots_Stand_Clear_Of_The_Level()
+    public void In_The_Outland_The_Slots_And_The_Kills_Stand_Clear_Of_The_Level()
     {
         AvaloniaTestHost.Run(() =>
         {
@@ -114,17 +116,28 @@ public sealed class PlayerListWindowTests
             {
                 Outland.Clear();
                 Outland.Entering(190);
-                Outland.Spawned(11, PlayerListViewModelTests.Spawn(level: 15, 118_030_001, 118_130_001, 218_030_001, 218_130_001, 218_230_001, 218_330_001));
+                Outland.Spawned(11, PlayerListViewModelTests.Spawn(level: 15, 118_030_001, 118_130_001, 218_030_001, 218_130_001, 218_230_001, 218_330_001), "AbcdEfghIjklMnop");
+                foreach (var victim in "abcdefghijkl")
+                    OutlandTests.Kill(("AbcdEfghIjklMnop", 3, 2_304), ($"Qrs{victim}", 4, 1_301));
                 Update();
                 var slots = window.GetVisualDescendants().OfType<GearMarks>().Single();
                 var level = window.GetVisualDescendants().OfType<TextBlock>().Single(static text => text.Text == "15 (24)");
                 var (end, start) = (level.TranslatePoint(new Point(level.TextLayout.WidthIncludingTrailingWhitespace, 0), window)!.Value.X, slots.TranslatePoint(default, window)!.Value.X);
                 Assert.True(level.TextLayout.WidthIncludingTrailingWhitespace <= level.Bounds.Width && end + 2 <= start, $"the level ends at {end}, the slots start at {start}");
                 Assert.Equal(370, window.Bounds.Width, 0);
+                var (name, kills) = (Text("AbcdEfghIjklMnop"), Text("12"));
+                var head = window.GetVisualDescendants().OfType<Button>().Single(static button => button.CommandParameter is PlayerListSort.Kills);
+                var (from, to) = (kills.TranslatePoint(default, window)!.Value.X, kills.TranslatePoint(new Point(kills.Bounds.Width, 0), window)!.Value.X);
+                Assert.True(kills.TextLayout.WidthIncludingTrailingWhitespace <= kills.Bounds.Width + 0.5, $"{kills.Bounds} for the kills");
+                Assert.True(name.Bounds.Width > 50 && name.TranslatePoint(new Point(name.Bounds.Width, 0), window)!.Value.X <= from, $"the name in {name.Bounds}, the kills from {from}");
+                Assert.True(to + 6 <= level.TranslatePoint(default, window)!.Value.X, $"the kills end at {to}, the level starts at {level.TranslatePoint(default, window)}");
+                Assert.True(head.IsEffectivelyVisible);
+                Assert.Equal(to, head.TranslatePoint(new Point(head.Bounds.Width, 0), window)!.Value.X, 1d);
 
                 Outland.Clear();
                 Update();
                 Assert.Equal((0d, null), (slots.Bounds.Width, slots.Gear));
+                Assert.Equal((false, false), (head.IsEffectivelyVisible, kills.IsEffectivelyVisible));
             }
             finally
             {
@@ -133,9 +146,11 @@ public sealed class PlayerListWindowTests
                 Dispatcher.UIThread.RunJobs();
             }
 
+            TextBlock Text(string shown) => window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == shown);
+
             void Update()
             {
-                window.DataContext.Update([new PlayerPositions.Seen(11, Me + new Vector3(2_300, 0, 0), 0)], [new SightPlayer(11, Known: true, "Abcd", CharacterClass.Ranger, IsEnemy: true)],
+                window.DataContext.Update([new PlayerPositions.Seen(11, Me + new Vector3(2_300, 0, 0), 0)], [new SightPlayer(11, Known: true, "AbcdEfghIjklMnop", CharacterClass.Ranger, IsEnemy: true)],
                     alive: true, 0, 1, Me, false, 0);
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();

@@ -14,8 +14,8 @@ public sealed class AppSettings
 
     public int MaxVisibleCombatantRows { get; set => field = Math.Clamp(value, 5, 10); } = 5;
 
-    // How tall the meter may grow (its grip), in its own units (window pixels ÷ the UI scale); 0: as tall as its rows need,
-    // MaxVisibleCombatantRows then counting (at first).
+    // How tall the meter may grow (its grip), in its own units at 100 % font size (window pixels ÷ the UI scale); 0: as tall as
+    // its rows need, MaxVisibleCombatantRows then counting (at first).
     public int MeterMaxHeight { get; set => field = Math.Clamp(value, 0, 10_000); }
 
     // How wide the meter is (its grip too), in the same units; 0: as wide as its columns and its title line make it (at
@@ -229,8 +229,8 @@ public sealed class AppSettings
 
     public int GroupFrameScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
 
-    // How wide and how tall the group frame's HP bars are (its grip), in the frame's own units; GroupFrameScalePercent
-    // scales the whole frame on top. At least the size they had before the grip (180 x 24), at most three times it.
+    // How wide and how tall the group frame's HP bars are (its grip), in the frame's own units at 100 % font size;
+    // GroupFrameScalePercent scales the whole frame on top. At least the size they had before the grip (180 x 24), at most three times it.
     internal const int GroupFrameBarMinWidth = 180, GroupFrameBarMaxWidth = 540, GroupFrameBarMinHeight = 24, GroupFrameBarMaxHeight = 72;
 
     public int GroupFrameBarWidth { get; set => field = Math.Clamp(value, GroupFrameBarMinWidth, GroupFrameBarMaxWidth); } = GroupFrameBarMinWidth;
@@ -399,6 +399,12 @@ public sealed class AppSettings
     public List<string> TitleClickable { get; set => field = value ?? []; } = ["Meter"];
 
     public int UiScalePercent { get; set => field = Math.Clamp(value, 50, 200); } = 100;
+
+    // The overlay's font, one of those installed in Windows by its name; null: its own, Segoe UI (AppFont).
+    public string? Font { get; set; }
+
+    // The size of every text, apart from the scales; 100: as the overlay is made.
+    public int FontSizePercent { get; set => field = Math.Clamp(value, 50, 100); } = 100;
 
     public int OverlayOpacityPercent { get; set => field = Math.Clamp(value, 20, 100); } = 60;
 

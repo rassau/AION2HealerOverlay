@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         x:Class="Cloris.Aion2Flow.Views.MvpWindow"
         x:DataType="vm:MvpViewModel"
         WindowDecorations="None"
@@ -107,8 +108,9 @@
             Classes="MvpRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- At least the body's width (the 440 of its wrapper below), so folded the frame keeps its width. -->
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="440" Margin="0,0,0,3" Background="Transparent">
+            <!-- At least the body's width (the 440 of its wrapper below: two cards, 32 of each and the gaps of 6 after them stay
+                 with any text size), so folded the frame keeps its width. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" text:AppFont.Fits="76" MinWidth="440" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock Classes="MvpTitle" Text="{markups:Translate Mvp_Title}" />
                 <Button Grid.Column="1"
                         Classes="WindowBtn MvpChrome FrameBody"
@@ -136,7 +138,7 @@
             <!-- The last boss fight of yours that ended (see MvpViewModel): its title, then a card each for the least damage
                  taken, the most damage dealt, the most perfect dodges and the farthest way, first place large with their picture,
                  second and third below; before any fight, a line saying so. Folds with the frame. -->
-            <Panel Classes="FrameBody" Width="440" HorizontalAlignment="Left">
+            <Panel Classes="FrameBody" text:AppFont.Fits="76" Width="440" HorizontalAlignment="Left">
                 <TextBlock x:Name="EmptyText"
                            Classes="MvpText MvpMuted"
                            Margin="2,0,2,4"
@@ -153,7 +155,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:MvpCategory">
-                                <Border Classes="MvpCard" Width="214" Margin="0,0,6,6">
+                                <Border Classes="MvpCard" text:AppFont.Fits="32" Width="214" Margin="0,0,6,6">
                                     <StackPanel>
                                         <TextBlock Classes="MvpText MvpMuted MvpCardTitle"
                                                    Background="Transparent"
@@ -170,10 +172,10 @@
                                                 <DataTemplate x:DataType="vm:MvpPlace">
                                                     <Grid ColumnDefinitions="Auto,*">
                                                         <!-- The picture over the class icon (a sprite sheet: its top half). -->
-                                                        <Border Classes="MvpPicture" Width="80" Height="80">
+                                                        <Border Classes="MvpPicture" text:AppFont.Fits="0" Width="80" Height="80">
                                                             <Panel>
-                                                                <Border Width="48" Height="48" ClipToBounds="True">
-                                                                    <Image Width="48" Height="96" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                                                <Border text:AppFont.Fits="0" Width="48" Height="48" ClipToBounds="True">
+                                                                    <Image text:AppFont.Fits="0" Width="48" Height="96" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                                                                 </Border>
                                                                 <Image Source="{Binding Picture}" Stretch="UniformToFill" />
                                                             </Panel>
@@ -189,12 +191,12 @@
                                         <ItemsControl ItemsSource="{Binding Others}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:MvpPlace">
-                                                    <Grid ColumnDefinitions="14,28,*,Auto" ColumnSpacing="6" Margin="0,6,0,0">
+                                                    <Grid text:AppFont.Columns="14,28,*,Auto" ColumnSpacing="6" Margin="0,6,0,0">
                                                         <TextBlock Classes="MvpText MvpMuted MvpRank" Text="{Binding Rank}" />
-                                                        <Border Grid.Column="1" Classes="MvpPicture" Width="28" Height="28">
+                                                        <Border Grid.Column="1" Classes="MvpPicture" text:AppFont.Fits="0" Width="28" Height="28">
                                                             <Panel>
-                                                                <Border Width="20" Height="20" ClipToBounds="True">
-                                                                    <Image Width="20" Height="40" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                                                <Border text:AppFont.Fits="0" Width="20" Height="20" ClipToBounds="True">
+                                                                    <Image text:AppFont.Fits="0" Width="20" Height="40" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                                                                 </Border>
                                                                 <Image Source="{Binding Picture}" Stretch="UniformToFill" />
                                                             </Panel>

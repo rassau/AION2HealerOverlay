@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Capture.Diagnostics;
 using Cloris.Aion2Flow.Presentation;
@@ -66,13 +67,16 @@ public partial class SettingsFlyoutView : UserControl
     private Services.LocalizationService? _localization;
     private SkillMonitorSettingsViewModel? _skillMonitorSettingsViewModel;
     private BossAttacksViewModel? _bossAttacksViewModel;
-    // When a scene's Overwrite or Delete last asked (see ClickCounts).
+    // When a scene's Overwrite or Delete last asked (see ClickCounts), and the time of the click that last took a font.
     private long _sceneAskedAt;
+    private ulong _fontTakenAt;
 
     public SettingsFlyoutView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        // Before the box itself takes the arrows.
+        FontSearchBox.AddHandler(KeyDownEvent, FontSearchKeyDown, RoutingStrategies.Tunnel);
     }
 
     private SettingsFlyoutViewModel? ViewModel => DataContext as SettingsFlyoutViewModel;
@@ -138,13 +142,106 @@ public partial class SettingsFlyoutView : UserControl
             WorldBossesHost.Content = new WorldBossListView { DataContext = Ioc.Default.GetRequiredService<WorldBossesViewModel>() };
     }
 
+    // The fonts the search finds, listed below it: the one in use picked out while nothing's typed, otherwise the first, for Enter to take.
+    private void ShowFonts()
+    {
+        if (ViewModel is not { } vm)
+            return;
+
+        var fonts = SettingsFlyoutViewModel.FindFonts(vm.Fonts, FontSearchBox.Text);
+        FontList.ItemsSource = fonts;
+        FontList.SelectedItem = string.IsNullOrWhiteSpace(FontSearchBox.Text) ? vm.SelectedFont : fonts.FirstOrDefault();
+        NoFontText.IsVisible = fonts.Length == 0;
+        FontPopup.IsOpen = true;
+        // By itself the list stays where it was scrolled to, and moves on by the rows in sight each time it opens.
+        FontList.ScrollIntoView(FontList.SelectedIndex);
+    }
+
+    private void FontSearchTapped(object? sender, TappedEventArgs e)
+    {
+        if (!FontPopup.IsOpen)
+            ShowFonts();
+    }
+
+    // Not for the box emptied as the list closes. TextChanged comes only later: Enter right behind a letter would take what the text before it had found.
+    private void FontSearchTextChanging(object? sender, TextChangingEventArgs e)
+    {
+        if (FontPopup.IsOpen || !string.IsNullOrEmpty(FontSearchBox.Text))
+            ShowFonts();
+    }
+
+    private void FontsClosed(object? sender, EventArgs e) => FontSearchBox.Text = null;
+
+    private void FontSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Down when !FontPopup.IsOpen:
+                ShowFonts();
+                break;
+            case Key.Down or Key.Up when FontPopup.IsOpen:
+                FontList.SelectedIndex = Math.Clamp(FontList.SelectedIndex + (e.Key == Key.Down ? 1 : -1), 0, Math.Max(FontList.ItemCount - 1, 0));
+                break;
+            case Key.Enter when FontPopup.IsOpen:
+                PickFont(FontList.SelectedItem);
+                break;
+            case Key.Escape when FontPopup.IsOpen:
+                FontPopup.IsOpen = false;
+                break;
+            case Key.Tab:
+                // On to the next setting, without the list.
+                FontPopup.IsOpen = false;
+                return;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    // While the list is open the wheel doesn't scroll the page behind, or the box goes away from its list.
+    private void FontWheel(object? sender, PointerWheelEventArgs e) => e.Handled = FontPopup.IsOpen;
+
+    // A font's row, not the scroll bar. The list moves with the font, so a double-click's second click is on another row: that one leaves the font. By the
+    // clicks' own times, as it can take a moment until all windows have the font.
+    private void FontTapped(object? sender, TappedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.Content is not { } font)
+            return;
+
+        if (e.Timestamp - _fontTakenAt < DoubleClickTime.TotalMilliseconds)
+        {
+            FontList.SelectedItem = ViewModel?.SelectedFont;
+            return;
+        }
+
+        _fontTakenAt = e.Timestamp;
+        PickFont(font);
+    }
+
+    // The list stays open to try more than one, as the lists of sounds do.
+    private void PickFont(object? font)
+    {
+        if (font is not string name || ViewModel is not { } vm)
+            return;
+
+        vm.SelectedFont = name;
+        // The columns beside the box and the title line above it get wider or higher with some fonts, and a Popup follows its box only within the box's own
+        // panel. A rectangle set anew, here the same one, places it again, once the window has its new layout.
+        Dispatcher.UIThread.Post(() =>
+        {
+            FontPopup.PlacementRect = new Rect(FontSearchBox.Bounds.Size);
+            FontPopup.PlacementRect = null;
+        }, DispatcherPriority.Background);
+    }
+
     // The rows built in code, by tab and section; built anew with the language. Every menu filled here is emptied first, or a
     // language change adds its rows a second time (the Visuals tab's recap and history rows did until build 133).
     private void BuildSections()
     {
         Menu[] menus =
         [
-            ClickableMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
+            ClickableMenu, FontSizeMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
             MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterFooterMenu, MeterOverviewMenu, MeterSoloMenu, MeterPaceLineMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
             VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
@@ -399,6 +496,8 @@ public partial class SettingsFlyoutView : UserControl
 
         // The Visuals tab: each frame's size and opacity, and under them (but for Ludra's Trial and Next mechanic) whether it
         // takes clicks without focus and whether its title line always does.
+        // The settings window follows it too, so it's set once the slider is let go.
+        Rows(FontSizeMenu).Slider("Settings_FontSize", () => vm.FontSizePercent, percent => vm.FontSizePercent = percent, min: 50, step: 1, live: false);
         MeterVisuals(VisualsMeterMenu);
         Rows(VisualsMeterMenu).Clickable(SettingsFlyoutViewModel.MeterKey);
         FooterGraphsVisuals(VisualsFooterGraphsMenu);
@@ -2219,9 +2318,10 @@ public partial class SettingsFlyoutView : UserControl
             return true;
         }
 
-        var doubleClick = this.GetPlatformSettings()?.GetDoubleTapTime(PointerType.Mouse) ?? TimeSpan.FromMilliseconds(500);
-        return Clock.GetElapsedTime(_sceneAskedAt) >= doubleClick;
+        return Clock.GetElapsedTime(_sceneAskedAt) >= DoubleClickTime;
     }
+
+    private TimeSpan DoubleClickTime => this.GetPlatformSettings()?.GetDoubleTapTime(PointerType.Mouse) ?? TimeSpan.FromMilliseconds(500);
 
     private void SceneHotkeyClearClicked(object? sender, RoutedEventArgs e)
     {

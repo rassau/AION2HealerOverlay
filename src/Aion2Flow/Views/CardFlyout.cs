@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Cloris.Aion2Flow.Presentation;
 
 namespace Cloris.Aion2Flow.Views;
 
@@ -20,7 +21,7 @@ internal static class CardFlyout
         var asked = new TaskCompletionSource<int>();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         // As wide as its buttons need: three German ones are wider than the text may be.
-        var card = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Left }, buttons } };
+        var card = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, MaxWidth = AppFont.Fitted(320), HorizontalAlignment = HorizontalAlignment.Left }, buttons } };
         var flyout = Create(card);
         for (var i = 0; i < answers.Length; i++)
         {
@@ -56,6 +57,8 @@ internal static class CardFlyout
             Padding = new Thickness(8)
         };
         card.Classes.Add("SettingsCard");
+        AppFont.SetFits(card, 16);
+        AppFont.SetFits(content, 0);
         return new Flyout
         {
             Content = card,

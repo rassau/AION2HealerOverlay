@@ -5,6 +5,7 @@
                              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
                              xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
                              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+                             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
                              x:Class="Cloris.Aion2Flow.Views.HealingDetailView"
                              x:DataType="vm:CombatDirectionDetailViewModel">
     <views:CombatSkillDetailView.Resources>
@@ -72,7 +73,7 @@
                                                     x:DataType="vm:DetailCounterpartFilterViewModel">
                                                 <Grid RowDefinitions="Auto,*"
                                                       RowSpacing="8">
-                                                    <Grid ColumnDefinitions="Auto,Auto,84,48"
+                                                    <Grid text:AppFont.Columns="Auto,Auto,84,48"
                                                           ColumnSpacing="8">
                                                         <CheckBox Grid.Column="0"
                                                                   Grid.ColumnSpan="2"
@@ -97,7 +98,7 @@
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:DetailCounterpartSelectionViewModel">
                                                                     <Border Classes="CounterpartRow">
-                                                                        <Grid ColumnDefinitions="Auto,Auto,84,48"
+                                                                        <Grid text:AppFont.Columns="Auto,Auto,84,48"
                                                                               ColumnSpacing="4">
                                                                             <controls:SegmentedTableSeparator Grid.Column="0"
                                                                                                               Grid.ColumnSpan="4"
@@ -184,17 +185,7 @@
                             <StackPanel Orientation="Vertical"
                                         Spacing="6">
                                 <Border Classes="DetailTableHeaderBand">
-                                    <Grid ColumnSpacing="4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="220" />
-                                            <ColumnDefinition Width="96" />
-                                            <ColumnDefinition Width="96" />
-                                            <ColumnDefinition Width="96" />
-                                            <ColumnDefinition Width="96" />
-                                            <ColumnDefinition Width="96" />
-                                            <ColumnDefinition Width="56" />
-                                            <ColumnDefinition Width="72" />
-                                        </Grid.ColumnDefinitions>
+                                    <Grid text:AppFont.Columns="220,96,96,96,96,96,56,72" ColumnSpacing="4">
                                         <controls:SegmentedTableSeparator Grid.Column="0"
                                                                           Grid.ColumnSpan="8"
                                                                           LineBrush="{StaticResource OverlayBrush.DetailHudLineSoft}"
@@ -231,23 +222,14 @@
                                                             ItemsSource="{Binding HealingSection.Rows}"
                                                             SelectedItem="{Binding HealingSection.SelectedRow, Mode=OneWay}"
                                                             ItemHeight="36"
+                                                            text:AppFont.Fits="9"
                                                             MaxVisibleItems="10">
                                     <controls:AnimatedItemsView.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SkillDetailRowViewModel">
                                             <Border Classes="DetailTableRow SelectableDetailTableRow"
                                                     Classes.selected="{Binding $parent[controls:AnimatedItemsViewItem].IsSelected}"
                                                     Tapped="SkillDetailRowTapped">
-                                                <Grid ColumnSpacing="4">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="220" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="56" />
-                                                        <ColumnDefinition Width="72" />
-                                                    </Grid.ColumnDefinitions>
+                                                <Grid text:AppFont.Columns="220,96,96,96,96,96,56,72" ColumnSpacing="4">
                                                     <controls:FractionalProgressBar Grid.Column="0"
                                                                                     Grid.ColumnSpan="8"
                                                                                     Classes="DetailDamageShareBackground"

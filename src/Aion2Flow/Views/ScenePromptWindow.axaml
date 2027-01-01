@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         x:Class="Cloris.Aion2Flow.Views.ScenePromptWindow"
         Title="Aion2Heal"
         WindowDecorations="None"
@@ -20,14 +21,16 @@
 
     <!-- The "save scene" shortcut asks for the scene's name here. -->
     <Border Classes="SettingsCard"
+            text:AppFont.Fits="26"
             BorderBrush="{StaticResource OverlayBrush.Border}"
             BorderThickness="1"
             Padding="12">
         <StackPanel Spacing="6">
             <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate Scenes_SavePrompt}" />
-            <TextBox x:Name="SceneName" MinWidth="240" MaxLength="40" />
+            <TextBox x:Name="SceneName" MinWidth="240" text:AppFont.Fits="0" MaxLength="40" />
             <TextBlock Classes="SettingsUpdateVersion"
                        MaxWidth="240"
+                       text:AppFont.Fits="0"
                        TextWrapping="Wrap"
                        Text="{markups:Translate Scenes_SavePromptHint}" />
         </StackPanel>

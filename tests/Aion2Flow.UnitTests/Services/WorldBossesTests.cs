@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia;
 using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Settings;
@@ -21,7 +22,8 @@ public sealed class WorldBossesTests
     // A boss is there once, by its place and by its code: 24 on each side's map, in the order of the places; the Abyss's. Each
     // comes back so long after it's killed or at fixed times. The three events last, on no map; only of an invasion nobody
     // knows when it comes. The home maps' have a spot on their map's picture, not on another's, and a teleport point, by the same
-    // number in each language.
+    // number in each language: the distance and direction of all its bosses lead back to the same spot on the picture, which is
+    // 5,760 m of Altgard wide and 5,600 m of Verteron, with north on top.
     [Fact]
     public void Every_Boss_Has_Its_Place()
     {
@@ -35,13 +37,38 @@ public sealed class WorldBossesTests
         Assert.All(WorldBosses.All.Take(48), static boss =>
         {
             var place = WorldBosses.PlaceOf(boss)!;
-            Assert.True(place is { X: > 0.02 and < 0.98, Y: > 0.02 and < 0.98, Away: > 0 and < 2_000 }, $"{boss.Code}: {place}");
+            Assert.True(place is { X: > 0.02 and < 0.98, Y: > 0.02 and < 0.98, Away: > 0 and < 2_000, Bearing: >= 0 and < 360 }, $"{boss.Code}: {place}");
             Assert.All(WorldBosses.All.Take(48).Where(other => other != boss && other.Map == boss.Map).Select(WorldBosses.PlaceOf),
                 other => Assert.True(Math.Abs(other!.X - place.X) + Math.Abs(other.Y - place.Y) > 0.01, $"{boss.Code} stands on another"));
             Assert.Equal(["de", "en", "ko"], place.Teleport.Keys.Order());
             Assert.Matches(@"^\d+\. \S", place.Teleport["en"]);
             Assert.Single(place.Teleport.Values.Select(static name => name[..name.IndexOf(' ')]).Distinct());
         });
+
+        var shared = WorldBosses.All.Take(48).GroupBy(static boss => (boss.Map, WorldBosses.PlaceOf(boss)!.Teleport["en"]), static boss =>
+        {
+            var (place, across, way) = (WorldBosses.PlaceOf(boss)!, boss.Map == 1110 ? 5_760 : 5_600, double.DegreesToRadians(WorldBosses.PlaceOf(boss)!.Bearing));
+            return new Point(place.X * across - place.Away * Math.Sin(way), place.Y * across + place.Away * Math.Cos(way));
+        }).Where(static spots => spots.Count() > 1).ToArray();
+        Assert.Equal(7, shared.Length);
+        Assert.All(shared, static spots => Assert.All(spots, spot => Assert.True(Point.Distance(spot, spots.First()) < 15, $"{spots.Key}: {string.Join(", ", spots)}")));
+    }
+
+    // The user's own example (31 Dec 2026), Black Warrior Aed: 250 m to the north-east of the teleport point, in each language with its
+    // own 16 directions.
+    [Theory]
+    [InlineData(LanguageService.English, "Teleport: 8. Neglected Crematorium (250\u00a0m\u00a0NE)")]
+    [InlineData(LanguageService.German, "Teleport: 8. Vergessenes Krematorium (250\u00a0m\u00a0NO)")]
+    [InlineData(LanguageService.Korean, "텔레포트: 8. 방치된 화장터 (250\u00a0m\u00a0북동)")]
+    [InlineData(LanguageService.TraditionalChinese, "傳送點：8. Neglected Crematorium（250\u00a0m\u00a0東北）")]
+    public void A_Teleport_Point_Tells_The_Way_To_Its_Boss(string to, string expected)
+    {
+        var language = new LanguageService();
+        language.SetLanguage(to);
+        using var localization = new LocalizationService(language);
+        var bosses = new WorldBossesViewModel(new SettingsService(Path.Combine(Path.GetTempPath(), $"aion2flow-world-bosses-{Guid.NewGuid():N}", "settings.json")), new GameResourceService(language), localization);
+        Assert.Equal(expected, bosses.TeleportOf(WorldBosses.All.Single(static boss => boss.Code == 2400074)));
+        Assert.Equal(16, localization["WorldBosses_Directions"].Split(' ').Distinct().Count());
     }
 
     // The time the game told, to the second; there from then on for as long as such a boss stands. Then, not on its map: the big
@@ -257,7 +284,8 @@ public sealed class WorldBossesTests
             Assert.Equal((Clock(now - Minute), localization["WorldBosses_Up"], true), (Row(Danar).Time, Row(Danar).Left, Row(Danar).IsUp));
             var teleport = WorldBosses.PlaceOf(Row(Newbold).Boss)!;
             Assert.Equal(("11h", string.Join(Environment.NewLine, string.Format(localization["WorldBosses_Cycle"], "4h"),
-                string.Format(localization["WorldBosses_Teleport"], teleport.Teleport[language.CurrentLanguage[..2]], Math.Round(teleport.Away / 10d) * 10))), (Row(Newbold).Left, Row(Newbold).Tip));
+                string.Format(localization["WorldBosses_Teleport"], teleport.Teleport[language.CurrentLanguage[..2]], Math.Round(teleport.Away / 10d) * 10,
+                localization["WorldBosses_Directions"].Split(' ')[1]))), (Row(Newbold).Left, Row(Newbold).Tip));
             Assert.False(bosses.Show(5).First);
             Assert.Empty(bosses.Shown);
 

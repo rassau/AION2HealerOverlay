@@ -7,14 +7,14 @@ namespace Cloris.Aion2Flow.Controls;
 
 // What a player wears in the Abyss Outland (Players in sight; the user's wish, 31 Dec 2026): a small picture of each of the six
 // slots, from the left weapon, guard, helm, breastplate, greaves and boots, in the colour of the piece in it, faint while it's
-// empty. Without a Gear, as everywhere else, it takes no room.
+// empty, all as large as its MaxWidth makes them. Without a Gear, as everywhere else, it takes no room.
 public sealed class GearMarks : Control
 {
     // As OutlandFighter has it, 3 bits a slot from the lowest up: 5 green, 4 blue, 3 yellow, 0 empty.
     public static readonly StyledProperty<int?> GearProperty = AvaloniaProperty.Register<GearMarks, int?>(nameof(Gear));
 
     // Each slot 11 px square, 1 px between them.
-    private const double Side = 11, Step = 12;
+    private const double Side = 11, Step = 12, Across = 6 * Step - 1;
     private static readonly Geometry[] Slots =
     [
         Geometry.Parse("M11 0V2.7L5.6 8.1 2.9 5.4 8.3 0ZM2.2 4.5 6.5 8.8 5.4 9.9 1.1 5.6ZM2.7 7.1 3.9 8.3 1.2 11 0 9.8Z"),
@@ -40,7 +40,9 @@ public sealed class GearMarks : Control
         set => SetValue(GearProperty, value);
     }
 
-    protected override Size MeasureOverride(Size availableSize) => Gear is null ? default : new Size(Slots.Length * Step - 1, Side);
+    protected override Size MeasureOverride(Size availableSize) => Gear is null ? default : new Size(Across, Side) * Scale;
+
+    private double Scale => double.IsInfinity(MaxWidth) ? 1 : MaxWidth / Across;
 
     public override void Render(DrawingContext context)
     {
@@ -52,7 +54,7 @@ public sealed class GearMarks : Control
         for (var i = 0; i < Slots.Length; i++)
         {
             var brush = (gear >> 3 * i & 7) switch { 5 => Green, 4 => Blue, 3 => Yellow, _ => Empty };
-            using (context.PushTransform(Matrix.CreateTranslation(i * Step, 0)))
+            using (context.PushTransform(Matrix.CreateTranslation(i * Step, 0) * Matrix.CreateScale(Scale, Scale)))
             {
                 if (brush != Empty)
                     context.DrawGeometry(null, Edge, Slots[i]);

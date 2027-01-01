@@ -412,7 +412,7 @@ public sealed class RotationPlane : Canvas
     // 100 ms or so while it works.
     // ponytail: every view's look and hover anew each time (TipOf walks the node's path through the tree's list scans);
     // fine for the few dozen to hundred nodes a plane has, only the changed nodes if planes ever grow to many hundreds.
-    private void Rebuild()
+    internal void Rebuild()
     {
         var explorer = Explorer;
         var tree = explorer?.Tree;

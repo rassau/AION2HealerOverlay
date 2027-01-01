@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              x:Class="Cloris.Aion2Flow.Views.BossReviewView"
              x:DataType="vm:BossReviewViewModel">
     <!-- A boss's review (BossReviewViewModel): the attacks down, the players across, or the other way round. Styled by its
@@ -24,6 +25,7 @@
 
     <UserControl.Styles>
         <Style Selector="Border.ReviewRow">
+            <Setter Property="text:AppFont.Fits" Value="0" />
             <Setter Property="Height" Value="22" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
@@ -33,6 +35,7 @@
 
         <!-- What the rows are about: an attack's name needs more room than a player's. -->
         <Style Selector="ContentControl.ReviewHead">
+            <Setter Property="text:AppFont.Fits" Value="10" />
             <Setter Property="Width" Value="250" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -46,12 +49,10 @@
 
         <!-- And the columns: a long name in up to four lines. -->
         <Style Selector="ItemsControl.ReviewHeads">
-            <Setter Property="Margin" Value="250,0,0,2" />
-        </Style>
-        <Style Selector="Grid.playersDown ItemsControl.ReviewHeads">
-            <Setter Property="Margin" Value="150,0,0,2" />
+            <Setter Property="Margin" Value="0,0,0,2" />
         </Style>
         <Style Selector="ItemsControl.ReviewHeads > ContentPresenter">
+            <Setter Property="text:AppFont.Fits" Value="8" />
             <Setter Property="Width" Value="84" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
         </Style>
@@ -89,9 +90,9 @@
                         <ItemsControl.ItemTemplate>
                             <!-- The value right-aligned and what's beside it left-aligned, so both stand below each other. -->
                             <DataTemplate x:DataType="vm:BossReviewCell">
-                                <Panel Width="84" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                                <Panel Width="84" text:AppFont.Fits="8" Background="Transparent" ToolTip.Tip="{Binding Tip}">
                                     <Border Margin="1" CornerRadius="2" Background="{Binding Colour}" />
-                                    <Grid ColumnDefinitions="*,37" ColumnSpacing="3" VerticalAlignment="Center">
+                                    <Grid text:AppFont.Columns="*,37" ColumnSpacing="3" VerticalAlignment="Center">
                                         <TextBlock Classes="OverlayPrimaryText" HorizontalAlignment="Right" Text="{Binding Value}" />
                                         <TextBlock Grid.Column="1" Classes="ReviewBeside" Classes.share="{Binding IsShare}" Text="{Binding Beside}" />
                                     </Grid>
@@ -113,6 +114,7 @@
             <ComboBox ItemsSource="{x:Static views:BossReviewView.Colours}"
                       SelectedIndex="{Binding ColourIndex}"
                       Width="250"
+                      text:AppFont.Fits="26"
                       FontSize="12"
                       ToolTip.Tip="{markups:Translate BossReview_ColoursTip}">
                 <ComboBox.ItemTemplate>
@@ -123,10 +125,12 @@
             </ComboBox>
             <StackPanel Classes="DetailDirectionTabs" Orientation="Horizontal" Spacing="2">
                 <controls:Tab Classes="DetailDirectionTab"
+                              text:AppFont.Fits="24"
                               IsChecked="{Binding !ByDamage, Mode=TwoWay}"
                               Content="{markups:Translate BossReview_ByDeaths}"
                               ToolTip.Tip="{markups:Translate BossReview_ByDeathsTip}" />
                 <controls:Tab Classes="DetailDirectionTab"
+                              text:AppFont.Fits="24"
                               IsChecked="{Binding ByDamage, Mode=TwoWay}"
                               Content="{markups:Translate BossReview_ByDamage}"
                               ToolTip.Tip="{markups:Translate BossReview_ByDamageTip}" />
@@ -153,7 +157,11 @@
                       VerticalScrollBarVisibility="Disabled"
                       ScrollChanged="OnScrolled">
             <Grid RowDefinitions="Auto,Auto,*">
-                <ItemsControl Classes="ReviewHeads" ItemsSource="{Binding Columns}" ItemsPanel="{StaticResource Across}" Clip="{Binding $parent[views:BossReviewView].CellClip}" />
+                <StackPanel Orientation="Horizontal">
+                    <!-- As wide as what the rows are about. -->
+                    <ContentControl Classes="ReviewHead" />
+                    <ItemsControl Classes="ReviewHeads" ItemsSource="{Binding Columns}" ItemsPanel="{StaticResource Across}" Clip="{Binding $parent[views:BossReviewView].CellClip}" />
+                </StackPanel>
                 <Border Grid.Row="1" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="0,1" Margin="0,0,0,2">
                     <ItemsControl ItemsSource="{Binding Top}" ItemTemplate="{StaticResource ReviewRow}" />
                 </Border>

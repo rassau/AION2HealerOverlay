@@ -91,6 +91,49 @@ public sealed class SmoothScrollBehaviorTests
         });
     }
 
+    // A drop-down list, for one: a window of its own that passes its events on to the page it was opened from.
+    [Fact]
+    public void PointerWheel_OverAnOpenPopupScrollsItsListAndNotThePageBehind()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            SmoothScrollBehavior.Initialize();
+            var row = new Border { Width = 1, Height = 1_000 };
+            var list = new ScrollViewer { Width = 100, Height = 100, Content = row };
+            var popup = new Popup { Child = list };
+            var page = new ScrollViewer
+            {
+                Width = 200,
+                Height = 200,
+                Content = new StackPanel { Height = 1_000, Children = { popup } }
+            };
+            var window = new Window { Width = 300, Height = 300, Content = page };
+
+            try
+            {
+                window.Show();
+                popup.IsOpen = true;
+                Dispatcher.UIThread.RunJobs();
+
+                row.RaiseEvent(CreateWheelEvent(row, window, new Vector(0, -1)));
+                foreach (var viewer in (ScrollViewer[])[page, list])
+                {
+                    SmoothScrollBehavior.AdvanceAnimation(viewer, TimeSpan.Zero);
+                    SmoothScrollBehavior.AdvanceAnimation(viewer, TimeSpan.FromMilliseconds(75));
+                }
+
+                Assert.Equal(0, page.Offset.Y);
+                Assert.True(list.Offset.Y > 0);
+            }
+            finally
+            {
+                popup.IsOpen = false;
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
     [Fact]
     public void ShiftPointerWheel_StartsHorizontalAnimation()
     {

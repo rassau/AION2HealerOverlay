@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.BattleRoyaleWindow"
         x:DataType="vm:BattleRoyaleViewModel"
@@ -105,7 +106,7 @@
         <StackPanel>
             <!-- Never narrower than the lines were (BattleRoyaleWindow), so the folded frame keeps its width. -->
             <Grid x:Name="TitleLine"
-                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnDefinitions="*,24,Auto,Auto"
                   Margin="0,0,0,3"
                   Background="Transparent">
                 <TextBlock x:Name="TitleText" Classes="BattleRoyaleTitle BattleRoyaleChrome" />
@@ -137,7 +138,7 @@
                         <!-- The match: its phase, or the poison near you, and how many are left; a line each for the map's levels
                              and the elite monsters, what comes next there and how long until then, the times below each other; you. -->
                         <StackPanel x:Name="Royale" Margin="4,3">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Height="20" Margin="4,0">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" text:AppFont.Fits="0" Height="20" Margin="4,0">
                                 <TextBlock Classes="BattleRoyaleText" Classes.soon="{Binding IsSoon}" Classes.poisoned="{Binding IsPoisoned}" Text="{Binding Head}" />
                                 <TextBlock Grid.Column="1" Classes="BattleRoyaleText muted" Text="{Binding Left}" />
                             </Grid>
@@ -148,41 +149,45 @@
                                             <Grid Classes.shut="{Binding IsShut}"
                                                   Classes.soon="{Binding IsSoon}"
                                                   Classes.poisoned="{Binding IsPoisoned}"
+                                                  text:AppFont.Fits="0"
                                                   Height="20">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" MinWidth="38" SharedSizeGroup="Left" />
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="Left" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Classes="BattleRoyaleText" Text="{Binding Name}" />
                                                 <TextBlock Grid.Column="1" Classes="BattleRoyaleText" Margin="20,0,0,0" Text="{Binding What}" />
-                                                <TextBlock Grid.Column="2" Classes="BattleRoyaleText" TextAlignment="Right" Text="{Binding Left}" />
+                                                <TextBlock Grid.Column="2" Classes="BattleRoyaleText" text:AppFont.Fits="0" MinWidth="38" TextAlignment="Right" Text="{Binding Left}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Classes="BattleRoyaleText muted" Height="20" Padding="0,1" Margin="4,0" Text="{Binding You}" IsVisible="{Binding You, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Classes="BattleRoyaleText muted" text:AppFont.Fits="0" Height="20" Padding="0,1" Margin="4,0" Text="{Binding You}" IsVisible="{Binding You, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </StackPanel>
                         <!-- The leader board: how many are left, then a line for everyone who killed someone, with a gravestone once
                              they're out. -->
-                        <StackPanel x:Name="Board" Margin="4,3" MinWidth="170">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Height="20" Margin="4,0">
+                        <StackPanel x:Name="Board" Margin="4,3" text:AppFont.Fits="28" MinWidth="170">
+                            <!-- The last two columns are the lines' too: each number stands under its head. -->
+                            <Grid text:AppFont.Columns="*,36,34" ColumnSpacing="5" text:AppFont.Fits="0" Height="20" Margin="4,0">
                                 <TextBlock Classes="BattleRoyaleText muted" Text="{Binding Left}" />
-                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText muted" Text="{markups:Translate LeaderBoard_Kills}" />
+                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText muted" TextAlignment="Right" Text="{markups:Translate PlayerList_ColumnLevel}" />
+                                <TextBlock Grid.Column="2" Classes="BattleRoyaleText muted" TextAlignment="Right" Text="{markups:Translate LeaderBoard_Kills}" />
                             </Grid>
                             <ItemsControl ItemsSource="{Binding Killers}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:LeaderBoardRow">
                                         <Border Classes.yours="{Binding IsYou}" CornerRadius="3" Padding="4,0">
-                                            <Grid Classes.out="{Binding IsOut}" ColumnDefinitions="18,*,Auto,Auto" ColumnSpacing="5" Height="21">
+                                            <Grid Classes.out="{Binding IsOut}" text:AppFont.Columns="18,*,Auto,36,34" ColumnSpacing="5" text:AppFont.Fits="0" Height="21">
                                                 <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
-                                                <Border Width="18" Height="18" ClipToBounds="True">
-                                                    <Image Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                                                <Border text:AppFont.Fits="0" Width="18" Height="18" ClipToBounds="True">
+                                                    <Image text:AppFont.Fits="0" Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                                                 </Border>
-                                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText" MaxWidth="200" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-                                                <Path Grid.Column="2" Classes="Glyph GlyphSm" Data="{StaticResource tombstone}" IsVisible="{Binding IsOut}" />
-                                                <TextBlock Grid.Column="3" Classes="BattleRoyaleText" MinWidth="16" TextAlignment="Right" Text="{Binding Kills}" />
+                                                <TextBlock Grid.Column="1" Classes="BattleRoyaleText" text:AppFont.Fits="0" MaxWidth="200" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                <Path Grid.Column="2" Classes="Glyph GlyphSm" text:AppFont.Fits="0" Data="{StaticResource tombstone}" IsVisible="{Binding IsOut}" />
+                                                <TextBlock Grid.Column="3" Classes="BattleRoyaleText" TextAlignment="Right" Text="{Binding LevelText}" />
+                                                <TextBlock Grid.Column="4" Classes="BattleRoyaleText" TextAlignment="Right" Text="{Binding Kills}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -194,6 +199,7 @@
                                    Foreground="{StaticResource OverlayBrush.TextMuted}"
                                    FontSize="12"
                                    Margin="8,4"
+                                   text:AppFont.Fits="0"
                                    MaxWidth="240"
                                    TextAlignment="Center"
                                    TextWrapping="Wrap"

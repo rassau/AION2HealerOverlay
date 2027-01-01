@@ -3,6 +3,7 @@
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         x:Class="Cloris.Aion2Flow.Views.PetFarmingWindow"
         x:DataType="vm:PetFarmingViewModel"
         WindowDecorations="None"
@@ -145,9 +146,9 @@
                  folded: with the gear they keep the eye where it was as the frame folds (else the cross could slide to where
                  the eye was). -->
             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
-                <Panel Grid.Column="2" Width="200" />
-                <Panel Classes="PetFrameDistanceSlot" MinWidth="48" />
-                <Panel Classes="PetFrameArrowSlot" Width="28" />
+                <Panel Grid.Column="2" text:AppFont.Fits="18" Width="200" />
+                <Panel Classes="PetFrameDistanceSlot" text:AppFont.Fits="12" MinWidth="48" />
+                <Panel Classes="PetFrameArrowSlot" text:AppFont.Fits="0" Width="28" />
             </Grid>
             <!-- A line per pet in the order they came in, with the way to the nearest creature that feeds it (see
                  PetFarmingViewModel); a fixed width for the name, so the frame never changes its width. -->
@@ -155,8 +156,8 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:GroupFrameMemberRow">
                         <Grid Classes="PetFrameRow" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,0,0,3" HorizontalAlignment="Left">
-                            <Panel Grid.Column="2" Width="200" Height="24">
-                                <Border Classes="PetFrameTrack" />
+                            <Panel Grid.Column="2" text:AppFont.Fits="18" Width="200">
+                                <Border Classes="PetFrameTrack" text:AppFont.Fits="0" Height="24" />
                                 <!-- The name gives way first when space runs out, so the count always shows. -->
                                 <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="6,0">
                                     <TextBlock Classes="PetFrameName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
@@ -165,6 +166,7 @@
                             </Panel>
                             <Panel Classes="PetFrameDistanceSlot"
                                    Classes.guessed="{Binding IsPlacementGuessed}"
+                                   text:AppFont.Fits="12"
                                    MinWidth="48">
                                 <Border Classes="PetFrameDistance" IsVisible="{Binding HasArrow}">
                                     <TextBlock Text="{Binding DistanceText}" Foreground="{Binding DistanceBrush}" />
@@ -172,6 +174,7 @@
                             </Panel>
                             <Panel Classes="PetFrameArrowSlot"
                                    Classes.guessed="{Binding IsPlacementGuessed}"
+                                   text:AppFont.Fits="0"
                                    Width="28"
                                    Height="24"
                                    Background="Transparent"

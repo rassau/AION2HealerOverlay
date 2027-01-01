@@ -144,10 +144,11 @@ public sealed class WorldBossesViewModel : ObservableObject
 
     internal static string Lines(params IEnumerable<string?> lines) => string.Join(Environment.NewLine, lines.Where(static line => line is not null));
 
-    // "Teleport: 9. Marsh Outpost (120 m)", in the language of the game's names; null for one that's on no home map.
+    // "Teleport: 9. Marsh Outpost (120 m NNW)", in the language of the game's names: how far the boss is from there, and in which of
+    // 16 directions (build 164, the user's wish, 31 Dec 2026); null for one that's on no home map.
     internal string? TeleportOf(WorldBoss boss) => WorldBosses.PlaceOf(boss) is { } place
         ? string.Format(CultureInfo.CurrentCulture, _localization["WorldBosses_Teleport"], place.Teleport.GetValueOrDefault(_resources.CurrentLanguage[..2]) ?? place.Teleport["en"],
-            (place.Away + 5) / 10 * 10)
+            (place.Away + 5) / 10 * 10, _localization["WorldBosses_Directions"].Split(' ')[(int)Math.Round(place.Bearing / 22.5) % 16])
         : null;
 
     internal bool IsTicked(int code, bool always) => Ticks(_settingsService.Current, always).Contains(code);

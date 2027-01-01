@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Capture;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
@@ -137,6 +138,7 @@ public partial class MainWindow : Window
             corner.X >= screen.Bounds.X - 8 && corner.X <= screen.Bounds.Right + 8 && corner.Y >= screen.Bounds.Y - 8 && corner.Y <= screen.Bounds.Bottom + 8);
         DataContext.CombatantColumns.PropertyChanged += OnCombatantColumnsPropertyChanged;
         DataContext.PropertyChanged += OnNewFightWidths;
+        AppFont.Changed += OnTextSizeChanged;
         ApplyMeterWidth();
         Width = DataContext.CombatantColumns.OverlayWidth;
         TitleBarLeft.SizeChanged += OnTitleBarSizeChanged;
@@ -383,6 +385,7 @@ public partial class MainWindow : Window
         DataContext.SettingsFlyout.DetachFramePlacement(SettingsFlyoutViewModel.MeterKey, _meterPlacement);
         DataContext.CombatantColumns.PropertyChanged -= OnCombatantColumnsPropertyChanged;
         DataContext.PropertyChanged -= OnNewFightWidths;
+        AppFont.Changed -= OnTextSizeChanged;
         _globalHotkeyService.Triggered -= OnGlobalHotkeyTriggered;
         Activated -= OnFocusChanged;
         Deactivated -= OnFocusChanged;
@@ -1115,13 +1118,15 @@ public partial class MainWindow : Window
         if (_gripWidth is { } width)
         {
             _gripWidth = null;
-            DataContext.SettingsFlyout.MeterWidth = (int)Math.Round(width);
+            // Dragged to its least, which the title line's buttons hold at any text size, it's the least with another text too.
+            var kept = AppFont.Unfitted(width, CombatantColumnLayoutViewModel.Gaps);
+            DataContext.SettingsFlyout.MeterWidth = (int)Math.Round(width > DataContext.CombatantColumns.LeastWidth + 1 ? kept : Math.Min(width, kept));
         }
 
         if (_gripHeight is { } height)
         {
             _gripHeight = null;
-            DataContext.SettingsFlyout.MeterMaxHeight = (int)Math.Round(height);
+            DataContext.SettingsFlyout.MeterMaxHeight = (int)Math.Round(30 + (height - 30) / RowFit);
         }
 
         // As set, also where the setting didn't change or the axis was dropped.
@@ -1133,7 +1138,20 @@ public partial class MainWindow : Window
     // and its title line make it), never narrower than CombatantColumns.LeastWidth; the window follows OverlayWidth
     // (OnCombatantColumnsPropertyChanged).
     private void ApplyMeterWidth() =>
-        DataContext.CombatantColumns.GripWidth = _gripWidth ?? DataContext.SettingsFlyout.MeterWidth;
+        DataContext.CombatantColumns.GripWidth = _gripWidth ?? AppFont.Fitted(DataContext.SettingsFlyout.MeterWidth, CombatantColumnLayoutViewModel.Gaps);
+
+    // Another text size or font (Settings → Visuals): the meter's width and height follow it, the bottom bar is measured anew,
+    // and the tables that don't show forget the widths they'd hold in the shared size groups.
+    private void OnTextSizeChanged()
+    {
+        ApplyMeterWidth();
+        ApplyMeterHeight();
+        MeterGeometry.ForgetHiddenWidths(MeterBody);
+        _footerAnew = true;
+    }
+
+    // How a height set with the grip follows the text size, below the title line (30): as a row (36) with its gap (3) does.
+    private static double RowFit => (Math.Ceiling(AppFont.Fitted(36)) + 3) / 39;
 
     // While a width is set or the grip is pressed: the shown metric columns as wide as laid out, from the first of the
     // meter's tables that shows (heads or rows; the shared size groups make them alike in all), the wider of the players'
@@ -1158,7 +1176,7 @@ public partial class MainWindow : Window
     // bottom bar.
     private void ApplyMeterHeight()
     {
-        var max = DataContext.SettingsFlyout.MeterMaxHeight;
+        var max = DataContext.SettingsFlyout.MeterMaxHeight is var saved and > 0 ? Math.Ceiling(30 + (saved - 30) * RowFit) : 0;
         MainHudShell.Height = _gripHeight ?? double.NaN;
         MainHudShell.MaxHeight = Math.Min(_gripHeight ?? (max > 0 ? max : double.PositiveInfinity), _room);
         MainHudShell.RowDefinitions[1].Height = double.IsFinite(MainHudShell.MaxHeight) ? GridLength.Star : GridLength.Auto;

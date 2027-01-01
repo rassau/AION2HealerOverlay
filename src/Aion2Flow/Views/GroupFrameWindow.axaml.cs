@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
@@ -23,7 +24,10 @@ public partial class GroupFrameWindow : Window
     private bool _opened;
     private int _scalePercent = 100;
     private Control? _hovered;
+    // The HP bars' size at the usual text size (see ApplyBarSize), and what of their width is no text: the gaps around the
+    // name, the deaths, the shields and the HP.
     private double _barWidth, _barHeight;
+    private const double BarGaps = 30;
     // The grip's press: where on the screen, the bars' size then and the rows shown (the height is shared out over them).
     private (PixelPoint At, double Width, double Height, int Rows)? _grip;
 
@@ -52,6 +56,7 @@ public partial class GroupFrameWindow : Window
         // Before it shows, so its first layout has the size.
         ApplyBarSize(settingsService.Current.GroupFrameBarWidth, settingsService.Current.GroupFrameBarHeight);
         _localization.LanguageChanged += OnLanguageChanged;
+        AppFont.Changed += OnTextSizeChanged;
         OnLanguageChanged(null, EventArgs.Empty);
     }
 
@@ -133,6 +138,7 @@ public partial class GroupFrameWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _localization.LanguageChanged -= OnLanguageChanged;
+        AppFont.Changed -= OnTextSizeChanged;
         if (base.DataContext is GroupFrameViewModel viewModel)
             viewModel.Settings.PropertyChanged -= OnSettingsChanged;
         if (_frameClockAttached)
@@ -263,13 +269,20 @@ public partial class GroupFrameWindow : Window
     }
 
     // The HP bars' size in the frame's own units (the grip; AppSettings.GroupFrameBarWidth/Height): the resources every row's
-    // HP panel and the title line's middle read.
+    // HP panel and the title line's middle read. They follow the text size.
     private void ApplyBarSize(double width, double height)
     {
         _barWidth = Math.Clamp(Math.Round(width), AppSettings.GroupFrameBarMinWidth, AppSettings.GroupFrameBarMaxWidth);
         _barHeight = Math.Clamp(Math.Round(height), AppSettings.GroupFrameBarMinHeight, AppSettings.GroupFrameBarMaxHeight);
-        Resources["GroupFrameBarWidth"] = _barWidth;
-        Resources["GroupFrameBarHeight"] = _barHeight;
+        Resources["GroupFrameBarWidth"] = AppFont.Fitted(_barWidth, BarGaps);
+        Resources["GroupFrameBarHeight"] = AppFont.Fitted(_barHeight);
+    }
+
+    // With the auras on the left the frame never gets narrower by itself (OnSizeChanged); with a smaller text it does.
+    private void OnTextSizeChanged()
+    {
+        ApplyBarSize(_barWidth, _barHeight);
+        FrameRoot.MinWidth = 0;
     }
 
     // The grip: MapWindow's, measured on the screen as MainWindow's (the frame moves under the pointer while it grows to the
@@ -300,7 +313,7 @@ public partial class GroupFrameWindow : Window
         var taller = grip.Rows > 0 ? (at.Y - grip.At.Y) / unit / grip.Rows : 0;
         // With the auras on the left the frame never gets narrower by itself (OnSizeChanged); under the grip it may.
         FrameRoot.MinWidth = 0;
-        ApplyBarSize(grip.Width + wider, grip.Height + taller);
+        ApplyBarSize(AppFont.Unfitted(AppFont.Fitted(grip.Width, BarGaps) + wider, BarGaps), AppFont.Unfitted(AppFont.Fitted(grip.Height) + taller));
     }
 
     private void GripReleased(object? sender, PointerReleasedEventArgs e)

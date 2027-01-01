@@ -138,9 +138,9 @@ public sealed class BattleRoyaleTests
         }
     }
 
-    // Everyone who killed someone, the most kills first, with their class and whether they're out, as many as set and your own
-    // line below them if you aren't among them. With names off each keeps a number. A row that stays the same is left alone; on the
-    // next map they're all gone.
+    // Everyone who killed someone, the most kills first, with their class, their level (yours as you gain it, not only with a kill)
+    // and whether they're out, as many as set and your own line below them if you aren't among them. With names off each keeps a
+    // number. A row that stays the same is left alone; on the next map they're all gone.
     [Fact]
     public void The_Leader_Board_Has_Who_Killed_How_Many()
     {
@@ -152,15 +152,17 @@ public sealed class BattleRoyaleTests
             OutlandTests.Kill(("Efgh", 3, 2_304), (victim, 4, 1_301));
         foreach (var victim in (string[])["Dddd", "Eeee"])
             OutlandTests.Kill(("Ijkl", 6, 1_301), (victim, 4, 1_301));
-        OutlandTests.Kill(("Mnop", 12, 2_305), ("Ijkl", 6, 1_301));
+        OutlandTests.Kill(("Mnop", 12, 2_305), ("Ijkl", 6, 1_301), level: 12);
         OutlandTests.Kill(("Abcd", 6, 2_304), ("Ffff", 4, 1_301));
+        Outland.Observe(0x08, 0x8d, [6, 0, 0, 0]);
         frame.Step(match, 81);
         LeaderBoardRow[] all =
         [
-            new("Efgh", CharacterClass.Templar, 3, IsOut: false, IsYou: false), new("Ijkl", CharacterClass.Elementalist, 2, IsOut: true, IsYou: false),
-            new("Mnop", CharacterClass.Brawler, 1, IsOut: false, IsYou: false), new("Abcd", CharacterClass.Elementalist, 1, IsOut: false, IsYou: true),
+            new("Efgh", CharacterClass.Templar, 5, 3, IsOut: false, IsYou: false), new("Ijkl", CharacterClass.Elementalist, 12, 2, IsOut: true, IsYou: false),
+            new("Mnop", CharacterClass.Brawler, 12, 1, IsOut: false, IsYou: false), new("Abcd", CharacterClass.Elementalist, 6, 1, IsOut: false, IsYou: true),
         ];
         Assert.Equal(all, killers);
+        Assert.Equal(("12", "–"), (all[1].LevelText, (all[1] with { Level = 0 }).LevelText));
 
         frame.Settings.LeaderBoardRows = 2;
         frame.Step(match, 82);

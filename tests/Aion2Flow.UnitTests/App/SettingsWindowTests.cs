@@ -18,6 +18,7 @@ using Cloris.Aion2Flow.Capture.Streams;
 using Cloris.Aion2Flow.Localization;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Twins;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Hotkeys;
 using Cloris.Aion2Flow.Services.Settings;
@@ -126,7 +127,19 @@ public sealed class SettingsWindowTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 var page = view.FindControl<ScrollViewer>("PageScroll")!;
-                Assert.True(frameColumn.DesiredSize.Height <= page.Bounds.Height, $"frame column {frameColumn.DesiredSize.Height} > page {page.Bounds.Height}");
+                // Also with a smaller text, with which the window is smaller too (build 166).
+                window.Styles.Add(AppFont.CreateTopLevelStyle());
+                var heights = new List<double>();
+                foreach (var percent in (int[])[50, 65, 80, 100])
+                {
+                    AppFont.Choose(null, percent);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    Assert.True(frameColumn.DesiredSize.Height <= page.Bounds.Height, $"{percent} %: frame column {frameColumn.DesiredSize.Height} > page {page.Bounds.Height}");
+                    heights.Add(window.Bounds.Height);
+                }
+
+                Assert.Equal(heights.Order().Distinct(), heights);
                 var playerHistory = view.TabButton(SettingsTab.PlayerHistory)!;
                 Assert.Equal(localization["PlayerHistory_Title"], playerHistory.Content);
                 ControlAutomationPeer.CreatePeerForElement(playerHistory).GetProvider<IToggleProvider>()!.Toggle();
@@ -136,6 +149,7 @@ public sealed class SettingsWindowTests
             }
             finally
             {
+                AppFont.Choose(null, 100);
                 window?.Close();
                 Dispatcher.UIThread.RunJobs();
                 Application.Current.Resources.MergedDictionaries.Remove(icons);

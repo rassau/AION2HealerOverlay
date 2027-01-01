@@ -257,7 +257,7 @@
   <data name="Settings_Map_ArrowSize" xml:space="preserve"><value>箭頭大小</value></data>
   <data name="Settings_Map_ArrowSizeTip" xml:space="preserve"><value>地圖上方塊與玩家旁綠色、紅色上下箭頭的寬度：8 至 32 px。箭頭與菱形或圖示相距 2 px。預設 12。</value></data>
   <data name="Settings_Map_ShowRanks" xml:space="preserve"><value>玩家圖示上的階級</value></data>
-  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>以白色加深色邊框，在每位玩家的圖示旁簡短顯示其深淵階級：軍官顯示星數，如 3★；士兵顯示級數，如 6；總司令官、司令官、大將軍與將軍顯示為總司、司令、大將、將軍；訓練兵與未知階級不顯示。「視野內玩家」會發出警報的階級（警報起始階級）的敵人，會像該視窗一樣以金色顯示。在 Abyss Outland 中則不顯示階級，改為顯示這場比賽中的等級，括號內為裝備分數，如 12 (18)。文字大小為圖示的一半，至少 9 px。這些階級名稱是我們對遊戲資料的解讀，尚未確認。預設隱藏。</value></data>
+  <data name="Settings_Map_ShowRanksTip" xml:space="preserve"><value>以白色加深色邊框，在每位玩家的圖示旁簡短顯示其深淵階級：軍官顯示星數，如 3★；士兵顯示級數，如 6；總司令官、司令官、大將軍與將軍顯示為總司、司令、大將、將軍；訓練兵與未知階級不顯示。「視野內玩家」會發出警報的階級（警報起始階級）的敵人，會像該視窗一樣以金色顯示。在 Abyss Outland 中則不顯示階級，改為顯示這場比賽中的等級，括號內為裝備分數，如 12 (18)。字型大小為 100 % 時，文字大小為圖示的一半，至少 9 px。這些階級名稱是我們對遊戲資料的解讀，尚未確認。預設隱藏。</value></data>
   <data name="Settings_Map_RankPlacement" xml:space="preserve"><value>階級位置</value></data>
   <data name="Settings_Map_RankPlacementTip" xml:space="preserve"><value>階級顯示的位置：圖示下方（預設）、上方、左側、右側，或疊在圖示上。在圖示旁時，若會被地圖邊緣切掉就改到另一側，同一側的箭頭則移到階級外側。</value></data>
   <data name="Settings_Map_RankPlacement_Below" xml:space="preserve"><value>下方</value></data>
@@ -303,6 +303,7 @@
   <data name="PlayerList_ColumnLevelTip" xml:space="preserve"><value>玩家在這場比賽中的等級，從 1 到 15，括號內為裝備分數：綠色算 2 分，藍色算 3 分，黃色算 4 分，最多 24 分。依等級排序，最高的在前（預設）；再按一次反向排序。</value></data>
   <data name="PlayerList_ColumnGear" xml:space="preserve"><value>裝備</value></data>
   <data name="PlayerList_ColumnGearTip" xml:space="preserve"><value>玩家在這場比賽中各部位的裝備，由左至右為武器、臂甲、頭盔、胸甲、腿甲、長靴，各以所穿裝備的顏色（綠色、藍色或黃色）顯示，空的部位則變淡。依裝備分數（括號內的數字）排序，最高的在前；再按一次反向排序。</value></data>
+  <data name="PlayerList_ColumnKillsTip" xml:space="preserve"><value>該玩家在這場比賽中擊殺的玩家數，依據遊戲公布的擊殺訊息；沒有擊殺則留空。依此排序，最多的在前；再按一次反向排序。</value></data>
   <data name="PlayerList_GearTip" xml:space="preserve"><value>裝備 {0}/24&#10;武器：{1}&#10;臂甲：{2}&#10;頭盔：{3}&#10;胸甲：{4}&#10;腿甲：{5}&#10;長靴：{6}</value></data>
   <data name="PlayerList_GearColor_5" xml:space="preserve"><value>綠色</value></data>
   <data name="PlayerList_GearColor_4" xml:space="preserve"><value>藍色</value></data>
@@ -320,7 +321,7 @@
   <data name="PlayerList_Rank_Trainee" xml:space="preserve"><value>訓練兵</value></data>
   <data name="PlayerList_RankTip" xml:space="preserve"><value>{0}：19 級中的第 {1} 級，由遊戲隨玩家一併傳送（1 為最高）。這些名稱是我們對遊戲資料的解讀，尚未確認；依階級排序是依數字，所以兩種情況都成立。</value></data>
   <data name="DamageTaken_Footer" xml:space="preserve"><value>所受傷害：{0}</value></data>
-  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>遊戲在你視野內顯示的玩家：先列敵人，再列友方，每位都有職業、名稱、深淵階級與戰鬥力（在玩家進入視野時一併傳送）、在你所受傷害中的佔比，以及距離。行後的長條比較玩家對你造成的傷害，對你造成最多傷害的玩家為滿條；最下方一行是你所受全部傷害的總和，含 NPC 的傷害。某行外圍的紅框，和隊伍框架在首領鎖定的隊員外圍加上的一樣：表示該敵人最後一個指定目標的技能是對你施放的。覆蓋層有焦點或視窗的手開啟時，點欄位標題即依該欄排序；預設階級最高的在前。高階級的敵人（預設為3星軍官以上，其階級以金色顯示）進入視野時，以及你看得到的敵人進入隱身時，會依下方設定以音效和視窗最上方的一行告知。隱身中的玩家在隱藏期間沒有任何一行，也沒有紅框；他們在這段期間造成的傷害，會在他們重新出現後計入其長條（遊戲已讓你看到那些攻擊）。在深淵等 PvP 區域，遊戲會告知每位玩家屬於哪一方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。在 Abyss Outland 中，所有人都是敵人，並以這場比賽中的等級（括號內為裝備分數）與六個裝備部位（各以所穿裝備的顏色顯示）取代階級與戰鬥力。「僅 Boss 戰」開啟時，傷害只在首領戰中計算，首領戰之間的死亡也不會被察覺。</value></data>
+  <data name="Settings_PlayerList_Hint" xml:space="preserve"><value>遊戲在你視野內顯示的玩家：先列敵人，再列友方，每位都有職業、名稱、深淵階級與戰鬥力（在玩家進入視野時一併傳送）、在你所受傷害中的佔比，以及距離。行後的長條比較玩家對你造成的傷害，對你造成最多傷害的玩家為滿條；最下方一行是你所受全部傷害的總和，含 NPC 的傷害。某行外圍的紅框，和隊伍框架在首領鎖定的隊員外圍加上的一樣：表示該敵人最後一個指定目標的技能是對你施放的。覆蓋層有焦點或視窗的手開啟時，點欄位標題即依該欄排序；預設階級最高的在前。高階級的敵人（預設為3星軍官以上，其階級以金色顯示）進入視野時，以及你看得到的敵人進入隱身時，會依下方設定以音效和視窗最上方的一行告知。隱身中的玩家在隱藏期間沒有任何一行，也沒有紅框；他們在這段期間造成的傷害，會在他們重新出現後計入其長條（遊戲已讓你看到那些攻擊）。在深淵等 PvP 區域，遊戲會告知每位玩家屬於哪一方；在其他地方，與你不同族（天族、魔族）的玩家，以及與你或你的隊伍交戰過的玩家都算敵人（戰場上兩隊都可能混有兩族，因此與你同族的敵人在交戰前算友方，與你不同族的隊友則算敵人）。在 Abyss Outland 中，所有人都是敵人，名稱後方顯示擊殺數，並以這場比賽中的等級（括號內為裝備分數）與六個裝備部位（各以所穿裝備的顏色顯示）取代階級與戰鬥力。「僅 Boss 戰」開啟時，傷害只在首領戰中計算，首領戰之間的死亡也不會被察覺。</value></data>
   <data name="Settings_PlayerList_MaxEnemies" xml:space="preserve"><value>顯示的敵人數</value></data>
   <data name="Settings_PlayerList_MaxEnemiesTip" xml:space="preserve"><value>視窗最多列出幾位敵人：1 至 30；區段標題會計入全部。最後一個指定目標的技能是對你施放的敵人，在此數量內一定會列出，各自取代列出的敵人中最後一位不是如此的（順序仍依排序）。預設 10。</value></data>
   <data name="Settings_PlayerList_MaxAllies" xml:space="preserve"><value>顯示的友方數</value></data>
@@ -431,6 +432,14 @@
   <data name="Settings_CombatantStatisticsScope_All" xml:space="preserve"><value>全部</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>語言</value></data>
   <data name="Settings_LanguageTip" xml:space="preserve"><value>覆蓋層的語言。遊戲中的名稱（技能、首領、地圖）在英文、韓文與德文時跟著切換，中文時維持英文。預設為 Windows 的語言（覆蓋層不支援該語言時為英文）。</value></data>
+  <data name="Settings_Font" xml:space="preserve"><value>字型</value></data>
+  <data name="Settings_FontHint" xml:space="preserve"><value>以你選擇的字型顯示覆蓋層的所有文字，可選 Windows 中已安裝的字型。Segoe UI 是覆蓋層原本的字型。</value></data>
+  <data name="Settings_FontTip" xml:space="preserve"><value>覆蓋層所有文字的字型，也包括地圖與圖表上的文字；選擇後立即變更。點選搜尋框即可看到所有字型，每個名稱都以該字型顯示；也可以只輸入名稱的一部分，例如輸入 Luc 就會列出所有 Lucida 字型。試用字型時清單會保持開啟，按 Esc 或點選別處即可關閉。比 Segoe UI 寬的字型會畫得稍小，以便放得下。現在安裝的字型會在下次啟動覆蓋層後出現在清單中；若仍未出現，請在 Windows 中為所有使用者安裝。</value></data>
+  <data name="Settings_FontNow" xml:space="preserve"><value>目前字型</value></data>
+  <data name="Settings_FontSearch" xml:space="preserve"><value>搜尋字型，例如 Luc</value></data>
+  <data name="Settings_FontNone" xml:space="preserve"><value>沒有符合搜尋的字型。</value></data>
+  <data name="Settings_FontSize" xml:space="preserve"><value>字型大小</value></data>
+  <data name="Settings_FontSizeTip" xml:space="preserve"><value>覆蓋層所有文字的大小。預設的 100 % 是覆蓋層原本設計的大小；文字變小時，視窗也會在圖片與按鈕允許的範圍內跟著變小。各視窗的縮放是另外的設定，會改變視窗內的所有內容。字型大小在放開滑桿時才會改變。</value></data>
   <data name="Settings_UiScale" xml:space="preserve"><value>介面縮放</value></data>
   <data name="Settings_UiScaleTip" xml:space="preserve"><value>DPS 統計表及其詳細資料、設定與回放的大小；除地圖外，各視窗另有自己的縮放，Ludra's Trial 則以大小代替。預設 100 %，放開滑桿時才會改變。</value></data>
   <data name="Settings_OverlayOpacity" xml:space="preserve"><value>不透明度</value></data>
@@ -1535,7 +1544,8 @@
   <data name="WorldBosses_InvasionTip" xml:space="preserve"><value>可能在每小時的 30 分開放，大約兩次才有一次。遊戲要到那一刻才會告知是否開放、是三種中的哪一種，所以事前不顯示時間，通知也在那時才出現。可在 3 分鐘內加入；顯示為綠色時，時間表示還能加入多久。</value></data>
   <data name="WorldBosses_OutlandTip" xml:space="preserve"><value>深淵中的大逃殺：依伺服器時間，在 11:10 至 13:40 及 20:10 至 23:40 之間每半小時開放一次。可在 3 分鐘內加入；顯示為綠色時，時間表示還能加入多久。</value></data>
   <data name="WorldBosses_Next" xml:space="preserve"><value>下一個：{0}</value></data>
-  <data name="WorldBosses_Teleport" xml:space="preserve"><value>傳送點：{0}（{1}&#160;m）</value></data>
+  <data name="WorldBosses_Teleport" xml:space="preserve"><value>傳送點：{0}（{1}&#160;m&#160;{2}）</value></data>
+  <data name="WorldBosses_Directions" xml:space="preserve"><value>北 北北東 東北 東北東 東 東南東 東南 南南東 南 南南西 西南 西南西 西 西北西 西北 北北西</value></data>
   <data name="Settings_WorldBosses_Second" xml:space="preserve"><value>第二次提醒</value></data>
   <data name="Settings_WorldBosses_SecondTip" xml:space="preserve"><value>開啟（預設）：在「通知」勾選的首領即將出現前，再播放一次音效；時間、音效與音量可在下方另外設定。關閉：只有第一次通知。</value></data>
   <data name="Settings_WorldBosses_SecondMinutes" xml:space="preserve"><value>首領出現前的第二次提醒</value></data>
@@ -1547,7 +1557,7 @@
   <data name="Settings_WorldBosses_SecondPlay" xml:space="preserve"><value>播放第二次提醒的音效</value></data>
   <data name="Settings_WorldBosses_SecondPlayTip" xml:space="preserve"><value>以此音量播放第二次提醒的音效試聽。</value></data>
   <data name="Settings_WorldBosses_Map" xml:space="preserve"><value>地圖</value></data>
-  <data name="Settings_WorldBosses_MapTip" xml:space="preserve"><value>在清單下方顯示你陣營的主地圖（Altgard 或 Verteron）與其 24 個首領。隨遊戲地圖（預設）：遊戲的地圖視窗開啟時顯示，關閉後約一秒消失。它依據的是遊戲為地圖視窗傳送的資料，而不是按鍵，所以在聊天中打字不會開啟；在城市中，遊戲不會傳送這些資料。常駐：一直顯示。關閉：不顯示。覆蓋層有焦點時，只要沒有關閉就會顯示，方便你擺放視窗。地圖標示哪些首領，取決於「顯示接下來的 3 個首領」。開啟：這 3 個首領各有圓環與編號，金色為已勾選，白色為未勾選，綠色為已出現，地圖下方是離這 3 個首領最近的傳送點。關閉：已勾選的首領中下一個出現的（都沒勾選時為全部首領中的下一個）為帶圓環的金色圓點，其他已勾選的為白色，出現期間為綠色，地圖下方是下一個首領的名稱與傳送點。這些圓點旁會附上剩餘時間，其餘較淡。傳送點附有它在遊戲中的編號。覆蓋層有焦點時，將滑鼠移到圓點上可看到首領的名稱、時間與傳送點。遊戲告知你陣營主地圖的時間後，地圖才會出現。</value></data>
+  <data name="Settings_WorldBosses_MapTip" xml:space="preserve"><value>在清單下方顯示你陣營的主地圖（Altgard 或 Verteron）與其 24 個首領。隨遊戲地圖（預設）：遊戲的地圖視窗開啟時顯示，關閉後約一秒消失。它依據的是遊戲為地圖視窗傳送的資料，而不是按鍵，所以在聊天中打字不會開啟；在城市中，遊戲不會傳送這些資料。常駐：一直顯示。關閉：不顯示。覆蓋層有焦點時，只要沒有關閉就會顯示，方便你擺放視窗。地圖標示哪些首領，取決於「顯示接下來的 3 個首領」。開啟：這 3 個首領各有圓環與編號，金色為已勾選，白色為未勾選，綠色為已出現，地圖下方是離這 3 個首領最近的傳送點。關閉：已勾選的首領中下一個出現的（都沒勾選時為全部首領中的下一個）為帶圓環的金色圓點，其他已勾選的為白色，出現期間為綠色，地圖下方是下一個首領的名稱與傳送點。這些圓點旁會附上剩餘時間，其餘較淡。傳送點附有它在遊戲中的編號，括號內是首領在地圖上離它的直線距離與方向：250 m 東北表示往東北方 250 m。遊戲的地圖與小地圖都是上方為北。覆蓋層有焦點時，將滑鼠移到圓點上可看到首領的名稱、時間與傳送點。遊戲告知你陣營主地圖的時間後，地圖才會出現。</value></data>
   <data name="Settings_WorldBosses_MapAuto" xml:space="preserve"><value>隨遊戲地圖</value></data>
   <data name="Settings_WorldBosses_MapSize" xml:space="preserve"><value>地圖大小</value></data>
   <data name="Settings_WorldBosses_MapSizeTip" xml:space="preserve"><value>地圖邊長：200 至 800 px。預設 320 px。</value></data>
@@ -1576,10 +1586,10 @@
   <data name="BattleRoyale_YouGear" xml:space="preserve"><value>你：等級 {0} · 裝備 {1}/24</value></data>
   <data name="BattleRoyale_Place" xml:space="preserve"><value>你：第 {0} 名</value></data>
   <data name="LeaderBoard_Title" xml:space="preserve"><value>擊殺排行</value></data>
-  <data name="LeaderBoard_NavTip" xml:space="preserve"><value>擊殺排行：在 Abyss Outland 中顯示誰擊殺了多少人、其職業以及是否已出局；點選可開啟或關閉</value></data>
+  <data name="LeaderBoard_NavTip" xml:space="preserve"><value>擊殺排行：在 Abyss Outland 中顯示誰擊殺了多少人、其職業、等級以及是否已出局；點選可開啟或關閉</value></data>
   <data name="LeaderBoard_Kills" xml:space="preserve"><value>擊殺</value></data>
   <data name="Settings_BattleRoyale_Hint" xml:space="preserve"><value>用於遊戲的大逃殺玩法 Abyss Outland。視窗會顯示剩餘玩家數、三個樓層各自接下來會發生什麼（開放、毒霧出現、毒霧增強），以及精英怪物何時出現，並附上剩餘時間。你所在的樓層會標示出來。毒霧抵達該層前半分鐘起，視窗變為金色；身在毒霧中時則為紅色，並顯示它每秒扣除你多少 HP。樓層標示與金色和地圖一樣，需要你自己的位置。目前的階段與已出現的毒霧由遊戲本身告知。之後的時間則來自七場錄下的比賽（其中兩場錄到最後），它們都依照相同的時間表進行（毒霧抵達上層的時間則是依遊戲的警告推算）。在下層，毒霧在前半分鐘每秒扣除最大 HP 的 5%，接下來的半分鐘為 10%；之後以及其他樓層有多強，目前還不清楚。你的裝備計分方式與「視野內玩家」相同：綠色 2 分、藍色 3 分、黃色 4 分。在 Abyss Outland 之外，遊戲有焦點時不會顯示此視窗；覆蓋層有焦點時則顯示空白的視窗，方便你擺放位置。場景會讓這兩個視窗保持不變。</value></data>
-  <data name="Settings_LeaderBoard_Hint" xml:space="preserve"><value>列出這場比賽中擊殺過他人的所有玩家及其職業，擊殺最多的在前，依據的是遊戲公布的擊殺訊息。已出局的玩家會變暗並附上墓碑。你自己的那一列會標示出來。</value></data>
+  <data name="Settings_LeaderBoard_Hint" xml:space="preserve"><value>列出這場比賽中擊殺過他人的所有玩家及其職業與等級，擊殺最多的在前，依據的是遊戲公布的擊殺訊息。已出局的玩家會變暗並附上墓碑。你自己的那一列會標示出來。</value></data>
   <data name="Settings_LeaderBoard_Rows" xml:space="preserve"><value>顯示的玩家數</value></data>
   <data name="Settings_LeaderBoard_RowsTip" xml:space="preserve"><value>擊殺排行最多列出幾位玩家：1 至 30。若你擊殺過他人但不在其中，會列在他們下方。預設 10。</value></data>
 </root>

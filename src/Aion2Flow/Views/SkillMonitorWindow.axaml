@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.SkillMonitorWindow"
         x:DataType="vm:SkillMonitorViewModel"
@@ -100,6 +101,7 @@
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="MinWidth" Value="18" />
             <Setter Property="MinHeight" Value="18" />
+            <Setter Property="text:AppFont.Fits" Value="0" />
             <Setter Property="Padding" Value="2,0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Bottom" />

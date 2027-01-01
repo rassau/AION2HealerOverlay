@@ -53,9 +53,10 @@ public enum WorldBossState : byte
 public readonly record struct WorldBossSpawn(WorldBossState State, long At);
 
 // Where a world boss stands on its home map's picture (Assets/Images/Maps), 0 to 1 across and down, and the teleport point to go
-// there by: its names in the game's languages, each with its number in the game's list, and how many metres the boss is from it in
-// a straight line: 350 at most, but 880 to 1,760 for four bosses on islands without one.
-public sealed record WorldBossPlace(double X, double Y, Dictionary<string, string> Teleport, int Away);
+// there by: its names in the game's languages, each with its number in the game's list, how many metres the boss is from it on
+// the map, whatever their heights (350 at most, but 880 to 1,760 for four bosses on islands without one), and in which direction,
+// in degrees clockwise from north (build 164, the user's wish, 31 Dec 2026). The game sets you down 3 to 30 m beside its spot.
+public sealed record WorldBossPlace(double X, double Y, Dictionary<string, string> Teleport, int Away, int Bearing);
 
 // The world bosses and when they come back (build 159, the user's wish, 30 Dec 2026), for the frame "World bosses" and its
 // list in the settings (WorldBossesViewModel).
@@ -121,7 +122,8 @@ internal static class WorldBosses
         using var json = JsonDocument.Parse(stream);
         return json.RootElement.EnumerateObject().ToDictionary(static boss => int.Parse(boss.Name, CultureInfo.InvariantCulture), static boss => new WorldBossPlace(
             boss.Value.GetProperty("x").GetDouble(), boss.Value.GetProperty("y").GetDouble(),
-            boss.Value.GetProperty("teleport").EnumerateObject().ToDictionary(static name => name.Name, static name => name.Value.GetString()!), boss.Value.GetProperty("away").GetInt32()));
+            boss.Value.GetProperty("teleport").EnumerateObject().ToDictionary(static name => name.Name, static name => name.Value.GetString()!), boss.Value.GetProperty("away").GetInt32(),
+            boss.Value.GetProperty("bearing").GetInt32()));
     });
 
     // Null for one of the Abyss and for an event.

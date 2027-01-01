@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.FightGraphsWindow"
         x:DataType="vm:FightGraphsViewModel"
@@ -56,6 +57,8 @@
         <!-- The curves and options right of the graphs scroll where a height leaves them too little room; while the grip shows
              (the overlay's focus) they end above its corner, so it covers neither their scroll bar nor a box. -->
         <Style Selector="Border.FightGraphsRoot ScrollViewer.FightGraphsLegends">
+            <Setter Property="Width" Value="144" />
+            <Setter Property="text:AppFont.Fits" Value="29" />
             <Setter Property="Margin" Value="6,0,0,0" />
         </Style>
 
@@ -226,7 +229,7 @@
                     Command="{Binding ToggleCommand}">
                 <!-- What it is, and an addition in gold (a cleric's UHS*), as in the runs tables. -->
                 <ToolTip.Tip>
-                    <StackPanel MaxWidth="340" Spacing="4">
+                    <StackPanel MaxWidth="340" text:AppFont.Fits="0" Spacing="4">
                         <TextBlock Text="{Binding Tip}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Note}"
                                    TextWrapping="Wrap"
@@ -249,7 +252,7 @@
                               StrokeDashArray="1,1"
                               IsVisible="{Binding IsDotted}" />
                     </Panel>
-                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
+                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" MaxWidth="120" text:AppFont.Fits="0" />
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -269,9 +272,9 @@
                                   VerticalAlignment="Center"
                                   ToolTip.Tip="{markups:Translate FightGraphs_CompareTip}" />
                     </Panel>
-                    <TextBlock Width="140" Text="{Binding Boss}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Width="92" Text="{Binding When}" />
-                    <TextBlock Width="40" Text="{Binding Time}" TextAlignment="Right" />
+                    <TextBlock Width="140" text:AppFont.Fits="0" Text="{Binding Boss}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Width="92" text:AppFont.Fits="0" Text="{Binding When}" />
+                    <TextBlock Width="40" text:AppFont.Fits="0" Text="{Binding Time}" TextAlignment="Right" />
                     <ItemsControl ItemsSource="{Binding Cells}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -280,7 +283,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:FightRunCell">
-                                <TextBlock Width="58" Text="{Binding Text}" TextAlignment="Right" Classes.best="{Binding IsBest}" />
+                                <TextBlock Width="58" text:AppFont.Fits="0" Text="{Binding Text}" TextAlignment="Right" Classes.best="{Binding IsBest}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -395,6 +398,7 @@
                               SelectedIndex="{Binding SelectedFightIndex}"
                               IsVisible="{Binding HasFight}"
                               MinWidth="240"
+                              text:AppFont.Fits="32"
                               MaxDropDownHeight="360"
                               FontSize="12" />
                     <TextBlock Classes="FightGraphsStatus"
@@ -436,18 +440,20 @@
                 <!-- The overview: the user's metrics, each scaled to its peak (in thousands: the amounts on one scale); the
                      metrics to show on the right. -->
                 <Grid DockPanel.Dock="Top"
-                      ColumnDefinitions="*,150"
+                      ColumnDefinitions="*,Auto"
                       Margin="0,6,0,0"
                       IsVisible="{Binding IsOverviewShown}">
-                    <controls:FightGraph Height="150" Model="{Binding OverviewModel}" />
+                    <controls:FightGraph Height="150" text:AppFont.Fits="138" Model="{Binding OverviewModel}" />
                     <ItemsControl Grid.Column="1"
+                                  Width="144"
+                                  text:AppFont.Fits="29"
                                   Margin="6,0,0,0"
                                   ItemsSource="{Binding OverviewLegend}"
                                   ItemTemplate="{StaticResource LegendTemplate}" />
                 </Grid>
 
                 <!-- A graph per metric; the curves to show (the same in each) and the options on the right. -->
-                <Grid ColumnDefinitions="*,150" Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Graphs}">
                             <ItemsControl.ItemTemplate>
@@ -463,6 +469,7 @@
                                             </StackPanel>
                                         </Button>
                                         <controls:FightGraph Height="124"
+                                                             text:AppFont.Fits="112"
                                                              Margin="0,2,0,0"
                                                              Model="{Binding Model}"
                                                              IsVisible="{Binding !IsFolded}" />
@@ -504,6 +511,7 @@
                         <ComboBox ItemsSource="{Binding Runs.Dungeons}"
                                   SelectedItem="{Binding Runs.SelectedDungeon}"
                                   MinWidth="240"
+                                  text:AppFont.Fits="32"
                                   MaxDropDownHeight="360"
                                   FontSize="12" />
                         <!-- Two to five ticked stored runs go into the Compare tab. -->
@@ -528,11 +536,12 @@
                             <DataTemplate x:DataType="vm:FightRunColumn">
                                 <Button Classes="FightRunHead"
                                         Width="{Binding Width}"
+                                        text:AppFont.Fits="0"
                                         HorizontalContentAlignment="{Binding Alignment}"
                                         Command="{Binding SortCommand}">
                                     <!-- What it is (as the meter's column says), a cleric's note in gold, how the runs have it. -->
                                     <ToolTip.Tip>
-                                        <StackPanel MaxWidth="340" Spacing="4">
+                                        <StackPanel MaxWidth="340" text:AppFont.Fits="0" Spacing="4">
                                             <TextBlock Text="{Binding Tip}"
                                                        TextWrapping="Wrap"
                                                        IsVisible="{Binding Tip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -599,8 +608,8 @@
                                    Text="{Binding CompareStatus}"
                                    IsVisible="{Binding CompareStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,150" Margin="0,6,0,0">
-                        <ScrollViewer Classes="FightCompareList" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                        <ScrollViewer Classes="FightCompareList" text:AppFont.Fits="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding CompareMetrics}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FightCompareMetric">
@@ -619,7 +628,7 @@
                                                     <DataTemplate x:DataType="vm:FightCompareGraph">
                                                         <StackPanel Margin="0,2,0,2">
                                                             <TextBlock Classes="FightCompareRunTitle" Text="{Binding Title}" />
-                                                            <controls:FightGraph Height="100" Model="{Binding Model}" />
+                                                            <controls:FightGraph Height="100" text:AppFont.Fits="88" Model="{Binding Model}" />
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

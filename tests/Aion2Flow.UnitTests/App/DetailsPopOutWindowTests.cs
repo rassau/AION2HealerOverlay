@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Assets.Icons;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
@@ -255,6 +256,25 @@ public sealed partial class DetailsPopOutWindowTests
             {
                 // The tests share the settings this is kept in.
                 frame.Review.PlayersDown = false;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            IsAt(grown, frame);
+            ShowsWhole(view);
+
+            // With a smaller text (build 166) it's smaller at once, and as before with the one it had.
+            frame.Styles.Add(AppFont.CreateTopLevelStyle());
+            try
+            {
+                AppFont.Choose(null, 60);
+                Dispatcher.UIThread.RunJobs();
+                var smaller = Rect(frame);
+                Assert.True(smaller.Width < grown.Width * 0.8 && smaller.Height < grown.Height * 0.8, $"{smaller} from {grown}");
+                ShowsWhole(view);
+            }
+            finally
+            {
+                AppFont.Choose(null, 100);
             }
 
             Dispatcher.UIThread.RunJobs();

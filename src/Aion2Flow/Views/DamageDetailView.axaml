@@ -5,6 +5,7 @@
                              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
                              xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
                              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+                             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
                              x:Class="Cloris.Aion2Flow.Views.DamageDetailView"
                              x:DataType="vm:CombatDirectionDetailViewModel">
     <views:CombatSkillDetailView.Resources>
@@ -78,7 +79,7 @@
                                                     x:DataType="vm:DetailCounterpartFilterViewModel">
                                                 <Grid RowDefinitions="Auto,*"
                                                       RowSpacing="8">
-                                                    <Grid ColumnDefinitions="Auto,Auto,96,60"
+                                                    <Grid text:AppFont.Columns="Auto,Auto,96,60"
                                                           ColumnSpacing="8">
                                                         <CheckBox Grid.Column="0"
                                                                   Grid.ColumnSpan="2"
@@ -103,7 +104,7 @@
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:DetailCounterpartSelectionViewModel">
                                                                     <Border Classes="CounterpartRow">
-                                                                        <Grid ColumnDefinitions="Auto,Auto,96,60"
+                                                                        <Grid text:AppFont.Columns="Auto,Auto,96,60"
                                                                               ColumnSpacing="4">
                                                                             <controls:SegmentedTableSeparator Grid.Column="0"
                                                                                                               Grid.ColumnSpan="4"
@@ -282,36 +283,7 @@
                         <StackPanel Orientation="Vertical"
                                     Spacing="6">
                             <Border Classes="DetailTableHeaderBand">
-                                <Grid ColumnSpacing="4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="220" />
-                                        <ColumnDefinition Width="82" />
-                                        <ColumnDefinition Width="82" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="96" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="60" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="86" />
-                                    </Grid.ColumnDefinitions>
+                                <Grid text:AppFont.Columns="220,82,82,90,86,86,86,96,72,60,72,86,86,86,86,86,86,86,90,86,90,86,86,86,90,86,86" ColumnSpacing="4">
                                     <controls:SegmentedTableSeparator Grid.Column="0"
                                                                       Grid.ColumnSpan="27"
                                                                       LineBrush="{StaticResource OverlayBrush.DetailHudLineSoft}"
@@ -408,42 +380,14 @@
                                                         ItemsSource="{Binding DamageSection.Rows}"
                                                         SelectedItem="{Binding DamageSection.SelectedRow, Mode=OneWay}"
                                                         ItemHeight="36"
+                                                        text:AppFont.Fits="9"
                                                         MaxVisibleItems="10">
                                 <controls:AnimatedItemsView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SkillDetailRowViewModel">
                                         <Border Classes="DetailTableRow SelectableDetailTableRow"
                                                 Classes.selected="{Binding $parent[controls:AnimatedItemsViewItem].IsSelected}"
                                                 Tapped="SkillDetailRowTapped">
-                                            <Grid ColumnSpacing="4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="220" />
-                                                    <ColumnDefinition Width="82" />
-                                                    <ColumnDefinition Width="82" />
-                                                    <ColumnDefinition Width="90" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="96" />
-                                                    <ColumnDefinition Width="72" />
-                                                    <ColumnDefinition Width="60" />
-                                                    <ColumnDefinition Width="72" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="90" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="90" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="90" />
-                                                    <ColumnDefinition Width="86" />
-                                                    <ColumnDefinition Width="86" />
-                                                </Grid.ColumnDefinitions>
+                                            <Grid text:AppFont.Columns="220,82,82,90,86,86,86,96,72,60,72,86,86,86,86,86,86,86,90,86,90,86,86,86,90,86,86" ColumnSpacing="4">
                                                 <controls:FractionalProgressBar Grid.Column="0"
                                                                                 Grid.ColumnSpan="27"
                                                                                 Classes="DetailDamageShareBackground"

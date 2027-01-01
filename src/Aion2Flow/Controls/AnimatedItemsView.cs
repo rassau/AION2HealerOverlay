@@ -11,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Cloris.Aion2Flow.Presentation;
 
 namespace Cloris.Aion2Flow.Controls;
 
@@ -22,7 +23,7 @@ public sealed class AnimatedItemsView : Panel
 
     public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty = AvaloniaProperty.Register<AnimatedItemsView, IDataTemplate?>(nameof(ItemTemplate));
     public static readonly StyledProperty<IDataTemplate?> EmptyTemplateProperty = AvaloniaProperty.Register<AnimatedItemsView, IDataTemplate?>(nameof(EmptyTemplate));
-    public static readonly StyledProperty<double> ItemHeightProperty = AvaloniaProperty.Register<AnimatedItemsView, double>(nameof(ItemHeight), 36, validate: static value => double.IsFinite(value) && value > 0);
+    public static readonly StyledProperty<double> ItemHeightProperty = AvaloniaProperty.Register<AnimatedItemsView, double>(nameof(ItemHeight), 36, validate: static value => double.IsFinite(value) && value > 0, coerce: AppFont.Fitted);
     public static readonly StyledProperty<double> ItemSpacingProperty = AvaloniaProperty.Register<AnimatedItemsView, double>(nameof(ItemSpacing), 0, validate: static value => double.IsFinite(value) && value >= 0);
     public static readonly StyledProperty<int> MaxVisibleItemsProperty = AvaloniaProperty.Register<AnimatedItemsView, int>(nameof(MaxVisibleItems), 5, validate: static value => value > 0);
     public static readonly StyledProperty<TimeSpan> MoveDurationProperty = AvaloniaProperty.Register<AnimatedItemsView, TimeSpan>(nameof(MoveDuration), TimeSpan.FromMilliseconds(220), validate: static value => value >= TimeSpan.Zero);

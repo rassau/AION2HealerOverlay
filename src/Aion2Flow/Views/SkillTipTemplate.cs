@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Views;
@@ -21,6 +22,7 @@ internal static class SkillTipTemplate
     private static StackPanel Build(SkillTip tip)
     {
         var panel = new StackPanel { MaxWidth = 380, Spacing = 4 };
+        AppFont.SetFits(panel, 0);
         panel.Children.Add(new TextBlock { Text = tip.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
         foreach (var (text, opacity, brush) in new (string?, double, IBrush?)[]
             { (tip.Effect, 1, null), (tip.Specializations, 1, null), (tip.Expected, 1, null), (tip.Warnings, 1, Warning), (tip.Problems, 1, Problem), (tip.EffectNote, 0.65, null) })

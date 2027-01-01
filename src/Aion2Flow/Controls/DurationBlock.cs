@@ -47,8 +47,6 @@ public sealed class DurationBlock : Panel
         TextAlignment = TextAlignment.Right
     };
 
-    private double _stableDesiredWidth;
-
     public DurationBlock()
     {
         Children.Add(_decimalSecondsBlock);
@@ -109,7 +107,7 @@ public sealed class DurationBlock : Panel
             _decimalSecondsBlock.StableWidthScopeKey = value;
             _minutesBlock.StableWidthScopeKey = value;
             _secondsBlock.StableWidthScopeKey = value;
-            ResetContainerStableWidth();
+            InvalidateMeasure();
         }
     }
 
@@ -141,8 +139,7 @@ public sealed class DurationBlock : Panel
                 _secondsBlock.DesiredSize.Height);
         }
 
-        _stableDesiredWidth = Math.Max(_stableDesiredWidth, contentWidth);
-        return new Size(_stableDesiredWidth, contentHeight);
+        return new Size(contentWidth, contentHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -204,12 +201,6 @@ public sealed class DurationBlock : Panel
         _decimalSecondsBlock.ResetStableWidth();
         _minutesBlock.ResetStableWidth();
         _secondsBlock.ResetStableWidth();
-        ResetContainerStableWidth();
-    }
-
-    private void ResetContainerStableWidth()
-    {
-        _stableDesiredWidth = 0d;
         InvalidateMeasure();
     }
 }

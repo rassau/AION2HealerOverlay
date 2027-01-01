@@ -367,10 +367,11 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   such as the Abyss the game says each player's side; elsewhere a player counts as an enemy by their faction or once
   they fought you or your group (in battlefields too, though their teams can mix factions, so it can be wrong both
   ways there). The rank names are our reading of the game's data and not confirmed yet. In the Abyss Outland everyone
-  is an enemy, none of them sets off the alert, and the columns for rank and combat power have the player's level in
-  the match, with their gear points in brackets, and their six gear slots instead: weapon, guard, helm, breastplate,
-  greaves and boots, each in the colour of the piece in it, faint while it's empty. A green piece counts 2 points, a
-  blue one 3 and a yellow one 4, so 24 at most.
+  is an enemy, none of them sets off the alert, behind the name stands how many players they've killed in the match (a
+  click on its head sorts by it), and the columns for rank and combat power have the player's level in the match, with
+  their gear points in brackets, and their six gear slots instead: weapon, guard, helm, breastplate, greaves and
+  boots, each in the colour of the piece in it, faint while it's empty. A green piece counts 2 points, a blue one 3
+  and a yellow one 4, so 24 at most.
 - An **MVP** frame (the trophy in the meter's title bar): after each boss fight with you or your party or force in it,
   who of you took the least damage, dealt the most, made the most perfect dodges and traveled the farthest, first place
   large and the next two below, each with their character picture from the game's official website (their class icon
@@ -422,15 +423,16 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   has a map of your side's home map with its 24 bosses: the next three with a ring and their number before the time
   left, gold if you ticked them and white if not, any other boss you ticked in gold with its time, those that are up
   in green, the rest faint. Under it are the teleport points nearest to the three, each with the number it has in the
-  game and how far the boss is from it. With **Show the next 3 bosses** off, only the next boss you ticked (of all,
-  while none is ticked) has a ring, in gold, the others you ticked are white, green while they're up, and under the
-  map are the next one's name and teleport point. The map opens with the game's own map window and closes about a
-  second after it. The overlay goes by what the game sends for that window, not by the key, so typing in the chat
-  doesn't open it; in the city the game sends nothing for it. The settings can show the map always or never instead,
-  and size it. While the overlay has focus the map shows too, and a dot's hover text tells that boss's name, time and
-  teleport point. There's no map until the game has told your home map's times. With neither a boss nor the map in it,
-  nothing of the frame shows while the game has focus. The frame is as wide as its text or its map, and its bottom
-  right corner sizes it.
+  game and, in brackets, how far the boss is from it in a straight line on the map and in which direction: 250 m NE is
+  250 m to the north-east, north being up there. With **Show the next 3 bosses** off, only the next boss you ticked
+  (of all, while none is ticked) has a ring, in gold, the others you ticked are white, green while they're up, and
+  under the map are the next one's name and teleport point. The map opens with the game's own map window and closes
+  about a second after it. The overlay goes by what the game sends for that window, not by the key, so typing in the
+  chat doesn't open it; in the city the game sends nothing for it. The settings can show the map always or never
+  instead, and size it. While the overlay has focus the map shows too, and a dot's hover text tells that boss's name,
+  time and teleport point. There's no map until the game has told your home map's times. With neither a boss nor the
+  map in it, nothing of the frame shows while the game has focus. The frame is as wide as its text or its map, and its
+  bottom right corner sizes it.
 - A **Battle royale** frame (the two crossed swords in the meter's title bar), off at first, for the Abyss Outland: it
   comes up by itself in the waiting room, with the time until the match begins, and then tells the phase, how many
   players are left and what comes next on each of the three levels, with the time until then: it opens, its poison
@@ -441,9 +443,9 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   ahead come from seven recorded matches, two of them to the end, which all kept to the same timetable (when the
   poison comes to the upper level is worked out from the game's warnings).
 - A **Leader board** (the crown in the meter's title bar), off at first, for the Abyss Outland too: everyone who has
-  killed someone in the match, the most kills first, each with their class icon and dimmed with a gravestone once
-  they're out, as the game announces the kills in its top right corner. Your own line is highlighted. It lists as many
-  as you set (10 at first, 1 to 30), and you below them if you've killed someone and aren't among them.
+  killed someone in the match, the most kills first, each with their class icon and level and dimmed with a gravestone
+  once they're out, as the game announces the kills in its top right corner. Your own line is highlighted. It lists as
+  many as you set (10 at first, 1 to 30), and you below them if you've killed someone and aren't among them.
 
 ### Game data and languages
 
@@ -519,6 +521,13 @@ from 1.0.75 on with a short version first.
   Players in sight, the MVP frame, Ludra's Trial, Next mechanic, World bosses, Battle royale (with the leader board),
   the digital twin library, the player history (with the player recap) and the rotation explorer. A frame's own gear
   opens its tab, and every setting explains itself on hover.
+- Settings → **Visuals** → **Font** shows the font in use and a search for another among those installed in Windows:
+  click into it to see all of them, each name in its own font, or type a part of a name, such as Luc for all Lucida
+  fonts. The one you pick is that of every text in the overlay, also on the maps and in the graphs, and changes at
+  once; the list stays open so that you can try more than one. A font wider than Segoe UI, the overlay's own, is drawn
+  a little smaller, so that it fits. **Font size** below it makes every text smaller, down to half its size, and every
+  frame with them, as far as its maps, graphs and buttons let it. Each frame's own size, its **Scale**, stays as you
+  set it.
 - The hand in the meter's title bar, left of the eye, shown while the overlay has focus, switches **Clickable without
   focus**. With a hand (the default) the meter takes clicks while the game has focus; crossed out, the mouse goes
   through it to the game then, except over its title bar while **Title line always clickable** is on (the default;

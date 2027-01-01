@@ -5,6 +5,65 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 1 Jan 2027 · build 167
+
+### In short
+
+- To change the overlay's **font** under **Settings → Visuals → Font**, type part of its name: a search lists the fonts that match, each shown in its own font. A row above it shows the font you use now.
+
+### In detail
+
+**Settings**
+- **Settings → Visuals → Font** has a row with the **current font** and below it a search. Click into the search to see all fonts, or type a part of a name: "Luc" finds all Lucida fonts, "luc con" finds Lucida Console. Those whose name starts with what you type come first. [167]
+- Each name in the list is shown in its own font. [167]
+- A click on a font, or the arrow keys and Enter, changes the overlay at once. The list stays open so that you can try more than one; a click elsewhere or Esc closes it. [167]
+- With a list open in the settings, the mouse wheel over it now scrolls that list. Before, it scrolled the page behind it. [167]
+
+## 1 Jan 2027 · build 166
+
+### In short
+
+- You can now pick the overlay's **font** from those installed in Windows: **Settings → Visuals → Font**.
+- The new slider **Font size** below it makes all texts smaller, down to half their size, and every frame shrinks with its text.
+
+### In detail
+
+**Settings**
+- **Settings → Visuals** now starts with **Font**: pick one of the fonts installed in Windows, and every text in the overlay changes to it at once, also on the maps and in the graphs. **Segoe UI** is the overlay's own font, the one it had before. [166]
+- The frames are made for Segoe UI. A wider font, such as Verdana, is drawn a little smaller, so that it fits. [166]
+- Fonts without letters and digits, such as Wingdings, aren't in the list. A font you install while the overlay runs is in it after the overlay's next start. [166]
+- **Font size** goes from 50 to 100 %, and 100 % is the size all texts had before. With a smaller one a frame's rows, columns and the pictures in them shrink too, so each frame takes only the room its texts still need. Maps, graphs, the buttons in the title lines and the skill monitor's icons keep their size. [166]
+- The meter gets lower with a smaller font size, but never narrower than its row of buttons. Features you switch off take their button away. [166]
+- Each frame's own **Scale** and the meter's **UI scale** are separate from it and stay as you set them. If you dragged the meter or the group frame's HP bars to a size of your own, that size goes with the font size and is back as it was at 100 %. [166]
+
+## 1 Jan 2027 · build 165
+
+### In short
+
+- The **Leader board** now also shows each player's level.
+- In the battle royale **Players in sight** shows behind each name how many players they've killed.
+
+### In detail
+
+**Leader board**
+- A new column has each player's level in the match, which the game sends with every kill message. If someone in sight has gained a level since then, or you have, the board shows the new one. The board is a little wider now: if yours stands at the right edge of the screen, move it to the left once. [165]
+
+**Players in sight**
+- In the Abyss Outland the number of players someone has killed in the match stands behind their name, the same number as on the leader board. Without a kill nothing stands there. [165]
+- A click on the new column head "Kills" sorts by it, the most first; a second click turns the order round. The order is for the battle royale alone: elsewhere, and after a restart of the overlay, the list goes by the column you had picked before. [165]
+
+## 31 Dec 2026 · build 164
+
+### In short
+
+- **World bosses** now also shows in which direction a boss is from its teleport point, such as 250 m NE, so you know which way to fly after the teleport.
+
+### In detail
+
+**World bosses**
+- In the brackets after a teleport point is how far the boss is from it in a straight line on the map, and now also in which of 16 directions: "Teleport: 8. Neglected Crematorium (250 m NE)" means 250 m to the north-east. North is up on the game's map and minimap. You see it below the frame's map, in the hover texts of its dots and in those of the bosses in **Settings → World bosses**. [164]
+- Both are measured from the teleport point's place on the game's map. The game sets you down up to about 30 m beside it, so for a boss close by the direction can be one step off, such as N instead of NNE. [164]
+
 ## 31 Dec 2026 · build 163
 
 ### In short

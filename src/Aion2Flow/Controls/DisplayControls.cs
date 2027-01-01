@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Resources.Catalog;
 using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Model;
@@ -37,7 +38,7 @@ public abstract class IconTextDisplay : UserControl
 
     public static readonly StyledProperty<bool> IsIconAlternateProperty = AvaloniaProperty.Register<IconTextDisplay, bool>(nameof(IsIconAlternate));
 
-    public static readonly StyledProperty<double> IconSizeProperty = AvaloniaProperty.Register<IconTextDisplay, double>(nameof(IconSize), 30);
+    public static readonly StyledProperty<double> IconSizeProperty = AvaloniaProperty.Register<IconTextDisplay, double>(nameof(IconSize), 30, coerce: AppFont.Fitted);
 
     public static readonly StyledProperty<double> IconSpacingProperty = AvaloniaProperty.Register<IconTextDisplay, double>(nameof(IconSpacing), 4);
 

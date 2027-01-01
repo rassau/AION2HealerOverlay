@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.WorldBossesWindow"
@@ -145,22 +146,23 @@
                                               Classes.gold="{Binding IsGold}"
                                               Classes.up="{Binding IsUp}"
                                               ColumnSpacing="8"
+                                              text:AppFont.Fits="0"
                                               Height="20">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />
-                                                <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Left" />
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="Left" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Line}" />
                                             <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding Time}" />
-                                            <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding Left}" />
+                                            <TextBlock Grid.Column="2" text:AppFont.Fits="0" MinWidth="52" TextAlignment="Right" Text="{Binding Left}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <!-- In the empty body what the frame is for; as wide as a long notice, so that this isn't off the screen
                                  later when the frame was put at the right edge. -->
-                            <TextBlock x:Name="Note" Classes="WorldBossesNote" Width="301" />
+                            <TextBlock x:Name="Note" Classes="WorldBossesNote" text:AppFont.Fits="16" Width="301" />
                         </Panel>
                         <!-- Your home map, as large as set unless it's off (WorldBossesWindow gives it the settings), and below it the next boss
                              and the teleport point to go there by, or those of the next three. -->

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
              x:Class="Cloris.Aion2Flow.Views.SkillMonitorSettingsView"
              x:DataType="vm:SkillMonitorSettingsViewModel"
@@ -21,6 +22,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="controls|SkillIcon.MonitorSkillOptionIcon">
+            <Setter Property="text:AppFont.Fits" Value="0" />
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
             <Setter Property="Stretch" Value="UniformToFill" />
@@ -44,6 +46,7 @@
                 <Button Grid.Column="2"
                         Classes="FlyoutInlineButton"
                         Command="{Binding SelectAllBuffsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -53,6 +56,7 @@
                 <Button Grid.Column="3"
                         Classes="FlyoutInlineButton"
                         Command="{Binding ClearAllBuffsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -73,6 +77,7 @@
                 <Button Grid.Column="2"
                         Classes="FlyoutInlineButton"
                         Command="{Binding SelectAllCooldownsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -82,6 +87,7 @@
                 <Button Grid.Column="3"
                         Classes="FlyoutInlineButton"
                         Command="{Binding ClearAllCooldownsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -102,6 +108,7 @@
                 <Button Grid.Column="2"
                         Classes="FlyoutInlineButton"
                         Command="{Binding SelectAllDebuffsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -111,6 +118,7 @@
                 <Button Grid.Column="3"
                         Classes="FlyoutInlineButton"
                         Command="{Binding ClearAllDebuffsCommand}"
+                        text:AppFont.Fits="8"
                         Width="64"
                         Height="24"
                         Margin="0"
@@ -120,7 +128,7 @@
             </Grid>
             <Grid Grid.Row="4"
                   Margin="6,0,18,0"
-                  ColumnDefinitions="38,*,64,64,64"
+                  text:AppFont.Columns="38!,*,64,64,64"
                   ColumnSpacing="8">
                 <TextBlock Grid.Column="2"
                            Classes="OverlayCaptionText"
@@ -155,7 +163,7 @@
                                             <Grid Margin="0,2"
                                                   Background="Transparent"
                                                   ToolTip.Tip="{Binding Tip}"
-                                                  ColumnDefinitions="Auto,*,64,64,64"
+                                                  text:AppFont.Columns="Auto,*,64,64,64"
                                                   ColumnSpacing="8">
                                                 <controls:SkillIcon Classes="MonitorSkillOptionIcon"
                                                                     AssetName="{Binding IconAssetName}" />

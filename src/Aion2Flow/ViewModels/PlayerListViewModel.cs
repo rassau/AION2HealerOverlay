@@ -21,6 +21,8 @@ public enum PlayerListSort
     Rank,
     CombatPower,
     Damage,
+    // In the Abyss Outland alone, and never kept with the settings (PlayerListViewModel.ShowSort).
+    Kills,
 }
 
 // The Players in sight frame: the players the game shows in sight, enemies first, then allies (your party and force left out
@@ -39,7 +41,8 @@ public enum PlayerListSort
 // (the game showed that moment too; nothing of them follows it).
 // In the Abyss Outland (Outland; build 160, the user's wish, 30 Dec 2026), where all start with nothing, the rank and the combat
 // power give way to the level in the match with the gear's points behind it and to the six slots, each in the colour of the piece
-// in it (GearMarks; build 163), everyone is listed, and the alert is quiet.
+// in it (GearMarks; build 163), whoever killed someone has the number behind their name (the kill feed's; build 165, the user's
+// wish, 31 Dec 2026), everyone is listed, and the alert is quiet.
 public sealed partial class PlayerListViewModel(WinDivertCaptureService captureService, LocalizationService localization, SettingsFlyoutViewModel settings,
     GameResourceService resources, PlayerNameDisplayService names) : ObservableObject
 {
@@ -71,6 +74,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     private readonly Dictionary<CharacterClass, int> _lastOrdinal = [];
     private int _self;
     private long? _readAt;
+    // Whether the order the lines go by is turned round; the order by kills, once picked: true turned round. The latter is static, as
+    // the frame has a new view model each time it's turned on, such as by a workflow's scene for each match.
+    private bool _reversed = settings.PlayerListSortReversed;
+    private static bool? _killsReversed;
 
     public ObservableCollection<PlayerListRow> Enemies { get; } = [];
 
@@ -105,6 +112,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     [ObservableProperty]
     public partial string PowerHeadTip { get; private set; } = localization["PlayerList_ColumnPowerTip"];
 
+    // The kills' head, at the end of the name's column: in the Abyss Outland.
+    [ObservableProperty]
+    public partial bool ShowKills { get; private set; }
+
     // The column the lines go by, its head with the arrow: ▾ while the highest or most comes first, ▴ the nearest or A.
     [ObservableProperty]
     public partial PlayerListSort SortColumn { get; private set; } = settings.PlayerListSort;
@@ -130,10 +141,11 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     [RelayCommand]
     private void SortBy(PlayerListSort column)
     {
-        if (settings.PlayerListSort == column)
-            settings.PlayerListSortReversed = !settings.PlayerListSortReversed;
+        var reversed = SortColumn == column && !_reversed;
+        if (column == PlayerListSort.Kills)
+            _killsReversed = reversed;
         else
-            (settings.PlayerListSort, settings.PlayerListSortReversed) = (column, false);
+            (_killsReversed, settings.PlayerListSort, settings.PlayerListSortReversed) = (null, column, reversed);
         ShowSort();
         _readAt = null;
     }
@@ -196,7 +208,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
 
         _enemies.Clear();
         _allies.Clear();
-        var byName = settings.PlayerListSort == PlayerListSort.Name;
+        ShowSort();
+        var byName = SortColumn == PlayerListSort.Name;
         var outland = Outland.Match is not null;
         var topDamage = 0L;
         for (var i = 0; i < players.Count; i++)
@@ -212,7 +225,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             // There the two columns sort by the level, the highest first as rank 1 is, and by the gear.
             OutlandFighter? fighter = outland && Outland.TryGetFighter(player.EntityId, out var known) ? known : null;
             (player.IsEnemy ? _enemies : _allies).Add(new Candidate(i, player.EntityId, meters, !outland ? player.Rank : fighter?.Rank ?? 0,
-                !outland ? player.CombatPower : fighter?.Points ?? -1, player.Damage, byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou, fighter));
+                !outland ? player.CombatPower : fighter?.Points ?? -1, player.Damage, byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou, fighter,
+                outland ? Outland.KillsOf(player.EntityId) : 0));
             topDamage = Math.Max(topDamage, player.Damage);
         }
 
@@ -228,7 +242,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         TotalDamage = alive ? string.Format(culture, localization["DamageTaken_Footer"], totalDamage.ToString("N0", culture)) : null;
         (RankHead, RankHeadTip) = (localization[outland ? "PlayerList_ColumnLevel" : "PlayerList_ColumnRank"], localization[outland ? "PlayerList_ColumnLevelTip" : "PlayerList_ColumnRankTip"]);
         (PowerHead, PowerHeadTip) = (localization[outland ? "PlayerList_ColumnGear" : "PlayerList_ColumnPower"], localization[outland ? "PlayerList_ColumnGearTip" : "PlayerList_ColumnPowerTip"]);
-        ShowSort();
+        ShowKills = outland;
         return Notes(players, alive, now, stealthStarts);
 
         // The section's lines, as many as shown, each filled from its player. An enemy who targets you is never cut
@@ -262,6 +276,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                 var player = players[candidate.Index];
                 var row = rows[i];
                 row.Name = candidate.Name ?? NameOf(player, names, resources, _ordinals, _lastOrdinal);
+                row.KillsText = candidate.Kills > 0 ? candidate.Kills.ToString(CultureInfo.InvariantCulture) : null;
                 row.Class = player.Class;
                 row.RankText = !outland ? RankName(player.Rank, localization) : LevelText(candidate.Fighter) ?? "–";
                 row.RankTip = !outland && player.Rank > 0 ? string.Format(culture, localization["PlayerList_RankTip"], row.RankText, player.Rank) : null;
@@ -393,16 +408,17 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     // id, so the order holds from read to read.
     private int Compare(Candidate left, Candidate right)
     {
-        var order = settings.PlayerListSort switch
+        var order = SortColumn switch
         {
             PlayerListSort.Name => string.Compare(left.Name, right.Name, StringComparison.CurrentCultureIgnoreCase),
             // 1 is the highest; not known (0) after the lowest, 19.
             PlayerListSort.Rank => RankOrder(left.Rank).CompareTo(RankOrder(right.Rank)),
             PlayerListSort.CombatPower => right.CombatPower.CompareTo(left.CombatPower),
             PlayerListSort.Damage => right.Damage.CompareTo(left.Damage),
+            PlayerListSort.Kills => right.Kills.CompareTo(left.Kills),
             _ => left.Meters.CompareTo(right.Meters),
         };
-        if (settings.PlayerListSortReversed)
+        if (_reversed)
             order = -order;
         if (order != 0)
             return order;
@@ -414,15 +430,16 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     // A rank to sort by, the highest first: 1, then on to 19, a rank not known (0) last (the map goes by it too).
     internal static int RankOrder(int rank) => rank > 0 ? rank : 99;
 
+    // By kills only in the Abyss Outland, as the column is nowhere else: there the settings' goes on. It isn't kept with them either:
+    // a version before 165 doesn't know it and would start with new settings.
     private void ShowSort()
     {
-        SortColumn = settings.PlayerListSort;
-        SortArrow = Arrow(settings.PlayerListSort, settings.PlayerListSortReversed);
+        (SortColumn, _reversed) = _killsReversed is { } reversed && Outland.Match is not null ? (PlayerListSort.Kills, reversed) : (settings.PlayerListSort, settings.PlayerListSortReversed);
+        SortArrow = Arrow(SortColumn, _reversed);
     }
 
-    // Rank, combat power and damage go the highest first, distance and name the nearest and A first.
-    private static string Arrow(PlayerListSort column, bool reversed) =>
-        (column is PlayerListSort.Rank or PlayerListSort.CombatPower or PlayerListSort.Damage) != reversed ? " ▾" : " ▴";
+    // Distance and name go the nearest and A first, the others the highest first.
+    private static string Arrow(PlayerListSort column, bool reversed) => (column is PlayerListSort.Distance or PlayerListSort.Name) == reversed ? " ▾" : " ▴";
 
     // As the meter names players: by name, with the server where it shows that ("Show player names"); else by class and a
     // number of their own on this map ("Ranger 2"), given as each is first named (ordinals: each player's; lastOrdinal: the
@@ -466,8 +483,9 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     };
 
     // A player that may show: where in the lists read, what the columns sort by (the name only while sorting by it),
-    // whether they target you (the red frame), and their level and gear in the Abyss Outland.
-    private readonly record struct Candidate(int Index, int EntityId, int Meters, int Rank, int CombatPower, long Damage, string? Name, bool TargetsYou, OutlandFighter? Fighter);
+    // whether they target you (the red frame), and in the Abyss Outland their level and gear and how many they killed.
+    private readonly record struct Candidate(int Index, int EntityId, int Meters, int Rank, int CombatPower, long Damage, string? Name, bool TargetsYou, OutlandFighter? Fighter,
+        int Kills);
 }
 
 // A line of Players in sight: its distance, arrow and class icon as a group frame member's (OwnHeading.Point fills the
@@ -475,6 +493,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
 // they target you. Lines go by position, so the base's EntityId stays 0.
 public sealed partial class PlayerListRow() : GroupFrameMemberRow(0)
 {
+    // Behind the name in the Abyss Outland: how many they killed, null for none.
+    [ObservableProperty]
+    public partial string? KillsText { get; set; }
+
     // "5★ Officer"; on hover, the grade it stands for (none while not known); in gold for an enemy of the rank the alert is
     // from or higher.
     [ObservableProperty]

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.GroupFrameWindow"
@@ -333,6 +334,7 @@
         <DataTemplate x:Key="GroupFrameAuraTemplate" x:DataType="vm:GroupFrameAuraIcon">
             <Panel Width="24"
                    Height="24"
+                   text:AppFont.Fits="0"
                    Classes.debuff="{Binding IsDebuff}"
                    Classes.other="{Binding IsOther}"
                    ToolTip.Tip="{Binding Tip}"
@@ -386,8 +388,8 @@
                         </Border>
                     </Grid>
                     <!-- The member rows' slots, empty, so that the middle sits where their HP bars do. -->
-                    <Panel Classes="GroupFrameDistanceSlot" MinWidth="48" />
-                    <Panel Classes="GroupFrameArrowSlot" Width="28" />
+                    <Panel Classes="GroupFrameDistanceSlot" MinWidth="48" text:AppFont.Fits="12" />
+                    <Panel Classes="GroupFrameArrowSlot" Width="28" text:AppFont.Fits="0" />
                     <ReversibleStackPanel Classes="GroupFrameAuras" />
                 </Grid>
                 <StackPanel Grid.Column="1" Classes="GroupFrameChromeBar" Orientation="Horizontal" VerticalAlignment="Center">
@@ -489,7 +491,8 @@
                                  slot stays when nothing's known, wide enough for "999 m", so the rows line up. -->
                             <Panel Classes="GroupFrameDistanceSlot"
                                    Classes.guessed="{Binding IsPlacementGuessed}"
-                                   MinWidth="48">
+                                   MinWidth="48"
+                                   text:AppFont.Fits="12">
                                 <Border Classes="GroupFrameDistance"
                                         IsVisible="{Binding HasArrow}"
                                         Opacity="{DynamicResource GroupFrameDistanceOpacity}">
@@ -502,6 +505,7 @@
                                    Classes.guessed="{Binding IsPlacementGuessed}"
                                    Width="28"
                                    Height="24"
+                                   text:AppFont.Fits="0"
                                    Background="Transparent"
                                    ToolTip.Tip="{markups:Translate GroupFrame_ArrowTip}">
                                 <controls:Arrow3D IsVisible="{Binding HasArrow}"
@@ -544,8 +548,8 @@
                         <Path Classes="Glyph" Width="10" Height="10" Data="M10 2 2 10M10 6 6 10" />
                     </Border>
                 </Panel>
-                <Panel Classes="GroupFrameDistanceSlot" MinWidth="48" />
-                <Panel Classes="GroupFrameArrowSlot" Width="28" />
+                <Panel Classes="GroupFrameDistanceSlot" MinWidth="48" text:AppFont.Fits="12" />
+                <Panel Classes="GroupFrameArrowSlot" Width="28" text:AppFont.Fits="0" />
                 <ReversibleStackPanel Classes="GroupFrameAuras" />
             </Grid>
         </StackPanel>

@@ -110,12 +110,13 @@ internal static class Packet4536PcMetadataParser
     // 1,000-3,999 at level 45, less at lower levels). 0 unless exactly one block passes.
     // ponytail: found by its shape, not walked to through the spawn's fields; check it again after game updates (as with
     // ReadRank's marker).
-    public static int ReadGearScore(ReadOnlySpan<byte> packet) => ReadGearScore(packet, out _);
+    public static int ReadGearScore(ReadOnlySpan<byte> packet) => ReadGearScore(packet, out _, out _);
 
-    // level: theirs, from the same block; 0 without it.
-    public static int ReadGearScore(ReadOnlySpan<byte> packet, out int level)
+    // From the same block, 0 without it. level: theirs. server: theirs by their character's number, the one the battle royale's kill
+    // feed names (819 of 819 spawns of 30 Dec 2026), where TryReadIdentity met one that doesn't exist for 4 of 693 players.
+    public static int ReadGearScore(ReadOnlySpan<byte> packet, out int level, out int server)
     {
-        var found = level = 0;
+        var found = level = server = 0;
         for (var at = 0; at + 9 <= packet.Length; at++)
         {
             var number = BinaryPrimitives.ReadUInt64LittleEndian(packet[at..]);
@@ -138,8 +139,8 @@ internal static class Packet4536PcMetadataParser
                 continue;
 
             if (found != 0)
-                return level = 0;
-            (found, level) = (gearScore, BinaryPrimitives.ReadInt32LittleEndian(packet[end..]));
+                return level = server = 0;
+            (found, level, server) = (gearScore, BinaryPrimitives.ReadInt32LittleEndian(packet[end..]), (int)(number >> 48));
         }
 
         return found;

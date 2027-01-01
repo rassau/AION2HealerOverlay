@@ -147,7 +147,7 @@ internal static class MeterGeometry
     // The first of the meter's tables in body that shows (MainWindow.MeasureColumns): a Grid with the class MeterTable (the
     // column heads, a pull's rows, its Sum row, the main table's rows), or SkillTable for the solo meter's (its heads and
     // rows). Only those are asked for their columns: on a Grid without any that getter makes an empty list without a new
-    // measure (Avalonia#13509, open in 12.2.1), and its next arrange at another width threw, the crash of 10 Dec 2026 (a boss
+    // measure (Avalonia#13509, open in 12.2.2), and its next arrange at another width threw, the crash of 10 Dec 2026 (a boss
     // name's marquee in the boss bar above the tables).
     internal static Grid? FirstTable(Visual body, string table = "MeterTable") =>
         body.GetVisualDescendants().OfType<Grid>().FirstOrDefault(grid => grid.IsEffectivelyVisible && grid.Classes.Contains(table));

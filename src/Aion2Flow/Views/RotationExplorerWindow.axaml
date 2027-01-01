@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.RotationExplorerWindow"
         x:DataType="vm:RotationExplorerViewModel"
@@ -348,6 +349,7 @@
 
     <!-- No width on the root: the body carries the size, so the folded window shrinks to its title line. -->
     <Border x:Name="ExplorerRoot"
+            text:AppFont.Fits="130"
             Classes="SettingsCard"
             Padding="12"
             BorderBrush="{StaticResource OverlayBrush.Border}"
@@ -377,10 +379,10 @@
 
             <!-- Hidden while folded (OverlayTheme ".minimized .FrameBody"); its Width and Height are the window's size. The
                  stats on the left, the plane in the middle, the palette on the right. -->
-            <Grid x:Name="ExplorerBody" Classes="FrameBody" ColumnDefinitions="216,*,272" RowDefinitions="Auto,*,Auto" ColumnSpacing="8" RowSpacing="6">
+            <Grid x:Name="ExplorerBody" Classes="FrameBody" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,*,Auto" ColumnSpacing="8" RowSpacing="6">
                 <!-- The stats the numbers are worked out with (4.4): where they come from (the game's, saved or the
                      example's) with Save or Use the game's, yours, the target's, what isn't modelled. -->
-                <ScrollViewer Grid.RowSpan="3" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.RowSpan="3" text:AppFont.Fits="52" Width="216" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="4" IsVisible="{Binding IsModelled}">
                         <TextBlock Classes="OverlayMutedText" Text="{Binding StatsNote}" TextWrapping="Wrap" />
                         <Button x:Name="StatsButton" Classes="SettingsUpdateButton" HorizontalAlignment="Left" Content="{Binding StatsButtonText}"
@@ -399,7 +401,7 @@
                      ponytail: the target box is 140 wide, enough for phase 1's only target, so the bar fits the plane at the
                      smallest body (840); phase 3's longer target names want it wider, and then a wider smallest body. -->
                 <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
-                    <ComboBox Width="140" ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" MaxDropDownHeight="360"
+                    <ComboBox text:AppFont.Fits="26" Width="140" ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" MaxDropDownHeight="360"
                               ItemTemplate="{StaticResource TargetTemplate}" ToolTip.Tip="{markups:Translate RotationExplorer_TargetTip}" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding LoopChoices}" SelectedItem="{Binding SelectedLoop}"
                               ToolTip.Tip="{markups:Translate RotationExplorer_LoopTip}">
@@ -441,7 +443,7 @@
                 </StackPanel>
                 <!-- The skills to place (4.5), own skills by kind with their levels; above them why there are none, or that the
                      Cleric is assumed. Rows 0-1 only: the corner grip below it never covers its scroll bar. -->
-                <DockPanel Grid.Column="2" Grid.RowSpan="2">
+                <DockPanel Grid.Column="2" Grid.RowSpan="2" text:AppFont.Fits="134" Width="272">
                     <TextBlock DockPanel.Dock="Top" Classes="OverlayMutedText" Margin="0,0,0,6" Text="{Binding Note}" TextWrapping="Wrap"
                                IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Cloris.Aion2Flow.Controls;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Overlay;
 using Cloris.Aion2Flow.Services.Settings;
@@ -64,6 +65,8 @@ public partial class FightGraphsWindow : Window
             PersistPosition();
         };
         InitializeComponent();
+        AppFont.Changed += OnTextSizeChanged;
+        OnTextSizeChanged();
     }
 
     public FightGraphsWindow(FightGraphsViewModel viewModel) : this()
@@ -134,6 +137,7 @@ public partial class FightGraphsWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        AppFont.Changed -= OnTextSizeChanged;
         _settingsService.Changed -= OnSavedSettingsChanged;
         Screens.Changed -= OnRoomChanged;
         Win32Properties.RemoveWndProcHookCallback(this, WndProcHook);
@@ -214,6 +218,9 @@ public partial class FightGraphsWindow : Window
     private void EyeClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => DataContext.Settings.ToggleMinimized(SettingsFlyoutViewModel.FightGraphsKey);
 
     private void CloseClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => DataContext.Settings.FightGraphsEnabled = false;
+
+    // As wide as the graphs, which stay as they are, with the labels beside them and the curves' names: 657 of it no text.
+    private void OnTextSizeChanged() => _uiScale.SetWindowBaseWidth(this, AppFont.Fitted(850, 657));
 
     // The frame takes its scale as saved, i.e. once the slider is let go; its room in its units with it.
     private void OnSavedSettingsChanged(object? sender, EventArgs e)

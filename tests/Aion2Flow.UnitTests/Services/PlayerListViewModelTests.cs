@@ -518,6 +518,77 @@ public sealed class PlayerListViewModelTests
         }
     }
 
+    // Behind the name there, how many each has killed by the kill feed, nothing for none. Its head sorts by it, the most first, and
+    // turns the order round like the others; it's gone once you leave, where the list goes by the column picked before, and not kept
+    // with the settings. In the next match it's the order again, until another head is clicked.
+    [Fact]
+    public void In_The_Outland_The_Names_Have_Their_Kills()
+    {
+        using var frame = new ListFrame();
+        var (viewModel, settings) = (frame.ViewModel, frame.Settings);
+        InSight[] players = [Enemy(11, "Abcd", 10), Enemy(12, "Efgh", 20), Enemy(13, "Ijkl", 30)];
+        try
+        {
+            Outland.Clear();
+            frame.Update(players);
+            Assert.False(viewModel.ShowKills);
+
+            Outland.Entering(190);
+            Come();
+            OutlandTests.Kill(("Efgh", 3, 2_304), ("Mnop", 4, 1_301));
+            OutlandTests.Kill(("Ijkl", 3, 2_304), ("Qrst", 4, 1_301));
+            OutlandTests.Kill(("Ijkl", 3, 2_304), ("Qrst", 4, 1_302));
+            OutlandTests.Kill(("Abcd", 3, 1_301), ("Qrst", 4, 1_303));
+            frame.Update(players);
+            Assert.True(viewModel.ShowKills);
+            Assert.Equal([("Abcd", null), ("Efgh", "1"), ("Ijkl", "2")], viewModel.Enemies.Select(static row => (row.Name, row.KillsText)));
+            Sorted(PlayerListSort.Rank, " ▾", "Abcd", "Efgh", "Ijkl");
+            viewModel.SortByCommand.Execute(PlayerListSort.Kills);
+            Sorted(PlayerListSort.Kills, " ▾", "Ijkl", "Efgh", "Abcd");
+            viewModel.SortByCommand.Execute(PlayerListSort.Kills);
+            Sorted(PlayerListSort.Kills, " ▴", "Abcd", "Efgh", "Ijkl");
+            Assert.Equal((PlayerListSort.Rank, false), (settings.PlayerListSort, settings.PlayerListSortReversed));
+
+            Outland.Entering(1_010);
+            Sorted(PlayerListSort.Rank, " ▾", "Abcd", "Efgh", "Ijkl");
+            Assert.False(viewModel.ShowKills);
+            Assert.All(viewModel.Enemies, static row => Assert.Null(row.KillsText));
+            Outland.Entering(190);
+            Come();
+            OutlandTests.Kill(("Abcd", 3, 2_304), ("Qrst", 4, 1_301));
+            Sorted(PlayerListSort.Kills, " ▴", "Efgh", "Ijkl", "Abcd");
+            // Turned off and on again in between, the frame has a new view model: the order stays.
+            using (var again = new ListFrame())
+            {
+                again.Update(players);
+                Assert.Equal((PlayerListSort.Kills, " ▴"), (again.ViewModel.SortColumn, again.ViewModel.SortArrow));
+            }
+
+            viewModel.SortByCommand.Execute(PlayerListSort.Name);
+            Sorted(PlayerListSort.Name, " ▴", "Abcd", "Efgh", "Ijkl");
+            viewModel.SortByCommand.Execute(PlayerListSort.Name);
+            Sorted(PlayerListSort.Name, " ▾", "Ijkl", "Efgh", "Abcd");
+            Assert.Equal((PlayerListSort.Name, true), (settings.PlayerListSort, settings.PlayerListSortReversed));
+        }
+        finally
+        {
+            Outland.Clear();
+        }
+
+        void Come()
+        {
+            foreach (var player in players)
+                Outland.Spawned(player.Player.EntityId, Spawn(level: 3), player.Player.Nickname);
+        }
+
+        void Sorted(PlayerListSort column, string arrow, params string[] order)
+        {
+            frame.Update(players);
+            Assert.Equal((column, arrow), (viewModel.SortColumn, viewModel.SortArrow));
+            Assert.Equal(order, frame.EnemyNames());
+        }
+    }
+
     // A player's spawn in the Abyss Outland, as far as Outland reads it: their level and the items they wear.
     internal static byte[] Spawn(int level, params uint[] items) =>
         [.. Packet4536PcMetadataParserTests.GearBlock(0x0900_0000_0003_1234, [7, 21, 33, 150], level, items.Length + 1), .. items.SelectMany(BitConverter.GetBytes), 0];

@@ -160,7 +160,8 @@ public sealed class Packet4536PcMetadataParserTests
             _ => [],
         };
 
-        Assert.Equal(gearScore, Packet4536PcMetadataParser.ReadGearScore(BuildFrame(0x45, 0x36, [.. new byte[30], .. block, .. new byte[20], .. second, .. new byte[40]])));
+        Assert.Equal(gearScore, Packet4536PcMetadataParser.ReadGearScore(BuildFrame(0x45, 0x36, [.. new byte[30], .. block, .. new byte[20], .. second, .. new byte[40]]), out var level, out var server));
+        Assert.Equal(gearScore == 0 ? (0, 0) : (shape == "low" ? 30 : 45, 0x0900), (level, server));
     }
 
     // A spawn cut in its header, also right after the PvP byte: no position, and nothing thrown on the capture thread.

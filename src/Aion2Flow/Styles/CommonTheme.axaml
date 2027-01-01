@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:media="clr-namespace:Avalonia.Media;assembly=Avalonia.Base">
     <Styles.Resources>
         <media:FontFamily x:Key="AppFontFamily">Segoe UI</media:FontFamily>
@@ -173,6 +174,7 @@
          every popup (above). -->
     <Style Selector="ToolTip > TextBlock">
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="text:AppFont.Fits" Value="0" />
         <Setter Property="MaxWidth" Value="380" />
         <Setter Property="Margin" Value="4,2" />
     </Style>

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.Services;
 using Cloris.Aion2Flow.Services.Rotation;
 using Cloris.Aion2Flow.Services.Settings;
@@ -77,8 +78,11 @@ public partial class RotationExplorerWindow : Window
             window._persistPositionTimer.Stop();
             window.PersistPosition();
         };
+        // Another text size or font: the plane measures its texts as it's built.
+        AppFont.Changed += window.Plane.Rebuild;
         window.Closed += (_, _) =>
         {
+            AppFont.Changed -= window.Plane.Rebuild;
             viewModel.Dispose();                           // saves at once
             _open = null;
             OpenChanged?.Invoke();

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Cloris.Aion2Flow.Presentation;
 
 namespace Cloris.Aion2Flow.Views;
 
@@ -45,6 +46,8 @@ public partial class CombatantDetailsFlyoutView : UserControl
             height = Math.Max(560d, height);
         }
 
+        // As large as its text needs, like the details' own frame (DetailsPopOutWindow).
+        (width, height) = (AppFont.Fitted(width, 150), AppFont.Fitted(height, 240));
         rootCard.Width = width;
         rootCard.MaxWidth = width;
         rootCard.Height = height;

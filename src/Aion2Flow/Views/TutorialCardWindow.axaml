@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         x:Class="Cloris.Aion2Flow.Views.TutorialCardWindow"
         Title="Aion2Heal"
         WindowDecorations="None"
@@ -21,6 +22,7 @@
          moves where it's dragged. -->
     <Border Classes="SettingsCard"
             Width="340"
+            text:AppFont.Fits="48"
             Padding="14,12"
             BorderBrush="{StaticResource OverlayBrush.BorderStrong}"
             BorderThickness="1"

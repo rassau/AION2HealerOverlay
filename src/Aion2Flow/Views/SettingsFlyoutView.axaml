@@ -3,6 +3,7 @@
              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:hotkeys="clr-namespace:Cloris.Aion2Flow.Services.Hotkeys"
              xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
              x:Class="Cloris.Aion2Flow.Views.SettingsFlyoutView"
              x:DataType="vm:SettingsFlyoutViewModel">
@@ -22,14 +23,14 @@
         <Style Selector="StackPanel.SettingsTabs">
             <Setter Property="Background" Value="{DynamicResource OverlayBrush.DetailHudPanelSoft}" />
             <Setter Property="Spacing" Value="2" />
+            <Setter Property="text:AppFont.Fits" Value="24" />
             <Setter Property="MinWidth" Value="150" />
         </Style>
 
         <!-- The window sizes itself to its content and can't be resized. The frame column is the taller one: its heading
              (about 33 px) and 17 tab buttons (about 30 px, 2 apart) stack to about 577 px, under the grid's fixed 600,
-             which sets the window's height (until build 134 the single column of tabs did, about 680 px).
-             ponytail: no more frame fits: one makes that column about 609 px, taller than the grid: then that column alone
-             would have to scroll. -->
+             which sets the window's height (until build 134 the single column of tabs did, about 680 px). Where it's taller,
+             with a font of taller lines (Visuals > Font) or one frame more, that column alone scrolls. -->
         <Style Selector="StackPanel.SettingsTabs > ToggleButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="12,5,12,4" />
@@ -123,8 +124,9 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Each tab button's Tag is its tab, by which TabButton finds it in either column. -->
-    <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,*" Height="600">
+    <!-- Each tab button's Tag is its tab, by which TabButton finds it in either column. 310 of the height stay at any text
+         size: the paddings and gaps in the column of frames (290) and some room. -->
+    <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,*" text:AppFont.Fits="310" Height="600">
         <StackPanel x:Name="SettingsTabsPanel" Grid.RowSpan="2" Classes="SettingsTabs">
             <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.General}" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabGeneral}" />
             <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Shortcuts}" IsChecked="{Binding IsShortcutsTab, Mode=TwoWay}" Content="{markups:Translate Settings_Hotkeys}" />
@@ -137,36 +139,40 @@
 
         <!-- The frames' and windows' tabs under their heading (centred, like the tab names), a thin line from the others. -->
         <Border Grid.Column="1" Grid.RowSpan="2" BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}" BorderThickness="1,0,0,0">
-            <StackPanel x:Name="FrameTabsPanel" Classes="SettingsTabs">
-                <TextBlock Classes="SettingsSection" HorizontalAlignment="Center" Text="{markups:Translate Settings_TabFrames}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.GroupFrame}" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.SkillMonitor}" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.FightGraphs}" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.HiddenCubes}" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PetFarming}" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Map}" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PvpRecap}" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerList}" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.LudraTrial}" IsChecked="{Binding IsLudraTrialTab, Mode=TwoWay}" Content="{markups:Translate LudraTrial_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.NextMechanic}" IsChecked="{Binding IsNextMechanicTab, Mode=TwoWay}" Content="{markups:Translate NextMechanic_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.WorldBosses}" IsChecked="{Binding IsWorldBossesTab, Mode=TwoWay}" Content="{markups:Translate WorldBosses_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.BattleRoyale}" IsChecked="{Binding IsBattleRoyaleTab, Mode=TwoWay}" Content="{markups:Translate BattleRoyale_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
-                <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
-            </StackPanel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="FrameTabsPanel" Classes="SettingsTabs">
+                    <TextBlock Classes="SettingsSection" HorizontalAlignment="Center" Text="{markups:Translate Settings_TabFrames}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Meter}" IsChecked="{Binding IsMeterTab, Mode=TwoWay}" Content="{markups:Translate Settings_TabMeter}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.GroupFrame}" IsChecked="{Binding IsGroupFrameTab, Mode=TwoWay}" Content="{markups:Translate Settings_GroupFrame}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.SkillMonitor}" IsChecked="{Binding IsSkillMonitorTab, Mode=TwoWay}" Content="{markups:Translate Settings_SkillMonitor}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.FightGraphs}" IsChecked="{Binding IsFightGraphsTab, Mode=TwoWay}" Content="{markups:Translate Settings_FightGraphs}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.HiddenCubes}" IsChecked="{Binding IsHiddenCubesTab, Mode=TwoWay}" Content="{markups:Translate HiddenCubes_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PetFarming}" IsChecked="{Binding IsPetFarmingTab, Mode=TwoWay}" Content="{markups:Translate PetFarming_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Map}" IsChecked="{Binding IsMapTab, Mode=TwoWay}" Content="{markups:Translate Map_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PvpRecap}" IsChecked="{Binding IsPvpRecapTab, Mode=TwoWay}" Content="{markups:Translate PvpRecap_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerList}" IsChecked="{Binding IsPlayerListTab, Mode=TwoWay}" Content="{markups:Translate PlayerList_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.Mvp}" IsChecked="{Binding IsMvpTab, Mode=TwoWay}" Content="{markups:Translate Mvp_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.LudraTrial}" IsChecked="{Binding IsLudraTrialTab, Mode=TwoWay}" Content="{markups:Translate LudraTrial_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.NextMechanic}" IsChecked="{Binding IsNextMechanicTab, Mode=TwoWay}" Content="{markups:Translate NextMechanic_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.WorldBosses}" IsChecked="{Binding IsWorldBossesTab, Mode=TwoWay}" Content="{markups:Translate WorldBosses_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.BattleRoyale}" IsChecked="{Binding IsBattleRoyaleTab, Mode=TwoWay}" Content="{markups:Translate BattleRoyale_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.TwinLibrary}" IsChecked="{Binding IsTwinLibraryTab, Mode=TwoWay}" Content="{markups:Translate TwinLibrary_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.PlayerHistory}" IsChecked="{Binding IsPlayerHistoryTab, Mode=TwoWay}" Content="{markups:Translate PlayerHistory_Title}" />
+                    <controls:Tab Classes="DetailDirectionTab" Tag="{x:Static vm:SettingsTab.RotationExplorer}" IsChecked="{Binding IsRotationExplorerTab, Mode=TwoWay}" Content="{markups:Translate RotationExplorer_Title}" />
+                </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- A feature's tab: its switch on top, above the scrolling page; only it shows while the feature is disabled
              (the user's wish, 18 Dec 2026). -->
         <Menu x:Name="FeatureMenu" Grid.Column="2" Classes="SettingsMenu" />
 
-        <!-- 470 wide: a scene's frame rows with their two click columns fit in every language (German needs the most). -->
+        <!-- 470 wide: a scene's frame rows with their two click columns fit in every language (German needs the most). 130 of it
+             stay at any text size, so that the longest slider row fits too. -->
         <ScrollViewer x:Name="PageScroll"
                       Grid.Column="2"
                       Grid.Row="1"
+                      text:AppFont.Fits="130"
                       Width="470"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
@@ -569,7 +575,7 @@
                                              focus and its title line always clickable (a dash: it leaves that as it is),
                                              greyed while its feature is switched off. The headings and the check boxes share
                                              their columns' fixed widths. -->
-                                        <Grid ColumnDefinitions="*,64,64" Margin="0,4,0,0">
+                                        <Grid text:AppFont.Columns="*,64,64" Margin="0,4,0,0">
                                             <TextBlock Grid.Column="1"
                                                        Classes="SceneColumnHeader"
                                                        Text="{markups:Translate Scenes_ClickableHeader}"
@@ -582,7 +588,7 @@
                                         <ItemsControl ItemsSource="{Binding Frames}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:SceneFrameViewModel">
-                                                    <Grid ColumnDefinitions="*,Auto,64,64" Margin="0,1" Classes.SceneFrameOff="{Binding !IsFeatureEnabled}">
+                                                    <Grid text:AppFont.Columns="*,Auto,64,64" Margin="0,1" Classes.SceneFrameOff="{Binding !IsFeatureEnabled}">
                                                         <TextBlock Classes="SettingsRowValue"
                                                                    Margin="0"
                                                                    HorizontalAlignment="Left"
@@ -627,9 +633,82 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                <!-- Visuals: every frame's size and opacity, whether it's clickable without focus and whether its title line
-                     always is (Ludra's Trial and Next mechanic never are), also in each frame's own tab; none of a feature switched off. -->
+                <!-- Visuals: the overlay's font; every frame's size and opacity, whether it's clickable without focus and whether its
+                     title line always is (Ludra's Trial and Next mechanic never are), also in each frame's own tab; none of a feature
+                     switched off. -->
                 <StackPanel IsVisible="{Binding IsVisualsTab}">
+                    <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_Font}" />
+                    <TextBlock Classes="SettingsHint" Text="{markups:Translate Settings_FontHint}" />
+                    <!-- The font now, and below it the search for another (build 167, the user's wish, 1 Jan 2027): a click into the box lists all fonts, what's
+                         typed those with it in their name, each in its own font (ShowFonts). -->
+                    <Border Background="Transparent"
+                            BorderBrush="{DynamicResource OverlayBrush.DetailSeparator}"
+                            BorderThickness="2,0,0,1"
+                            Padding="10,6"
+                            text:AppFont.Fits="12"
+                            MinHeight="32"
+                            ToolTip.Tip="{markups:Translate Settings_FontTip}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SettingsRowLabel" Text="{markups:Translate Settings_FontNow}" />
+                            <TextBlock x:Name="FontNowText"
+                                       Grid.Column="1"
+                                       Margin="12,0,4,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource OverlayBrush.MainAccent}"
+                                       FontSize="{DynamicResource AppFontSize.Emphasis}"
+                                       Text="{Binding SelectedFont}" />
+                        </Grid>
+                    </Border>
+                    <TextBox x:Name="FontSearchBox"
+                             Margin="12,8"
+                             MaxLength="40"
+                             PlaceholderForeground="{DynamicResource OverlayBrush.TextMuted}"
+                             PlaceholderText="{markups:Translate Settings_FontSearch}"
+                             PointerWheelChanged="FontWheel"
+                             Tapped="FontSearchTapped"
+                             TextChanging="FontSearchTextChanging"
+                             ToolTip.ServiceEnabled="{Binding !#FontPopup.IsOpen}"
+                             ToolTip.Tip="{markups:Translate Settings_FontTip}" />
+                    <!-- A click elsewhere closes it and does what it does there; one into the box leaves it open. The rows don't take the focus from the box. -->
+                    <Popup x:Name="FontPopup"
+                           PlacementTarget="{Binding #FontSearchBox}"
+                           Placement="BottomEdgeAlignedLeft"
+                           Width="{Binding #FontSearchBox.Bounds.Width}"
+                           IsLightDismissEnabled="True"
+                           OverlayDismissEventPassThrough="True"
+                           OverlayInputPassThroughElement="{Binding #FontSearchBox}"
+                           Closed="FontsClosed">
+                        <Border Background="{DynamicResource ThemeBackgroundBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderMidBrush}"
+                                BorderThickness="1"
+                                PointerWheelChanged="FontWheel">
+                            <StackPanel>
+                                <TextBlock x:Name="NoFontText"
+                                           Margin="8,6"
+                                           Foreground="{DynamicResource OverlayBrush.TextMuted}"
+                                           Text="{markups:Translate Settings_FontNone}" />
+                                <ListBox x:Name="FontList"
+                                         text:AppFont.Fits="0"
+                                         MaxHeight="312"
+                                         Padding="0"
+                                         BorderThickness="0"
+                                         Tapped="FontTapped">
+                                    <ListBox.Styles>
+                                        <Style Selector="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="Padding" Value="8,1" />
+                                        </Style>
+                                    </ListBox.Styles>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <controls:FontName text:AppFont.Fits="0" Height="22" Font="{Binding}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                    <Menu x:Name="FontSizeMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_TabMeter}" />
                     <Menu x:Name="VisualsMeterMenu" Classes="SettingsMenu" />
                     <TextBlock Classes="SettingsSection" Text="{markups:Translate Settings_FooterGraphs}" />

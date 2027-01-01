@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
         xmlns:markups="clr-namespace:Cloris.Aion2Flow.Markups"
+        xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
         xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
         x:Class="Cloris.Aion2Flow.Views.PlayerListWindow"
         x:DataType="vm:PlayerListViewModel"
@@ -116,15 +117,23 @@
         <!-- A player's line, in the heads' columns: behind it the bar (their damage on you against the top attacker's in
              sight, in their class's colour as the meter's bars), then the class icon, the name, the rank (on hover the grade
              it stands for), the combat power (in the Abyss Outland the level with the gear's points, and the six slots, which
-             reach into the rank's column), the share of the damage you took, the distance and, turned on, the arrow. -->
+             reach into the rank's column), the share of the damage you took, the distance and, turned on, the arrow. The kills
+             there stand at the end of the name's column: with one, of the 540 names in seven matches 9 in 10 are still whole. -->
         <DataTemplate x:Key="PlayerListLine" x:DataType="vm:PlayerListRow">
-            <Grid ColumnDefinitions="20,*,70,42,38,46,Auto" ColumnSpacing="3" Height="22" Margin="0,0,0,2">
+            <Grid text:AppFont.Columns="20,*,70,42,38,46,Auto" ColumnSpacing="3" text:AppFont.Fits="0" Height="22" Margin="0,0,0,2">
                 <controls:SlantedProgressBar Grid.ColumnSpan="7" Classes="CombatantRowBar" Segment="{Binding Bar}" IsHitTestVisible="False" />
                 <!-- Class icons are sprite sheets (the icon over its alternate): the top half. -->
-                <Border Width="18" Height="18" ClipToBounds="True">
-                    <Image Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
+                <Border text:AppFont.Fits="0" Width="18" Height="18" ClipToBounds="True">
+                    <Image text:AppFont.Fits="0" Width="18" Height="36" Stretch="Fill" VerticalAlignment="Top" Source="{Binding ClassIcon}" />
                 </Border>
-                <TextBlock Grid.Column="1" Classes="PlayerListText PlayerListName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <DockPanel Grid.Column="1">
+                    <TextBlock DockPanel.Dock="Right"
+                               Classes="PlayerListText PlayerListName"
+                               Margin="3,0,6,0"
+                               Text="{Binding KillsText}"
+                               IsVisible="{Binding KillsText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="PlayerListText PlayerListName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
                 <TextBlock Grid.Column="2"
                            Classes="PlayerListText"
                            Classes.highRank="{Binding HighRank}"
@@ -138,6 +147,8 @@
                            Text="{Binding PowerText}" />
                 <controls:GearMarks Grid.Column="2"
                                     Grid.ColumnSpan="2"
+                                    MaxWidth="71"
+                                    text:AppFont.Fits="0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
                                     Gear="{Binding Gear}"
@@ -151,6 +162,7 @@
                            Foreground="{Binding DistanceBrush}" />
                 <Panel Grid.Column="6"
                        Classes.guessed="{Binding IsPlacementGuessed}"
+                       text:AppFont.Fits="0"
                        Width="24"
                        IsVisible="{Binding HasArrow}"
                        Background="Transparent"
@@ -166,10 +178,10 @@
             Classes="PlayerListRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- At least the body's width (its 360 below), so folded the frame keeps its width. The gear stays while it's
-                 folded, as the cube frame's: with the title line setting the width, the hand, the eye and the cross would
-                 slide a button to the left as the frame folds otherwise. -->
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" MinWidth="360" Margin="0,0,0,3" Background="Transparent">
+            <!-- At least the body's width (its 360 below, of them 41 margins and gaps, the kills' 9 with them), so folded the
+                 frame keeps its width. The gear stays while it's folded, as the cube frame's: with the title line setting the
+                 width, the hand, the eye and the cross would slide a button to the left as the frame folds otherwise. -->
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" text:AppFont.Fits="41" MinWidth="360" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock Classes="PlayerListTitle" Text="{markups:Translate PlayerList_Title}" />
                 <Button Grid.Column="1"
                         Classes="WindowBtn PlayerListChrome"
@@ -196,7 +208,7 @@
             </Grid>
             <!-- The players in sight (see PlayerListViewModel), with no one there too: the frame never changes its width
                  (folded, the title line's MinWidth keeps it). -->
-            <Panel Classes="FrameBody" Width="360" HorizontalAlignment="Left">
+            <Panel Classes="FrameBody" text:AppFont.Fits="41" Width="360" HorizontalAlignment="Left">
                 <Border x:Name="Lines" Classes="PlayerListPanel">
                     <StackPanel>
                         <!-- The high-rank alert's or the stealth note's line, for 6 s; it wraps rather than widen the frame. -->
@@ -207,19 +219,33 @@
                                    IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <!-- The column heads: a click sorts by the column, another turns the order round; the one the lines
                              go by has the arrow, as the meter's. -->
-                        <Grid ColumnDefinitions="20,*,70,42,38,46,Auto" ColumnSpacing="3" Margin="0,0,0,2">
-                            <Button Grid.Column="1"
-                                    Classes="OverlayColumnHeader"
-                                    HorizontalContentAlignment="Left"
-                                    Command="{Binding SortByCommand}"
-                                    CommandParameter="{x:Static vm:PlayerListSort.Name}"
-                                    ToolTip.Tip="{markups:Translate PlayerList_ColumnNameTip}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{markups:Translate PlayerList_ColumnName}" />
-                                    <TextBlock Text="{Binding SortArrow}"
-                                               IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Name}}" />
-                                </StackPanel>
-                            </Button>
+                        <Grid text:AppFont.Columns="20,*,70,42,38,46,Auto" ColumnSpacing="3" Margin="0,0,0,2">
+                            <DockPanel Grid.Column="1">
+                                <Button DockPanel.Dock="Right"
+                                        Classes="OverlayColumnHeader"
+                                        Margin="3,0,6,0"
+                                        Command="{Binding SortByCommand}"
+                                        CommandParameter="{x:Static vm:PlayerListSort.Kills}"
+                                        IsVisible="{Binding ShowKills}"
+                                        ToolTip.Tip="{markups:Translate PlayerList_ColumnKillsTip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{markups:Translate LeaderBoard_Kills}" />
+                                        <TextBlock Text="{Binding SortArrow}"
+                                                   IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Kills}}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="OverlayColumnHeader"
+                                        HorizontalContentAlignment="Left"
+                                        Command="{Binding SortByCommand}"
+                                        CommandParameter="{x:Static vm:PlayerListSort.Name}"
+                                        ToolTip.Tip="{markups:Translate PlayerList_ColumnNameTip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{markups:Translate PlayerList_ColumnName}" />
+                                        <TextBlock Text="{Binding SortArrow}"
+                                                   IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Name}}" />
+                                    </StackPanel>
+                                </Button>
+                            </DockPanel>
                             <Button Grid.Column="2"
                                     Classes="OverlayColumnHeader"
                                     HorizontalContentAlignment="Left"
@@ -268,7 +294,7 @@
                                                IsVisible="{Binding SortColumn, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PlayerListSort.Distance}}" />
                                 </StackPanel>
                             </Button>
-                            <Panel Grid.Column="6" Width="24" IsVisible="{Binding ShowArrows}" />
+                            <Panel Grid.Column="6" text:AppFont.Fits="0" Width="24" IsVisible="{Binding ShowArrows}" />
                         </Grid>
                         <TextBlock Classes="PlayerListText PlayerListMuted" Text="{Binding EnemiesHead}" />
                         <ItemsControl ItemsSource="{Binding Enemies}" ItemTemplate="{StaticResource PlayerListLine}" />

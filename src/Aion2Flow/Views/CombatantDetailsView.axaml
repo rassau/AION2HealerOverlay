@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:Cloris.Aion2Flow.Controls"
              xmlns:views="clr-namespace:Cloris.Aion2Flow.Views"
              xmlns:vm="clr-namespace:Cloris.Aion2Flow.ViewModels"
+             xmlns:text="clr-namespace:Cloris.Aion2Flow.Presentation"
              x:Class="Cloris.Aion2Flow.Views.CombatantDetailsView"
              x:DataType="vm:CombatantDetailsFlyoutViewModel">
     <!-- Styled by MainWindow's OverlayTheme, like the flyout around it. -->
@@ -16,7 +17,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <!-- A skill's icon before its name. -->
                     <DockPanel Grid.Column="0">
-                        <controls:SkillIcon DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,6,0" AssetName="{Binding IconAssetName}"
+                        <controls:SkillIcon DockPanel.Dock="Left" text:AppFont.Fits="0" Width="22" Height="22" Margin="0,0,6,0" AssetName="{Binding IconAssetName}"
                                             IsVisible="{Binding IconAssetName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </DockPanel>
@@ -106,7 +107,7 @@
                     <Border Classes="DetailSummaryCard"
                             IsVisible="{Binding HasBuffsOnPlayer}">
                         <StackPanel Spacing="4">
-                            <Grid ColumnDefinitions="*,Auto,64" ColumnSpacing="12">
+                            <Grid text:AppFont.Columns="*,Auto,64" ColumnSpacing="12">
                                 <TextBlock Grid.Column="0" Classes="DetailBannerTitle" Text="{markups:Translate Buffs_OnPlayer}" />
                                 <TextBlock Grid.Column="1" Classes="OverlayMutedText" Text="{markups:Translate Buffs_From}" VerticalAlignment="Bottom" />
                                 <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{markups:Translate Buffs_Uptime}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
@@ -114,9 +115,9 @@
                             <ItemsControl ItemsSource="{Binding BuffsOnPlayer}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:BuffUptimeRowViewModel">
-                                        <Grid ColumnDefinitions="*,Auto,64" ColumnSpacing="12" Margin="0,2" Background="Transparent" ToolTip.Placement="Top">
+                                        <Grid text:AppFont.Columns="*,Auto,64" ColumnSpacing="12" Margin="0,2" Background="Transparent" ToolTip.Placement="Top">
                                             <ToolTip.Tip>
-                                                <StackPanel MaxWidth="380" Spacing="4">
+                                                <StackPanel MaxWidth="380" text:AppFont.Fits="0" Spacing="4">
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Effect}" TextWrapping="Wrap"
                                                                IsVisible="{Binding Effect, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -138,7 +139,7 @@
                     <Border Classes="DetailSummaryCard"
                             IsVisible="{Binding HasBuffsOfPlayer}">
                         <StackPanel Spacing="4">
-                            <Grid ColumnDefinitions="*,64,64" ColumnSpacing="12">
+                            <Grid text:AppFont.Columns="*,64,64" ColumnSpacing="12">
                                 <TextBlock Grid.Column="0" Classes="DetailBannerTitle" Text="{markups:Translate Buffs_OfPlayer}" />
                                 <TextBlock Grid.Column="1" Classes="OverlayMutedText" Text="{markups:Translate Buffs_Self}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
                                 <TextBlock Grid.Column="2" Classes="OverlayMutedText" Text="{markups:Translate Buffs_Group}" ToolTip.Tip="{markups:Translate Buffs_GroupTip}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
@@ -146,9 +147,9 @@
                             <ItemsControl ItemsSource="{Binding BuffsOfPlayer}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:BuffUptimeRowViewModel">
-                                        <Grid ColumnDefinitions="*,64,64" ColumnSpacing="12" Margin="0,2" Background="Transparent" ToolTip.Placement="Top">
+                                        <Grid text:AppFont.Columns="*,64,64" ColumnSpacing="12" Margin="0,2" Background="Transparent" ToolTip.Placement="Top">
                                             <ToolTip.Tip>
-                                                <StackPanel MaxWidth="380" Spacing="4">
+                                                <StackPanel MaxWidth="380" text:AppFont.Fits="0" Spacing="4">
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Effect}" TextWrapping="Wrap"
                                                                IsVisible="{Binding Effect, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
