@@ -114,6 +114,19 @@ public sealed class FightGraphsMemberLegendTests
                 Assert.Equal([("Newbie", true), ("Tank", false), ("Stranger", false)], Members(again).Select(static item => (item.Label, item.IsShown)));
                 Assert.DoesNotContain(Damage(again)!.Series, static series => series.Label is "Tank" or "Stranger");
 
+                // The servers behind the names (build 168), by the graphs' own setting: at once, with no refresh, in the
+                // legend and on the curves; whoever is hidden stays so. Not once it's your own server.
+                settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.FightGraphsKey] = AggroColumnMode.Show };
+                names.HomeServerId = 1001;
+                var tag = names.ServerTag(SettingsFlyoutViewModel.FightGraphsKey, Server, resources);
+                Assert.StartsWith("[", tag);
+                Assert.Equal([("Newbie" + tag, true), ("Tank" + tag, false), ("Stranger" + tag, false)], Members(again).Select(static item => (item.Label, item.IsShown)));
+                Assert.Contains(Damage(again)!.Series, series => series.Label == "Newbie" + tag);
+                names.HomeServerId = Server;
+                Assert.Equal(["Newbie", "Tank", "Stranger"], Members(again).Select(static item => item.Label));
+                Assert.Contains(Damage(again)!.Series, static series => series.Label == "Newbie");
+                settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode>();
+
                 // The tour's made-up players: one hidden there is kept nowhere.
                 main.ShowHistoryEntry(TutorialDemoScene.Build(DateTimeOffset.Now - TutorialDemoScene.Length).Record);
                 again.Refresh();

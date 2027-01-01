@@ -112,16 +112,16 @@
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>Anzeigen</value></data>
   <data name="Settings_ShowPlayerNames_Off" xml:space="preserve"><value>Ausblenden</value></data>
   <data name="Settings_PlayerNameSettings" xml:space="preserve"><value>Spielernamen</value></data>
-  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>Wie Spieler im DPS-Meter, in den Details, in der Wiedergabe und in den Kampfdiagrammen heißen.</value></data>
+  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>Wie Spieler im DPS-Meter, in den Details, in der Wiedergabe und in den Kampfdiagrammen heißen. Für die Server in den Kampfdiagrammen gilt die Zeile in deren eigenem Tab.</value></data>
   <data name="Settings_PlayerSelfMarker" xml:space="preserve"><value>Eigene Markierung</value></data>
   <data name="Settings_PlayerSelfMarkerTip" xml:space="preserve"><value>Ein ⭐ vor deinem eigenen Namen: immer, nur bei ausgeblendeten Namen (anfangs) oder nie.</value></data>
   <data name="Settings_PlayerSelfMarker_Hidden" xml:space="preserve"><value>Aus</value></data>
   <data name="Settings_PlayerSelfMarker_WhenNamesHidden" xml:space="preserve"><value>Bei ausgeblendeten Namen</value></data>
   <data name="Settings_PlayerSelfMarker_Always" xml:space="preserve"><value>Immer</value></data>
-  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>Servername</value></data>
-  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>Der Server jedes Spielers, abgekürzt, hinter seinem Namen: Name[Server]. Anfangs ausgeblendet.</value></data>
-  <data name="Settings_PlayerShortServerName_On" xml:space="preserve"><value>Anzeigen</value></data>
-  <data name="Settings_PlayerShortServerName_Off" xml:space="preserve"><value>Ausblenden</value></data>
+  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>Serverkürzel anhängen</value></data>
+  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>Ein: Spieler von einem anderen Server als deinem haben ihn abgekürzt hinter dem Namen: Name[Server]. Spieler deines eigenen Servers behalten den bloßen Namen. Jedes Fenster mit Spielernamen richtet sich danach, solange die gleichnamige Zeile in seinem Tab nichts anderes sagt; die Details, die Boss-Auswertungen und die Wiedergabe richten sich nach der des DPS-Meters. Anfangs aus.</value></data>
+  <data name="Settings_PlayerShortServerName_FrameTip" xml:space="preserve"><value>Ob Spieler von einem anderen Server als deinem ihn in diesem Fenster abgekürzt hinter dem Namen haben: Name[Server]. Ein Klick wechselt zwischen „Wie in Allgemein“ (anfangs), Ein und Aus.</value></data>
+  <data name="Settings_PlayerShortServerName_General" xml:space="preserve"><value>Wie in Allgemein</value></data>
   <data name="Settings_PlayerLegionName" xml:space="preserve"><value>Legionsname</value></data>
   <data name="Settings_PlayerLegionNameTip" xml:space="preserve"><value>Die Legion jedes Spielers hinter seinem Namen: Name&lt;Legion&gt;. Anfangs ausgeblendet.</value></data>
   <data name="Settings_PlayerLegionName_On" xml:space="preserve"><value>Anzeigen</value></data>

@@ -468,8 +468,8 @@ public sealed class SceneIdentityTests
         Assert.Empty(Carried(registry));
     }
 
-    // A leave by name alone (no entity on this map the capture knew) drops that name on every server: a spawn can give
-    // another server than the rows did. Whoever goes by it here (Efgh, 7622) stays a member of this map, but a later identity
+    // A leave by name alone (no entity on this map the capture knew) drops that name on every server: until build 168 a spawn
+    // could give another server than the rows. Whoever goes by it here (Efgh, 7622) stays a member of this map, but a later identity
     // packet of theirs here (their legion's) writes it back no more. You (Abcd) are never one who left, though rows read
     // before your own-character packet can say so.
     [Fact]
@@ -583,7 +583,7 @@ public sealed class SceneIdentityTests
     // your party (its membership, and your server and name carried as a member's), the 0x3336 naming you on a new id leaves
     // it of your party, as your earlier id. Qrst, named on it, takes none of that over: no relation, none either after a
     // force row of yours, and no server and name of theirs carried on as a member's. Efgh, a member a spawn names with
-    // another server (spawns and rows can differ there), keeps theirs. Your own rows: a party row and, in a force, a force
+    // another server (as spawns could until build 168), keeps theirs. Your own rows: a party row and, in a force, a force
     // row with your number (your list and GroupLeaves.OwnEntity give you both). Made-up players of server 2304.
     [Theory]
     [InlineData(false)]

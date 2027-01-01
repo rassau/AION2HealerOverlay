@@ -140,7 +140,7 @@ public sealed partial class GroupFrameViewModel(WinDivertCaptureService captureS
             var member = _members[i];
             var row = Members[i];
             UpdatePlacement(row, in member, me, guessed, now);
-            row.Name = member.Nickname.Length > 0 ? member.Nickname : "?";
+            row.Name = member.Nickname.Length > 0 ? member.Nickname + settings.PlayerNames.ServerTag(SettingsFlyoutViewModel.GroupFrameKey, member.ServerId, resources) : "?";
             row.Class = member.Class;
             row.IsDead = member.CurrentHp == 0;
             row.IsBossTarget = member.IsBossTarget;

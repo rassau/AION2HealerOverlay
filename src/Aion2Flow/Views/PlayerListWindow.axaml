@@ -132,7 +132,11 @@
                                Margin="3,0,6,0"
                                Text="{Binding KillsText}"
                                IsVisible="{Binding KillsText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <TextBlock Classes="PlayerListText PlayerListName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <!-- The server stays whole: the name gives way first when space runs out. -->
+                    <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                        <TextBlock Classes="PlayerListText PlayerListName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="PlayerListText PlayerListName" Text="{Binding Server}" />
+                    </Grid>
                 </DockPanel>
                 <TextBlock Grid.Column="2"
                            Classes="PlayerListText"
@@ -178,10 +182,10 @@
             Classes="PlayerListRoot"
             PointerPressed="DragWindow">
         <StackPanel>
-            <!-- At least the body's width (its 360 below, of them 41 margins and gaps, the kills' 9 with them), so folded the
+            <!-- At least the body's width (360, or 398 with the servers, of them 41 margins and gaps, the kills' 9 with them), so folded the
                  frame keeps its width. The gear stays while it's folded, as the cube frame's: with the title line setting the
                  width, the hand, the eye and the cross would slide a button to the left as the frame folds otherwise. -->
-            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" text:AppFont.Fits="41" MinWidth="360" Margin="0,0,0,3" Background="Transparent">
+            <Grid x:Name="TitleLine" ColumnDefinitions="*,Auto,Auto,Auto,Auto" text:AppFont.Fits="41" MinWidth="{Binding ListWidth}" Margin="0,0,0,3" Background="Transparent">
                 <TextBlock Classes="PlayerListTitle" Text="{markups:Translate PlayerList_Title}" />
                 <Button Grid.Column="1"
                         Classes="WindowBtn PlayerListChrome"
@@ -208,7 +212,7 @@
             </Grid>
             <!-- The players in sight (see PlayerListViewModel), with no one there too: the frame never changes its width
                  (folded, the title line's MinWidth keeps it). -->
-            <Panel Classes="FrameBody" text:AppFont.Fits="41" Width="360" HorizontalAlignment="Left">
+            <Panel Classes="FrameBody" text:AppFont.Fits="41" Width="{Binding ListWidth}" HorizontalAlignment="Left">
                 <Border x:Name="Lines" Classes="PlayerListPanel">
                     <StackPanel>
                         <!-- The high-rank alert's or the stealth note's line, for 6 s; it wraps rather than widen the frame. -->

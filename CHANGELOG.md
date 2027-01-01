@@ -5,6 +5,28 @@ version 1.0.N. From build 75 on, each version starts with a short summary (**In 
 (**In detail**); the builds before have the details only.
 New meter columns start switched off: turn them on under **Settings → DPS meter → Main window metrics**.
 
+## 1 Jan 2027 · build 168
+
+### In short
+
+- **Settings → General** has a new setting, **Add server postfixes**. Turned on, it shows the server of players who aren't on yours behind their name, such as Name[SIE]. Each frame that shows player names can go its own way.
+- Fixed: a few players were shown with a wrong server, and when you compared stored runs a curve could have another player's colour.
+
+### In detail
+
+**Player names**
+- With **Settings → General → Add server postfixes** on, everyone from another server than yours has their server's short name behind their own, such as Name[SIE]. Players of your own server keep the bare name. It's off at first. [168]
+- The group frame, the fight graphs, the map, the PvP death recap, Players in sight, the MVP frame and the leader board each have a row of the same name in their tab (the leader board's is **Battle royale**), and it goes before the one in General: **As in General** (at first), **On** or **Off**. The DPS meter has its row under **Player names**; the details, the boss reviews and the playback go by it too. [168]
+- The one in General takes the place of the option **Server name** in the DPS meter's **Player names**, which put the server behind the names of your own server's players too. If you had that on, the one in General is on. [168]
+- The group frame and the playback's list of events can show the servers now as well; before, they couldn't. [168]
+- While Players in sight shows the servers it's a little wider, so that the names keep their room: if yours stands at the right edge of the screen, move it to the left once. If a name is too long all the same, it's cut there and the server stays whole. [168]
+- A few players were taken for players of another server, or of one that doesn't exist, and some of them were shown without their legion. They have the right server and legion now. In the player history, their runs and your notes from before this version stay under the wrong server, so they can be in it twice. [168]
+- The playback's list of events now goes by **Name visibility**: with the names hidden it still showed them. [168]
+- The fight graphs follow a change of the names' settings at once, also in a fight that's over. [168]
+
+**Fight graphs**
+- When you compare stored runs, every player's curve now has the colour the legend gives them: from the second comparison on it could have another player's. And two players no longer share a colour while another is free. [168]
+
 ## 1 Jan 2027 · build 167
 
 ### In short

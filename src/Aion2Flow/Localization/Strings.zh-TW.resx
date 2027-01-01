@@ -112,16 +112,16 @@
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>顯示</value></data>
   <data name="Settings_ShowPlayerNames_Off" xml:space="preserve"><value>隱藏</value></data>
   <data name="Settings_PlayerNameSettings" xml:space="preserve"><value>玩家名稱</value></data>
-  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>玩家在統計表、詳細資料、回放與戰鬥圖表中的名稱顯示方式。</value></data>
+  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>玩家在統計表、詳細資料、回放與戰鬥圖表中的名稱顯示方式。戰鬥圖表中的伺服器顯示依「戰鬥圖表」分頁的設定。</value></data>
   <data name="Settings_PlayerSelfMarker" xml:space="preserve"><value>自己標記</value></data>
   <data name="Settings_PlayerSelfMarkerTip" xml:space="preserve"><value>在你自己的名稱前加 ⭐：始終、只在隱藏名稱時（預設），或不顯示。</value></data>
   <data name="Settings_PlayerSelfMarker_Hidden" xml:space="preserve"><value>不顯示</value></data>
   <data name="Settings_PlayerSelfMarker_WhenNamesHidden" xml:space="preserve"><value>隱藏名稱時顯示</value></data>
   <data name="Settings_PlayerSelfMarker_Always" xml:space="preserve"><value>始終顯示</value></data>
-  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>伺服器名稱</value></data>
-  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>在名稱後加上每位玩家的伺服器簡稱：名稱[伺服器]。預設隱藏。</value></data>
-  <data name="Settings_PlayerShortServerName_On" xml:space="preserve"><value>顯示</value></data>
-  <data name="Settings_PlayerShortServerName_Off" xml:space="preserve"><value>隱藏</value></data>
+  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>名稱後加上伺服器</value></data>
+  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>開啟：與你不同伺服器的玩家，名稱後會加上伺服器簡稱：名稱[伺服器]。與你同伺服器的玩家只顯示名稱。所有顯示玩家名稱的視窗都依此設定，除非該視窗的分頁中同名的項目另有設定；詳細資料、首領戰檢討與回放依 DPS 統計表的設定。預設關閉。</value></data>
+  <data name="Settings_PlayerShortServerName_FrameTip" xml:space="preserve"><value>在這個視窗中，與你不同伺服器的玩家名稱後是否加上伺服器簡稱：名稱[伺服器]。點擊依序切換同「一般」分頁（預設）、開啟、關閉。</value></data>
+  <data name="Settings_PlayerShortServerName_General" xml:space="preserve"><value>同「一般」分頁</value></data>
   <data name="Settings_PlayerLegionName" xml:space="preserve"><value>軍團名稱</value></data>
   <data name="Settings_PlayerLegionNameTip" xml:space="preserve"><value>在名稱後加上每位玩家的軍團：名稱&lt;軍團&gt;。預設隱藏。</value></data>
   <data name="Settings_PlayerLegionName_On" xml:space="preserve"><value>顯示</value></data>

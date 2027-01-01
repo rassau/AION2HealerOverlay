@@ -2520,6 +2520,26 @@ public sealed class MainViewModelCombatantFilterTests
         Assert.Equal((1001, "Abcd"), fixture.Settings.RememberedLocalPlayer);
     }
 
+    // Another character, on another server, while the meter shows a history entry: they're who you are from then on, for the
+    // names' servers too, not only once the meter is back on the live view.
+    [Fact]
+    public void Another_Character_Is_Remembered_While_A_History_Entry_Shows()
+    {
+        var fixture = MainViewModelFixture.Create();
+        fixture.AppendSceneIdentity(4507, "Abcd", isLocalPlayer: true, originServerId: 1001);
+        fixture.AppendSceneEncounter(300, "Scene Player", 400, 3_000, 5_000);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+        Assert.Equal((1001, "Abcd"), fixture.Settings.RememberedLocalPlayer);
+        fixture.ViewModel.ArchiveCurrentEncounterCommand.Execute(null);
+
+        fixture.AppendSceneIdentity(4508, "Efgh", isLocalPlayer: true, originServerId: 1301);
+        fixture.ViewModel.RefreshCombatStatsForTesting();
+
+        Assert.True(fixture.ViewModel.IsViewingArchivedEncounter);
+        Assert.Equal((1301, "Efgh"), fixture.Settings.RememberedLocalPlayer);
+        Assert.Equal(1301, fixture.Settings.PlayerNames.HomeServerId);
+    }
+
     // The pause before each call to the official website comes from the settings: at start, and each new one from then on.
     [Fact]
     public void The_Twin_Lookup_Pause_Follows_The_Setting()

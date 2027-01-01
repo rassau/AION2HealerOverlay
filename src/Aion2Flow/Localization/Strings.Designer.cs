@@ -2127,35 +2127,13 @@ namespace Cloris.Aion2Flow.Localization
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Server name.
+        ///   Looks up a localized string similar to Add server postfixes.
         /// </summary>
         internal static string Settings_PlayerShortServerName
         {
             get
             {
                 return ResourceManager.GetString("Settings_PlayerShortServerName", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Hide.
-        /// </summary>
-        internal static string Settings_PlayerShortServerName_Off
-        {
-            get
-            {
-                return ResourceManager.GetString("Settings_PlayerShortServerName_Off", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Show.
-        /// </summary>
-        internal static string Settings_PlayerShortServerName_On
-        {
-            get
-            {
-                return ResourceManager.GetString("Settings_PlayerShortServerName_On", resourceCulture);
             }
         }
 

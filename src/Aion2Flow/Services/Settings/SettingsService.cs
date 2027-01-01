@@ -223,6 +223,7 @@ public sealed class SettingsService
         ShowPlayerNames = source.ShowPlayerNames,
         PlayerSelfMarkerDisplayMode = source.PlayerSelfMarkerDisplayMode,
         ShowPlayerShortServerName = source.ShowPlayerShortServerName,
+        ServerNamesByFrame = new(source.ServerNamesByFrame),
         ShowPlayerLegionName = source.ShowPlayerLegionName,
         TintPlayerNamesByFaction = source.TintPlayerNamesByFaction,
         SkillMonitorEnabled = source.SkillMonitorEnabled,

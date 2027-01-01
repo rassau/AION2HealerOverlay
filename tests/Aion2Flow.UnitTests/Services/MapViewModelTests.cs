@@ -747,6 +747,13 @@ public sealed class MapViewModelTests
 
         map.UpdateMarks(Me, false, 2_000, seen, players, self: 7_002);
         Assert.Equal("Ranger 1", map.NameOf(11));
+
+        // With the servers, here by the map's own setting: behind the names of those who aren't on yours.
+        frame.Settings.ShowPlayerNames = true;
+        frame.Settings.RememberLocalPlayer(1_301, "Self");
+        frame.Settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.MapKey] = AggroColumnMode.Show };
+        map.UpdateMarks(Me, false, 2_000, seen, [players[0] with { OriginServerId = 1_001 }, players[1] with { OriginServerId = 1_301 }], self: 7_002);
+        Assert.Equal(("Abcd[SIE]", "Efgh"), (map.NameOf(11), map.NameOf(12)));
     }
 
     // Where MapView draws a mark: from the middle, east to the right and south down, at the body's width over the metres

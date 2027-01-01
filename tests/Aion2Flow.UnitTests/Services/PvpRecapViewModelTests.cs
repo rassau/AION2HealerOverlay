@@ -85,6 +85,31 @@ public sealed class PvpRecapViewModelTests
         Assert.Equal(["Ranger 1", "Sorcerer 1", "Player 1", "Ranger 2"], frame.ViewModel.Players.Select(static player => player.Name));
     }
 
+    // The server of a player from another one than yours behind their name (the user's wish, 1 Jan 2027), by the recap's own setting,
+    // else by General's; a change shows in the death that's up, also once the game names your own server.
+    [Fact]
+    public void Players_Of_Other_Servers_Have_Theirs_Behind_Their_Name()
+    {
+        using var frame = new RecapFrame();
+        var death = Recap();
+        death = death with { Players = [.. death.Players.Select(static player => player with { OriginServerId = player.EntityId switch { Efgh => 1_001, Ijkl => 1_301, _ => 0 } })] };
+        Shown("Efgh", "Ijkl", "Player 1");
+
+        frame.Settings.ShowPlayerShortServerName = true;
+        var ijkl = $"Ijkl[{frame.Resources.ResolveShortServerName(1_301)}]";
+        Shown("Efgh[SIE]", ijkl, "Player 1");
+        frame.Settings.RememberLocalPlayer(1_301, "Self");
+        Shown("Efgh[SIE]", "Ijkl", "Player 1");
+        frame.Settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.PvpRecapKey] = AggroColumnMode.Hide };
+        Shown("Efgh", "Ijkl", "Player 1");
+
+        void Shown(params string[] names)
+        {
+            frame.ViewModel.Update(death, 0, Died + 100);
+            Assert.Equal(names, frame.ViewModel.Players.Select(static player => player.Name));
+        }
+    }
+
     // From the death it stays however long the player is dead, until the set seconds after the respawn (a setting changed
     // applies at once); then nothing, and the same death doesn't come back.
     [Fact]

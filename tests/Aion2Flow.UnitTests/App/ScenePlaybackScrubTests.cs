@@ -2,6 +2,7 @@ using System.Reflection;
 using Avalonia.Threading;
 using Cloris.Aion2Flow.Presentation;
 using Cloris.Aion2Flow.SceneRuntime.Archive;
+using Cloris.Aion2Flow.SceneRuntime.Identity;
 using Cloris.Aion2Flow.SceneRuntime.Journal;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.SceneRuntime.Observation;
@@ -119,7 +120,50 @@ public sealed class ScenePlaybackScrubTests
         });
     }
 
-    private static void WithViewModel(SceneArchivePayload payload, Action<ScenePlaybackViewModel> test)
+    // The list of events names a player as the meter does: with the server of one who isn't on yours while the meter shows that
+    // (build 168), by class and number ("Player 1") with the names hidden; a change shows at once in the rows that are up.
+    [Fact]
+    public void The_Events_Name_Players_As_The_Meter_Does()
+    {
+        var registry = new RuntimeMetadataRegistry();
+        registry.UpsertPcMetadata(100, "Abcd", originServerId: 1001);
+        WithViewModel(CreatePayload(10, 1), registry, (viewModel, settings) =>
+        {
+            Load(viewModel, 5_000);
+            Shown("Abcd");
+            settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.MeterKey] = AggroColumnMode.Show };
+            var tag = settings.PlayerNames.ServerTag(SettingsFlyoutViewModel.MeterKey, 1001, viewModel.DisplayContext.Resources);
+            Assert.StartsWith("[", tag);
+            Shown("Abcd" + tag);
+            settings.RememberLocalPlayer(1001, "Self");
+            Shown("Abcd");
+            settings.ShowPlayerNames = false;
+            Shown(Hidden(100));
+            // The one they hit, a player too.
+            registry.UpsertPcMetadata(200, "Efgh");
+            settings.ShowPlayerLegionName = true;
+            Shown(Hidden(100), Hidden(200));
+
+            // "Gladiator 1" by their skill once another test has loaded the skills' data, else "Player 1".
+            string Hidden(int player)
+            {
+                var name = settings.PlayerNames.FormatPcName(viewModel.DisplayContext, player);
+                Assert.Matches(" [12]$", name);
+                return name;
+            }
+
+            void Shown(string source, string? target = null)
+            {
+                var names = (source, target ?? viewModel.DisplayContext.ResolveEntityName(200));
+                Pump(() => viewModel.EventWindow.Any() && viewModel.EventWindow.All(row => (row.SourceText, row.TargetText) == names));
+                Assert.Equal([names], viewModel.EventWindow.Select(static row => (row.SourceText, row.TargetText)).Distinct());
+            }
+        });
+    }
+
+    private static void WithViewModel(SceneArchivePayload payload, Action<ScenePlaybackViewModel> test) => WithViewModel(payload, null, (viewModel, _) => test(viewModel));
+
+    private static void WithViewModel(SceneArchivePayload payload, RuntimeMetadataRegistry? registry, Action<ScenePlaybackViewModel, SettingsFlyoutViewModel> test)
     {
         AvaloniaTestHost.Run(() =>
         {
@@ -131,11 +175,11 @@ public sealed class ScenePlaybackScrubTests
             using var uiScale = new UiScaleService(settingsService);
             var settings = new SettingsFlyoutViewModel(localization, language, settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
                 new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
-            var viewModel = new ScenePlaybackViewModel(new ArchivedScenePlaybackSource(payload), new SceneDisplayContext(payload.IdentityScope, null, payload.Snapshot, resources, "Unknown"),
+            var viewModel = new ScenePlaybackViewModel(new ArchivedScenePlaybackSource(payload), new SceneDisplayContext(payload.IdentityScope, registry, payload.Snapshot, resources, "Unknown"),
                 localization, PeriodicScenePlaybackTickSourceFactory.Shared, frameBatch, settings);
             try
             {
-                test(viewModel);
+                test(viewModel, settings);
             }
             finally
             {

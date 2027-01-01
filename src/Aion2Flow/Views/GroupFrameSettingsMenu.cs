@@ -10,7 +10,7 @@ namespace Cloris.Aion2Flow.Views;
 internal enum GroupFrameRows
 {
     Enable = 1,
-    // Shields, deaths, the class icons, the direction arrows, the arrow's and the distance's sides and the distance marks.
+    // Shields, deaths, the class icons, the names' servers, the direction arrows, the arrow's and the distance's sides and the distance marks.
     Display = 2,
     // Buffs and debuffs: where they go and which show.
     Auras = 4,
@@ -42,6 +42,7 @@ internal sealed class GroupFrameSettingsMenu : SettingsRows
             OnOff("Settings_GroupFrame_ShieldAnimation", () => vm.GroupFrameShieldAnimation, on => vm.GroupFrameShieldAnimation = on);
             ShowHide("Settings_GroupFrame_Deaths", () => vm.GroupFrameShowDeaths, on => vm.GroupFrameShowDeaths = on);
             ShowHide("Settings_GroupFrame_ClassIcons", () => vm.GroupFrameShowClassIcons, on => vm.GroupFrameShowClassIcons = on);
+            ServerNames(SettingsFlyoutViewModel.GroupFrameKey);
             // Every frame's arrows and distances (also in the General tab), above where this frame's go.
             DirectionArrows();
             SideToggle("Settings_GroupFrame_ArrowSide", () => vm.GroupFrameArrowSide, side => vm.GroupFrameArrowSide = side);

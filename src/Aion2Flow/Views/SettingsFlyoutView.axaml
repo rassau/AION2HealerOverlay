@@ -177,10 +177,11 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <Panel x:Name="Pages">
-                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, the direction
-                     arrows (also in the group frame's tab), whether your position glides to each update (also in the map's
-                     tab), whether the group frame learns which debuffs can be removed (also in its tab), how training dummy
-                     pulls run, and the frames that take clicks without focus. -->
+                <!-- General: language, when the overlay stays on top, times, the boss time limit, overhealing, the servers
+                     behind the players' names (each frame with names has a row of its own for them), the direction arrows
+                     (also in the group frame's tab), whether your position glides to each update (also in the map's tab),
+                     whether the group frame learns which debuffs can be removed (also in its tab), how training dummy pulls
+                     run, and the frames that take clicks without focus. -->
                 <StackPanel IsVisible="{Binding IsGeneralTab}">
                     <Menu Classes="SettingsMenu">
                         <MenuItem x:Name="LanguageMenuItem"
@@ -205,6 +206,7 @@
                                   Click="IncludeOverhealingMenuItemClicked"
                                   ToolTip.Tip="{markups:Translate Settings_MainMetricVisibility_OverhealingTip}" />
                     </Menu>
+                    <Menu x:Name="GeneralNamesMenu" Classes="SettingsMenu" />
                     <Menu x:Name="GeneralPositionMenu" Classes="SettingsMenu" />
                     <!-- The group frame's, gone with its feature. -->
                     <Menu x:Name="GeneralDebuffsMenu" Classes="SettingsMenu" IsVisible="{Binding GroupFrameFeatureEnabled}" />

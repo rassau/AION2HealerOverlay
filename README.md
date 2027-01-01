@@ -289,6 +289,8 @@ The **rotation explorer** opens with the tree button in the meter's title bar, r
   settings: they never take clicks while the game has focus. A click on the title line minimizes the frame while the
   overlay has focus, and a shortcut minimizes all of them at once and hides the meter; pressed again, it brings them
   all back (Settings → **Hotkeys**).
+- **Add server postfixes** (Settings → **General**, off at first) shows a player's server behind their name, such as
+  Name[SIE], for everyone who isn't on yours. Each frame that shows player names can have it otherwise, in its tab.
 - **Scenes** keep which frames are open, folded or closed, where they sit and where they take clicks, each with a
   shortcut of its own if you like and **Overwrite** to save the frames as they are now into it; **Workflows** apply a
   scene when a boss fight starts or ends (not for boss fights in PvP areas, unless you untick **Not in PvP areas**),

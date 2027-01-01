@@ -114,8 +114,8 @@ public sealed class SamePlayerTests
         Assert.Equal((1_400L, 2_000L), (combatants[Abcd].DamageAmount, combatants[AbcdAgain].DamageAmount));
     }
 
-    // Two of one server and name doing something at the same time are two players (a spawn can give a party member another
-    // server than before): one after the other they're one row, then the first doing something again parts them.
+    // Two of one server and name doing something at the same time are two players (until build 168 a spawn could give a party
+    // member another server than before): one after the other they're one row, then the first doing something again parts them.
     [Fact]
     public void Two_Of_A_Name_Active_At_Once_Stay_Apart()
     {

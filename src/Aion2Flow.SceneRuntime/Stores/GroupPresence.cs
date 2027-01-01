@@ -195,7 +195,8 @@ public sealed class GroupPresence(RuntimeMetadataRegistry players, SceneBoundary
     }
 
     // Named as a player other than the one the id was while yours (nameWhileYours; unnamed then: than you are now, if
-    // known); unnamed: not. By name alone, as the registry's group rows: a spawn can give another server than the rows did.
+    // known); unnamed: not. By name alone, as the registry's group rows: until build 168 a spawn could give another server than
+    // the rows.
     private bool NamedOther(int entityId, string nameWhileYours) =>
         players.TryGetPcMetadata(entityId, out var metadata) && metadata.HasNickname &&
         (nameWhileYours.Length > 0 ? metadata.Nickname != nameWhileYours : players.LocalPlayerIdentity is { } you && metadata.Nickname != you.Nickname);

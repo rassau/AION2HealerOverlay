@@ -238,8 +238,6 @@ public sealed class SceneDisplayContext(SceneIdentityScope identityScope, Runtim
 
     public string? ResolveSkillIconAssetName(int skillCode) => skillCode > 0 ? Resources.ResolveSkillIconAssetName(skillCode) : null;
 
-    public string ResolveShortServerName(int code) => code > 0 ? Resources.ResolveShortServerName(code) : string.Empty;
-
     public string ResolveMapName(uint mapId)
     {
         var mapName = mapId == 0 ? string.Empty : Resources.ResolveMapName(mapId);

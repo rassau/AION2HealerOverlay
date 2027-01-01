@@ -169,7 +169,9 @@ public sealed partial class BattleRoyaleViewModel(WinDivertCaptureService captur
     {
         if (!_numbers.TryGetValue((one.Name, one.ServerId), out var number))
             _numbers[(one.Name, one.ServerId)] = number = _numbers.Count + 1;
-        return PlayerListViewModel.NameOf(new SightPlayer(number, true, one.Name, one.Class, one.ServerId), names, resources, _ordinals, _lastOrdinal);
+        var (name, server) = PlayerListViewModel.NameOf(new SightPlayer(number, true, one.Name, one.Class, one.ServerId), SettingsFlyoutViewModel.LeaderBoardKey, names, resources,
+            _ordinals, _lastOrdinal);
+        return name + server;
     }
 }
 

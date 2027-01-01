@@ -371,6 +371,13 @@ public sealed class BestRunTests
             {
                 var (scene, sink) = BossFight();
                 Damage(sink, 100, 300, 5_000_000, 1_000);
+                // Three from another server.
+                foreach (var (id, name) in ((int, string)[])[(102, "Aaaa"), (103, "Bbbb"), (104, "Cccc")])
+                {
+                    sink.AppendNickname(Source(10), id, name, characterClass: CharacterClass.Ranger, originServerId: 1001);
+                    Damage(sink, id, 300, 100_000, 1_500);
+                }
+
                 Heal(sink, 101, 100, 1_500, 2_000);
                 Damage(sink, 100, 300, 4_600_000, lastBlow);
                 sink.AppendNpcHp(Source(lastBlow + 100), 300, 0, 10_000_000);
@@ -415,6 +422,17 @@ public sealed class BestRunTests
             graphs.CompareEqualTime = true;
             Assert.Equal([4, 4], graphs.CompareMetrics[0].Runs.Select(static run => run.Model!.Seconds));
             Assert.True(new SettingsService(settingsService.FilePath).Current.FightGraphsCompareEqualTime);
+
+            // Each other player in a colour of their own, in the legend as in the graphs, also as three names get their server.
+            settings.RememberLocalPlayer(Server, Name);
+            settings.FightGraphsShowMembers = true;
+            settings.ShowPlayerShortServerName = true;
+            var tag = names.ServerTag(SettingsFlyoutViewModel.FightGraphsKey, 1001, resources);
+            var members = graphs.CompareLegend.Where(static item => item.Key.StartsWith("name:", StringComparison.Ordinal)).ToDictionary(static item => item.Label, static item => item.Color);
+            Assert.Equal(["Aaaa" + tag, "Bbbb" + tag, "Cccc" + tag, "Tank"], members.Keys.Order(StringComparer.Ordinal));
+            Assert.Equal(4, members.Values.Distinct().Count());
+            Assert.All(graphs.CompareMetrics[1].Runs, run => Assert.Equal(members,
+                run.Model!.Series.Where(series => members.ContainsKey(series.Label)).ToDictionary(static series => series.Label, static series => series.Color)));
         }
         finally
         {

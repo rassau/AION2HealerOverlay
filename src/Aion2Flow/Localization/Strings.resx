@@ -112,16 +112,16 @@
   <data name="Settings_ShowPlayerNames_On" xml:space="preserve"><value>Show</value></data>
   <data name="Settings_ShowPlayerNames_Off" xml:space="preserve"><value>Hide</value></data>
   <data name="Settings_PlayerNameSettings" xml:space="preserve"><value>Player names</value></data>
-  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>How players are named in the meter, the details, the playback and the fight graphs.</value></data>
+  <data name="Settings_PlayerNameSettingsTip" xml:space="preserve"><value>How players are named in the meter, the details, the playback and the fight graphs. The servers in the fight graphs go by the row in their own tab.</value></data>
   <data name="Settings_PlayerSelfMarker" xml:space="preserve"><value>Self marker</value></data>
   <data name="Settings_PlayerSelfMarkerTip" xml:space="preserve"><value>A ⭐ before your own name: always, only while names are hidden (at first), or never.</value></data>
   <data name="Settings_PlayerSelfMarker_Hidden" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_PlayerSelfMarker_WhenNamesHidden" xml:space="preserve"><value>When names are hidden</value></data>
   <data name="Settings_PlayerSelfMarker_Always" xml:space="preserve"><value>Always</value></data>
-  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>Server name</value></data>
-  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>Each player's server, shortened, after their name: Name[Server]. Hidden at first.</value></data>
-  <data name="Settings_PlayerShortServerName_On" xml:space="preserve"><value>Show</value></data>
-  <data name="Settings_PlayerShortServerName_Off" xml:space="preserve"><value>Hide</value></data>
+  <data name="Settings_PlayerShortServerName" xml:space="preserve"><value>Add server postfixes</value></data>
+  <data name="Settings_PlayerShortServerNameTip" xml:space="preserve"><value>On: players from another server than yours have it, shortened, behind their name: Name[Server]. Players of your own server keep the bare name. Every frame that shows player names goes by this, unless the row of the same name in its tab says otherwise; the details, the boss reviews and the playback go by the DPS meter's. Off at first.</value></data>
+  <data name="Settings_PlayerShortServerName_FrameTip" xml:space="preserve"><value>Whether players from another server than yours have it, shortened, behind their name in this frame: Name[Server]. A click goes through As in General (at first), On and Off.</value></data>
+  <data name="Settings_PlayerShortServerName_General" xml:space="preserve"><value>As in General</value></data>
   <data name="Settings_PlayerLegionName" xml:space="preserve"><value>Legion name</value></data>
   <data name="Settings_PlayerLegionNameTip" xml:space="preserve"><value>Each player's legion after their name: Name&lt;Legion&gt;. Hidden at first.</value></data>
   <data name="Settings_PlayerLegionName_On" xml:space="preserve"><value>Show</value></data>

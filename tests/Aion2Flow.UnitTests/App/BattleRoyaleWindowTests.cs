@@ -179,7 +179,7 @@ public sealed class BattleRoyaleWindowTests
             var window = SettingsWindow.Open(settings);
             window.UpdateLayout();
             var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
-            Assert.Equal((2, 3), (view.FindControl<Menu>("BattleRoyaleMenu")!.Items.Count, view.FindControl<Menu>("LeaderBoardMenu")!.Items.Count));
+            Assert.Equal((2, 4), (view.FindControl<Menu>("BattleRoyaleMenu")!.Items.Count, view.FindControl<Menu>("LeaderBoardMenu")!.Items.Count));
             var rows = view.FindControl<Menu>("LeaderBoardMenu")!.Items.Cast<MenuItem>().First().GetLogicalDescendants().OfType<Slider>().Single();
             Assert.Equal((10d, 1d, 30d), (rows.Value, rows.Minimum, rows.Maximum));
             rows.Value = 4;

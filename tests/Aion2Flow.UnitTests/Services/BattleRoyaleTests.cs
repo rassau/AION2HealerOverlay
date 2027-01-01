@@ -179,6 +179,15 @@ public sealed class BattleRoyaleTests
         OutlandTests.Kill(("Abcd", 6, 2_304), ("Mnop", 12, 2_305));
         frame.Step(match, 85);
         Assert.Equal([(numbered[0], 3), (numbered[3], 2), (numbered[1], 2), (numbered[2], 1)], killers.Select(static row => (row.Name, row.Kills)));
+
+        // With the servers (build 168), here by the board's own setting: behind the names of those who aren't on yours.
+        frame.Names.ShowPlayerNames = true;
+        frame.Settings.RememberLocalPlayer(2_304, "Abcd");
+        frame.Settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.LeaderBoardKey] = AggroColumnMode.Show };
+        frame.Step(match, 85.5);
+        var (theirs, others) = (frame.ServerTag(1_301), frame.ServerTag(2_305));
+        Assert.Equal(("[", "["), (theirs[..1], others[..1]));
+        Assert.Equal(["Efgh", "Abcd", "Ijkl" + theirs, "Mnop" + others], killers.Select(static row => row.Name));
         frame.Step(null, 86);
         Assert.Empty(killers);
 
@@ -218,6 +227,8 @@ public sealed class BattleRoyaleTests
         public SettingsFlyoutViewModel Settings { get; }
 
         public BattleRoyaleViewModel ViewModel { get; }
+
+        public string ServerTag(int serverId) => Names.ServerTag(SettingsFlyoutViewModel.LeaderBoardKey, serverId, _resources);
 
         // A step, second after the match began: you are Abcd of server 2304, at this height.
         public void Step(OutlandMatch? match, double second, float? height = null) => ViewModel.Step(match, At(second), You, ("Abcd", 2_304), height);

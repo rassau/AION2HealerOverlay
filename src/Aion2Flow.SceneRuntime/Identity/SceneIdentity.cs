@@ -287,7 +287,7 @@ public sealed class RuntimeMetadataRegistry
         // Named as another player than before, and not you: the group rows on the id go, and the new one's own profile
         // decides (ApplyProfileGroupMembership). A stranger on the map before's own id, carried over, kept your own list
         // row's membership (a member's relation once the 0x3336 named you on a new id), and their server and name were
-        // carried to later maps as a member's. By name alone: a spawn can give another server than the rows did
+        // carried to later maps as a member's. By name alone: until build 168 a spawn could give another server than the rows
         // (MarkPlayerGroupLeft). An id that only stops being you keeps them: the meter's party and force views show your
         // earlier id through them.
         // ponytail: a member's spawn journals their tie (GroupLeaves) just before their name, so on an id the registry knew
@@ -423,8 +423,8 @@ public sealed class RuntimeMetadataRegistry
     }
 
     // One who left your party or force, entity 0 for one the capture didn't know on this map: still a member here, but their
-    // server and name go from the memory carried to later maps, every server's (a spawn can give another server than the rows
-    // did: 5 of 103 players, 6-29 Nov 2026), and whoever goes by that name here is marked too, so a later identity packet of
+    // server and name go from the memory carried to later maps, every server's (until build 168 a spawn's was misread at times:
+    // for 5 of 103 players, 6-29 Nov 2026), and whoever goes by that name here is marked too, so a later identity packet of
     // theirs here writes it back no more. The name as their spawn gave it, else this entity's. One of that name on another
     // server who's still a member is tied again at their next spawn (GroupLeaves, by character id) or status row.
     public void MarkPlayerGroupLeft(int entityId, string nickname)

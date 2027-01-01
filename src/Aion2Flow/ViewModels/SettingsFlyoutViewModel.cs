@@ -172,6 +172,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             ShowPlayerNames = persisted.ShowPlayerNames;
             PlayerSelfMarkerDisplayMode = persisted.PlayerSelfMarkerDisplayMode;
             ShowPlayerShortServerName = persisted.ShowPlayerShortServerName;
+            ServerNamesByFrame = persisted.ServerNamesByFrame;
             ShowPlayerLegionName = persisted.ShowPlayerLegionName;
             TintPlayerNamesByFaction = persisted.TintPlayerNamesByFaction;
             SkillMonitorEnabled = persisted.SkillMonitorEnabled;
@@ -857,9 +858,14 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(PlayerSelfMarkerDisplayModeDisplay))]
     public partial PlayerSelfMarkerDisplayMode PlayerSelfMarkerDisplayMode { get; set; } = PlayerSelfMarkerDisplayMode.WhenNamesHidden;
 
+    // The server behind the names: in General, and the frames' own settings by their keys (see AppSettings.ShowPlayerShortServerName).
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowPlayerShortServerNameDisplay))]
     public partial bool ShowPlayerShortServerName { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyDictionary<string, AggroColumnMode> ServerNamesByFrame { get; set; } = new Dictionary<string, AggroColumnMode>();
+
+    internal PlayerNameDisplayService PlayerNames => _playerNameDisplay;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlayerLegionNameDisplay))]
@@ -1916,6 +1922,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public void RememberLocalPlayer(int serverId, string nickname)
     {
+        _playerNameDisplay.HomeServerId = serverId;
         if (RememberedLocalPlayer != (serverId, nickname))
             _settingsService.Update(s => (s.LocalPlayerServerId, s.LocalPlayerNickname) = (serverId, nickname));
     }
@@ -2178,8 +2185,6 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
 
     public string PlayerSelfMarkerDisplayModeDisplay => Localization[$"Settings_PlayerSelfMarker_{PlayerSelfMarkerDisplayMode}"];
 
-    public string ShowPlayerShortServerNameDisplay => Localization[ShowPlayerShortServerName ? "Settings_PlayerShortServerName_On" : "Settings_PlayerShortServerName_Off"];
-
     public string ShowPlayerLegionNameDisplay => Localization[ShowPlayerLegionName ? "Settings_PlayerLegionName_On" : "Settings_PlayerLegionName_Off"];
 
     public string TintPlayerNamesByFactionDisplay => Localization[TintPlayerNamesByFaction ? "Settings_PlayerFactionTint_On" : "Settings_PlayerFactionTint_Off"];
@@ -2387,6 +2392,12 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
     partial void OnShowPlayerShortServerNameChanged(bool value)
     {
         _playerNameDisplay.ShowShortServerName = value;
+        PersistSettings();
+    }
+
+    partial void OnServerNamesByFrameChanged(IReadOnlyDictionary<string, AggroColumnMode> value)
+    {
+        _playerNameDisplay.ServerNamesByFrame = value;
         PersistSettings();
     }
 
@@ -2850,6 +2861,7 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
             s.ShowPlayerNames = ShowPlayerNames;
             s.PlayerSelfMarkerDisplayMode = PlayerSelfMarkerDisplayMode;
             s.ShowPlayerShortServerName = ShowPlayerShortServerName;
+            s.ServerNamesByFrame = new(ServerNamesByFrame);
             s.ShowPlayerLegionName = ShowPlayerLegionName;
             s.TintPlayerNamesByFaction = TintPlayerNamesByFaction;
             s.SkillMonitorEnabled = SkillMonitorEnabled;
@@ -3092,7 +3104,6 @@ public sealed partial class SettingsFlyoutViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowFocusStatusBarDisplay));
         OnPropertyChanged(nameof(ShowPlayerNamesDisplay));
         OnPropertyChanged(nameof(PlayerSelfMarkerDisplayModeDisplay));
-        OnPropertyChanged(nameof(ShowPlayerShortServerNameDisplay));
         OnPropertyChanged(nameof(ShowPlayerLegionNameDisplay));
         OnPropertyChanged(nameof(TintPlayerNamesByFactionDisplay));
         OnPropertyChanged(nameof(SkillMonitorEnabledDisplay));

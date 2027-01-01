@@ -245,7 +245,7 @@ public sealed partial class MvpViewModel : ObservableObject
         }
     }
 
-    // The cards anew: the fight's title, each card's places with their names as the meter gives them now.
+    // The cards anew: the fight's title, each card's places with their names as the meter gives them now (the servers by the frame's own setting).
     private void Build()
     {
         if (_shown is not { } pick)
@@ -257,7 +257,7 @@ public sealed partial class MvpViewModel : ObservableObject
         foreach (var (kind, key) in Kinds)
         {
             MvpPlace[] places = [.. Rank(kind, pick.Players).Select((row, i) =>
-                new MvpPlace(i + 1, row.Player.Number, _names.FormatPcName(context, row.Player.Id), Format(kind, row.Value), row.Player.Class))];
+                new MvpPlace(i + 1, row.Player.Number, _names.FormatPcName(context, row.Player.Id, SettingsFlyoutViewModel.MvpKey), Format(kind, row.Value), row.Player.Class))];
             Categories.Add(new MvpCategory(_localization[key], _localization[key + "Tip"], places.FirstOrDefault(), places.Skip(1).ToArray()));
         }
 

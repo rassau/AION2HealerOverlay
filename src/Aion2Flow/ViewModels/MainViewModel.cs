@@ -958,6 +958,8 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
         // And the player history: a dungeon run with your group, kept as you leave its map.
         if (SettingsFlyout.PlayerHistoryFeatureEnabled)
             _playerHistory?.Observe(nextLiveFrame);
+        // And who the player is: their server goes unnamed in every frame (PlayerNameDisplayService.HomeServerId).
+        RememberLocalPlayer();
         // And the player's own twin, once the game names them (Update myself on overlay start).
         LookUpMyselfOnce(nextLiveFrame.MetadataRegistry);
         RefreshCaptureIndicators();
@@ -1100,7 +1102,6 @@ public sealed partial class MainViewModel : FrameBatchedObservableObject, IAsync
 
         RefreshCombatantDetails(forceDetailRefresh);
         RequestGroupTwins();
-        RememberLocalPlayer();
         TrackLocalPlayerClass();
     }
 

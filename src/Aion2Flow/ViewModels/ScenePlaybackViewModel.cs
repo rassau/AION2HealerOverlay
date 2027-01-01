@@ -131,7 +131,8 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         _controller = new ScenePlaybackController(_source, tickSourceFactory, ScenePlaybackControllerOptions.Default);
         _seekCoordinator = new PlaybackSeekCoordinator(SeekCoreAsync, ReportSeekError, ReportSeekIdle);
         _controller.FrameChanged += OnFrameChanged;
-        Localization.LanguageChanged += OnLanguageChanged;
+        // After a change of language too.
+        _settings.PlayerNames.DisplayChanged += OnTextsChanged;
         _settings.PropertyChanged += OnSettingsPropertyChanged;
         SceneName = displayContext.ResolveSceneName(_sceneDescriptorSnapshot.Kind, _sceneDescriptorSnapshot.MapId, _sceneDescriptorSnapshot.BossNpcCodes);
         WindowTitle = string.Format(CultureInfo.CurrentCulture, Localization["Playback_WindowTitleFormat"], SceneName);
@@ -188,7 +189,7 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
     public bool HasEventScopeSkill => EventSelection.HasSkill;
 
     public string EventScopeCombatantText => EventSelection.HasCombatant
-        ? DisplayContext.ResolveEntityName(EventSelection.CombatantId)
+        ? NameOf(EventSelection.CombatantId)
         : string.Empty;
 
     public string EventScopeRelationText => EventSelection.Relation switch
@@ -1776,12 +1777,16 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         row.PositionMilliseconds = marker.PositionMilliseconds;
         row.TimeText = FormatTime(marker.PositionMilliseconds);
         row.TrackText = ResolveTrackName(marker.Track);
-        row.SourceText = DisplayContext.ResolveEntityName(marker.SourceEntityId);
-        row.TargetText = DisplayContext.ResolveEntityName(marker.TargetEntityId);
+        row.SourceText = NameOf(marker.SourceEntityId);
+        row.TargetText = NameOf(marker.TargetEntityId);
         row.SkillText = ResolveEventMarkerDisplayName(in trackMarker);
         row.AmountText = CreateEventValueText(in marker);
         row.DisplayTextRevision = _displayTextRevision;
     }
+
+    // A player as the meter names them, as the list of players above, and an NPC by its name.
+    private string NameOf(int entityId) =>
+        DisplayContext.HasPcMetadata(entityId) ? _settings.PlayerNames.FormatPcName(DisplayContext, entityId) : DisplayContext.ResolveEntityName(entityId);
 
     private static int CompareEventRows(PlaybackEventRowViewModel left, PlaybackEventRowViewModel right)
     {
@@ -1947,7 +1952,7 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         _timelineProjectionCancellation?.Cancel();
         _auraTimelineCancellation?.Cancel();
         _liveRefreshCancellation?.Cancel();
-        Localization.LanguageChanged -= OnLanguageChanged;
+        _settings.PlayerNames.DisplayChanged -= OnTextsChanged;
         _settings.PropertyChanged -= OnSettingsPropertyChanged;
         _controller.FrameChanged -= OnFrameChanged;
         await _seekCoordinator.DisposeAsync().ConfigureAwait(false);
@@ -2027,7 +2032,7 @@ public sealed partial class ScenePlaybackViewModel : ObservableObject, IAsyncDis
         await _controller.DisposeAsync().ConfigureAwait(false);
     }
 
-    private void OnLanguageChanged(object? sender, EventArgs e)
+    private void OnTextsChanged(object? sender, EventArgs e)
     {
         _displayTextRevision++;
         SceneName = DisplayContext.ResolveSceneName(_sceneDescriptorSnapshot.Kind, _sceneDescriptorSnapshot.MapId, _sceneDescriptorSnapshot.BossNpcCodes);

@@ -84,10 +84,10 @@ public sealed class PacketPlayerGroupParserTests
         Assert.Equal(123_456 | (1001L << 48), members[0].CharacterId);
     }
 
-    // Every row read by its uuid (ReadMemberRows, for GroupLeaves), the entity and the character id around it: one of your
-    // server (77), one from another server whose row names yours (78, its id of server 2001) and one not on your map (entity
-    // 0); the list reader above takes the two on your map, the one from another server too (build 113), with the row's
-    // server. And a join row (0x0D92), the same core. Made-up names and ids.
+    // Every row read by its uuid (ReadMemberRows, for GroupLeaves), the entity and the character id around it: one whose id
+    // names the row's server (77), one whose id names another (78, server 2001) and one not on your map (entity 0); the list
+    // reader above takes the two on your map, the second too (build 113), with the row's server, the one they're on. And a
+    // join row (0x0D92), the same core. Made-up names and ids.
     [Fact]
     public void MemberRows_Are_Read_By_Their_Uuid_From_Every_Server_And_Off_The_Map()
     {
@@ -293,7 +293,7 @@ public sealed class PacketPlayerGroupParserTests
             Rows(packet).Select(static row => row.PartyId));
     }
 
-    // A member from another server: their row says your server (1001), the id inside it their own (2001). Every row reader
+    // A member whose row says the server they're on (1001) and the id inside it another (2001). Every row reader
     // takes them since build 113 (21 such rows in 22 recordings, 6-29 Nov 2026, were skipped), each with the row's server:
     // the party list's row, the join's member and profile rows (0x0D92), the member's details as either (0x2292), the
     // force's compact row (0x1B96) and its roster row (0x0A96). An id of no server (999) is still refused by each.

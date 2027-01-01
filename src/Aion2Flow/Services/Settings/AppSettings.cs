@@ -185,7 +185,12 @@ public sealed class AppSettings
 
     public PlayerSelfMarkerDisplayMode PlayerSelfMarkerDisplayMode { get; set; } = PlayerSelfMarkerDisplayMode.WhenNamesHidden;
 
+    // Settings → General → Add server postfixes: a player's server behind their name, for everyone who isn't of yours (the user's wish,
+    // 1 Jan 2027; until build 168 in the DPS meter's tab, and for everyone). Each frame with player names goes by its own setting first,
+    // by its key (SettingsFlyoutViewModel.MapKey and the like): Auto, or none, is as in General.
     public bool ShowPlayerShortServerName { get; set; }
+
+    public Dictionary<string, AggroColumnMode> ServerNamesByFrame { get; set => field = value ?? []; } = [];
 
     public bool ShowPlayerLegionName { get; set; }
 

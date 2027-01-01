@@ -36,13 +36,16 @@ public sealed class PlayerNameDisplayServiceTests
         display.ShowPlayerNames = false;
         display.ShowPlayerNames = false;
         display.ShowShortServerName = true;
+        display.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.MapKey] = AggroColumnMode.Show };
+        display.HomeServerId = 1001;
+        display.HomeServerId = 1001;
         display.ShowLegionName = true;
         display.SelfMarkerDisplayMode = PlayerSelfMarkerDisplayMode.Always;
         display.TintPlayerNamesByFaction = false;
         display.TintPlayerNamesByFaction = true;
         language.SetLanguage(LanguageService.English);
 
-        Assert.Equal(7, count);
+        Assert.Equal(9, count);
     }
 
     [Fact]
@@ -64,6 +67,53 @@ public sealed class PlayerNameDisplayServiceTests
         };
 
         Assert.Equal("⭐Perigee[SIE]<Aether>", display.FormatPcName(context, 100));
+    }
+
+    // The server behind a name (the user's wish, 1 Jan 2027) is for those who aren't on yours, everyone while yours was never named; a
+    // frame's own setting goes before the one in General, both ways. None while a player's isn't known; one the game data doesn't
+    // have yet goes by its number.
+    [Fact]
+    public void Players_Of_Other_Servers_Have_Theirs_Behind_Their_Name_Where_The_Frame_Shows_It()
+    {
+        const string map = SettingsFlyoutViewModel.MapKey, recap = SettingsFlyoutViewModel.PvpRecapKey;
+        var builder = new SceneIdentityScopeBuilder();
+        builder.AddPcMetadata(new PcMetadata(100, "Abcd", OriginServerId: 1001));
+        builder.AddPcMetadata(new PcMetadata(200, "Efgh", OriginServerId: 1301));
+        builder.AddPcMetadata(new PcMetadata(300, "Ijkl"));
+        builder.AddPcMetadata(new PcMetadata(400, "Mnop", OriginServerId: 99_999));
+        var language = new LanguageService();
+        language.SetLanguage(LanguageService.TraditionalChinese);
+        using var localization = new LocalizationService(language);
+        using var resources = new GameResourceService(language);
+        var context = new SceneDisplayContext(builder.ToScope(), null, null, resources, "Unknown");
+        using var display = new PlayerNameDisplayService(CreateSettings(), localization);
+        string[] Names(string frame) => [.. new[] { 100, 200, 300, 400 }.Select(id => display.FormatPcName(context, id, frame))];
+        string[] bare = ["Abcd", "Efgh", "Ijkl", "Mnop"];
+
+        // Off at first, in every frame.
+        Assert.Equal(bare, Names(SettingsFlyoutViewModel.MeterKey));
+        Assert.Equal(bare, Names(map));
+
+        // On in General; the map's own setting off.
+        display.ShowShortServerName = true;
+        display.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [map] = AggroColumnMode.Hide, [recap] = AggroColumnMode.Auto };
+        var efgh = $"Efgh[{resources.ResolveShortServerName(1301)}]";
+        Assert.Equal(["Abcd[SIE]", efgh, "Ijkl", "Mnop[99999]"], Names(SettingsFlyoutViewModel.MeterKey));
+        Assert.Equal(Names(SettingsFlyoutViewModel.MeterKey), Names(recap));
+        Assert.Equal(bare, Names(map));
+        display.HomeServerId = 1301;
+        Assert.Equal(["Abcd[SIE]", "Efgh", "Ijkl", "Mnop[99999]"], Names(recap));
+        display.HomeServerId = 1001;
+        Assert.Equal(["Abcd", efgh, "Ijkl", "Mnop[99999]"], Names(recap));
+
+        // Off in General; the map's own setting on.
+        display.ShowShortServerName = false;
+        display.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [map] = AggroColumnMode.Show };
+        Assert.Equal(bare, Names(recap));
+        Assert.Equal(["Abcd", efgh, "Ijkl", "Mnop[99999]"], Names(map));
+        Assert.Equal((true, false), (display.ShowsServerNames(map), display.ShowsServerNames(recap)));
+        display.ShowPlayerNames = false;
+        Assert.DoesNotContain(Names(map), static name => name.Contains('['));
     }
 
     [Fact]
@@ -224,17 +274,6 @@ public sealed class PlayerNameDisplayServiceTests
     }
 
     [Fact]
-    public void SceneDisplayContext_ResolvesShortServerName()
-    {
-        var language = new LanguageService();
-        language.SetLanguage(LanguageService.TraditionalChinese);
-        using var resources = new GameResourceService(language);
-        var context = new SceneDisplayContext(SceneIdentityScope.Empty, null, null, resources, "Unknown");
-
-        Assert.Equal("SIE", context.ResolveShortServerName(1001));
-    }
-
-    [Fact]
     public void SettingsService_PersistsPlayerNameDisplayOptions()
     {
         var path = Path.Combine(Path.GetTempPath(), "Aion2Flow.Tests", $"{Guid.NewGuid():N}.json");
@@ -245,17 +284,28 @@ public sealed class PlayerNameDisplayServiceTests
             s.ShowPlayerNames = false;
             s.PlayerSelfMarkerDisplayMode = PlayerSelfMarkerDisplayMode.Always;
             s.ShowPlayerShortServerName = true;
+            s.ServerNamesByFrame[SettingsFlyoutViewModel.MapKey] = AggroColumnMode.Hide;
+            s.LocalPlayerServerId = 1001;
             s.ShowPlayerLegionName = true;
             s.TintPlayerNamesByFaction = true;
         });
+        // Kept through a later save's copy of the settings.
+        settings.Update(static s => s.ShowFocusStatusBar = false);
 
-        var loaded = new SettingsService(path).Current;
+        var service = new SettingsService(path);
+        var loaded = service.Current;
 
         Assert.False(loaded.ShowPlayerNames);
         Assert.Equal(PlayerSelfMarkerDisplayMode.Always, loaded.PlayerSelfMarkerDisplayMode);
         Assert.True(loaded.ShowPlayerShortServerName);
+        Assert.Equal(AggroColumnMode.Hide, Assert.Single(loaded.ServerNamesByFrame, static frame => frame.Key == SettingsFlyoutViewModel.MapKey).Value);
         Assert.True(loaded.ShowPlayerLegionName);
         Assert.True(loaded.TintPlayerNamesByFaction);
+
+        // The names go by them from the start.
+        using var localization = new LocalizationService(new LanguageService());
+        using var display = new PlayerNameDisplayService(service, localization);
+        Assert.Equal((1001, true, false), (display.HomeServerId, display.ShowsServerNames(SettingsFlyoutViewModel.MeterKey), display.ShowsServerNames(SettingsFlyoutViewModel.MapKey)));
     }
 
     [Fact]

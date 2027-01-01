@@ -59,7 +59,7 @@ public partial class SettingsFlyoutView : UserControl
     private MenuItem? _playerNameSettingsMenuItem;
     private MenuItem? _showPlayerNamesMenuItem;
     private MenuItem? _playerSelfMarkerMenuItem;
-    private MenuItem? _showPlayerShortServerNameMenuItem;
+    private SettingsRows? _meterServerNames;
     private MenuItem? _showPlayerLegionNameMenuItem;
     private MenuItem? _tintPlayerNamesByFactionMenuItem;
     private MenuItem? _languageMenuItem;
@@ -244,7 +244,7 @@ public partial class SettingsFlyoutView : UserControl
             ClickableMenu, FontSizeMenu, VisualsMeterMenu, VisualsGroupFrameMenu, VisualsSkillMonitorMenu, VisualsFightGraphsMenu, VisualsTwinLibraryMenu, AudioMenu,
             MeterShownMenu, MeterGrowthMenu, MeterSortMenu, MeterFooterMenu, MeterOverviewMenu, MeterSoloMenu, MeterPaceLineMenu, MeterDeathsMenu, MeterBossSumMenu, MeterPartyMenu, MeterClickableMenu, MeterPingMenu, MeterFrameRateMenu, MeterFooterGraphsMenu, MeterOdyleMenu, VisualsFooterGraphsMenu, MeterVisualsMenu, GroupFrameEnableMenu, GroupFrameMenu, GroupFrameAuraMenu, GroupFrameAlertMenu, GroupFrameVisualsMenu, SkillMonitorEnableMenu, SkillMonitorMenu,
             SkillMonitorVisualsMenu, FightGraphsEnableMenu, FightGraphsMenu, FightGraphsVisualsMenu, TwinLookupMenu, TwinLibraryMenu, TwinLibraryVisualsMenu, DebuggingMenu,
-            VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralPositionMenu, TrainingDummyMenu,
+            VisualsHiddenCubesMenu, AudioHiddenCubesMenu, HiddenCubesEnableMenu, HiddenCubesMenu, HiddenCubesVisualsMenu, GeneralNamesMenu, GeneralPositionMenu, TrainingDummyMenu,
             VisualsPetFarmingMenu, AudioPetFarmingMenu, PetFarmingEnableMenu, PetFarmingMenu, PetFarmingVisualsMenu, VisualsMapMenu, MapEnableMenu, MapMenu, MapVisualsMenu,
             VisualsPvpRecapMenu, PvpRecapEnableMenu, PvpRecapMenu, PvpRecapVisualsMenu, GroupFrameLootMenu, GeneralLootMenu, GeneralDebuffsMenu, VisualsRotationExplorerMenu, RotationExplorerMenu, RotationExplorerVisualsMenu,
             VisualsPlayerListMenu, AudioPlayerListMenu, PlayerListEnableMenu, PlayerListMenu, PlayerListVisualsMenu, VisualsMvpMenu, MvpEnableMenu, MvpMenu, MvpVisualsMenu,
@@ -469,6 +469,9 @@ public partial class SettingsFlyoutView : UserControl
             rows.OnOff("Settings_SmoothPositionUpdates", () => vm.SmoothPositionUpdates, on => vm.SmoothPositionUpdates = on, enabled: () => vm.UseMomentum);
             rows.OnOff("Settings_SmoothPlayerMovement", () => vm.SmoothPlayerMovement, on => vm.SmoothPlayerMovement = on);
         }
+
+        // The servers behind the names, in every frame without a setting of its own for them (SettingsRows.ServerNames).
+        Rows(GeneralNamesMenu).OnOff("Settings_PlayerShortServerName", () => vm.ShowPlayerShortServerName, on => vm.ShowPlayerShortServerName = on);
 
         // Direction arrows and distances first (also in the group frame's tab), then those.
         var position = Rows(GeneralPositionMenu);
@@ -745,6 +748,7 @@ public partial class SettingsFlyoutView : UserControl
             SetRowHeader(placement, vm.Localization["Settings_Map_RankPlacement"], vm.Localization[$"Settings_Map_RankPlacement_{vm.MapRankPlacement}"]);
             RefreshTaggedMenuCheckmarks<MapRankPlacement>(placement, where => where == vm.MapRankPlacement);
         });
+        map.ServerNames(SettingsFlyoutViewModel.MapKey);
         // After the players' rows, how often the map is drawn anew (10-60 a second: the user's wish, 4 Dec 2026), then Use
         // momentum, Smooth position updates and Smooth player movement (General's rows too).
         map.Slider("Settings_Map_FrameRate", () => vm.MapFramesPerSecond, fps => vm.MapFramesPerSecond = fps, min: 10, max: 60, step: 5, unit: " fps");
@@ -753,7 +757,7 @@ public partial class SettingsFlyoutView : UserControl
         MapVisuals(MapVisualsMenu);
 
         // The PvP death recap's tab: on or off; which damage it counts, how many players it lists, how many skills each, how
-        // long it stays after you respawn; where it takes clicks; then its Visuals.
+        // long it stays after you respawn, the names' servers; where it takes clicks; then its Visuals.
         Rows(PvpRecapEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PvpRecapEnabled, on => vm.PvpRecapEnabled = on);
         var recap = Rows(PvpRecapMenu);
         DamageCounted(recap);
@@ -761,29 +765,33 @@ public partial class SettingsFlyoutView : UserControl
         recap.Slider("Settings_PvpRecap_Skills", () => vm.PvpRecapSkills, count => vm.PvpRecapSkills = count, min: 1, max: 10, step: 1, unit: "");
         recap.Slider("Settings_PvpRecap_AfterRespawn", () => vm.PvpRecapAfterRespawnSeconds, seconds => vm.PvpRecapAfterRespawnSeconds = seconds,
             min: 10, max: 60, step: 5, unit: " s");
+        recap.ServerNames(SettingsFlyoutViewModel.PvpRecapKey);
         recap.Clickable(SettingsFlyoutViewModel.PvpRecapKey);
         PvpRecapVisuals(PvpRecapVisualsMenu);
 
         // Players in sight's tab: on or off; how many enemies and allies it lists, whether it leaves out your party and force,
-        // its direction arrows, the damage it counts (the recap's), its sounds; where it takes clicks (last: the clickable rows
-        // end every frame's tab); then its Visuals.
+        // its direction arrows, the names' servers, the damage it counts (the recap's), its sounds; where it takes clicks (last: the
+        // clickable rows end every frame's tab); then its Visuals.
         Rows(PlayerListEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.PlayerListEnabled, on => vm.PlayerListEnabled = on);
         var players = Rows(PlayerListMenu);
         players.Slider("Settings_PlayerList_MaxEnemies", () => vm.PlayerListMaxEnemies, count => vm.PlayerListMaxEnemies = count, min: 1, max: 30, step: 1, unit: "");
         players.Slider("Settings_PlayerList_MaxAllies", () => vm.PlayerListMaxAllies, count => vm.PlayerListMaxAllies = count, min: 0, max: 30, step: 1, unit: "");
         players.OnOff("Settings_PlayerList_HideGroup", () => vm.PlayerListHideGroup, on => vm.PlayerListHideGroup = on);
         players.OnOff("Settings_PlayerList_Arrows", () => vm.PlayerListShowArrows, on => vm.PlayerListShowArrows = on);
+        players.ServerNames(SettingsFlyoutViewModel.PlayerListKey);
         DamageCounted(players);
         PlayerListSounds(players);
         players.Clickable(SettingsFlyoutViewModel.PlayerListKey);
         PlayerListVisuals(PlayerListVisualsMenu);
 
         // The MVP frame's tab: on or off and the pictures from the official website (beside the on/off, so they can be switched
-        // off with the frame off: a scene that shows it asks for them too); where it takes clicks; then its Visuals.
+        // off with the frame off: a scene that shows it asks for them too); the names' servers; where it takes clicks; then its Visuals.
         var mvpOn = Rows(MvpEnableMenu);
         mvpOn.OnOff("Settings_SkillMonitor_Enable", () => vm.MvpEnabled, on => vm.MvpEnabled = on);
         mvpOn.OnOff("Settings_Mvp_Pictures", () => vm.MvpPictures, on => vm.MvpPictures = on);
-        Rows(MvpMenu).Clickable(SettingsFlyoutViewModel.MvpKey);
+        var mvp = Rows(MvpMenu);
+        mvp.ServerNames(SettingsFlyoutViewModel.MvpKey);
+        mvp.Clickable(SettingsFlyoutViewModel.MvpKey);
         MvpVisuals(MvpVisualsMenu);
 
         // The tab of the frame for Ludra's Trial: on or off (its button in the meter's title line too), then its Visuals.
@@ -809,11 +817,13 @@ public partial class SettingsFlyoutView : UserControl
         WorldBossesVisuals(WorldBossesVisualsMenu);
 
         // The tab of the frames "Battle royale" and "Leader board" (both gears open it): each on or off (its button in the meter's
-        // title line too), then its rows, the leader board's with how many players it lists.
+        // title line too), then its rows, the leader board's with how many players it lists and the names' servers.
         Rows(BattleRoyaleEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.BattleRoyaleEnabled, on => vm.BattleRoyaleEnabled = on);
         BattleRoyaleVisuals(BattleRoyaleMenu);
         Rows(LeaderBoardEnableMenu).OnOff("Settings_SkillMonitor_Enable", () => vm.LeaderBoardEnabled, on => vm.LeaderBoardEnabled = on);
-        Rows(LeaderBoardMenu).Slider("Settings_LeaderBoard_Rows", () => vm.LeaderBoardRows, count => vm.LeaderBoardRows = count, min: 1, max: 30, step: 1, unit: "");
+        var leaderBoard = Rows(LeaderBoardMenu);
+        leaderBoard.Slider("Settings_LeaderBoard_Rows", () => vm.LeaderBoardRows, count => vm.LeaderBoardRows = count, min: 1, max: 30, step: 1, unit: "");
+        leaderBoard.ServerNames(SettingsFlyoutViewModel.LeaderBoardKey);
         LeaderBoardVisuals(LeaderBoardMenu);
 
         // The lookups, and the pause before each call to the website: 0.5–10 s in 0.1 s steps (its warning is in the XAML).
@@ -1112,7 +1122,7 @@ public partial class SettingsFlyoutView : UserControl
             case nameof(SettingsFlyoutViewModel.PlayerSelfMarkerDisplayMode):
             case nameof(SettingsFlyoutViewModel.PlayerSelfMarkerDisplayModeDisplay):
             case nameof(SettingsFlyoutViewModel.ShowPlayerShortServerName):
-            case nameof(SettingsFlyoutViewModel.ShowPlayerShortServerNameDisplay):
+            case nameof(SettingsFlyoutViewModel.ServerNamesByFrame):
             case nameof(SettingsFlyoutViewModel.ShowPlayerLegionName):
             case nameof(SettingsFlyoutViewModel.ShowPlayerLegionNameDisplay):
             case nameof(SettingsFlyoutViewModel.TintPlayerNamesByFaction):
@@ -1566,8 +1576,6 @@ public partial class SettingsFlyoutView : UserControl
         ToolTip.SetTip(_playerSelfMarkerMenuItem, vm.Localization["Settings_PlayerSelfMarkerTip"]);
         RebuildTaggedMenuItems(_playerSelfMarkerMenuItem, vm.PlayerSelfMarkerDisplayModeOptions, mode => vm.Localization[$"Settings_PlayerSelfMarker_{mode}"], mode => mode, mode => mode == vm.PlayerSelfMarkerDisplayMode, PlayerSelfMarkerDisplayModeItemClicked, staysOpenOnClick: true);
 
-        _showPlayerShortServerNameMenuItem = CreateToggleMenuItem(vm.Localization["Settings_PlayerShortServerName"], vm.ShowPlayerShortServerNameDisplay, vm.ShowPlayerShortServerName, ShowPlayerShortServerNameMenuItemClicked);
-        ToolTip.SetTip(_showPlayerShortServerNameMenuItem, vm.Localization["Settings_PlayerShortServerNameTip"]);
         _showPlayerLegionNameMenuItem = CreateToggleMenuItem(vm.Localization["Settings_PlayerLegionName"], vm.ShowPlayerLegionNameDisplay, vm.ShowPlayerLegionName, ShowPlayerLegionNameMenuItemClicked);
         ToolTip.SetTip(_showPlayerLegionNameMenuItem, vm.Localization["Settings_PlayerLegionNameTip"]);
         _tintPlayerNamesByFactionMenuItem = CreateToggleMenuItem(vm.Localization["Settings_PlayerFactionTint"], vm.TintPlayerNamesByFactionDisplay, vm.TintPlayerNamesByFaction, TintPlayerNamesByFactionMenuItemClicked);
@@ -1575,7 +1583,8 @@ public partial class SettingsFlyoutView : UserControl
 
         _playerNameSettingsMenuItem.Items.Add(_showPlayerNamesMenuItem);
         _playerNameSettingsMenuItem.Items.Add(_playerSelfMarkerMenuItem);
-        _playerNameSettingsMenuItem.Items.Add(_showPlayerShortServerNameMenuItem);
+        _meterServerNames = new SettingsRows(vm, _playerNameSettingsMenuItem.Items);
+        _meterServerNames.ServerNames(SettingsFlyoutViewModel.MeterKey);
         _playerNameSettingsMenuItem.Items.Add(_showPlayerLegionNameMenuItem);
         _playerNameSettingsMenuItem.Items.Add(_tintPlayerNamesByFactionMenuItem);
         RefreshPlayerNameSettingsMenuItems();
@@ -1601,10 +1610,7 @@ public partial class SettingsFlyoutView : UserControl
             RefreshTaggedMenuCheckmarks<PlayerSelfMarkerDisplayMode>(_playerSelfMarkerMenuItem, mode => mode == vm.PlayerSelfMarkerDisplayMode);
         }
 
-        if (_showPlayerShortServerNameMenuItem is not null)
-        {
-            RefreshToggleMenuItem(_showPlayerShortServerNameMenuItem, vm.Localization["Settings_PlayerShortServerName"], vm.ShowPlayerShortServerNameDisplay, vm.ShowPlayerShortServerName);
-        }
+        _meterServerNames?.Refresh();
 
         if (_showPlayerLegionNameMenuItem is not null)
         {
@@ -1798,16 +1804,6 @@ public partial class SettingsFlyoutView : UserControl
         if (ViewModel is { } vm && sender is MenuItem { Tag: PlayerSelfMarkerDisplayMode mode })
         {
             vm.PlayerSelfMarkerDisplayMode = mode;
-        }
-
-        e.Handled = true;
-    }
-
-    private void ShowPlayerShortServerNameMenuItemClicked(object? sender, RoutedEventArgs e)
-    {
-        if (ViewModel is { } vm)
-        {
-            vm.ShowPlayerShortServerName = !vm.ShowPlayerShortServerName;
         }
 
         e.Handled = true;

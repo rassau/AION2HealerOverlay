@@ -217,8 +217,8 @@ public sealed partial class BossReviewViewModel : ObservableObject, IFrameConten
             var hit = attacks.Keys.Where(static attack => attack.Skill != BossReview.NoHitSeen).Select(static attack => attack.PlayerId);
             foreach (var id in BestRunRecorder.PlayersOf(fight).Union(hit).Where(id => MainViewModel.InStatisticsScope(id, _scope, context, source.SamePlayers)))
             {
-                // By name: the same character can have another number in the next entry, and another server: the group's rows
-                // tell yours for a member from another one, their spawn tells their own (5 of 103 players: SceneIdentity).
+                // By name: the same character can have another number in the next entry, and another server in one from before
+                // build 168, which misread it in some spawns (5 of 103 players: SceneIdentity).
                 // ponytail: two of one name from two servers share a column in a dungeon; tell them apart by their numbers if
                 // that ever shows.
                 var player = context is not null && context.TryResolvePcMetadata(id, out var pc) && pc.HasNickname

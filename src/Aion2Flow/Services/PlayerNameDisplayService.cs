@@ -1,6 +1,7 @@
 using System.Globalization;
 using Cloris.Aion2Flow.SceneRuntime.Model;
 using Cloris.Aion2Flow.Services.Settings;
+using Cloris.Aion2Flow.ViewModels;
 
 namespace Cloris.Aion2Flow.Services;
 
@@ -12,6 +13,8 @@ public sealed class PlayerNameDisplayService : IDisposable
     private bool _showPlayerNames;
     private PlayerSelfMarkerDisplayMode _selfMarkerDisplayMode;
     private bool _showShortServerName;
+    private IReadOnlyDictionary<string, AggroColumnMode> _serverNamesByFrame;
+    private int _homeServerId;
     private bool _showLegionName;
     private bool _tintPlayerNamesByFaction;
 
@@ -22,6 +25,8 @@ public sealed class PlayerNameDisplayService : IDisposable
         _showPlayerNames = settings.ShowPlayerNames;
         _selfMarkerDisplayMode = settings.PlayerSelfMarkerDisplayMode;
         _showShortServerName = settings.ShowPlayerShortServerName;
+        _serverNamesByFrame = settings.ServerNamesByFrame;
+        _homeServerId = settings.LocalPlayerServerId ?? 0;
         _showLegionName = settings.ShowPlayerLegionName;
         _tintPlayerNamesByFaction = settings.TintPlayerNamesByFaction;
         _localization.LanguageChanged += OnLanguageChanged;
@@ -47,6 +52,20 @@ public sealed class PlayerNameDisplayService : IDisposable
         set => SetAndNotify(ref _showShortServerName, value);
     }
 
+    // The frames that go their own way there, by key (see AppSettings.ServerNamesByFrame).
+    public IReadOnlyDictionary<string, AggroColumnMode> ServerNamesByFrame
+    {
+        get => _serverNamesByFrame;
+        set => SetAndNotify(ref _serverNamesByFrame, value);
+    }
+
+    // The server of your character as the game last named it, 0 while it never did: its players' names go without one.
+    public int HomeServerId
+    {
+        get => _homeServerId;
+        set => SetAndNotify(ref _homeServerId, value);
+    }
+
     public bool ShowLegionName
     {
         get => _showLegionName;
@@ -59,7 +78,21 @@ public sealed class PlayerNameDisplayService : IDisposable
         set => SetAndNotify(ref _tintPlayerNamesByFaction, value);
     }
 
-    public string FormatPcName(SceneDisplayContext? context, int entityId)
+    public bool ShowsServerNames(string frame) => ServerNamesByFrame.GetValueOrDefault(frame) switch
+    {
+        AggroColumnMode.Show => true,
+        AggroColumnMode.Hide => false,
+        _ => ShowShortServerName,
+    };
+
+    // "[SIE]", behind a player's name in that frame; empty for one of your own server or while the frame shows none.
+    public string ServerTag(string frame, int serverId, GameResourceService resources) =>
+        serverId > 0 && serverId != HomeServerId && ShowsServerNames(frame) && resources.ResolveShortServerName(serverId) is { Length: > 0 } server
+            ? $"[{server}]"
+            : string.Empty;
+
+    // frame: whose setting for the servers counts (the meter's for the details, the boss review and the playback too).
+    public string FormatPcName(SceneDisplayContext? context, int entityId, string frame = SettingsFlyoutViewModel.MeterKey)
     {
         if (entityId <= 0)
         {
@@ -68,7 +101,7 @@ public sealed class PlayerNameDisplayService : IDisposable
 
         var showPlayerNames = ShowPlayerNames;
         var name = showPlayerNames
-            ? FormatKnownName(context, entityId)
+            ? FormatKnownName(context, entityId, frame)
             : FormatAnonymousName(context?.ResolvePcClass(entityId), context?.ResolvePcAnonymousOrdinal(entityId) ?? 1);
 
         return ShouldShowLocalPlayerMarker(context?.IsLocalPlayer(entityId) == true, showPlayerNames)
@@ -95,7 +128,7 @@ public sealed class PlayerNameDisplayService : IDisposable
         _localization.LanguageChanged -= OnLanguageChanged;
     }
 
-    private string FormatKnownName(SceneDisplayContext? context, int entityId)
+    private string FormatKnownName(SceneDisplayContext? context, int entityId, string frame)
     {
         var name = context?.ResolvePcName(entityId) ?? entityId.ToString(CultureInfo.InvariantCulture);
         if (context is null || !context.TryResolvePcMetadata(entityId, out var metadata))
@@ -103,15 +136,7 @@ public sealed class PlayerNameDisplayService : IDisposable
             return name;
         }
 
-        if (ShowShortServerName && metadata.OriginServerId is > 0)
-        {
-            var serverName = context.ResolveShortServerName(metadata.OriginServerId.Value);
-            if (!string.IsNullOrWhiteSpace(serverName))
-            {
-                name += $"[{serverName}]";
-            }
-        }
-
+        name += ServerTag(frame, metadata.OriginServerId ?? 0, context.Resources);
         if (ShowLegionName && metadata.HasLegionName)
         {
             name += $"<{metadata.LegionName}>";

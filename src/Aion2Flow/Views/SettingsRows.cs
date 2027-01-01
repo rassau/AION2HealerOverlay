@@ -115,7 +115,17 @@ internal class SettingsRows(SettingsFlyoutViewModel vm, ItemCollection items)
         () => Vm.DirectionArrows == AggroColumnMode.Auto ? Vm.Localization["Settings_MainMetricVisibility_Auto"] : OnOffText(Vm.ShowDirectionArrows),
         () => Vm.ShowDirectionArrows);
 
-    // Auto, Show, Hide and round again (the direction arrows', the map's switch, the World bosses frame's map).
+    // Whether a frame has the server behind its players' names: a click goes through As in General (at first), On and Off, ticked as it
+    // applies now.
+    public MenuItem ServerNames(string frame)
+    {
+        AggroColumnMode Own() => Vm.ServerNamesByFrame.GetValueOrDefault(frame);
+        return Toggle("Settings_PlayerShortServerName", () => Vm.ServerNamesByFrame = new Dictionary<string, AggroColumnMode>(Vm.ServerNamesByFrame) { [frame] = NextAuto(Own()) },
+            () => Own() == AggroColumnMode.Auto ? Vm.Localization["Settings_PlayerShortServerName_General"] : OnOffText(Own() == AggroColumnMode.Show),
+            () => Vm.PlayerNames.ShowsServerNames(frame), tip: "Settings_PlayerShortServerName_FrameTip");
+    }
+
+    // Auto, Show, Hide and round again (the direction arrows', the map's switch, the World bosses frame's map, the frames' servers).
     internal static AggroColumnMode NextAuto(AggroColumnMode mode) => mode switch
     {
         AggroColumnMode.Auto => AggroColumnMode.Show,

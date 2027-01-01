@@ -235,6 +235,49 @@ public sealed class PlayerListViewModelTests
         Assert.Equal(["Efgh", "Abcd"], frame.EnemyNames());
     }
 
+    // The server of a player from another one than yours, apart from their name (the user's wish, 1 Jan 2027): by the frame's own
+    // setting, else by General's, for an ally too, none for one whose server isn't known and none with the names hidden. The list is
+    // 38 px wider while the names can have them. The alert's line has it too.
+    [Fact]
+    public void Players_Of_Other_Servers_Have_Theirs_Behind_Their_Name()
+    {
+        using var frame = new ListFrame();
+        var (settings, viewModel) = (frame.Settings, frame.ViewModel);
+        InSight[] players = [From(1_001, Enemy(11, "Abcd", 10, rank: 4)), From(1_301, Enemy(12, "Efgh", 20)), Enemy(13, "Ijkl", 30), From(1_001, Ally(21, "Mnop", 5))];
+        settings.RememberLocalPlayer(1_301, "Self");
+        Shown(360);
+
+        settings.ShowPlayerShortServerName = true;
+        Shown(398, "[SIE]");
+        Own(AggroColumnMode.Hide);
+        Shown(360);
+        settings.ShowPlayerShortServerName = false;
+        Shown(360);
+        Own(AggroColumnMode.Show);
+        Shown(398, "[SIE]");
+
+        frame.Update([From(1_001, Enemy(14, "Qrst", 10, rank: 4))], now: 10_000);
+        Assert.Equal("Qrst[SIE] (General) came into sight · 10 m", viewModel.Note);
+        viewModel.SortByCommand.Execute(PlayerListSort.Name);
+        frame.Update([From(1_001, Enemy(15, "Abcd", 10)), From(1_301, Enemy(16, "AbcdE", 20))], now: 20_000);
+        Assert.Equal(["Abcd", "AbcdE"], frame.EnemyNames());
+
+        settings.ShowPlayerNames = false;
+        frame.Update(players, self: 2, now: 30_000);
+        Assert.Equal((360d, ""), (viewModel.ListWidth, string.Concat(viewModel.Enemies.Concat(viewModel.Allies).Select(static row => row.Server))));
+
+        void Own(AggroColumnMode mode) => settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.PlayerListKey] = mode };
+
+        void Shown(double width, string server = "")
+        {
+            frame.Update(players);
+            Assert.Equal([("Abcd", server), ("Efgh", ""), ("Ijkl", ""), ("Mnop", server)], viewModel.Enemies.Concat(viewModel.Allies).Select(static row => (row.Name, row.Server)));
+            Assert.Equal(width, viewModel.ListWidth);
+        }
+
+        static InSight From(int server, InSight player) => player with { Player = player.Player with { OriginServerId = server } };
+    }
+
     // The red frame: an enemy whose last aimed skill went at you (PlayerPositions.Aimed, until they target someone else);
     // not an ally's (a heal or a buff), not an enemy's at someone else, and none while you aren't known.
     [Fact]

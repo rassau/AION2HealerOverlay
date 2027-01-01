@@ -10,7 +10,7 @@ internal enum FightGraphsRows
 {
     Enable = 1,
     // The overview (in thousands or not, with the others' deaths or not) and its UHS, Taken and Rec. (the group's or the
-    // user's own), the members' curves, their deaths, the metric of the best pull and new bests in the title line.
+    // user's own), the members' curves, their deaths, the names' servers, the metric of the best pull and new bests in the title line.
     Display = 2,
     Visuals = 4,
     Clickable = 8,
@@ -36,6 +36,7 @@ internal sealed class FightGraphsSettingsMenu : SettingsRows
             GroupValue("Settings_FightGraphs_Rec", FightMetric.RecoveryTime, () => vm.FightGraphsRec, mode => vm.FightGraphsRec = mode);
             ShowHide("Settings_FightGraphs_Members", () => vm.FightGraphsShowMembers, on => vm.FightGraphsShowMembers = on);
             ShowHide("Settings_FightGraphs_OtherDeaths", () => vm.FightGraphsShowOtherDeaths, on => vm.FightGraphsShowOtherDeaths = on);
+            ServerNames(SettingsFlyoutViewModel.FightGraphsKey);
             OnOff("Settings_FightGraphs_Smooth", () => vm.FightGraphsSmoothCurves, on => vm.FightGraphsSmoothCurves = on);
             // The metric that picks a boss's best pull, the graphs' dotted line; the choices in a submenu of its own.
             var best = Row();

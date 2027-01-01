@@ -842,6 +842,17 @@ public sealed class SettingsFlyoutViewModelTests
         Assert.Equal((20, 30, 45), (persisted.GroupFrameGreenMeters, persisted.GroupFrameOrangeMeters, persisted.GroupFrameRangeMeters));
     }
 
+    // What a frame says about the servers behind the names (build 168) stays as another setting is saved.
+    [Fact]
+    public void ServerNamesByFrame_LoadsAndPersistsThroughViewModel()
+    {
+        using var fixture = new SettingsViewModelFixture(static settings => settings.ServerNamesByFrame[SettingsFlyoutViewModel.MapKey] = AggroColumnMode.Hide);
+
+        fixture.ViewModel.GroupFrameRangeMeters = 45;
+
+        Assert.Equal(AggroColumnMode.Hide, new SettingsService(fixture.SettingsPath).Current.ServerNamesByFrame[SettingsFlyoutViewModel.MapKey]);
+    }
+
     [Fact]
     public void SkillMonitorEnabled_LoadsAndPersistsThroughViewModel()
     {

@@ -11,9 +11,9 @@ namespace Cloris.Aion2Flow.SceneRuntime.Stores;
 // one yet. Only ids that did or took something in the scene (one that hasn't needs no counting: the next map's id named as
 // you before this one ended), that are no NPC or summon now, and never two active at once: one character's ids follow each
 // other (none of 37 such groups in 69 recordings overlapped, 9 Dec 2026), and two of a server and name doing something
-// together are two players (a spawn can give a party member another server than before). The scene's projection and its
-// boss fights share it (SceneCombatSnapshotAdapter), so a fight counts a player under the row the table does. Read and
-// refreshed under the scene's lock.
+// together are two players (until build 168 a spawn could give a party member another server than before). The scene's
+// projection and its boss fights share it (SceneCombatSnapshotAdapter), so a fight counts a player under the row the table
+// does. Read and refreshed under the scene's lock.
 public sealed class SameCharacterIds(EntityStore entities, RuntimeMetadataRegistry players, CombatStore combat, MechanicStore mechanics)
 {
     // Out of order by more than this, two ids' doings count as at once.

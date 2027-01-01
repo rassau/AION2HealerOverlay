@@ -94,6 +94,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     [ObservableProperty]
     public partial bool ShowAllies { get; private set; } = settings.PlayerListMaxAllies > 0;
 
+    // The list's width: 38 px more, a server's, while the names have them, so that they keep their room.
+    [ObservableProperty]
+    public partial double ListWidth { get; private set; } = WidthWith(names);
+
     // The arrows' column, while they're turned on and your position is known.
     [ObservableProperty]
     public partial bool ShowArrows { get; private set; }
@@ -225,7 +229,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             // There the two columns sort by the level, the highest first as rank 1 is, and by the gear.
             OutlandFighter? fighter = outland && Outland.TryGetFighter(player.EntityId, out var known) ? known : null;
             (player.IsEnemy ? _enemies : _allies).Add(new Candidate(i, player.EntityId, meters, !outland ? player.Rank : fighter?.Rank ?? 0,
-                !outland ? player.CombatPower : fighter?.Points ?? -1, player.Damage, byName ? NameOf(player, names, resources, _ordinals, _lastOrdinal) : null, targetsYou, fighter,
+                !outland ? player.CombatPower : fighter?.Points ?? -1, player.Damage, byName ? Named(player).Name : null, targetsYou, fighter,
                 outland ? Outland.KillsOf(player.EntityId) : 0));
             topDamage = Math.Max(topDamage, player.Damage);
         }
@@ -238,6 +242,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
         EnemiesHead = string.Format(culture, localization["PlayerList_Enemies"], _enemies.Count);
         AlliesHead = string.Format(culture, localization["PlayerList_Allies"], _allies.Count);
         ShowAllies = settings.PlayerListMaxAllies > 0;
+        ListWidth = WidthWith(names);
         ShowArrows = settings.PlayerListShowArrows && settings.ShowDirectionArrows && me is not null;
         TotalDamage = alive ? string.Format(culture, localization["DamageTaken_Footer"], totalDamage.ToString("N0", culture)) : null;
         (RankHead, RankHeadTip) = (localization[outland ? "PlayerList_ColumnLevel" : "PlayerList_ColumnRank"], localization[outland ? "PlayerList_ColumnLevelTip" : "PlayerList_ColumnRankTip"]);
@@ -275,7 +280,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
                 var candidate = _shown[i];
                 var player = players[candidate.Index];
                 var row = rows[i];
-                row.Name = candidate.Name ?? NameOf(player, names, resources, _ordinals, _lastOrdinal);
+                (row.Name, row.Server) = Named(player);
                 row.KillsText = candidate.Kills > 0 ? candidate.Kills.ToString(CultureInfo.InvariantCulture) : null;
                 row.Class = player.Class;
                 row.RankText = !outland ? RankName(player.Rank, localization) : LevelText(candidate.Fighter) ?? "–";
@@ -375,9 +380,8 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             // none while the alert's clip plays).
             if (alert || !stealth)
             {
-                var player = players[named.Index];
-                var text = string.Format(culture, localization["PlayerList_AlertNote"],
-                    $"{NameOf(player, names, resources, _ordinals, _lastOrdinal)} ({RankName(named.Rank, localization)})");
+                var (name, server) = Named(players[named.Index]);
+                var text = string.Format(culture, localization["PlayerList_AlertNote"], $"{name}{server} ({RankName(named.Rank, localization)})");
                 ShowNote(named.Meters == int.MaxValue ? text : string.Create(CultureInfo.InvariantCulture, $"{text} · {named.Meters} m"), now);
             }
         }
@@ -441,16 +445,19 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
     // Distance and name go the nearest and A first, the others the highest first.
     private static string Arrow(PlayerListSort column, bool reversed) => (column is PlayerListSort.Distance or PlayerListSort.Name) == reversed ? " ▾" : " ▴";
 
-    // As the meter names players: by name, with the server where it shows that ("Show player names"); else by class and a
-    // number of their own on this map ("Ranger 2"), given as each is first named (ordinals: each player's; lastOrdinal: the
-    // last given per class). The map's hover names them so too, with numbers of its own (MapViewModel.NameOf).
-    internal static string NameOf(in SightPlayer player, PlayerNameDisplayService names, GameResourceService resources, Dictionary<int, int> ordinals,
-        Dictionary<CharacterClass, int> lastOrdinal)
+    private static double WidthWith(PlayerNameDisplayService names) => names.ShowPlayerNames && names.ShowsServerNames(SettingsFlyoutViewModel.PlayerListKey) ? 398 : 360;
+
+    private (string Name, string Server) Named(in SightPlayer player) =>
+        NameOf(player, SettingsFlyoutViewModel.PlayerListKey, names, resources, _ordinals, _lastOrdinal);
+
+    // As the meter names players: by name ("Show player names") and apart from it the server, where the frame (its key) shows that; else
+    // by class and a number of their own on this map ("Ranger 2"), given as each is first named (ordinals: each player's;
+    // lastOrdinal: the last given per class). The map's hover and the leader board name them so too, with numbers of their own.
+    internal static (string Name, string Server) NameOf(in SightPlayer player, string frame, PlayerNameDisplayService names, GameResourceService resources,
+        Dictionary<int, int> ordinals, Dictionary<CharacterClass, int> lastOrdinal)
     {
         if (names.ShowPlayerNames && player.Nickname.Length > 0)
-            return names.ShowShortServerName && resources.ResolveShortServerName(player.OriginServerId) is { Length: > 0 } server
-                ? $"{player.Nickname}[{server}]"
-                : player.Nickname;
+            return (player.Nickname, names.ServerTag(frame, player.OriginServerId, resources));
 
         if (!ordinals.TryGetValue(player.EntityId, out var ordinal))
         {
@@ -458,7 +465,7 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
             ordinals[player.EntityId] = ordinal = lastOrdinal[characterClass] = lastOrdinal.GetValueOrDefault(characterClass) + 1;
         }
 
-        return names.FormatAnonymousName(player.Class, ordinal);
+        return (names.FormatAnonymousName(player.Class, ordinal), string.Empty);
     }
 
     // The Abyss rank grade the spawn carries (Packet4536PcMetadataParser.ReadRank: 1 the highest, 19 a trainee, 0 not known)
@@ -493,6 +500,10 @@ public sealed partial class PlayerListViewModel(WinDivertCaptureService captureS
 // they target you. Lines go by position, so the base's EntityId stays 0.
 public sealed partial class PlayerListRow() : GroupFrameMemberRow(0)
 {
+    // "[SIE]" behind the name of a player of another server, while the frame shows that (PlayerNameDisplayService.ServerTag).
+    [ObservableProperty]
+    public partial string Server { get; set; } = string.Empty;
+
     // Behind the name in the Abyss Outland: how many they killed, null for none.
     [ObservableProperty]
     public partial string? KillsText { get; set; }

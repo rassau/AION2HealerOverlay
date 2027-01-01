@@ -76,7 +76,7 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
 
         Shown? shown = _death is { Players.Count: > 0 } && (_respawnedAt is not { } respawned || now < respawned + settings.PvpRecapAfterRespawnSeconds * 1_000L)
             ? new Shown(_death.DiedAtMilliseconds, settings.PvpRecapWindowSeconds, settings.PvpRecapPlayers, settings.PvpRecapSkills, names.ShowPlayerNames,
-                names.ShowShortServerName, localization.CurrentLanguage)
+                names.ShowsServerNames(SettingsFlyoutViewModel.PvpRecapKey), names.HomeServerId, localization.CurrentLanguage)
             : null;
         if (shown == _shown)
             return;
@@ -117,14 +117,12 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
         TotalDamage = string.Format(culture, localization["DamageTaken_Footer"], death.TotalDamage.ToString("N0", culture));
     }
 
-    // As the meter names players: by name, with the server where it shows that ("Show player names"); else, like one whose
+    // As the meter names players: by name, with the server where the recap shows that ("Show player names"); else, like one whose
     // name never came, by class and number in the recap's order ("Ranger 1", "Ranger 2").
     private string NameOf(DeathRecapPlayer player, Dictionary<CharacterClass, int> ordinals)
     {
         if (names.ShowPlayerNames && player.Nickname.Length > 0)
-            return names.ShowShortServerName && resources.ResolveShortServerName(player.OriginServerId) is { Length: > 0 } server
-                ? $"{player.Nickname}[{server}]"
-                : player.Nickname;
+            return player.Nickname + names.ServerTag(SettingsFlyoutViewModel.PvpRecapKey, player.OriginServerId, resources);
 
         var characterClass = player.Class ?? CharacterClass.None;
         ordinals[characterClass] = ordinals.GetValueOrDefault(characterClass) + 1;
@@ -148,7 +146,7 @@ public sealed partial class PvpRecapViewModel(WinDivertCaptureService captureSer
 
     // The death shown, the damage counted (another reads the death anew), how many players and skills each, and how names
     // read.
-    private readonly record struct Shown(long DiedAtMilliseconds, int WindowSeconds, int Players, int Skills, bool PlayerNames, bool ServerNames, string Language);
+    private readonly record struct Shown(long DiedAtMilliseconds, int WindowSeconds, int Players, int Skills, bool PlayerNames, bool ServerNames, int HomeServerId, string Language);
 }
 
 // A player in the recap: their class's icon (a sprite sheet: the window shows its top half), name, share of the damage the

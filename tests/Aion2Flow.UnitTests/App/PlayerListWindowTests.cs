@@ -62,7 +62,7 @@ public sealed class PlayerListWindowTests
                 window.UpdateLayout();
                 Assert.Equal(empty.Width, window.Bounds.Width);
                 Assert.True(window.Bounds.Height > empty.Height + 60, $"{window.Bounds.Height} with three players, {empty.Height} without");
-                var lines = window.GetVisualDescendants().OfType<Grid>().Where(static grid => grid.DataContext is PlayerListRow).ToArray();
+                var lines = window.GetVisualDescendants().OfType<Grid>().Where(static grid => grid.DataContext is PlayerListRow && grid.ColumnDefinitions.Count > 2).ToArray();
                 Assert.Equal(3, lines.Length);
                 Assert.Equal([true, false, false], window.GetVisualDescendants().OfType<Border>()
                     .Where(static border => border.Classes.Contains("PlayerListAggroFrame")).Select(static border => border.IsEffectivelyVisible));
@@ -97,6 +97,73 @@ public sealed class PlayerListWindowTests
             {
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }
+
+    // With the servers behind the names (the user's wish, 1 Jan 2027) the frame is 38 px wider, with no one in sight and folded too;
+    // each stands whole right behind its player's name, however long that is, and your own server's players have none.
+    [Fact]
+    public void With_The_Servers_The_Frame_Is_Wider_And_They_Stay_Whole()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            using var services = new ListServices();
+            services.Settings.RememberLocalPlayer(1_301, "Self");
+            var window = services.Open();
+            services.StopFrames(window);
+            try
+            {
+                services.Settings.ShowPlayerShortServerName = true;
+                NoOne();
+                Assert.Equal(408, window.Bounds.Width, 0);
+
+                window.DataContext.Update(
+                    [new PlayerPositions.Seen(11, Me + new Vector3(2_300, 0, 0), 0), new PlayerPositions.Seen(12, Me + new Vector3(3_300, 0, 0), 0), new PlayerPositions.Seen(13, Me + new Vector3(4_300, 0, 0), 0)],
+                    [
+                        new SightPlayer(11, Known: true, "AbcdEfghIjklMnopQrstAbcdEfghIjkl", CharacterClass.Ranger, 1_001, IsEnemy: true), new SightPlayer(12, Known: true, "Efgh", CharacterClass.Sorcerer, 1_001, IsEnemy: true),
+                        new SightPlayer(13, Known: true, "Ijkl", CharacterClass.Cleric, 1_301, IsEnemy: true),
+                    ], alive: true, 0, 1, Me, false, 0);
+                Settle();
+                Assert.Equal(408, window.Bounds.Width, 0);
+                var server = window.DataContext.Enemies[0].Server;
+                Assert.Equal((true, server, ""), (server.Length > 2, window.DataContext.Enemies[1].Server, window.DataContext.Enemies[2].Server));
+                var (names, servers) = (Texts("AbcdEfghIjklMnopQrstAbcdEfghIjkl").Concat(Texts("Efgh")).ToArray(), Texts(server));
+                Assert.Equal((2, 2), (names.Length, servers.Length));
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.True(servers[i].TextLayout.WidthIncludingTrailingWhitespace <= servers[i].Bounds.Width + 0.5, $"{servers[i].Bounds} for the server");
+                    Assert.Equal(names[i].TranslatePoint(new Point(names[i].Bounds.Width, 0), window)!.Value.X, servers[i].TranslatePoint(default, window)!.Value.X, 1d);
+                }
+
+                Assert.True(names[0].TextLayout.TextLines[0].HasCollapsed && !names[1].TextLayout.TextLines[0].HasCollapsed, $"{names[0].Bounds} and {names[1].Bounds} for the names");
+
+                services.Settings.ToggleMinimized(SettingsFlyoutViewModel.PlayerListKey);
+                Settle();
+                Assert.Equal(408, window.Bounds.Width, 0);
+                services.Settings.ToggleMinimized(SettingsFlyoutViewModel.PlayerListKey);
+                services.Settings.ShowPlayerShortServerName = false;
+                NoOne();
+                Assert.Equal(370, window.Bounds.Width, 0);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            TextBlock[] Texts(string shown) => [.. window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Text == shown)];
+
+            void NoOne()
+            {
+                window.DataContext.Update([], [], alive: true, 0, 1, Me, false, 0);
+                Settle();
+            }
+
+            void Settle()
+            {
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
             }
         });
     }

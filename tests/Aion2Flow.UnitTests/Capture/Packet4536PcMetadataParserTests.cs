@@ -177,6 +177,20 @@ public sealed class Packet4536PcMetadataParserTests
         Assert.Null(parsed.Position);
     }
 
+    // Whose server it is when a place a byte before or after it looks like one too (the recordings' shapes, 1 Jan 2027, made-up names):
+    // 2314 was read as 2562, which no server is, or as 2561 before a legion, which was missed then; 2304 stays what it is.
+    [Theory]
+    [InlineData("020A091011", 2314, "")]
+    [InlineData("00090B111010", 2304, "")]
+    [InlineData("010A09100000000000" + "0A0904" + "5778797A" + "01000000", 2314, "Wxyz")]
+    public void A_Spawn_Gives_The_Server_The_Player_Is_On(string identity, int server, string legion)
+    {
+        byte[] spawn = [.. Spawn("0200D2", -27_599.76f, 36_944.22f, 35_235f, 256.5f), .. Convert.FromHexString(identity), .. Aura(177_300_001, caster: 1, level: 16)];
+
+        Assert.True(Packet4536PcMetadataParser.TryParse(BuildFrame(0x45, 0x36, spawn), out var parsed));
+        Assert.Equal((server, legion), (parsed.OriginServerId, parsed.LegionName));
+    }
+
     // Entity 1, the name's prefix, "Abcd", class 5, faction 2, then the header and the position.
     private static byte[] Spawn(string header, float x, float y, float z, float heading, byte prefix = 0x07) =>
         [0x01, prefix, 0x04, .. "Abcd"u8, 0x05, 0x00, 0x00, 0x00, 0x02, .. Convert.FromHexString(header),

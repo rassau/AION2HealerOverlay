@@ -112,8 +112,9 @@ internal static class Packet4536PcMetadataParser
     // ReadRank's marker).
     public static int ReadGearScore(ReadOnlySpan<byte> packet) => ReadGearScore(packet, out _, out _);
 
-    // From the same block, 0 without it. level: theirs. server: theirs by their character's number, the one the battle royale's kill
-    // feed names (819 of 819 spawns of 30 Dec 2026), where TryReadIdentity met one that doesn't exist for 4 of 693 players.
+    // From the same block, 0 without it. level: theirs. server: the one in their character's number, in the battle royale theirs, as its
+    // kill feed names it (819 of 819 spawns of 30 Dec 2026). Elsewhere one player in five is on another by now: the spawn's own counts
+    // there (TryReadIdentity).
     public static int ReadGearScore(ReadOnlySpan<byte> packet, out int level, out int server)
     {
         var found = level = server = 0;
@@ -235,28 +236,25 @@ internal static class Packet4536PcMetadataParser
         while (reader.Remaining > 0)
         {
             var offset = postClassOffset + reader.Offset;
-            if (TryReadLegionIdentity(payload, offset, out originServerId, out legionName, out identityTailOffset))
+            if (TryReadLegionIdentity(payload, offset, out var legionServerId, out var legion, out var legionTailOffset))
             {
+                (originServerId, legionName, identityTailOffset) = (legionServerId, legion, legionTailOffset);
                 return true;
             }
 
-            if (TryReadServerOnlyIdentity(payload, offset, out originServerId, out identityTailOffset))
-            {
-                return true;
-            }
+            // A u32 id stands before the server (its last byte 0-2 in all 17,698 spawns of 91 recordings, 1 Jan 2027). That byte with the
+            // server's first one can look like a server too (30 spawns were misread so, 2314 as 2562), and so can the server's second one
+            // with the value behind it. So the last place that's a server's number counts, and a legion's goes before any.
+            // ponytail: with a 4, 6, 8 or 9 behind the server the place after it could count (it did in none of them); take the first place
+            // with a 0-2 before it if that shows.
+            if (TryReadServerOnlyIdentity(payload, offset, out var serverId, out var serverTailOffset))
+                (originServerId, identityTailOffset) = (serverId, serverTailOffset);
 
-            if (TryReadServerOnlyMarker(payload, offset, out _))
-            {
-                return false;
-            }
-
-            if (!TryReadVarIntWide(ref reader, out _))
-            {
-                return false;
-            }
+            if (TryReadServerOnlyMarker(payload, offset, out _) || !TryReadVarIntWide(ref reader, out _))
+                break;
         }
 
-        return false;
+        return originServerId > 0;
     }
 
     private static bool TryReadProfileStateHeader(ref PacketSpanReader reader)
@@ -367,13 +365,15 @@ internal static class Packet4536PcMetadataParser
         return false;
     }
 
+    // The game's servers are 1001-1060 to 1501-1560 and 2001-2060 to 2501-2560 (its own list, 1 Jan 2027).
+    // ponytail: one numbered otherwise some day isn't read here (the player goes without a server), only beside a legion; widen it then.
     private static bool TryReadServerOnlyIdentity(ReadOnlySpan<byte> payload, int offset, out int originServerId, out int identityTailOffset)
     {
         originServerId = 0;
         identityTailOffset = 0;
 
         var reader = new PacketSpanReader(payload[offset..]);
-        if (!reader.TryReadUInt16Le(out var serverId) || !IsOriginServerId(serverId))
+        if (!reader.TryReadUInt16Le(out var serverId) || !IsOriginServerId(serverId) || serverId % 1000 >= 600 || serverId % 100 is 0 or > 60)
         {
             return false;
         }

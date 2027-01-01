@@ -191,7 +191,6 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
     // The comparison: the runs ticked, each worked out; members in a colour of their own by name across the runs.
     private const string CompareMemberPrefix = "name:";
     private readonly List<(BestRun Run, FightData Data)> _compared = [];
-    private readonly Dictionary<string, Color> _compareColors = new(StringComparer.Ordinal);
     private IReadOnlyList<BestRun> _comparedRuns = [];
     private CancellationTokenSource? _comparing;
     // The live party as the group frame has it (none for a history entry), and the members whose curves the user hid, by
@@ -227,6 +226,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         ApplyLanguage();
         settings.PropertyChanged += OnSettingsChanged;
         settings.Localization.LanguageChanged += OnLanguageChanged;
+        names.DisplayChanged += OnNamesChanged;
     }
 
     public SettingsFlyoutViewModel Settings { get; }
@@ -388,7 +388,6 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         CompareStatus = failed ? Settings.Localization["FightGraphs_OpenFailed"] : null;
         _compared.Clear();
         _compared.AddRange(built);
-        _compareColors.Clear();
         CompareMetrics.Clear();
         foreach (var graph in Graphs)
             CompareMetrics.Add(new FightCompareMetric(graph, [.. built.Select(run => new FightCompareGraph { Title = store.TitleOf(run.Run) })]));
@@ -662,6 +661,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         Runs?.Dispose();
         Settings.PropertyChanged -= OnSettingsChanged;
         Settings.Localization.LanguageChanged -= OnLanguageChanged;
+        _names.DisplayChanged -= OnNamesChanged;
     }
 
     partial void OnSelectedFightIndexChanged(int value)
@@ -905,12 +905,12 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
         }
     }
 
-    // A member keeps their colour across the compared runs: by name, in the order they first come up.
+    // A member keeps their colour across the compared runs: by name, their legend entry's; a new one takes the first that's free.
     private Color CompareColor(string name)
     {
-        if (!_compareColors.TryGetValue(name, out var color))
-            _compareColors[name] = color = MemberColors[_compareColors.Count % MemberColors.Length];
-        return color;
+        var members = CompareLegend.Where(static item => item.Key.StartsWith(CompareMemberPrefix, StringComparison.Ordinal)).ToArray();
+        return members.FirstOrDefault(item => item.Key == CompareMemberPrefix + name)?.Color
+            ?? MemberColors.Except(members.Select(static item => item.Color)).Append(MemberColors[members.Length % MemberColors.Length]).First();
     }
 
     // The best pull's legend entry, after the user's, while there's one to draw.
@@ -1069,7 +1069,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
                 Legend.Add(item);
             }
 
-            item.Label = _names.FormatPcName(context, member);
+            item.Label = _names.FormatPcName(context, member, SettingsFlyoutViewModel.FightGraphsKey);
         }
     }
 
@@ -1079,7 +1079,7 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
             ? string.Create(CultureInfo.InvariantCulture, $"{pc.OriginServerId}:{pc.Nickname}")
             : null;
 
-    private string NameOf(FightData data, int player) => _names.FormatPcName(data.Context, player);
+    private string NameOf(FightData data, int player) => _names.FormatPcName(data.Context, player, SettingsFlyoutViewModel.FightGraphsKey);
 
     // The skills of the user's values, by the names the details give them (variants of one skill together).
     private (string Skill, double Amount)[][] NamedSources(FightData data, (CombatEventKey Skill, double Amount)[][] perSecond)
@@ -1242,6 +1242,13 @@ public sealed partial class FightGraphsViewModel : ObservableObject, IDisposable
                 Runs?.Refresh();
                 break;
         }
+    }
+
+    // Shown or hidden, with the server or without: in a fight that's over too.
+    private void OnNamesChanged(object? sender, EventArgs e)
+    {
+        RebuildModels();
+        RebuildCompareModels();
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e)

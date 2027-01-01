@@ -195,6 +195,34 @@ public sealed class GroupFrameAuraTipTests
         });
     }
 
+    // A member of another server than yours has it behind their name (the user's wish, 1 Jan 2027), by the group frame's own
+    // setting, else by General's, with the names hidden elsewhere too: the group frame always shows them.
+    [Fact]
+    public void Members_Of_Other_Servers_Have_Theirs_Behind_Their_Name()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var language = new LanguageService();
+            language.SetLanguage(LanguageService.English);
+            using var party = Party.Create(language);
+            party.Sink.AppendNickname(Party.Source(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0x048D), Tank, "Tank", originServerId: 1001);
+            party.Settings.RememberLocalPlayer(1301, "Healer A");
+            Assert.Equal(["Healer A", "Healer B", "Tank"], Names());
+
+            party.Settings.ShowPlayerShortServerName = true;
+            party.Settings.ShowPlayerNames = false;
+            Assert.Equal(["Healer A", "Healer B", "Tank[SIE]"], Names());
+            party.Settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.GroupFrameKey] = AggroColumnMode.Hide };
+            Assert.Equal(["Healer A", "Healer B", "Tank"], Names());
+
+            string[] Names()
+            {
+                party.ViewModel.UpdateMembers();
+                return [.. new[] { Me, OtherHealer, Tank }.Select(party.Row).Select(static row => row.Name)];
+            }
+        });
+    }
+
     // A note for the level (one the game sent in a fight) stands in for the website's where the numbers are at that level;
     // a skill without numbers per level keeps its range.
     [Fact]

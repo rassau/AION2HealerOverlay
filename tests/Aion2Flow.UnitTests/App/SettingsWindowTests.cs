@@ -395,6 +395,83 @@ public sealed class SettingsWindowTests
         });
     }
 
+    // General's Add server postfixes (the user's wish, 1 Jan 2027), off at first, and the row of the same name of each frame that
+    // shows players' names, the meter's among its names' settings: As in General at first and ticked as that applies; a click goes
+    // to On, Off and As in General again, each kept, and leaves the other frames' alone.
+    [Fact]
+    public void Each_Frame_With_Player_Names_Has_A_Row_Of_Its_Own_For_Their_Servers()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var (localization, _) = ViewTestServices.Get();
+            var icons = new IconGeometries();
+            Application.Current!.Resources.MergedDictionaries.Add(icons);
+            var folder = Path.Combine(Path.GetTempPath(), $"aion2flow-settings-{Guid.NewGuid():N}");
+            SettingsWindow? window = null;
+            try
+            {
+                var settingsService = new SettingsService(Path.Combine(folder, "settings.json"));
+                using var uiScale = new UiScaleService(settingsService);
+                var settings = new SettingsFlyoutViewModel(localization, new LanguageService(), settingsService, new PlayerNameDisplayService(settingsService, localization), uiScale,
+                    new AppUpdateService(), new ProcessForegroundWatcher(), new GlobalHotkeyService());
+                window = SettingsWindow.Open(settings, SettingsTab.Meter, uiScale);
+                Dispatcher.UIThread.RunJobs();
+                settings.Tab = SettingsTab.General;
+                Dispatcher.UIThread.RunJobs();
+                var view = window.GetLogicalDescendants().OfType<SettingsFlyoutView>().Single();
+                var (label, on, off) = (localization["Settings_PlayerShortServerName"], localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]);
+                var asInGeneral = localization["Settings_PlayerShortServerName_General"];
+
+                var general = Assert.IsType<MenuItem>(Assert.Single(view.FindControl<Menu>("GeneralNamesMenu")!.Items));
+                Assert.True(general.IsEffectivelyVisible);
+                Assert.Equal((label, off, false, (object?)localization["Settings_PlayerShortServerNameTip"]),
+                    (Header(general)[0], Header(general)[1], general.Icon is not null, ToolTip.GetTip(general)));
+
+                (ItemsControl? Rows, string Frame)[] frames =
+                [
+                    (view.FindControl<MenuItem>("PlayerNameSettingsMenuItem"), SettingsFlyoutViewModel.MeterKey), (view.FindControl<Menu>("GroupFrameMenu"), SettingsFlyoutViewModel.GroupFrameKey),
+                    (view.FindControl<Menu>("FightGraphsMenu"), SettingsFlyoutViewModel.FightGraphsKey), (view.FindControl<Menu>("MapMenu"), SettingsFlyoutViewModel.MapKey),
+                    (view.FindControl<Menu>("PvpRecapMenu"), SettingsFlyoutViewModel.PvpRecapKey), (view.FindControl<Menu>("PlayerListMenu"), SettingsFlyoutViewModel.PlayerListKey),
+                    (view.FindControl<Menu>("MvpMenu"), SettingsFlyoutViewModel.MvpKey), (view.FindControl<Menu>("LeaderBoardMenu"), SettingsFlyoutViewModel.LeaderBoardKey),
+                ];
+                MenuItem[] own = [.. frames.Select(frame => frame.Rows!.Items.OfType<MenuItem>().Single(row => row.Header is Grid && Header(row)[0] == label))];
+                Assert.All(own, row => Assert.Equal((asInGeneral, false, (object?)localization["Settings_PlayerShortServerName_FrameTip"]), (Header(row)[1], row.Icon is not null, ToolTip.GetTip(row))));
+
+                Click(general);
+                Assert.Equal((true, true, on, true),
+                    (settings.ShowPlayerShortServerName, new SettingsService(settingsService.FilePath).Current.ShowPlayerShortServerName, Header(general)[1], general.Icon is not null));
+                Assert.All(own, row => Assert.Equal((asInGeneral, true), (Header(row)[1], row.Icon is not null)));
+                Click(general);
+                Assert.All(own, row => Assert.Equal((asInGeneral, false), (Header(row)[1], row.Icon is not null)));
+
+                for (var i = 0; i < own.Length; i++)
+                {
+                    foreach (var (mode, text, shown) in new[] { (AggroColumnMode.Show, on, true), (AggroColumnMode.Hide, off, false), (AggroColumnMode.Auto, asInGeneral, false) })
+                    {
+                        Click(own[i]);
+                        Assert.Equal((frames[i].Frame, mode, text, shown, shown), (frames[i].Frame, new SettingsService(settingsService.FilePath).Current.ServerNamesByFrame[frames[i].Frame],
+                            Header(own[i])[1], own[i].Icon is not null, settings.PlayerNames.ShowsServerNames(frames[i].Frame)));
+                        Assert.All(own.Where(row => row != own[i]), row => Assert.Equal((asInGeneral, false), (Header(row)[1], row.Icon is not null)));
+                    }
+                }
+            }
+            finally
+            {
+                window?.Close();
+                Dispatcher.UIThread.RunJobs();
+                Application.Current.Resources.MergedDictionaries.Remove(icons);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+        });
+
+        static void Click(MenuItem row)
+        {
+            row.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     // Use momentum (build 116), then Smooth position updates (build 115), then Smooth player movement (build 116): one
     // setting each, with a row in General, under its first rows and Direction arrows and distances (build 138), and one in
     // the map's tab after the players' rows and Map frame rate (before its clickable rows), each with its label and hover
@@ -1712,9 +1789,9 @@ public sealed class SettingsWindowTests
         });
     }
 
-    // Players in sight's tab: how many enemies and allies it lists, your party and force left out, the arrows, then the PvP
-    // death recap's Damage counted again (with the recap off too), each with its label and hover text; a choice there is the
-    // recap's, whose row follows.
+    // Players in sight's tab: how many enemies and allies it lists, your party and force left out, the arrows, the servers
+    // behind the names, then the PvP death recap's Damage counted again (with the recap off too), each with its label and
+    // hover text; a choice there is the recap's, whose row follows.
     [Fact]
     public void The_Player_List_Tab_Has_Its_Rows_And_The_Recaps_Damage_Counted()
     {
@@ -1740,7 +1817,8 @@ public sealed class SettingsWindowTests
                 Assert.Equal(keys.Select(key => $"{localization[key]}: {localization[key + "Tip"]}"), rows.Take(keys.Length).Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
                 Assert.Equal(["10", "5", localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]], rows.Take(keys.Length).Select(static row => Header(row)[1]));
 
-                var counted = rows[keys.Length];
+                Assert.Equal(localization["Settings_PlayerShortServerName"], Header(rows[keys.Length])[0]);
+                var counted = rows[keys.Length + 1];
                 Assert.Equal((localization["Settings_PvpRecap_Window"], (object?)localization["Settings_PvpRecap_WindowTip"]), (Header(counted)[0], ToolTip.GetTip(counted)));
                 settings.PlayerListEnabled = true;
                 Assert.False(settings.PvpRecapEnabled);
@@ -1769,9 +1847,10 @@ public sealed class SettingsWindowTests
     // Ludra's safe square (build 149):
     // enemies shown, allies hidden, your party and force shown, then Lowest HP on top (Auto) and the Low HP ring (50 %; both
     // build 133), your legion's rings shown, the rings 2 px wide, 50 players shown (build 114), 22 px icons, then the cubes'
-    // diamonds and the arrows 12 px each, the ranks on the icons hidden and below, the map drawn 10 times a second, Use
-    // momentum off (build 116), Smooth position updates on (build 115) and Smooth player movement on (build 116), each row
-    // with its label and hover text, before its clickable rows. The pets' rings' width, the players' rings' width, the
+    // diamonds and the arrows 12 px each, the ranks on the icons hidden and below, the names' servers as in General (build
+    // 168), the map drawn 10 times a second, Use momentum off (build 116), Smooth position updates on (build 115) and Smooth
+    // player movement on (build 116), each row with its label and hover text, before its clickable rows. The pets' rings'
+    // width, the players' rings' width, the
     // players shown and the map frame rate (10-60 in steps of 5, build 116) follow their sliders as they move and are kept
     // once let go; your party and force and your legion's rings hidden, the ranks shown and a placement picked are kept.
     [Fact]
@@ -1799,7 +1878,7 @@ public sealed class SettingsWindowTests
                     "Settings_PlayerList_StealthPlay"];
                 string[] values = [localization["Settings_SkillMonitor_On"], localization["Settings_PlayerList_AlertRank_7"], localization["Settings_GroupFrame_AlertSonar"], "100%",
                     "", localization["Settings_SkillMonitor_On"], localization["Settings_GroupFrame_AlertKnock"], "100%", ""];
-                var sections = new[] { ("PlayerListMenu", 5), ("AudioPlayerListMenu", 0) }
+                var sections = new[] { ("PlayerListMenu", 6), ("AudioPlayerListMenu", 0) }
                     .Select(section => view.FindControl<Menu>(section.Item1)!.Items.Cast<MenuItem>().Skip(section.Item2).Take(keys.Length).ToArray()).ToArray();
                 foreach (var rows in sections)
                 {
@@ -1821,13 +1900,13 @@ public sealed class SettingsWindowTests
                 Assert.Equal(new[] { "Settings_Map_ShowPets", "Settings_Map_PetRingWidth", "Settings_Map_ShowCubes", "Settings_Map_ShowSafeSquare", "Settings_Map_ShowEnemies",
                     "Settings_Map_ShowAllies", "Settings_Map_ShowGroup", "Settings_Map_PartyByHp", "Settings_Map_LowHp", "Settings_Map_ShowLegion", "Settings_Map_RingWidth", "Settings_Map_MaxPlayers",
                     "Settings_Map_PlayerIconSize", "Settings_Map_CubeIconSize", "Settings_Map_ArrowSize", "Settings_Map_ShowRanks", "Settings_Map_RankPlacement",
-                    "Settings_Map_FrameRate", "Settings_UseMomentum", "Settings_SmoothPositionUpdates", "Settings_SmoothPlayerMovement" }
-                        .Select(key => $"{localization[key]}: {localization[key + "Tip"]}"),
+                    "Settings_PlayerShortServerName", "Settings_Map_FrameRate", "Settings_UseMomentum", "Settings_SmoothPositionUpdates", "Settings_SmoothPlayerMovement" }
+                        .Select(key => $"{localization[key]}: {localization[key + (key == "Settings_PlayerShortServerName" ? "_FrameTip" : "Tip")]}"),
                     map.Select(static row => $"{Header(row)[0]}: {ToolTip.GetTip(row)}"));
                 var (show, hide) = (localization["Settings_MainMetricVisibility_Show"], localization["Settings_MainMetricVisibility_Hide"]);
                 var (auto, on, off) = (localization["Settings_MainMetricVisibility_Auto"], localization["Settings_SkillMonitor_On"], localization["Settings_SkillMonitor_Off"]);
                 Assert.Equal([show, "2 px", show, show, show, hide, show, auto, "50%", show, "2 px", "50", "22 px", "12 px", "12 px", hide, localization["Settings_Map_RankPlacement_Below"],
-                    "10 fps", off, on, on],
+                    localization["Settings_PlayerShortServerName_General"], "10 fps", off, on, on],
                     map.Select(static row => Header(row)[1]));
 
                 // Lowest HP on top (build 133): Auto at first, unticked while the class isn't known, ticked once your character
@@ -1879,10 +1958,10 @@ public sealed class SettingsWindowTests
                 playersShown.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(120, new SettingsService(settingsService.FilePath).Current.MapMaxPlayers);
-                var frameRate = map[17].GetLogicalDescendants().OfType<Slider>().Single();
+                var frameRate = map[18].GetLogicalDescendants().OfType<Slider>().Single();
                 Assert.Equal((10d, 60d, 5d), (frameRate.Minimum, frameRate.Maximum, frameRate.TickFrequency));
                 frameRate.Value = 45;
-                Assert.Equal((45, 10, "45 fps"), (settings.MapFramesPerSecond, new SettingsService(settingsService.FilePath).Current.MapFramesPerSecond, Header(map[17])[1]));
+                Assert.Equal((45, 10, "45 fps"), (settings.MapFramesPerSecond, new SettingsService(settingsService.FilePath).Current.MapFramesPerSecond, Header(map[18])[1]));
                 frameRate.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Right });
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(45, new SettingsService(settingsService.FilePath).Current.MapFramesPerSecond);

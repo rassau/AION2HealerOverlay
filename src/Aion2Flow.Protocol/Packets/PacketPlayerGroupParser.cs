@@ -290,8 +290,9 @@ internal static class PacketPlayerGroupParser
     }
 
     // Every member row of a group packet by its core, [i32 entity][u16 server][u16][u8 36][uuid text][u64 character id]: the
-    // same in 0x0092, 0x0D92, 0x2292, 0x0296, 0x0A96, 0x1B96, 0x1D96 and 0x1E96, also for a member from another server, whom
-    // the readers above skipped until build 113 (14 of 132 list rows, 6-29 Nov 2026), or not on your map (entity 0). As many
+    // same in 0x0092, 0x0D92, 0x2292, 0x0296, 0x0A96, 0x1B96, 0x1D96 and 0x1E96, also for a member whose id names another
+    // server than the row (see TryReadDirectPartyMemberRow), whom the readers above skipped until build 113 (14 of 132 list rows,
+    // 6-29 Nov 2026), or not on your map (entity 0). As many
     // as fit. In a force packet a row starts 10 bytes before its uuid's length, so each row's party number and its block's
     // party id come with it (PartyNumber, b124; 0 for a row without a block); party packets' rows start elsewhere, so theirs
     // mean nothing. Since build 126 also each row's slot, server, name, class and HP (ReadRowTail).
@@ -406,8 +407,9 @@ internal static class PacketPlayerGroupParser
         if (entityId <= 0 || !IsKnownServerId(originServerId))
             return false;
 
-        // The server inside the character id is the member's home server: another than the row's for a member from another
-        // server (21 rows in 22 recordings, 6-29 Nov 2026, skipped until build 113). The same in every row reader below.
+        // The row's server is the one the member is on, as their spawns and kill messages name it too (55 of 55 members, 1 Jan
+        // 2027). The one inside the character id can be another (21 rows in 22 recordings, 6-29 Nov 2026, skipped until build
+        // 113; one player in five): where the character was made, it seems. The same in every row reader below.
         var uuidLength = body[rowOffset + 10];
         var repeatedServerOffset = rowOffset + 11 + uuidLength + 6;
         var nameLengthOffset = repeatedServerOffset + sizeof(ushort);

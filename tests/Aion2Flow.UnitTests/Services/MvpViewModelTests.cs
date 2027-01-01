@@ -186,11 +186,14 @@ public sealed class MvpViewModelTests
     }
 
     // As the meter names players: by name with "Show player names" on, else by class and the number the meter gives them
-    // (Ijkl, a stranger not shown, is Ranger 2); the cards follow a change at once.
+    // (Ijkl, a stranger not shown, is Ranger 2), and with the servers (build 168), here by the frame's own setting, behind the
+    // names of those who aren't on yours; the cards follow a change at once.
     [Fact]
     public async Task Names_Follow_The_Player_Name_Settings()
     {
         using var mvp = new Mvp();
+        mvp.From(Abcd, "Abcd", 1_001);
+        mvp.From(Mnop, "Mnop", 1_301);
         mvp.ViewModel.Observe(mvp.Frame(Fight(1, BossFightOutcome.Killed, (Abcd, 9_000, 200), (Ijkl, 7_000, 50), (Mnop, 8_000, 900))));
         await mvp.ViewModel.Pending;
         Assert.Equal(["Abcd", "Mnop"], Damage(mvp));
@@ -200,6 +203,10 @@ public sealed class MvpViewModelTests
 
         mvp.Settings.ShowPlayerNames = true;
         Assert.Equal(["Abcd", "Mnop"], Damage(mvp));
+
+        mvp.Settings.RememberLocalPlayer(1_301, "Qrst");
+        mvp.Settings.ServerNamesByFrame = new Dictionary<string, AggroColumnMode> { [SettingsFlyoutViewModel.MvpKey] = AggroColumnMode.Show };
+        Assert.Equal(["Abcd[SIE]", "Mnop"], Damage(mvp));
 
         static string[] Damage(Mvp mvp)
         {
@@ -285,6 +292,9 @@ public sealed class MvpViewModelTests
         public ProfilePictures Pictures { get; }
 
         public MvpViewModel ViewModel { get; }
+
+        // That player is of this server.
+        public void From(int id, string name, int serverId) => _registry.UpsertPcMetadata(id, name, originServerId: serverId);
 
         // A live frame of the capture's scene with these pulls.
         public SceneReadModelFrame Frame(params SceneBossFight[] fights) => new()

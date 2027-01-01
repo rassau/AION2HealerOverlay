@@ -379,8 +379,8 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
             _drawn.RemoveRange(kept, _drawn.Count - kept);
     }
 
-    // The name shown while the cursor is on a drawn player's icon (the user's wish, 7 Dec 2026), exactly as Players in sight
-    // names them (PlayerListViewModel.NameOf); null for one not in the last read (gone from sight, in stealth) or without
+    // The name shown while the cursor is on a drawn player's icon (the user's wish, 7 Dec 2026), as Players in sight names them
+    // (PlayerListViewModel.NameOf), with the server by the map's own setting; null for one not in the last read (gone from sight, in stealth) or without
     // the naming services.
     // ponytail: with names hidden the map numbers the players in its own order ("Ranger 1"), as the PvP recap does, so the
     // numbers can differ from Players in sight's; share theirs if that ever matters.
@@ -392,7 +392,10 @@ public sealed partial class MapViewModel(WinDivertCaptureService captureService,
         foreach (var player in _read)
         {
             if (player.EntityId == entityId)
-                return PlayerListViewModel.NameOf(player, names, resources, _ordinals, _lastOrdinal);
+            {
+                var (name, server) = PlayerListViewModel.NameOf(player, SettingsFlyoutViewModel.MapKey, names, resources, _ordinals, _lastOrdinal);
+                return name + server;
+            }
         }
 
         return null;
